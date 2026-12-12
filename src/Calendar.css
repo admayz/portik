@@ -865,3 +865,10 @@ button {
 .cw-modal-actions button:not(.cw-primary) { padding: 7px 12px; border: 1px solid var(--cw-line); border-radius: 8px; background: transparent; color: var(--cw-text); font-size: 12px; cursor: pointer; }
 .cw-modal-actions .cw-danger { color: #ff6b6b; }
 .cw-primary.small { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Popup windows: a slim rounded thumb, no track, no arrows. Lists that hide theirs with scrollbar-width stay hidden. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-thumb { min-height: 36px; border-radius: 10px; border: 3px solid transparent; background: rgba(150, 150, 165, 0.34) padding-box; }
+::-webkit-scrollbar-thumb:hover { border-width: 2px; background-color: rgba(170, 170, 185, 0.65); }
