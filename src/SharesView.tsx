@@ -1,0 +1,52 @@
+/** The pictures uploaded to the user's own server: copy the link, open or delete. */
+import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { Copy, ExternalLink, Trash2 } from "lucide-react";
+
+type Share = { url: string; size: number; uploaded: number; expires: number };
+
+const when = (ms: number) => new Date(ms).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+function left(expires: number) {
+  if (!expires) return "Silene kadar";
+  const hours = Math.max(0, Math.round((expires - Date.now()) / 3600_000));
+  return hours >= 48 ? `${Math.round(hours / 24)} gün kaldı` : hours >= 1 ? `${hours} saat kaldı` : "1 saatten az kaldı";
+}
+
+function Thumb({ link }: { link: string }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    let url = "";
+    invoke<ArrayBuffer>("share_image", { link }).then((b) => setSrc((url = URL.createObjectURL(new Blob([b], { type: "image/png" }))))).catch(() => { });
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [link]);
+  return src ? <img src={src} alt="" /> : <span />;
+}
+
+export function SharesView() {
+  const [items, setItems] = useState<Share[] | null>(null);
+  const [error, setError] = useState("");
+  const [sure, setSure] = useState("");
+  const load = () => invoke<Share[]>("share_list").then((s) => { setItems(s.sort((a, b) => b.uploaded - a.uploaded)); setError(""); }).catch((e) => setError(String(e)));
+  useEffect(() => { load(); }, []);
+
+  if (error) return <div className="cu-view"><div className="as-empty">{error}</div></div>;
+  if (!items) return <div className="cu-view"><div className="cu-muted">Okunuyor…</div></div>;
+  if (!items.length) return <div className="cu-view"><div className="as-empty">Paylaşım yok. Ekran görüntüsünde zincir simgesine basınca burada görünür.</div></div>;
+  return (
+    <div className="cu-view">
+      {items.map((s) => (
+        <div key={s.url} className="sh-row">
+          <Thumb link={s.url} />
+          <div><b>{when(s.uploaded)}</b><em>{left(s.expires)} · {Math.max(1, Math.round(s.size / 1024))} KB</em></div>
+          <button title="Bağlantıyı kopyala" aria-label="Bağlantıyı kopyala" onClick={() => invoke("copy_to_clipboard", { text: s.url })}><Copy size={15} /></button>
+          <button title="Tarayıcıda aç" aria-label="Tarayıcıda aç" onClick={() => openUrl(s.url)}><ExternalLink size={15} /></button>
+          <button className={sure === s.url ? "sure" : ""} title="Sil" aria-label="Sil" onBlur={() => setSure("")}
+            onClick={() => (sure === s.url ? invoke("share_delete", { link: s.url }).then(load) : setSure(s.url))}>
+            {sure === s.url ? "Sil?" : <Trash2 size={15} />}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}

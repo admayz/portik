@@ -58,11 +58,15 @@ pub fn upload(app: AppHandle, png: Vec<u8>, days: u32) {
 pub async fn shot_translate(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<String, String> {
     let tauri::ipc::InvokeBody::Raw(png) = request.body() else { return Err("Görüntü yok".into()) };
     let png = png.clone();
-    let share = config(&app).ok_or("Çeviri kurulu değil: share/setup.ps1 betiğini çalıştır")?;
     let text = tauri::async_runtime::spawn_blocking(move || crate::shot::read_text(&png)).await.map_err(|e| e.to_string())?;
-    let text = text.ok_or("Seçilen alanda yazı bulunamadı")?;
-    if text.chars().count() > 4000 {
-        return Err("Yazı çok uzun: daha küçük bir alan seç".into());
+    translate(&app, text.ok_or("Seçilen alanda yazı bulunamadı")?).await
+}
+
+/// Turkish from anything else, English from Turkish.
+pub async fn translate(app: &AppHandle, text: String) -> Result<String, String> {
+    let share = config(app).ok_or("Çeviri kurulu değil: share/setup.ps1 betiğini çalıştır")?;
+    if text.trim().is_empty() || text.chars().count() > 4000 {
+        return Err("Çevrilecek yazı boş ya da 4000 harften uzun".into());
     }
     let request = reqwest::Client::new().post(format!("{}/translate", share.url)).header("content-type", "application/json").body(serde_json::json!({ "text": text }).to_string());
     let body = send(request, &share.key).await?;
@@ -74,6 +78,23 @@ pub async fn shot_translate(app: AppHandle, request: tauri::ipc::Request<'_>) ->
 #[tauri::command]
 pub fn share_base(app: AppHandle) -> Option<String> {
     config(&app).map(|s| s.url)
+}
+
+/// What is on the server now.
+#[tauri::command]
+pub async fn share_list(app: AppHandle) -> Result<serde_json::Value, String> {
+    let share = config(&app).ok_or("Paylaşım kurulu değil: share/setup.ps1 betiğini çalıştır")?;
+    let body = send(reqwest::Client::new().get(format!("{}/list", share.url)), &share.key).await?;
+    serde_json::from_str(&body).map_err(|e| e.to_string())
+}
+
+/// A shared picture, for its thumbnail (the page's own rules do not let it load the server directly).
+#[tauri::command]
+pub async fn share_image(app: AppHandle, link: String) -> Result<tauri::ipc::Response, String> {
+    config(&app).filter(|s| link.starts_with(&format!("{}/", s.url))).ok_or("Bu paylaşım sunucuna ait değil")?;
+    let answer = reqwest::Client::new().get(&link).timeout(std::time::Duration::from_secs(30)).send().await.map_err(|e| e.to_string())?;
+    let bytes = answer.error_for_status().map_err(|e| e.to_string())?.bytes().await.map_err(|e| e.to_string())?;
+    Ok(tauri::ipc::Response::new(bytes.to_vec()))
 }
 
 #[tauri::command]

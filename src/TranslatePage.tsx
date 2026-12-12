@@ -1,0 +1,66 @@
+/** The translation window for selected or clipboard text: copy it, or paste it over the selection. */
+import './platform';
+import { StrictMode, useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { Effect, EffectState } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
+import { ClipboardPaste, Copy, Languages, X } from "lucide-react";
+import { initTheme } from "./theme";
+import "./Calendar.css";
+import "./TranslatePage.css";
+
+const appWindow = getCurrentWebviewWindow();
+const hide = () => invoke("popup_hide").catch(() => { });
+
+function Translate() {
+  const [source, setSource] = useState("");
+  const [answer, setAnswer] = useState<{ text?: string; error?: string }>({});
+  const asked = useRef(0);
+
+  useEffect(() => initTheme(), []);
+  useEffect(() => {
+    const load = async () => {
+      const text = await invoke<string | null>("translate_pending");
+      if (!text) return;
+      const mine = ++asked.current;
+      setSource(text);
+      setAnswer({});
+      const next = await invoke<string>("translate_text", { text }).then((t) => ({ text: t }), (e) => ({ error: String(e) }));
+      if (asked.current === mine) setAnswer(next);
+    };
+    load();
+    appWindow.setEffects({ effects: [Effect.Acrylic], state: EffectState.Active, color: [10, 10, 15, 20] }).catch(() => { })
+      .finally(() => { requestAnimationFrame(() => requestAnimationFrame(() => invoke("on_demand_window_ready").catch(() => { }))); });
+    const un = appWindow.onFocusChanged(({ payload }) => { if (payload) load(); });
+    return () => { un.then((f) => f()); };
+  }, []);
+
+  const copy = () => { if (answer.text) invoke("copy_to_clipboard", { text: answer.text }).finally(hide); };
+  const paste = () => { if (answer.text) invoke("clip_paste_text", { text: answer.text }).catch(() => { }); };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") hide();
+      else if (e.key === "Enter" && e.shiftKey) paste();
+      else if (e.key === "Enter") copy();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+
+  return (
+    <div className="cw tl">
+      <header data-tauri-drag-region><Languages size={15} /><b data-tauri-drag-region>Çeviri</b><button aria-label="Kapat" onClick={hide}><X size={15} /></button></header>
+      <div className="tl-source">{source}</div>
+      <div className={`tl-text${answer.text ? "" : " quiet"}`}>{answer.text ?? answer.error ?? "Çevriliyor…"}</div>
+      <footer>
+        <button disabled={!answer.text} onClick={paste} title="Shift+Enter"><ClipboardPaste size={14} />Yerine yapıştır</button>
+        <button className="go" disabled={!answer.text} onClick={copy} title="Enter"><Copy size={14} />Kopyala</button>
+      </footer>
+    </div>
+  );
+}
+
+createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><Translate /></StrictMode>);

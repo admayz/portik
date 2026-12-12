@@ -4,7 +4,7 @@
 use crate::clip_store::{kind_of, New, Store, KEEP_DAYS};
 use base64::Engine;
 use serde::Serialize;
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
@@ -25,6 +25,8 @@ pub const PASTE_MARK: usize = 0x4E43_5250;
 
 static STORE: Mutex<Option<Store>> = Mutex::new(None);
 static APP: OnceLock<AppHandle> = OnceLock::new();
+/// Set while a selection is being borrowed, so that copy and the restore are not recorded.
+static BORROWING: AtomicBool = AtomicBool::new(false);
 /// The window a paste goes back to: the last one in front that is not Nectar's.
 static TARGET: AtomicIsize = AtomicIsize::new(0);
 
@@ -250,6 +252,72 @@ fn set_clipboard(id: i64, plain: bool) -> bool {
     ok.is_some()
 }
 
+/// Puts back what `read_clipboard` returned.
+fn restore(old: &Copied) {
+    if let Copied::Png(png) = old {
+        copy_image(png);
+        return;
+    }
+    if !open() {
+        return;
+    }
+    unsafe {
+        let _ = EmptyClipboard();
+        match old {
+            Copied::Text(text, html) => {
+                if let Some(html) = html {
+                    let _ = put(RegisterClipboardFormatW(w!("HTML Format")), html);
+                }
+                let _ = put(CF_UNICODETEXT, &wide_bytes(text));
+            }
+            Copied::Files(list) => {
+                let _ = put(CF_HDROP, &drop_files(&list.join("\n")));
+            }
+            Copied::Dib(dib) => {
+                let _ = put(CF_DIB, dib);
+            }
+            Copied::Png(_) => {}
+        }
+        let _ = CloseClipboard();
+    }
+}
+
+/// The text selected in the program in front, read by copying it and then putting the clipboard back.
+/// Ctrl+Insert rather than Ctrl+C: in a terminal with nothing selected Ctrl+C would stop the running program.
+pub fn grab_selection() -> Option<String> {
+    use windows::Win32::UI::Input::KeyboardAndMouse::*;
+    // Wait for the shortcut's keys to be let go (lifting a held Alt ourselves can open the program's menu).
+    for _ in 0..60 {
+        if [VK_SHIFT, VK_MENU, VK_CONTROL].iter().all(|k| unsafe { GetAsyncKeyState(k.0 as i32) } >= 0) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    BORROWING.store(true, Ordering::SeqCst);
+    let old = read_clipboard();
+    let before = unsafe { GetClipboardSequenceNumber() };
+    let key = |vk: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, dwFlags: flags, dwExtraInfo: PASTE_MARK, ..Default::default() } } };
+    let keys = [key(VK_CONTROL, Default::default()), key(VK_INSERT, KEYEVENTF_EXTENDEDKEY), key(VK_INSERT, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP), key(VK_CONTROL, KEYEVENTF_KEYUP)];
+    unsafe { SendInput(&keys, std::mem::size_of::<INPUT>() as i32) };
+    let copied = (0..40).any(|_| {
+        std::thread::sleep(Duration::from_millis(20));
+        unsafe { GetClipboardSequenceNumber() != before }
+    });
+    let mut selected = None;
+    if copied {
+        std::thread::sleep(Duration::from_millis(80)); // some programs write their formats one by one
+        if let Some(Copied::Text(text, _)) = read_clipboard() {
+            selected = Some(text);
+        }
+        if let Some(old) = &old {
+            restore(old);
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    BORROWING.store(false, Ordering::SeqCst);
+    selected
+}
+
 // ── Recording ────────────────────────────────────────────────────────────────
 
 fn source_app() -> String {
@@ -339,7 +407,7 @@ fn record() {
 }
 
 unsafe extern "system" fn proc(window: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if message == WM_CLIPBOARDUPDATE {
+    if message == WM_CLIPBOARDUPDATE && !BORROWING.load(Ordering::SeqCst) {
         std::thread::sleep(Duration::from_millis(80)); // some programs write their formats one by one
         record();
         return LRESULT(0);

@@ -23,6 +23,7 @@ A personal fork of [kua8/Nectar](https://github.com/kua8/Nectar) (1.12.1). Every
 | `Alt` + `Shift` + `S` or `PrtSc` | Screenshot |
 | `Alt` + `Shift` + `C` | Colour picker |
 | `Alt` + `Shift` + `T` | Translate from screen |
+| `Alt` + `Shift` + `D` | Translate the selected text |
 | Middle click on a dock icon | Closes the running app |
 | Middle click on empty dock space | Mutes or unmutes |
 
@@ -49,7 +50,7 @@ One box for:
 
 ### ✂️ Screenshot
 Select a region, mark it up, copy or save.
-- Pen, line, arrow, box, highlighter, text, blur.
+- Pen, line, arrow, box, highlighter, text, numbered steps, blur.
 - **Copy text:** reads the writing in the selected area (OCR).
 - **Pin to screen:** the piece floats above everything in a small window. Drag it; double click or `Esc` closes.
 - **Get a link:** uploads the picture to your own domain (1 day, 7 days or until deleted) and copies the link. To remove it, paste the link into quick search. Setup below.
@@ -62,6 +63,8 @@ Select a region, mark it up, copy or save.
 ### 🌐 Translate from screen
 `Alt` + `Shift` + `T`: select the writing and the Turkish (or English, if it is Turkish) appears beside it; `Enter` copies. Runs on Workers AI on your own Worker (daily free allowance); needs the sharing setup.
 
+You can also select text in any program and press `Alt` + `Shift` + `D` (the clipboard history has a "Çevir" action too). `Enter` copies, `Shift` + `Enter` pastes over the selection.
+
 ### 📊 System assistant
 | Tab | Contents |
 | --- | --- |
@@ -70,6 +73,7 @@ Select a region, mark it up, copy or save.
 | Keyboard and mouse | Key heat map and click counts (numbers only, never what you type) |
 | Events, Graph | Stutter and resource records |
 | Memory, Cleanup | What uses memory, and temporary file cleanup |
+| Shares | The pictures on your server: time left, copy, open, delete |
 
 ### 🎵 Song recognition
 Listens to what the computer is playing and finds the song with its cover; opens it in Spotify or YouTube Music. From the Tools menu, the notch or a widget.

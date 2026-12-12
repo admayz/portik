@@ -8,6 +8,7 @@ const env = {
     put: async (k, body, o) => store.set(k, { body, ...o }),
     get: async (k) => store.get(k) ?? null,
     delete: async (k) => store.delete(k),
+    list: async () => ({ objects: [...store].map(([key, o]) => ({ key, size: o.body.length, uploaded: new Date(), customMetadata: o.customMetadata })) }),
   },
 };
 const ask = (path, init) => worker.fetch(new Request(`https://ss.example.com${path}`, init), env);
@@ -23,9 +24,12 @@ const { url } = await (await ask("/upload?days=1", { method: "POST", body: png, 
 const path = new URL(url).pathname;
 same(/^\/1\/[\w-]{22}\.png$/.test(path), true, `link shape ${path}`);
 same((await ask(path)).headers.get("content-type"), "image/png", "served");
+same((await ask("/list")).status, 401, "list without key");
+same((await (await ask("/list", { headers: auth })).json())[0].url, url, "listed");
 same((await ask(path, { method: "DELETE" })).status, 401, "delete without key");
 store.get(path.slice(1)).customMetadata.expires = "1";
 same((await ask(path)).status, 404, "expired");
+same((await (await ask("/list", { headers: auth })).json()).length, 0, "expired not listed");
 same((await ask(path, { method: "DELETE", headers: auth })).status, 200, "delete");
 same(store.size, 0, "gone");
 same((await ask("/upload")).status, 404, "upload by GET");

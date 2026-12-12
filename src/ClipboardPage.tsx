@@ -72,6 +72,7 @@ function Menu({ item, folders, onClose }: { item: Item; folders: string[]; onClo
     ...(item.kind === "text" || item.kind === "link" ? textActions(text).map(([label, out]) => ({ label, hint: out.slice(0, 40), run: () => pasteText(out) })) : []),
     ...(item.kind === "image" && text ? [{ label: "Resimdeki yazıyı yapıştır", hint: text.slice(0, 40), run: () => pasteText(text) }] : []),
     ...folders.filter((f) => f !== item.folder).map((f) => ({ label: `Klasöre taşı: ${f}`, run: () => file(f) })),
+    ...(item.kind !== "color" && item.kind !== "file" && text.trim() ? [{ label: "Çevir", run: () => { invoke("translate_open", { text }).catch(() => { }); onClose(); } }] : []),
     { label: "Yeni klasör…", run: () => setNaming(true) },
     ...(item.folder ? [{ label: "Klasörden çıkar", run: () => file("") }] : []),
   ];

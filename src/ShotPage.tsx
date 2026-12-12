@@ -7,16 +7,16 @@ import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Copy, Download, Droplets, Highlighter, Languages, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, SquareDashedMousePointer, Type, Undo2, X } from "lucide-react";
+import { Copy, Download, Droplets, Highlighter, Languages, Link2, ListOrdered, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, SquareDashedMousePointer, Type, Undo2, X } from "lucide-react";
 import "./ShotPage.css";
 
-type Tool = "move" | "pen" | "line" | "arrow" | "rect" | "mark" | "text" | "blur";
+type Tool = "move" | "pen" | "line" | "arrow" | "rect" | "mark" | "text" | "step" | "blur";
 type P = { x: number; y: number };
 type Mark = { tool: Tool; color: string; size: number; points: P[]; text?: string };
 type Box = { x: number; y: number; w: number; h: number };
 type Mode = "shot" | "color" | "translate";
 
-const TOOLS: [Tool, string, typeof Pencil][] = [["move", "Seç / taşı", MousePointer2], ["pen", "Kalem", Pencil], ["line", "Çizgi", Minus], ["arrow", "Ok", MoveUpRight], ["rect", "Kutu", Square], ["mark", "Vurgula", Highlighter], ["text", "Yazı", Type], ["blur", "Bulanıklaştır", Droplets]];
+const TOOLS: [Tool, string, typeof Pencil][] = [["move", "Seç / taşı", MousePointer2], ["pen", "Kalem", Pencil], ["line", "Çizgi", Minus], ["arrow", "Ok", MoveUpRight], ["rect", "Kutu", Square], ["mark", "Vurgula", Highlighter], ["text", "Yazı", Type], ["step", "Numaralı adım", ListOrdered], ["blur", "Bulanıklaştır", Droplets]];
 const COLORS = ["#ff3b30", "#ffcc00", "#34c759", "#0a84ff", "#ffffff", "#000000"];
 const SIZES = [3, 6, 12];
 
@@ -59,6 +59,18 @@ function draw(ctx: CanvasRenderingContext2D, m: Mark, source: CanvasImageSource)
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(small, 0, 0, small.width, small.height, r.x, r.y, r.w, r.h);
     }
+  } else if (m.tool === "step") {
+    const r = m.size * 2 + 9;
+    ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#fff";
+    ctx.stroke();
+    ctx.fillStyle = m.color === "#ffffff" || m.color === "#ffcc00" ? "#000" : "#fff";
+    ctx.font = `700 ${Math.round(r * 1.15)}px "Segoe UI", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(m.text ?? "", a.x, a.y + 1);
   } else if (m.tool === "text" && m.text) {
     ctx.font = `600 ${m.size * 3 + 12}px "Segoe UI", sans-serif`;
     ctx.textBaseline = "top";
@@ -237,6 +249,8 @@ function Shot() {
     if (tool !== "move" && sel && g === "") {
       // Without preventDefault the click itself takes the focus back from the text box, closing it at once.
       if (tool === "text") { e.preventDefault(); return setTyping(p); }
+      // Numbers go up with each click; undoing one frees its number again.
+      if (tool === "step") return setMarks((m) => [...m, { tool, color, size: size * scale(), points: [p], text: String(m.filter((x) => x.tool === "step").length + 1) }]);
       setLive({ tool, color, size: size * scale(), points: [p] });
     } else {
       drag.current = { from: p, sel, grip: g };
@@ -288,7 +302,7 @@ function Shot() {
 
   // The toolbar sits under the selection, or inside it when there is no room.
   const bar = sel && !dragging && mode === "shot" && (() => {
-    const s = scale(), w = 650;
+    const s = scale(), w = 680;
     const left = Math.max(8, Math.min(window.innerWidth - w - 8, (sel.x + sel.w) / s - w));
     const below = (sel.y + sel.h) / s + 8;
     return { left, top: below + 46 < window.innerHeight ? below : Math.max(8, (sel.y + sel.h) / s - 54) };

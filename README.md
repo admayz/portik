@@ -23,6 +23,7 @@
 | `Alt` + `Shift` + `S` veya `PrtSc` | Ekran görüntüsü |
 | `Alt` + `Shift` + `C` | Renk seçici |
 | `Alt` + `Shift` + `T` | Ekrandan çeviri |
+| `Alt` + `Shift` + `D` | Seçili yazıyı çevir |
 | Dock simgesinde orta tık | Açık uygulamayı kapatır |
 | Dock boşluğunda orta tık | Sesi kapatır/açar |
 
@@ -49,7 +50,7 @@ Tek kutudan:
 
 ### ✂️ Ekran görüntüsü
 Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
-- Kalem, çizgi, ok, kutu, vurgulayıcı, yazı, bulanıklaştırma.
+- Kalem, çizgi, ok, kutu, vurgulayıcı, yazı, numaralı adım, bulanıklaştırma.
 - **Yazıyı kopyala:** seçilen alandaki yazıyı okur (OCR).
 - **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur. Sürükleyin, çift tıkla ya da `Esc` ile kapatın.
 - **Bağlantı al:** görüntüyü kendi alan adına yükler (1 gün, 7 gün ya da silene kadar), bağlantı panoya gelir. Silmek için bağlantıyı hızlı aramaya yapıştırın. Kurulum aşağıda.
@@ -62,6 +63,8 @@ Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
 ### 🌐 Ekrandan çeviri
 `Alt` + `Shift` + `T`: yazıyı seçin, Türkçesi (Türkçeyse İngilizcesi) yanında belirir; `Enter` kopyalar. Kendi Worker'ınızdaki Workers AI ile çalışır (günlük ücretsiz kota); paylaşım kurulumu gerekir.
 
+Herhangi bir programda yazıyı seçip `Alt` + `Shift` + `D` ile de çevirebilirsiniz (pano geçmişinde "Çevir" eylemi de var). `Enter` kopyalar, `Shift` + `Enter` seçimin yerine yapıştırır.
+
 ### 📊 Sistem asistanı
 | Sekme | İçerik |
 | --- | --- |
@@ -70,6 +73,7 @@ Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
 | Klavye ve fare | Tuş ısı haritası ve tıklama sayıları (yalnız sayı; yazdıklarınız kaydedilmez) |
 | Olaylar, Grafik | Takılma ve kaynak kayıtları |
 | Bellek, Temizlik | Bellek kullananlar ve geçici dosya temizliği |
+| Paylaşımlar | Sunucunuzdaki görüntüler: kalan süre, kopyala, aç, sil |
 
 ### 🎵 Şarkı tanıma
 Bilgisayarda çalan sesi dinler, şarkıyı kapağıyla bulur; Spotify ve YouTube Music'te açar. Araçlar menüsü, çentik ya da widget'tan.

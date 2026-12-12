@@ -6,7 +6,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Activity, ArrowRightLeft, Calculator, Camera, ClipboardList, Globe, Languages, Pipette, Search, Trash2 } from "lucide-react";
+import { Activity, ArrowRightLeft, Calculator, Camera, ClipboardList, Globe, Languages, Link2, Pipette, Search, Trash2 } from "lucide-react";
 import { AppIcon } from "./components/AppIcon";
 import { initTheme } from "./theme";
 import { calculate, convertUnit, moneyQuestion, plain } from "./quickCalc";
@@ -37,6 +37,7 @@ const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["Renk seçici", "color hex pipet", <Pipette size={18} />, () => invoke("shot_start", { mode: "color" })],
   ["Ekrandan çeviri", "translate tercüme çevir", <Languages size={18} />, () => invoke("shot_start", { mode: "translate" })],
   ["Pano geçmişi", "clipboard kopyala", <ClipboardList size={18} />, () => invoke("clip_open")],
+  ["Paylaşımlarım", "bağlantı link paylaşım", <Link2 size={18} />, () => { localStorage.setItem("nectar-assistant-tab", "shares"); return invoke("open_assistant_window"); }],
   ["Sistem asistanı", "özet kullanım bellek temizlik", <Activity size={18} />, () => invoke("open_assistant_window")],
 ];
 

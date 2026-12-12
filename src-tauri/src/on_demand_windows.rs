@@ -12,12 +12,13 @@ pub const CLAUDE_USAGE: &str = "claude-usage";
 pub const ASSISTANT: &str = "assistant";
 pub const CLIPBOARD: &str = "clipboard";
 pub const SEARCH: &str = "search";
+pub const TRANSLATE: &str = "translate";
 /// The screenshot overlay: one whole screen.
 pub const SHOT: &str = "shot";
 
 /// Small windows that float above everything and go away when they lose focus.
 fn is_popup(label: &str) -> bool {
-    label == CLIPBOARD || label == SEARCH
+    label == CLIPBOARD || label == SEARCH || label == TRANSLATE
 }
 
 static SETTINGS_BUILDING: AtomicBool = AtomicBool::new(false);
@@ -26,6 +27,7 @@ static CLAUDE_USAGE_BUILDING: AtomicBool = AtomicBool::new(false);
 static ASSISTANT_BUILDING: AtomicBool = AtomicBool::new(false);
 static CLIPBOARD_BUILDING: AtomicBool = AtomicBool::new(false);
 static SEARCH_BUILDING: AtomicBool = AtomicBool::new(false);
+static TRANSLATE_BUILDING: AtomicBool = AtomicBool::new(false);
 static SHOT_BUILDING: AtomicBool = AtomicBool::new(false);
 static WAITING_FOR_PAINT: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
 
@@ -122,6 +124,16 @@ const SHOT_SPEC: Spec = Spec {
     min_height: 200.0,
 };
 
+const TRANSLATE_SPEC: Spec = Spec {
+    label: TRANSLATE,
+    url: "translate.html",
+    title: "Nectar translation",
+    width: 420.0,
+    height: 280.0,
+    min_width: 320.0,
+    min_height: 200.0,
+};
+
 fn spec_for(label: &str) -> Option<&'static Spec> {
     match label {
         SETTINGS => Some(&SETTINGS_SPEC),
@@ -130,6 +142,7 @@ fn spec_for(label: &str) -> Option<&'static Spec> {
         ASSISTANT => Some(&ASSISTANT_SPEC),
         CLIPBOARD => Some(&CLIPBOARD_SPEC),
         SEARCH => Some(&SEARCH_SPEC),
+        TRANSLATE => Some(&TRANSLATE_SPEC),
         SHOT => Some(&SHOT_SPEC),
         _ => None,
     }
@@ -143,6 +156,7 @@ fn building_flag(label: &str) -> Option<&'static AtomicBool> {
         ASSISTANT => Some(&ASSISTANT_BUILDING),
         CLIPBOARD => Some(&CLIPBOARD_BUILDING),
         SEARCH => Some(&SEARCH_BUILDING),
+        TRANSLATE => Some(&TRANSLATE_BUILDING),
         SHOT => Some(&SHOT_BUILDING),
         _ => None,
     }

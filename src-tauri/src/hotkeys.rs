@@ -41,6 +41,8 @@ const SHOT_ALT: i32 = 6;
 /// Colour picker (Alt+Shift+C) and screen translation (Alt+Shift+T): the same overlay, opened for one job.
 const COLOR: i32 = 7;
 const TRANSLATE: i32 = 8;
+/// Translates the text selected in the program in front (Alt+Shift+D).
+const TRANSLATE_SELECTION: i32 = 9;
 
 /// Registers the first of these that no other program holds.
 fn register_first(id: i32, what: &str, choices: &[(HOT_KEY_MODIFIERS, u32)]) {
@@ -62,6 +64,7 @@ fn register_shot() {
     register_first(SHOT_ALT, "screenshot (Alt+Shift+S)", &[(MOD_ALT | MOD_SHIFT, 'S' as u32)]);
     register_first(COLOR, "colour picker (Alt+Shift+C)", &[(MOD_ALT | MOD_SHIFT, 'C' as u32)]);
     register_first(TRANSLATE, "screen translation (Alt+Shift+T)", &[(MOD_ALT | MOD_SHIFT, 'T' as u32)]);
+    register_first(TRANSLATE_SELECTION, "selection translation (Alt+Shift+D)", &[(MOD_ALT | MOD_SHIFT, 'D' as u32)]);
 }
 
 fn register(app: &AppHandle, id: i32, setting: &str) {
@@ -98,6 +101,7 @@ fn apply(app: &AppHandle) {
     let _ = unsafe { UnregisterHotKey(None, SHOT_ALT) };
     let _ = unsafe { UnregisterHotKey(None, COLOR) };
     let _ = unsafe { UnregisterHotKey(None, TRANSLATE) };
+    let _ = unsafe { UnregisterHotKey(None, TRANSLATE_SELECTION) };
     register_shot();
 }
 
@@ -115,6 +119,9 @@ pub fn start(app: AppHandle) {
                     }
                     if msg.wParam.0 == COLOR as usize {
                         crate::shot::start(&app, crate::shot::COLOR);
+                    }
+                    if msg.wParam.0 == TRANSLATE_SELECTION as usize {
+                        crate::translate::selection(&app);
                     }
                     if msg.wParam.0 == TRANSLATE as usize {
                         crate::shot::start(&app, crate::shot::TRANSLATE);

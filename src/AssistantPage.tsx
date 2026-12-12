@@ -9,6 +9,7 @@ import { AppIcon } from "./components/AppIcon";
 import { initTheme } from "./theme";
 import { UsageView } from "./UsageView";
 import { SummaryView } from "./SummaryView";
+import { SharesView } from "./SharesView";
 import { InputView } from "./InputView";
 import "./Calendar.css";
 import "./ClaudeUsagePage.css";
@@ -184,7 +185,19 @@ function CleanupView() {
 }
 
 function Assistant() {
-  const [tab, setTab] = useState<"usage" | "week" | "input" | "events" | "charts" | "memory" | "clean">("usage");
+  const [tab, setTab] = useState<"usage" | "week" | "input" | "events" | "charts" | "memory" | "clean" | "shares">("usage");
+  // The quick search can ask for a tab before opening the window.
+  useEffect(() => {
+    const jump = () => {
+      const want = localStorage.getItem("nectar-assistant-tab");
+      if (!want) return;
+      localStorage.removeItem("nectar-assistant-tab");
+      setTab(want as "shares");
+    };
+    jump();
+    const un = appWindow.onFocusChanged(({ payload }) => { if (payload) jump(); });
+    return () => { un.then((f) => f()); };
+  }, []);
   useEffect(() => initTheme(), []);
   useEffect(() => {
     appWindow.setEffects({ effects: [Effect.Acrylic], state: EffectState.Active, color: [10, 10, 15, 20] }).catch(() => { })
@@ -193,7 +206,7 @@ function Assistant() {
     document.addEventListener("contextmenu", prevent);
     return () => document.removeEventListener("contextmenu", prevent);
   }, []);
-  const tabs: [typeof tab, string][] = [["usage", "Kullanım"], ["week", "Özet"], ["input", "Klavye ve fare"], ["events", "Olaylar"], ["charts", "Grafik"], ["memory", "Bellek"], ["clean", "Temizlik"]];
+  const tabs: [typeof tab, string][] = [["usage", "Kullanım"], ["week", "Özet"], ["input", "Klavye ve fare"], ["events", "Olaylar"], ["charts", "Grafik"], ["memory", "Bellek"], ["clean", "Temizlik"], ["shares", "Paylaşımlar"]];
   return (
     <div className="cw cu">
       <div className="cw-titlebar" data-tauri-drag-region>
@@ -202,7 +215,7 @@ function Assistant() {
       </div>
       <div className="cu-bar"><div className="cu-tabs">{tabs.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div></div>
       <div className="cu-scroll">
-        {tab === "usage" ? <UsageView /> : tab === "week" ? <SummaryView /> : tab === "input" ? <InputView /> : tab === "events" ? <EventsView /> : tab === "charts" ? <ChartsView /> : tab === "memory" ? <MemoryView /> : <CleanupView />}
+        {tab === "usage" ? <UsageView /> : tab === "week" ? <SummaryView /> : tab === "input" ? <InputView /> : tab === "events" ? <EventsView /> : tab === "charts" ? <ChartsView /> : tab === "memory" ? <MemoryView /> : tab === "shares" ? <SharesView /> : <CleanupView />}
       </div>
     </div>
   );

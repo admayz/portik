@@ -2,6 +2,7 @@
 // POST /upload?days=1|7|0 (PNG body, "Authorization: Bearer <KEY>") -> {url}. GET serves it until it expires.
 // DELETE /<link path> with the same header removes it.
 // POST /translate ({"text"}, same header) -> {text}: into Turkish, or into English when it already is Turkish.
+// GET /list (same header) -> the pictures that are still up.
 // Workers AI gives 10,000 neurons a day; on the free plan going over fails instead of billing.
 const MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct";
 const MAX_TEXT = 4000;
@@ -48,6 +49,15 @@ export default {
       } catch (e) {
         return text(String(e), 502);
       }
+    }
+    if (request.method === "GET" && url.pathname === "/list") {
+      if (!(await allowed(request, env))) return text("no", 401);
+      // ponytail: the first 1000 only; page with the cursor if someone ever keeps that many.
+      const { objects } = await env.BUCKET.list({ include: ["customMetadata"], limit: 1000 });
+      const items = objects
+        .map((o) => ({ url: `${url.origin}/${o.key}`, size: o.size, uploaded: new Date(o.uploaded).getTime(), expires: Number(o.customMetadata?.expires || 0) }))
+        .filter((o) => !o.expires || o.expires > Date.now());
+      return Response.json(items);
     }
     if (!PATH.test(url.pathname)) return text("not found", 404);
     const key = url.pathname.slice(1);
