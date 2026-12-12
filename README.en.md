@@ -65,6 +65,9 @@ Select a region, mark it up, copy or save.
 
 You can also select text in any program and press `Alt` + `Shift` + `D` (the clipboard history has a "Çevir" action too). `Enter` copies, `Shift` + `Enter` pastes over the selection.
 
+### 📁 File sharing
+Type "dosya paylaş" in quick search, or on a copied-files entry in the clipboard history press `Ctrl` + `K` and pick "Bağlantı al". Up to 100 MB per file, for 1 or 7 days. The link always downloads the file and never opens it in the browser. Needs the sharing setup.
+
 ### 📊 System assistant
 | Tab | Contents |
 | --- | --- |

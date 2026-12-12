@@ -91,3 +91,5 @@
 .sh-row button { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
 .sh-row button:hover { background: rgba(255, 255, 255, 0.16); }
 .sh-row button.sure { background: #e5484d; color: #fff; }
+.sh-row > span { display: grid; place-items: center; }
+.sh-row > div b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

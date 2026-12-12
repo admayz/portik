@@ -204,6 +204,12 @@ fn drop_files(list: &str) -> Vec<u8> {
     out
 }
 
+/// The paths of a copied-files entry.
+pub fn files_of(id: i64) -> Vec<String> {
+    let data = store(|s| (s.clips.iter().any(|c| c.id == id && c.kind == "file")).then(|| s.data(id)).flatten()).flatten();
+    data.map(|d| String::from_utf8_lossy(&d).lines().map(String::from).collect()).unwrap_or_default()
+}
+
 /// A picture (PNG bytes) onto the clipboard, for the screenshot tool.
 pub fn copy_image(png: &[u8]) -> bool {
     let Ok(picture) = image::load_from_memory_with_format(png, image::ImageFormat::Png) else { return false };

@@ -102,6 +102,8 @@ fn main() {
             crate::share::share_delete,
             crate::share::shot_translate,
             crate::share::share_list,
+            crate::share::share_clip,
+            crate::share::share_pick,
             crate::share::share_image,
             crate::translate::translate_open,
             crate::translate::translate_pending,

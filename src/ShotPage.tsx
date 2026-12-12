@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Copy, Download, Droplets, Highlighter, Languages, Link2, ListOrdered, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, SquareDashedMousePointer, Type, Undo2, X } from "lucide-react";
+import { Copy, Download, Droplets, Highlighter, Languages, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, SquareDashedMousePointer, Type, Undo2, X } from "lucide-react";
 import "./ShotPage.css";
 
 type Tool = "move" | "pen" | "line" | "arrow" | "rect" | "mark" | "text" | "step" | "blur";
@@ -16,7 +16,10 @@ type Mark = { tool: Tool; color: string; size: number; points: P[]; text?: strin
 type Box = { x: number; y: number; w: number; h: number };
 type Mode = "shot" | "color" | "translate";
 
-const TOOLS: [Tool, string, typeof Pencil][] = [["move", "Seç / taşı", MousePointer2], ["pen", "Kalem", Pencil], ["line", "Çizgi", Minus], ["arrow", "Ok", MoveUpRight], ["rect", "Kutu", Square], ["mark", "Vurgula", Highlighter], ["text", "Yazı", Type], ["step", "Numaralı adım", ListOrdered], ["blur", "Bulanıklaştır", Droplets]];
+/** A "1" in a ring says what the tool does better than any list symbol. */
+const StepIcon = () => <b className="shot-num">1</b>;
+
+const TOOLS: [Tool, string, React.ComponentType<{ size?: number }>][] = [["move", "Seç / taşı", MousePointer2], ["pen", "Kalem", Pencil], ["line", "Çizgi", Minus], ["arrow", "Ok", MoveUpRight], ["rect", "Kutu", Square], ["mark", "Vurgula", Highlighter], ["text", "Yazı", Type], ["step", "Numaralı adım: tıkladıkça 1, 2, 3 koyar", StepIcon], ["blur", "Bulanıklaştır", Droplets]];
 const COLORS = ["#ff3b30", "#ffcc00", "#34c759", "#0a84ff", "#ffffff", "#000000"];
 const SIZES = [3, 6, 12];
 
@@ -80,7 +83,7 @@ function draw(ctx: CanvasRenderingContext2D, m: Mark, source: CanvasImageSource)
 }
 
 /** What can be done before anything is selected. Out of the way at the bottom, and never takes a click. */
-function Hint({ Icon, title, keys }: { Icon: typeof Pencil; title: string; keys: [string, string][] }) {
+function Hint({ Icon, title, keys }: { Icon: React.ComponentType<{ size?: number }>; title: string; keys: [string, string][] }) {
   return (
     <div className="shot-hint">
       <span className="shot-hint-icon"><Icon size={18} /></span>
@@ -329,6 +332,7 @@ function Shot() {
           {translation!.text && <button className="copy" onClick={copyTranslation}><Copy size={14} />Çeviriyi kopyala</button>}
         </div>
       )}
+      {bar && tool === "step" && <Hint Icon={StepIcon} title="Alanın içinde sırayla tıkla: 1, 2, 3…" keys={[["Ctrl+Z", "Sonuncuyu sil"]]} />}
       {bar && (
         <div className="shot-bar" style={bar}>
           {TOOLS.map(([id, name, Icon]) => <button key={id} className={tool === id ? "on" : ""} title={name} aria-label={name} onClick={() => setTool(id)}><Icon size={16} /></button>)}

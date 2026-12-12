@@ -65,6 +65,9 @@ Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
 
 Herhangi bir programda yazıyı seçip `Alt` + `Shift` + `D` ile de çevirebilirsiniz (pano geçmişinde "Çevir" eylemi de var). `Enter` kopyalar, `Shift` + `Enter` seçimin yerine yapıştırır.
 
+### 📁 Dosya paylaşma
+Hızlı aramada "dosya paylaş" yazın, ya da pano geçmişindeki bir dosya kaydında `Ctrl` + `K` → "Bağlantı al". Dosya başına en fazla 100 MB, 1 ya da 7 gün. Bağlantı dosyayı her zaman indirir, tarayıcıda açmaz. Paylaşım kurulumu gerekir.
+
 ### 📊 Sistem asistanı
 | Sekme | İçerik |
 | --- | --- |
