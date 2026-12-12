@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Copy, Download, Droplets, Highlighter, Languages, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, SquareDashedMousePointer, Type, Undo2, X } from "lucide-react";
+import { Copy, Download, Droplets, GripVertical, Highlighter, Languages, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, SquareDashedMousePointer, Type, Undo2, X } from "lucide-react";
 import "./ShotPage.css";
 
 type Tool = "move" | "pen" | "line" | "arrow" | "rect" | "mark" | "text" | "step" | "blur";
@@ -119,12 +119,14 @@ function Shot() {
   const [linking, setLinking] = useState(false); // asking how long a link should live
   const [translation, setTranslation] = useState<{ text?: string; error?: string } | null>(null); // {} while waiting
   const asked = useRef(0); // which translation request is current
+  const [barAt, setBarAt] = useState<{ left: number; top: number } | null>(null); // where the user dragged the toolbar
+  const barDrag = useRef<{ dx: number; dy: number } | null>(null);
   const [under, setUnder] = useState<{ x: number; y: number; hex: string } | null>(null); // the pixel being picked
   const drag = useRef<{ from: P; sel: Box | null; grip: string | null } | null>(null);
   const scale = () => base.current.width / window.innerWidth;
 
   const dropTranslation = () => { asked.current++; setTranslation(null); };
-  const reset = () => { setSel(null); setMarks([]); setLive(null); setTool("move"); setTyping(null); setDragging(false); setLinking(false); setUnder(null); dropTranslation(); drag.current = null; };
+  const reset = () => { setSel(null); setMarks([]); setLive(null); setTool("move"); setTyping(null); setDragging(false); setLinking(false); setBarAt(null); setUnder(null); dropTranslation(); drag.current = null; };
   const load = useCallback(async () => {
     const bytes = await invoke<ArrayBuffer>("shot_frame");
     if (bytes.byteLength < 8) return;
@@ -260,7 +262,7 @@ function Shot() {
       setDragging(true);
       setLinking(false);
       dropTranslation();
-      if (g === null) { setSel({ x: p.x, y: p.y, w: 0, h: 0 }); setMarks([]); setTool("move"); }
+      if (g === null) { setSel({ x: p.x, y: p.y, w: 0, h: 0 }); setMarks([]); setTool("move"); setBarAt(null); }
     }
   };
   const move = (e: React.PointerEvent) => {
@@ -303,12 +305,27 @@ function Shot() {
     return { left: right + w < window.innerWidth ? right : left > 0 ? left : window.innerWidth - w - 12, top: Math.max(12, Math.min(sel.y / s, window.innerHeight - 340)), width: w };
   })();
 
-  // The toolbar sits under the selection, or inside it when there is no room.
+  // Dragging the toolbar by anything that is not a button moves it, kept on screen.
+  const barDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("button, .shot-link")) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    barDrag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const barMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = barDrag.current, r = e.currentTarget.getBoundingClientRect();
+    if (!d) return;
+    setBarAt({ left: Math.max(0, Math.min(window.innerWidth - r.width, e.clientX - d.dx)), top: Math.max(0, Math.min(window.innerHeight - r.height, e.clientY - d.dy)) });
+  };
+
+  // The toolbar sits under the selection, else above it, else (the whole screen is chosen) well clear of the bottom edge.
   const bar = sel && !dragging && mode === "shot" && (() => {
-    const s = scale(), w = 680;
+    if (barAt) return barAt;
+    const s = scale(), w = 710;
     const left = Math.max(8, Math.min(window.innerWidth - w - 8, (sel.x + sel.w) / s - w));
     const below = (sel.y + sel.h) / s + 8;
-    return { left, top: below + 46 < window.innerHeight ? below : Math.max(8, (sel.y + sel.h) / s - 54) };
+    const above = sel.y / s - 54;
+    return { left, top: below + 46 < window.innerHeight - 8 ? below : above >= 8 ? above : window.innerHeight - 140 };
   })();
 
   return (
@@ -334,7 +351,8 @@ function Shot() {
       )}
       {bar && tool === "step" && <Hint Icon={StepIcon} title="Alanın içinde sırayla tıkla: 1, 2, 3…" keys={[["Ctrl+Z", "Sonuncuyu sil"]]} />}
       {bar && (
-        <div className="shot-bar" style={bar}>
+        <div className="shot-bar" style={bar} onPointerDown={barDown} onPointerMove={barMove} onPointerUp={() => (barDrag.current = null)}>
+          <span className="shot-grip" title="Sürükleyip taşı"><GripVertical size={16} /></span>
           {TOOLS.map(([id, name, Icon]) => <button key={id} className={tool === id ? "on" : ""} title={name} aria-label={name} onClick={() => setTool(id)}><Icon size={16} /></button>)}
           <i />
           {COLORS.map((c) => <button key={c} className={`dot${color === c ? " on" : ""}`} title={c} aria-label={`Renk ${c}`} onClick={() => setColor(c)}><b style={{ background: c }} /></button>)}

@@ -565,6 +565,9 @@ pub fn get_setting_str(_app: &tauri::AppHandle, key: &str) -> Option<String> {
 
 /// Re-assert HWND_TOPMOST without activating the window.
 pub fn re_assert_topmost(hwnd: HWND) {
+    if crate::state::OVERLAY_UP.load(std::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
     unsafe {
         use windows::Win32::UI::WindowsAndMessaging::{
             SetWindowPos, GetWindowLongPtrW, SetWindowLongPtrW,

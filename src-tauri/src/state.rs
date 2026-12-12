@@ -192,3 +192,6 @@ pub fn dock_overlap_rect(label: &str) -> Option<IntRect> {
     dock_overlap_rects().lock().ok().and_then(|m| m.get(label).copied())
         .or_else(|| dock_rects().lock().ok().and_then(|m| m.get(label).copied()))
 }
+
+/// The screenshot overlay is on screen: the dock and notch must not raise themselves over it.
+pub static OVERLAY_UP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

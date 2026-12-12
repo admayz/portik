@@ -211,6 +211,9 @@ fn put_away(win: &WebviewWindow) {
     if !win.is_visible().unwrap_or(false) {
         return;
     }
+    if win.label() == SHOT {
+        crate::state::OVERLAY_UP.store(false, Ordering::SeqCst);
+    }
     let _ = win.hide();
     set_memory_level(win, true);
     set_suspended(win, true);
@@ -305,6 +308,13 @@ fn present(win: &WebviewWindow) {
     let _ = win.show();
     let _ = win.unminimize();
     let _ = win.set_focus();
+    #[cfg(windows)]
+    if let (true, Ok(hwnd)) = (win.label() == SHOT, win.hwnd()) {
+        // Over the dock and the notch, and they stay under until it closes.
+        use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE};
+        crate::state::OVERLAY_UP.store(true, Ordering::SeqCst);
+        let _ = unsafe { SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE) };
+    }
     if let Ok(hwnd) = win.hwnd() {
         unsafe {
             use windows::Win32::UI::WindowsAndMessaging::{
