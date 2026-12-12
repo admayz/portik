@@ -30,6 +30,14 @@ struct Incoming {
 }
 
 #[derive(Deserialize)]
+struct IncomingNotify {
+    title: String,
+    body: Option<String>,
+    app: Option<String>,
+    url: Option<String>,
+}
+
+#[derive(Deserialize)]
 struct IncomingAsk {
     name: Option<String>,
     project: Option<String>,
@@ -163,9 +171,10 @@ fn handle(mut stream: TcpStream, app: &AppHandle, token: &str) {
     let head = String::from_utf8_lossy(&buf[..head_end]).into_owned();
     let mut lines = head.split("\r\n");
     let request = lines.next().unwrap_or("");
-    let ask = match request {
-        "POST /activity HTTP/1.1" | "POST /activity HTTP/1.0" => false,
-        "POST /ask HTTP/1.1" | "POST /ask HTTP/1.0" => true,
+    let (ask, notify) = match request {
+        "POST /activity HTTP/1.1" | "POST /activity HTTP/1.0" => (false, false),
+        "POST /ask HTTP/1.1" | "POST /ask HTTP/1.0" => (true, false),
+        "POST /notify HTTP/1.1" | "POST /notify HTTP/1.0" => (false, true),
         _ => return reply(&mut stream, "404 Not Found"),
     };
     let (mut auth, mut length) = (String::new(), 0usize);
@@ -193,6 +202,21 @@ fn handle(mut stream: TcpStream, app: &AppHandle, token: &str) {
     }
     body.truncate(length);
 
+    if notify {
+        // A script, CI job or home-automation hook pushes a card to the notch.
+        let Ok(n) = serde_json::from_slice::<IncomingNotify>(&body) else {
+            return reply(&mut stream, "400 Bad Request");
+        };
+        let Some(title) = clean(Some(n.title), 120) else {
+            return reply(&mut stream, "400 Bad Request");
+        };
+        let url = n.url.filter(|u| u.starts_with("https://") || u.starts_with("http://"));
+        let _ = app.emit(
+            "notification-toast",
+            serde_json::json!({ "app": clean(n.app, 40).unwrap_or_else(|| "Webhook".into()), "title": title, "body": clean(n.body, 240).unwrap_or_default(), "icon": null, "aumid": "", "url": url }),
+        );
+        return reply(&mut stream, "204 No Content");
+    }
     if ask {
         let Ok(incoming) = serde_json::from_slice::<IncomingAsk>(&body) else {
             return reply(&mut stream, "400 Bad Request");
@@ -478,8 +502,39 @@ fn post(path: &str, body: String, wait: u64) -> Option<String> {
     Some(response)
 }
 
+/// "Edit · App.tsx": the tool and what it works on, from a PreToolUse hook event. The notch maps the tool name to a verb.
+fn tool_label(event: &serde_json::Value) -> Option<String> {
+    let tool = event["tool_name"].as_str()?;
+    let input = &event["tool_input"];
+    let text = |key: &str| input[key].as_str().filter(|v| !v.trim().is_empty());
+    let file = |p: &str| p.rsplit(['/', '\\']).next().unwrap_or(p).to_string();
+    let target = match tool {
+        "Edit" | "MultiEdit" | "Write" | "Read" => text("file_path").map(file),
+        "NotebookEdit" => text("notebook_path").map(file),
+        "Bash" => text("description").or_else(|| text("command")).map(|c| c.lines().next().unwrap_or(c).to_string()),
+        "Grep" | "Glob" => text("pattern").map(str::to_string),
+        "WebSearch" => text("query").map(str::to_string),
+        "WebFetch" => text("url").map(|u| u.split("//").last().unwrap_or(u).split('/').next().unwrap_or(u).to_string()),
+        "Task" | "Agent" => text("description").map(str::to_string),
+        _ => None,
+    };
+    Some(match target {
+        Some(t) => format!("{tool} · {t}"),
+        None => tool.to_string(),
+    })
+}
+
 fn send(args: &[String]) -> Option<()> {
-    send_with(args, None)
+    use std::io::IsTerminal;
+    // Hooks pipe the event JSON in; a person typing the command has a terminal and nothing to read.
+    let detail = (args.first().map(String::as_str) == Some("tool") && !std::io::stdin().is_terminal())
+        .then(|| {
+            let mut input = String::new();
+            let _ = std::io::stdin().read_to_string(&mut input);
+            serde_json::from_str::<serde_json::Value>(&input).ok().and_then(|e| tool_label(&e))
+        })
+        .flatten();
+    send_with(args, detail)
 }
 
 fn send_with(args: &[String], detail: Option<String>) -> Option<()> {
@@ -562,6 +617,11 @@ fn ask(args: &[String]) {
 }
 
 pub fn run_cli(args: &[String]) -> Option<i32> {
+    // `nectar.exe claude-limits` prints the 5-hour and weekly limits as JSON (never the login token), for scripts.
+    if args.get(1).map(String::as_str) == Some("claude-limits") {
+        println!("{}", serde_json::to_string(&crate::claude_usage::limits_now()).unwrap_or_default());
+        return Some(0);
+    }
     if args.get(1).map(String::as_str) != Some("agent") {
         return None;
     }
@@ -576,9 +636,41 @@ pub fn run_cli(args: &[String]) -> Option<i32> {
         }
         _ => {}
     }
+    if args.get(2).map(String::as_str) == Some("notify") {
+        let Some(title) = args.get(3).filter(|t| !t.starts_with("--")) else { return Some(2) };
+        let (mut body, mut app, mut url) = (None, None, None);
+        let mut rest = args[4..].iter();
+        while let Some(flag) = rest.next() {
+            match flag.as_str() {
+                "--body" => body = rest.next().cloned(),
+                "--app" => app = rest.next().cloned(),
+                "--url" => url = rest.next().cloned(),
+                _ => {}
+            }
+        }
+        let payload = serde_json::json!({ "title": title, "body": body, "app": app, "url": url }).to_string();
+        return Some(if post("/notify", payload, 2).is_some_and(|r| r.starts_with("HTTP/1.1 204")) { 0 } else { 1 });
+    }
     if args.get(2).map(String::as_str) == Some("ask") {
         ask(&args[3..]);
         return Some(0);
     }
     Some(if send(&args[2..]).is_some() { 0 } else { 1 })
+}
+
+#[cfg(test)]
+mod tool_label_tests {
+    use super::tool_label;
+    use serde_json::json;
+
+    #[test]
+    fn labels_tools_with_their_target() {
+        let l = |v| tool_label(&v);
+        assert_eq!(l(json!({"tool_name":"Edit","tool_input":{"file_path":"C:\\a\\b\\App.tsx"}})).as_deref(), Some("Edit · App.tsx"));
+        assert_eq!(l(json!({"tool_name":"Read","tool_input":{"file_path":"/x/y/z.rs"}})).as_deref(), Some("Read · z.rs"));
+        assert_eq!(l(json!({"tool_name":"Bash","tool_input":{"command":"npm run build\nnext"}})).as_deref(), Some("Bash · npm run build"));
+        assert_eq!(l(json!({"tool_name":"WebFetch","tool_input":{"url":"https://a.dev/x/y"}})).as_deref(), Some("WebFetch · a.dev"));
+        assert_eq!(l(json!({"tool_name":"TodoWrite","tool_input":{}})).as_deref(), Some("TodoWrite"));
+        assert_eq!(l(json!({})), None);
+    }
 }

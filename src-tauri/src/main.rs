@@ -4,8 +4,11 @@
 
 // Shared between platforms
 mod types;
+#[cfg(windows)]
+mod game_mode;
 mod caldav;
 mod calendar_sync;
+mod local_calendar;
 mod ics;
 mod i18n;
 
@@ -32,6 +35,23 @@ mod i18n;
 #[cfg(windows)] mod audio_devices;
 #[cfg(windows)] mod shelf;
 #[cfg(windows)] mod agent_api;
+#[cfg(windows)] mod notifications;
+#[cfg(windows)] mod gpu;
+#[cfg(windows)] mod nvml;
+#[cfg(windows)] mod clipboard;
+#[cfg(windows)] mod clip_store;
+#[cfg(windows)] mod watchers;
+#[cfg(windows)] mod dock_extras;
+#[cfg(windows)] mod widgets;
+#[cfg(windows)] mod monitor_brightness;
+#[cfg(windows)] mod claude_usage;
+#[cfg(windows)] mod cpu_info;
+#[cfg(windows)] mod fps;
+#[cfg(windows)] mod monitor;
+#[cfg(windows)] mod cleanup;
+#[cfg(windows)] mod shazam;
+#[cfg(windows)] mod usage;
+#[cfg(windows)] mod input_stats;
 #[cfg(windows)] mod memory_saver;
 #[cfg(windows)] mod webview_args;
 #[cfg(windows)] mod on_demand_windows;

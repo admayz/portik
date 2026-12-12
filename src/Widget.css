@@ -1,0 +1,403 @@
+html, body, #root { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+body { font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: #fff; user-select: none; }
+
+.w-card {
+  position: absolute;
+  inset: 10px;
+  box-sizing: border-box;
+  border-radius: 24px;
+  padding: 16px 18px;
+  background: linear-gradient(160deg, rgba(34, 34, 42, 0.92), rgba(18, 18, 24, 0.92));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+}
+
+/* Whole card drags the window; the note only drags by its top strip so the text stays selectable. */
+.w-drag { position: absolute; inset: 0; z-index: 1; }
+.w-drag-top { bottom: auto; height: 26px; }
+
+.w-card > :not(.w-drag):not(.w-close):not(.w-size):not(.w-grip) { position: relative; z-index: 2; pointer-events: none; }
+.w-note, .w-todo, .w-timer { pointer-events: auto !important; }
+.w-ctl button { pointer-events: auto; }
+
+.w-close {
+  position: absolute; top: 9px; right: 10px; z-index: 3;
+  display: grid; place-items: center; width: 20px; height: 20px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: #fff;
+  opacity: 0; cursor: pointer; transition: opacity 0.15s ease;
+}
+.w-card:hover .w-close { opacity: 0.8; }
+.w-close:hover { opacity: 1 !important; background: #ff453a; }
+
+
+
+.w-system { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; height: 100%; }
+.w-meter { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.w-meter span { font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; }
+.w-meter b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.w-meter i { flex: 1; margin-top: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); display: flex; align-items: flex-end; overflow: hidden; }
+.w-meter u { display: block; width: 100%; border-radius: 6px; }
+
+
+.w-music { display: flex; gap: 14px; align-items: center; height: 100%; }
+.w-music img, .w-art { width: 84px; height: 84px; flex: none; border-radius: 16px; object-fit: cover; background: rgba(255, 255, 255, 0.08); }
+.w-mt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.w-mt b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-mt span { font-size: 12px; opacity: 0.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-ctl { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.w-ctl button { border: 0; background: transparent; color: #fff; padding: 4px; cursor: pointer; opacity: 0.85; }
+.w-ctl button:hover { opacity: 1; }
+.w-ctl .w-play { width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, 0.16); display: grid; place-items: center; padding: 0; }
+.w-empty { display: grid; place-items: center; height: 100%; opacity: 0.5; font-size: 13px; pointer-events: none; }
+
+.w-note-card { padding-top: 28px; }
+.w-note { width: 100%; height: 100%; box-sizing: border-box; border: 0; outline: 0; resize: none; background: transparent; color: #fff; font: inherit; font-size: 13.5px; line-height: 1.5; user-select: text; }
+.w-note::placeholder { color: rgba(255, 255, 255, 0.35); }
+
+.w-timer { display: flex; flex-direction: column; justify-content: center; height: 100%; gap: 8px; }
+.w-timer > b { font-size: 40px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.w-tbar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.w-tbar u { display: block; height: 100%; border-radius: 3px; background: #ff9f0a; }
+.w-trow { display: flex; align-items: center; gap: 6px; }
+.w-trow span { flex: 1; }
+.w-trow button { border: 0; border-radius: 9px; padding: 5px 8px; background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 11.5px; cursor: pointer; display: grid; place-items: center; }
+.w-trow button:hover { background: rgba(255, 255, 255, 0.16); }
+.w-trow button.on { background: #ff9f0a; color: #000; font-weight: 600; }
+.w-trow .w-tplay { background: #fff; color: #000; }
+
+.w-todo-card { padding-top: 28px; }
+.w-todo { display: flex; flex-direction: column; height: 100%; gap: 8px; }
+.w-tlist { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.w-tlist::-webkit-scrollbar { width: 0; }
+.w-tempty { opacity: 0.4; font-size: 12.5px; padding: 4px 0; }
+.w-titem { display: flex; align-items: center; gap: 9px; padding: 4px 2px; font-size: 13px; }
+.w-titem span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-titem.done span { text-decoration: line-through; opacity: 0.4; }
+.w-chk { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.4); background: transparent; padding: 0; cursor: pointer; }
+.w-titem.done .w-chk { background: #30d158; border-color: #30d158; }
+.w-tdel { border: 0; background: transparent; color: #fff; opacity: 0; padding: 2px; cursor: pointer; }
+.w-titem:hover .w-tdel { opacity: 0.6; }
+.w-tinput { border: 0; outline: 0; border-radius: 10px; padding: 8px 10px; background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 12.5px; user-select: text; }
+
+.w-agent { display: flex; flex-direction: column; height: 100%; justify-content: center; gap: 2px; position: relative; }
+.w-ahead { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.w-ahead em { font-style: normal; opacity: 0.5; }
+.w-astep { font-size: 22px; font-weight: 700; margin-top: 4px; }
+.w-atarget { font-size: 12.5px; opacity: 0.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 16px; }
+.w-atime { position: absolute; right: 0; top: 2px; font-size: 11px; opacity: 0.5; font-variant-numeric: tabular-nums; }
+.agent-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #60a5fa; box-shadow: 0 0 8px #60a5fa; }
+.agent-dot.needs_input { background: #ff9f43; box-shadow: 0 0 10px #ff9f43; }
+.agent-dot.done { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+.agent-dot.error { background: #ff5f5f; box-shadow: 0 0 8px #ff5f5f; }
+
+.w-usage { display: flex; flex-direction: column; height: 100%; gap: 8px; justify-content: center; }
+.w-ulabel { font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; color: #d97757; }
+.w-urow { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; font-size: 12.5px; }
+.w-urow span { opacity: 0.65; }
+.w-urow b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.w-urow em { font-style: normal; font-size: 11px; opacity: 0.45; min-width: 56px; text-align: right; }
+.w-unote { font-size: 10.5px; opacity: 0.4; }
+
+/* No scrollbars: lists scroll with the wheel or touchpad, nothing draws a track or thumb. */
+* { scrollbar-width: none !important; }
+*::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+
+.w-size {
+  position: absolute; top: 9px; right: 36px; z-index: 3;
+  display: grid; place-items: center; width: 20px; height: 20px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: #fff;
+  opacity: 0; cursor: pointer; transition: opacity 0.15s ease;
+}
+.w-card:hover .w-size { opacity: 0.8; }
+.w-size:hover { opacity: 1 !important; background: rgba(255, 255, 255, 0.25); }
+
+/* Weather: current + 5 days (+ hourly when large) */
+
+/* System: meters, stats grid, sparklines */
+.w-system { display: flex; flex-direction: column; gap: 10px; }
+.w-meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; flex: 1; min-height: 0; }
+.w-spark { flex: 1; min-height: 0; margin: 4px -4px -2px; }
+.w-spark svg { width: 100%; height: 100%; display: block; }
+.w-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 12px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.w-stats div { display: flex; flex-direction: column; min-width: 0; }
+.w-stats em { font-style: normal; font-size: 10px; opacity: 0.5; }
+.w-stats b { font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Music: progress + lyrics */
+.w-music { flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; }
+.w-mtop { display: flex; gap: 14px; align-items: center; }
+.w-music.s2 { justify-content: flex-start; }
+.w-music.s2 .w-mtop img, .w-music.s2 .w-art { width: 76px; height: 76px; }
+.w-music.s1 .w-mtop img, .w-music.s1 .w-art { width: 96px; height: 96px; }
+.w-mbar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.w-mbar u { display: block; height: 100%; border-radius: 2px; background: #fff; }
+.w-lyrics { flex: 1; min-height: 0; overflow: hidden; }
+.w-lyrics .lyr { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; height: 100%; text-align: center; overflow: hidden; }
+.w-lyrics .lyr-cur { font-size: 17px; font-weight: 700; line-height: 1.25; }
+.w-lyrics .lyr-dim { font-size: 12.5px; opacity: 0.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; min-height: 1em; }
+.w-lyrics .lyr-far { opacity: 0.2; }
+.w-lyrics .xp, .w-lyrics .lyr-plain { height: 100%; display: flex; flex-direction: column; overflow-y: auto; white-space: pre-line; font-size: 12.5px; line-height: 1.5; }
+.w-lyrics .xp-empty { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 12px; opacity: 0.5; }
+
+/* Markets, processes, Docker */
+.w-markets, .w-procs, .w-docker { display: flex; flex-direction: column; gap: 6px; height: 100%; }
+.w-qrow { display: grid; grid-template-columns: 1fr auto 52px; gap: 10px; align-items: baseline; font-size: 13px; }
+.w-qrow span { opacity: 0.7; }
+.w-qrow b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.w-qrow em { font-style: normal; font-size: 11.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.w-qrow em.up { color: #30d158; }
+.w-qrow em.down { color: #ff453a; }
+.w-markets .w-unote { margin-top: auto; }
+.w-prow { display: grid; grid-template-columns: 1fr 54px 34px 58px; gap: 8px; align-items: center; font-size: 12px; }
+.w-prow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-prow i { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.w-prow u { display: block; height: 100%; border-radius: 3px; background: #2dd4bf; }
+.w-prow em { font-style: normal; font-size: 11px; opacity: 0.6; text-align: right; font-variant-numeric: tabular-nums; }
+.w-crow { display: grid; grid-template-columns: 8px 1fr auto; gap: 9px; align-items: center; font-size: 12.5px; }
+.w-crow i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); }
+.w-crow i.up { background: #30d158; box-shadow: 0 0 6px #30d158; }
+.w-crow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-crow em { font-style: normal; font-size: 11px; opacity: 0.5; }
+
+.w-pn { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.w-usage { gap: 9px; justify-content: flex-start; }
+.w-uhead { display: flex; align-items: center; justify-content: space-between; }
+.w-uhead em { font-style: normal; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(217, 119, 87, 0.2); color: #e9a287; }
+.w-lim { display: flex; flex-direction: column; gap: 4px; }
+.w-lhead { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; }
+.w-lhead span { opacity: 0.7; }
+.w-lhead b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.w-lbar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.w-lbar u { display: block; height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+.w-lim em { font-style: normal; font-size: 10.5px; opacity: 0.5; }
+.w-lerr { font-size: 12px; color: #ff9f0a; line-height: 1.35; }
+.w-usage .w-unote { margin-top: auto; }
+
+/* Music widget: the shared MusicCard fills the card and keeps its buttons and seek bar clickable */
+.w-music-card { padding: 16px 18px; }
+.w-music-card .mc { height: 100%; justify-content: center; }
+.w-music-card .mc-seek { pointer-events: auto; }
+.w-music-card .w-lyrics { flex: 1; min-height: 0; }
+.w-music-card .mc-l { justify-content: flex-start; }
+
+/* Clicking the Claude widget opens the usage window */
+.w-usage { pointer-events: auto !important; cursor: pointer; }
+
+/* System widget: every figure lives inside a card */
+.w-sgrid { display: grid; gap: 8px; height: 100%; }
+.w-sgrid.s0 { grid-template-columns: repeat(3, 1fr); }
+.w-sgrid.s1 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.w-sgrid.s2 { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; }
+.w-sc {
+  position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  padding: 10px 12px; border-radius: 14px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+.w-sc.wide { grid-column: span 2; }
+.w-sclabel { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; }
+.w-scval { margin-top: 2px; font-size: 24px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.w-scval small { margin-left: 3px; font-size: 11px; font-weight: 500; opacity: 0.5; }
+.w-scsub { margin-top: 2px; font-size: 11px; opacity: 0.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-scspark { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; opacity: 0.9; }
+.w-scspark svg { width: 100%; height: 100%; display: block; }
+.w-sgrid.s0 .w-scval { font-size: 20px; }
+.w-sgrid.s0 .w-sc { padding: 9px 10px; }
+.w-sgrid.s0 .w-scsub { font-size: 10px; white-space: normal; line-height: 1.25; }
+
+/* FPS joins the system widget: three columns from medium up, disk as a wide strip on large */
+.w-sgrid.s1 { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; }
+.w-sgrid.s2 { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr 64px; }
+.w-sc.full { grid-column: span 3; flex-direction: row; align-items: baseline; gap: 10px; }
+.w-sc.full .w-scval { margin-top: 0; }
+
+/* ── Appearance styles (chosen once in the library, shared by every widget) ───────────────── */
+.w-card { border-radius: 26px; }
+.w-style-matte {
+  background: linear-gradient(180deg, rgba(42, 42, 54, 0.9), rgba(24, 24, 32, 0.92));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 34px -14px rgba(0, 0, 0, 0.75);
+}
+.w-style-blur {
+  background: rgba(48, 48, 66, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 12px 30px -14px rgba(0, 0, 0, 0.55);
+}
+.w-style-clear {
+  background: rgba(10, 10, 16, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+}
+.w-style-liquid {
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, 0.28), transparent 55%),
+    radial-gradient(100% 70% at 100% 100%, rgba(120, 160, 255, 0.2), transparent 62%),
+    rgba(40, 40, 58, 0.5);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 16px 40px -16px rgba(0, 0, 0, 0.6);
+}
+.w-style-solid {
+  background: #1c1c24;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 12px 30px -14px rgba(0, 0, 0, 0.7);
+}
+
+/* Corner grip: drag to resize */
+.w-grip {
+  position: absolute; right: 8px; bottom: 8px; z-index: 4; width: 20px; height: 20px;
+  display: grid; place-items: center; color: #fff; opacity: 0; cursor: nwse-resize; pointer-events: auto; touch-action: none;
+  transition: opacity 0.15s ease;
+}
+.w-card:hover .w-grip { opacity: 0.55; }
+.w-grip:hover { opacity: 1 !important; }
+
+/* Type: quieter and a little larger, closer to the reference sets */
+
+/* Clicking the system widget opens the assistant window */
+.w-sgrid { pointer-events: auto !important; cursor: pointer; }
+
+/* ── Clock, calendar, weather: one family. Sentence case, one accent each, no boxes inside the card ── */
+.w-clock, .w-cal, .w-weather { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.w-clock em, .w-clock i, .w-cal em, .w-weather em, .w-weather i, .w-weather s, .w-weather u { font-style: normal; text-decoration: none; }
+
+.w-clock { height: 100%; container-type: size; }
+.w-cin { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.w-clock b { display: flex; align-items: baseline; font-size: 54px; line-height: 0.95; font-weight: 700; letter-spacing: -0.04em; }
+.w-clock b i { font-weight: 300; opacity: 0.45; margin: 0 1px; }
+.w-clock b span:last-child { font-weight: 300; }
+.w-clock em { margin-top: 6px; font-size: 12.5px; opacity: 0.7; white-space: nowrap; }
+.w-cday { display: flex; gap: 2px; margin-top: 8px; }
+.w-cday u { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); }
+.w-cday u.past { background: rgba(255, 255, 255, 0.55); }
+.w-cday u.now { background: #ff9f0a; }
+/* Squarish or tall: hours over minutes, as large as the card allows. */
+@container (max-aspect-ratio: 7/5) {
+  .w-cin { align-items: center; text-align: center; }
+  .w-clock b { flex-direction: column; align-items: center; font-size: min(52cqw, 34cqh); line-height: 0.86; }
+  .w-clock b i { display: none; }
+  .w-clock em { font-size: 11.5px; }
+  .w-cday { align-self: stretch; }
+}
+
+.w-cal { display: flex; flex-direction: column; height: 100%; gap: 10px; }
+.w-chead { display: flex; align-items: center; gap: 10px; }
+.w-chead b { font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
+.w-chead div { display: flex; flex-direction: column; line-height: 1.25; }
+.w-chead span { font-size: 14px; font-weight: 600; color: #ff6b5e; text-transform: capitalize; }
+.w-chead em { font-size: 12px; opacity: 0.6; text-transform: capitalize; }
+.w-cgrid { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: auto; grid-auto-rows: 1fr; justify-items: center; align-items: center; font-size: 12px; font-weight: 500; }
+.w-cgrid em { font-size: 10.5px; opacity: 0.4; }
+.w-cgrid span { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 8px; }
+.w-cgrid span.end { opacity: 0.55; }
+.w-cgrid span.out { opacity: 0.22; }
+.w-cgrid span.today { background: #ff5a4f; color: #fff; font-weight: 700; }
+
+.w-weather { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; height: 100%; }
+.w-weather.s0 { justify-content: center; }
+.w-wtop { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.w-wplace { display: flex; flex-direction: column; min-width: 0; }
+.w-wplace span { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-wplace b { font-size: 54px; font-weight: 300; line-height: 1; letter-spacing: -0.04em; }
+.w-wcond { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 2px; min-width: 0; }
+.w-wcond span { font-size: 12.5px; font-weight: 600; }
+.w-wcond em { font-size: 11px; opacity: 0.65; white-space: nowrap; }
+.w-weather.s0 .w-wcond em { display: none; }
+.w-weather.s0 .w-wplace b { font-size: 40px; }
+.w-wicon { color: #ffd60a; flex: none; }
+.sky-night .w-wicon { color: #c7d2fe; }
+.sky-cloud .w-wicon, .sky-snow .w-wicon { color: #e2e8f0; }
+.sky-rain .w-wicon, .sky-storm .w-wicon { color: #7dd3fc; }
+.w-whours { display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; }
+.w-whours div { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.w-whours em { font-size: 11px; opacity: 0.6; }
+.w-whours i { font-size: 9.5px; height: 12px; line-height: 12px; color: #7dd3fc; font-weight: 600; }
+.w-whours b { font-size: 13px; font-weight: 600; }
+.w-wdays { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.w-wdays div { display: grid; grid-template-columns: 46px 20px 28px 1fr 28px; align-items: center; gap: 8px; font-size: 12.5px; }
+.w-wdays em { text-transform: capitalize; font-weight: 600; }
+.w-wdays i { opacity: 0.55; text-align: right; }
+.w-wdays b { font-weight: 600; text-align: right; }
+.w-wdays s { position: relative; height: 4px; border-radius: 2px; background: rgba(0, 0, 0, 0.25); }
+.w-wdays u { position: absolute; top: 0; bottom: 0; min-width: 4px; border-radius: 2px; background: linear-gradient(90deg, #7dd3fc, #ffd60a); }
+
+/* The weather card takes the colour of the sky outside; the see-through styles keep only a tint. */
+.w-card:has(.sky-sun) { --sky-a: 46, 130, 214; --sky-b: 108, 180, 232; }
+.w-card:has(.sky-night) { --sky-a: 22, 28, 66; --sky-b: 62, 66, 128; }
+.w-card:has(.sky-cloud) { --sky-a: 62, 76, 100; --sky-b: 112, 128, 152; }
+.w-card:has(.sky-rain) { --sky-a: 30, 48, 74; --sky-b: 66, 98, 132; }
+.w-card:has(.sky-snow) { --sky-a: 74, 98, 132; --sky-b: 142, 164, 194; }
+.w-card:has(.sky-storm) { --sky-a: 30, 26, 54; --sky-b: 82, 70, 110; }
+.w-weather-card.w-style-matte, .w-weather-card.w-style-solid { background: linear-gradient(170deg, rgb(var(--sky-a, 34, 34, 42)), rgb(var(--sky-b, 34, 34, 42))); }
+.w-weather-card.w-style-blur, .w-weather-card.w-style-liquid { background: linear-gradient(170deg, rgba(var(--sky-a, 48, 48, 66), 0.6), rgba(var(--sky-b, 48, 48, 66), 0.4)); }
+.w-wicon { transition: opacity 0.15s ease; }
+.w-card:hover .w-wicon { opacity: 0; } /* the close button sits there */
+
+/* ── The same family for every widget: one typeface, one header line, light large figures, no capitals ── */
+.w-card { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.w-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; flex: none; pointer-events: none; }
+.w-head > span { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-head em { display: flex; align-items: center; gap: 7px; font-style: normal; font-size: 11.5px; opacity: 0.6; white-space: nowrap; }
+.w-card:hover .w-head em { opacity: 0; } /* the close button sits there */
+
+.w-note-card, .w-todo-card { padding-top: 16px; }
+.w-card > .w-zoom .w-todo { pointer-events: none !important; }
+.w-todo .w-tlist, .w-todo .w-tinput { pointer-events: auto; }
+.w-notewrap { display: flex; flex-direction: column; height: 100%; gap: 8px; }
+.w-notewrap .w-note { flex: 1; min-height: 0; height: auto; pointer-events: auto; }
+
+.w-timer { gap: 6px; justify-content: space-between; }
+.w-timer > b { font-size: 40px; font-weight: 300; letter-spacing: -0.04em; }
+.w-trow button { border-radius: 8px; }
+.w-tinput { border-radius: 8px; }
+.w-chk { border-radius: 6px; }
+
+.w-agent { justify-content: space-between; }
+.w-astep { font-size: 30px; font-weight: 300; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-idle { opacity: 0.55; font-size: 24px; }
+.w-atime { top: auto; bottom: 0; }
+
+.w-lhead span { font-weight: 600; opacity: 0.85; }
+.w-lhead b { font-size: 20px; font-weight: 300; }
+.w-qrow b { font-size: 18px; font-weight: 300; }
+.w-qrow span, .w-prow span, .w-crow span { font-weight: 600; opacity: 0.9; }
+.w-qrow, .w-prow, .w-crow { font-size: 12.5px; }
+
+/* System keeps its cards; only its type follows the family */
+.w-sclabel { font-size: 12px; font-weight: 600; letter-spacing: 0; }
+.w-scval { font-size: 26px; font-weight: 300; letter-spacing: -0.03em; }
+.w-sgrid.s0 .w-scval { font-size: 22px; }
+
+.mc b { letter-spacing: -0.01em; }
+
+/* No boxes anywhere: the system figures sit on the card like the weather and calendar ones. */
+.w-sgrid { column-gap: 16px; row-gap: 10px; }
+.w-sc { padding: 0 !important; border-radius: 0; background: none; box-shadow: none; }
+.w-scspark { height: 34px; }
+.w-sgrid.s2 { grid-template-rows: 1fr 1fr 34px; }
+.w-sc.full { border-top: 1px solid rgba(255, 255, 255, 0.14); padding-top: 10px !important; }
+.w-trow button { white-space: nowrap; padding: 5px 6px; }
+.w-music-card .mc-src { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #1ed760; }
+
+/* Audio: volume and every output, one click to switch */
+.w-audio { display: flex; flex-direction: column; height: 100%; gap: 10px; pointer-events: auto !important; }
+.w-audio button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+.w-vol { display: flex; align-items: center; gap: 10px; }
+.w-vol button { display: grid; place-items: center; }
+.w-vol input { flex: 1; min-width: 0; height: 6px; margin: 0; appearance: none; border-radius: 3px; cursor: pointer; background: linear-gradient(90deg, #c084fc var(--p), rgba(255, 255, 255, 0.16) var(--p)); }
+.w-vol input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.w-outs { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.w-audio .w-outs button { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 8px; text-align: left; font-size: 12.5px; opacity: 0.65; flex: none; }
+.w-audio .w-outs button:hover { opacity: 1; background: rgba(255, 255, 255, 0.08); }
+.w-audio .w-outs button.on { opacity: 1; font-weight: 600; background: rgba(192, 132, 252, 0.22); }
+.w-outs span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Game summary */
+.w-game { display: flex; flex-direction: column; justify-content: space-between; height: 100%; gap: 6px; pointer-events: auto !important; cursor: pointer; }
+.w-gname { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.w-gname em, .w-gstats em { font-style: normal; font-weight: 400; font-size: 11px; opacity: 0.6; }
+.w-gstats { display: grid; grid-template-columns: 1fr 1.3fr; gap: 6px 12px; }
+.w-gstats div { display: flex; flex-direction: column; min-width: 0; }
+.w-gstats b { font-size: 26px; font-weight: 300; line-height: 1.1; letter-spacing: -0.03em; }
+.w-gstats b.bad { color: #ff9f0a; }
+.w-gnote { font-size: 11.5px; opacity: 0.65; }
+.w-gnote.bad { color: #ff8a82; opacity: 1; }
+
+/* Song recognition (the panel itself is styled in components/SongPanel.css) */
+.w-song { display: flex; flex-direction: column; height: 100%; gap: 9px; pointer-events: auto !important; }

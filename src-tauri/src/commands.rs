@@ -807,7 +807,8 @@ fn launch_path(path: &str, args: Option<&str>) {
 }
 
 #[tauri::command]
-pub async fn get_active_windows() -> Vec<AppInfo> {
+pub async fn get_active_windows(app: AppHandle) -> Vec<AppInfo> {
+    let split_profiles = crate::utils::get_setting_str(&app, "nectar-dock-split-profiles").as_deref() == Some("true");
     tauri::async_runtime::spawn_blocking(move || {
         use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
         // COM is needed here, each window's AppUserModelID comes from the shell property store.
@@ -816,6 +817,15 @@ pub async fn get_active_windows() -> Vec<AppInfo> {
         let mut apps: Vec<AppInfo> = Vec::new();
         unsafe {
             let _ = EnumWindows(Some(enum_windows_proc), LPARAM(&mut apps as *mut Vec<AppInfo> as isize));
+        }
+
+        if split_profiles {
+            for app in &mut apps {
+                if let Some(profile) = app.hwnd.and_then(|h| window_profile(HWND(h as *mut _), &app.path)) {
+                    app.name = profile.name;
+                    app.args = profile.directory.map(|dir| format!("--profile-directory=\"{dir}\""));
+                }
+            }
         }
 
         let mut grouped: HashMap<String, AppInfo> = HashMap::new();
@@ -1294,6 +1304,14 @@ pub(crate) fn is_browser_pwa_aumid(id: &str) -> bool {
     id.contains('!') || id.contains("_crx_") || browser_web_app_id_from_aumid(id).is_some()
 }
 
+fn window_profile(hwnd: HWND, path: &str) -> Option<crate::utils::BrowserProfile> {
+    if !is_browser_host_process(path) {
+        return None;
+    }
+    crate::utils::get_window_app_user_model_id(hwnd).filter(|id| !is_browser_pwa_aumid(id))?;
+    crate::utils::get_window_browser_profile(hwnd)
+}
+
 unsafe fn pwa_icon_for_window(hwnd: HWND, process_path: &str) -> Option<String> {
     // The window's own AUMID is the most reliable, the command line isn't (Edge reuses its browser process).
     match crate::utils::get_window_app_user_model_id(hwnd) {
@@ -1495,6 +1513,28 @@ fn is_generic_icon(icon: &str) -> bool {
     generic_exe_icon().is_some_and(|g| g == icon)
 }
 
+fn icon_from_resource(location: &str) -> Option<String> {
+    use windows::Win32::UI::Shell::ExtractIconExW;
+    use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, HICON};
+
+    let (file, index) = match location.rsplit_once(',') {
+        Some((file, index)) => (file.trim(), index.trim().parse::<i32>().ok()?),
+        None => (location.trim(), 0),
+    };
+    if file.is_empty() || !std::path::Path::new(file).exists() {
+        return None;
+    }
+    let wide: Vec<u16> = file.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut large = HICON::default();
+    let extracted = unsafe { ExtractIconExW(windows::core::PCWSTR(wide.as_ptr()), index, Some(&mut large), None, 1) };
+    if extracted == 0 || large.is_invalid() {
+        return None;
+    }
+    let icon = unsafe { icon_to_base64(large) };
+    let _ = unsafe { DestroyIcon(large) };
+    icon
+}
+
 fn icon_from_exe_neighbourhood(exe: &str) -> Option<String> {
     use windows::Win32::UI::Shell::ExtractIconExW;
     use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, HICON};
@@ -1576,6 +1616,25 @@ pub async fn get_app_icon(app: AppHandle, path: String, name: Option<String>, hw
             if let Some(icon) = icon {
                 return Ok(Some(icon));
             }
+        }
+    }
+
+    if is_browser_host_process(&path) && (hwnd.is_some() || name.is_some()) {
+        let (path_owned, name_owned) = (path.clone(), name.clone());
+        let split = crate::utils::get_setting_str(&app, "nectar-dock-split-profiles").as_deref() == Some("true");
+        let icon = tauri::async_runtime::spawn_blocking(move || unsafe {
+            let com = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED).is_ok();
+            let icon = hwnd
+                .filter(|_| split)
+                .and_then(|h| window_profile(HWND(h as *mut _), &path_owned))
+                .and_then(|profile| profile.icon)
+                .and_then(|location| icon_from_resource(&location))
+                .or_else(|| name_owned.and_then(|n| crate::taskbar_pins::icon_for_named_pin(&path_owned, &n)));
+            if com { windows::Win32::System::Com::CoUninitialize(); }
+            icon
+        }).await.unwrap_or(None);
+        if let Some(icon) = icon {
+            return Ok(Some(icon));
         }
     }
 
@@ -2050,9 +2109,9 @@ pub async fn get_installed_apps() -> Vec<AppInfo> {
 #[tauri::command]
 pub fn hide_native_osd() {
     unsafe {
-        use windows::Win32::UI::WindowsAndMessaging::{FindWindowA, ShowWindow, SW_HIDE};
+        use windows::Win32::UI::WindowsAndMessaging::{FindWindowA, ShowWindowAsync, SW_HIDE};
         let class1 = windows::core::PCSTR(c"NativeHWNDHost".as_ptr() as *const u8);
-        if let Ok(hwnd) = FindWindowA(class1, windows::core::PCSTR::null()) { let _ = ShowWindow(hwnd, SW_HIDE); }
+        if let Ok(hwnd) = FindWindowA(class1, windows::core::PCSTR::null()) { let _ = ShowWindowAsync(hwnd, SW_HIDE); }
     }
 }
 
@@ -2258,7 +2317,7 @@ pub fn app_media_control(app_id: String, action: String) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_media_source_app() {
     unsafe {
         use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager;
@@ -2347,6 +2406,9 @@ pub fn open_media_source_app() {
 
 #[tauri::command]
 pub fn set_volume(volume: f32) { if let Some(sender) = COMMAND_SENDER.get() { let _ = sender.send(crate::types::SystemCommand::SetVolume(volume)); } }
+
+#[tauri::command]
+pub fn toggle_mute() { if let Some(sender) = COMMAND_SENDER.get() { let _ = sender.send(crate::types::SystemCommand::VolumeMute); } }
 
 /// Full path of a process, None if we can't open it.
 unsafe fn process_image_path(pid: u32) -> Option<String> {
@@ -2443,7 +2505,9 @@ unsafe fn friendly_process_name_uncached(path: &str) -> String {
 
         let chars = std::slice::from_raw_parts(value_ptr as *const u16, value_len as usize);
         let description = String::from_utf16_lossy(chars)
-            .trim_end_matches('\0')
+            .split('\0')
+            .next()
+            .unwrap_or_default()
             .trim()
             .to_string();
         if !description.is_empty() {
@@ -2635,6 +2699,7 @@ pub fn clear_volume_mixer_rect() {
 }
 
 pub fn restore_taskbar_and_exit(handle: &AppHandle) {
+    crate::diagnostics::clean_exit("quit requested (menu, tray or command)");
     SHUTTING_DOWN.store(true, Ordering::Relaxed);
     NATIVE_TASKBAR_HIDDEN.store(false, Ordering::SeqCst);
     for (_, w) in handle.webview_windows() {
@@ -2948,12 +3013,20 @@ pub fn save_setting(app: AppHandle, key: String, value: serde_json::Value) -> Re
         re_register_appbars(&app, &settings);
     }
 
+    if key == "nectar-dock-reserve-space" {
+        for (label, win) in app.webview_windows() {
+            if crate::state::is_dock_label(&label) && crate::state::get_flag(crate::state::dock_appbar_registered(), &label) {
+                register_dock_appbar(win);
+            }
+        }
+    }
+
     if key == "nectar-agent-api" {
         let on = matches!(settings[&key].as_str(), Some("true")) || settings[&key].as_bool() == Some(true);
         std::thread::spawn(move || crate::agent_api::set_hooks(on));
     }
 
-    if key == "nectar-notch-hotkey" {
+    if key == "nectar-notch-hotkey" || key == "nectar-notch-cycle-hotkey" {
         crate::hotkeys::reload();
     }
 
@@ -3366,6 +3439,8 @@ pub struct SystemMetrics {
     disk_free_gb: u64,
     net_up: u64,
     net_down: u64,
+    gpu: Option<u32>,
+    ram_total_gb: f32,
 }
 
 #[tauri::command]
@@ -3377,7 +3452,15 @@ pub fn get_system_metrics() -> SystemMetrics {
         disk_free_gb: get_disk_space().unwrap_or(0),
         net_up,
         net_down,
+        gpu: crate::gpu::usage(),
+        ram_total_gb: ram_total_gb(),
     }
+}
+
+fn ram_total_gb() -> f32 {
+    let mut mem = windows::Win32::System::SystemInformation::MEMORYSTATUSEX::default();
+    mem.dwLength = std::mem::size_of::<windows::Win32::System::SystemInformation::MEMORYSTATUSEX>() as u32;
+    unsafe { windows::Win32::System::SystemInformation::GlobalMemoryStatusEx(&mut mem) }.map(|_| mem.ullTotalPhys as f32 / 1073741824.0).unwrap_or(0.0)
 }
 
 #[tauri::command]

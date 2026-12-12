@@ -225,6 +225,12 @@ impl IDropTarget_Impl for ShelfDropTarget_Impl {
                 *self.enter_valid.get() = false;
                 *effect = DROPEFFECT_NONE;
             }
+            // Files dropped on the dock: the page decides (the Recycle Bin button takes them).
+            if let Some((paths, hdrop)) = pdata.as_ref().and_then(|data| unsafe { ShelfDropTarget::extract_files(data) }) {
+                let point = unsafe { self.client_point(_pt) };
+                let _ = self.app.emit_to(self.label.as_str(), "dock-file-drop", serde_json::json!({ "x": point.x, "y": point.y, "paths": paths }));
+                unsafe { DragFinish(hdrop) };
+            }
             let _ = self.app.emit_to(self.label.as_str(), "dock-file-drag-end", ());
             return Ok(());
         }

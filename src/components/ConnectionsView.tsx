@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { ChevronLeft, Lock, X, Bluetooth, Check, Speaker } from "lucide-react";
+import { ChevronLeft, Lock, X, Bluetooth, Check, Speaker, LogIn, Plus } from "lucide-react";
 import { useT } from "../i18n";
 import { setVisibleInterval } from "../hooks/visibleInterval";
+import { SpeakerIcon } from "../icons";
+import { isLinux } from "../platform";
 
 interface WifiNetwork {
   ssid: string;
@@ -72,6 +74,11 @@ function AppVolumes() {
     invoke("set_app_volume", { pid, volume }).catch(() => {});
   };
 
+  const toggleMute = (pid: number, muted: boolean) => {
+    setSessions((prev) => prev?.map((s) => (s.pid === pid ? { ...s, is_muted: muted } : s)) ?? prev);
+    invoke("set_app_mute", { pid, muted }).catch(() => {});
+  };
+
   return (
     <>
       <div className="cv-section">{t("connections.audio.apps")}</div>
@@ -79,6 +86,16 @@ function AppVolumes() {
       {sessions?.map((s) => (
         <div key={s.pid} className="cv-row cv-app-row">
           <span className="cv-name">{s.name}</span>
+          <button
+            type="button"
+            className={`cv-mute${s.is_muted ? " muted" : ""}`}
+            title={s.is_muted ? t("overlay.unmute") : t("overlay.mute")}
+            aria-label={s.is_muted ? t("overlay.unmute") : t("overlay.mute")}
+            aria-pressed={s.is_muted}
+            onClick={(e) => { e.stopPropagation(); toggleMute(s.pid, !s.is_muted); }}
+          >
+            <SpeakerIcon size={14} muted={s.is_muted} />
+          </button>
           <div className="cc-classic-slider-track">
             <input
               type="range"
@@ -110,6 +127,7 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, tip = () 
   const [passwordFor, setPasswordFor] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
 
   useEffect(() => {
     if (passwordFor === null) return;
@@ -121,7 +139,10 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, tip = () 
 
   const refresh = useCallback(async () => {
     try {
-      if (kind === "wifi") setNetworks(await invoke<WifiNetwork[]>("wifi_scan"));
+      if (kind === "wifi") {
+        invoke<boolean>("wifi_needs_sign_in").then(setNeedsSignIn).catch(() => {});
+        setNetworks(await invoke<WifiNetwork[]>("wifi_scan"));
+      }
       else if (kind === "audio") setOutputs(await invoke<OutputDevice[]>("get_audio_devices"));
       else setDevices(await invoke<BluetoothDeviceInfo[]>("bluetooth_devices"));
       setError("");
@@ -207,6 +228,13 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, tip = () 
 
         {kind === "audio" && <AppVolumes />}
 
+        {kind === "wifi" && needsSignIn && (
+          <div className="cv-row" onClick={() => void run("sign-in", () => invoke("wifi_open_sign_in"))}>
+            <LogIn size={13} className="cv-bt-icon" />
+            <span className="cv-name">{t("connections.signIn")}</span>
+          </div>
+        )}
+
         {kind === "wifi" && networks?.map((n) => (
           <div key={n.ssid}>
             <div
@@ -247,6 +275,13 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, tip = () 
             )}
           </div>
         ))}
+
+        {kind === "bluetooth" && !isLinux && (
+          <div className="cv-row" onClick={() => void run("add-device", () => invoke("bluetooth_add_device"))}>
+            <Plus size={13} className="cv-bt-icon" />
+            <span className="cv-name">{t("connections.addDevice")}</span>
+          </div>
+        )}
 
         {kind === "bluetooth" && devices?.map((d) => (
           <div key={d.id} className={`cv-row${d.connected ? " connected" : ""}`}>

@@ -6,6 +6,9 @@ import { Dropdown } from "./Dropdown";
 import { useT } from "../i18n";
 
 const DELAYS = [
+  { value: "100", label: "0.1 s" },
+  { value: "200", label: "0.2 s" },
+  { value: "300", label: "0.3 s" },
   { value: "800", label: "0.8 s" },
   { value: "2000", label: "2 s" },
   { value: "5000", label: "5 s" },
@@ -21,7 +24,7 @@ export function HideDelay() {
   const t = useT();
   const [value, setValue] = useState(() => {
     const saved = localStorage.getItem("nectar-dock-hide-delay");
-    return saved && DELAYS.some((d) => d.value === saved) ? saved : "800";
+    return saved && DELAYS.some((d) => d.value === saved) ? saved : "100";
   });
 
   const change = (next: string) => {

@@ -53,11 +53,40 @@ const START_TAP_GRACE_MS: i64 = 700;
 /// Unassigned virtual key used as the mask key (see send_start_menu_mask).
 const MASK_VK: u16 = 0xE8;
 
+static KEYBOARD_HOOK: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+static MOUSE_HOOK_THREAD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+const MOUSE_HOOK_PAUSE: u32 = windows::Win32::UI::WindowsAndMessaging::WM_APP + 10;
+
+/// Must run on the main thread, which owns the keyboard hook.
+pub fn set_input_hooks_paused(paused: bool) {
+    use windows::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, UnhookWindowsHookEx, HHOOK};
+    let thread = MOUSE_HOOK_THREAD.load(Ordering::SeqCst);
+    if thread != 0 {
+        unsafe {
+            let _ = PostThreadMessageW(thread, MOUSE_HOOK_PAUSE, windows::Win32::Foundation::WPARAM(paused as usize), windows::Win32::Foundation::LPARAM(0));
+        }
+    }
+    if paused {
+        let hook = KEYBOARD_HOOK.swap(0, Ordering::SeqCst);
+        if hook != 0 {
+            let _ = unsafe { UnhookWindowsHookEx(HHOOK(hook as *mut _)) };
+        }
+    } else if KEYBOARD_HOOK.load(Ordering::SeqCst) == 0 {
+        if let Some(app) = KEYBOARD_HOOK_APP_HANDLE.get().cloned() {
+            WIN_KEY_DOWN.store(false, Ordering::Relaxed);
+            setup_keyboard_hook(app);
+        }
+    }
+}
+
 pub fn setup_keyboard_hook(app: AppHandle) -> Option<windows::Win32::UI::WindowsAndMessaging::HHOOK> {
     let _ = KEYBOARD_HOOK_APP_HANDLE.set(app);
     unsafe {
         match windows::Win32::UI::WindowsAndMessaging::SetWindowsHookExA(windows::Win32::UI::WindowsAndMessaging::WH_KEYBOARD_LL, Some(keyboard_hook_proc), None, 0) {
-            Ok(h) => Some(h),
+            Ok(h) => {
+                KEYBOARD_HOOK.store(h.0 as isize, Ordering::SeqCst);
+                Some(h)
+            }
             Err(e) => {
                 crate::diagnostics::log(&format!("keyboard hook install failed: {e}"));
                 None
@@ -264,11 +293,21 @@ fn media_app_name(source_id: &str) -> String {
     let id = source_id.rsplit('!').next().unwrap_or(source_id);
     let id = id.trim_end_matches(".exe").trim_end_matches(".EXE");
     let name = id.rsplit('.').next().unwrap_or(id);
+    #[cfg(windows)]
+    if crate::dock_extras::looks_like_hash_id(name) {
+        return crate::dock_extras::browser_for_hash_id();
+    }
     let mut chars = name.chars();
     match chars.next() {
         Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
         None => String::new(),
     }
+}
+
+// ponytail: matched on the browser tab title, add patterns here if another site slips through.
+fn is_live_stream(title: &str) -> bool {
+    let t = title.to_lowercase();
+    t.ends_with("on kick") || t.ends_with("twitch")
 }
 
 fn media_control_session(
@@ -984,21 +1023,10 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                                 let _ = handle_system.emit("visibility-change", visible);
                                 if let Some(w) = handle_system.get_webview_window("bottom-corners") { if visible { let _ = w.show(); } else { let _ = w.hide(); } }
                             }
-                            SystemCommand::BrightnessUp => {
-                                let new_val = (CURRENT_BRIGHTNESS.load(Ordering::Relaxed) + 10).min(100);
-                                CURRENT_BRIGHTNESS.store(new_val, Ordering::Relaxed);
-                                LAST_BRIGHTNESS_CHANGE.store(get_now_ms(), Ordering::Relaxed);
-                                let _ = handle_system.emit("brightness-change", BrightnessChangeEvent { brightness: new_val });
-                                if let Some(tx) = BRIGHTNESS_SENDER.get() { let _ = tx.send(new_val); }
-                                hide_osd("nectar-brightness-overlay-enabled");
-                            }
-                            SystemCommand::BrightnessDown => {
-                                let current = CURRENT_BRIGHTNESS.load(Ordering::Relaxed);
-                                let new_val = current.saturating_sub(10);
-                                CURRENT_BRIGHTNESS.store(new_val, Ordering::Relaxed);
-                                LAST_BRIGHTNESS_CHANGE.store(get_now_ms(), Ordering::Relaxed);
-                                let _ = handle_system.emit("brightness-change", BrightnessChangeEvent { brightness: new_val });
-                                if let Some(tx) = BRIGHTNESS_SENDER.get() { let _ = tx.send(new_val); }
+                            SystemCommand::BrightnessUp | SystemCommand::BrightnessDown => {
+                                // Only the screen the pointer is on changes, not every monitor at once.
+                                let delta = if matches!(cmd, SystemCommand::BrightnessUp) { 10 } else { -10 };
+                                crate::monitor_brightness::adjust_at_cursor(&handle_system, delta);
                                 hide_osd("nectar-brightness-overlay-enabled");
                             }
                         }
@@ -1029,7 +1057,7 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                                         .and_then(|p| p.Title())
                                         .map(|t| t.to_string())
                                         .unwrap_or_default();
-                                    if title.is_empty() { continue; }
+                                    if title.is_empty() || is_live_stream(&title) { continue; }
                                     let id = session.SourceAppUserModelId().map(|s| s.to_string()).unwrap_or_default();
                                     let playing = session.GetPlaybackInfo().ok().and_then(|p| p.PlaybackStatus().ok()) == Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
                                     entries.push((i, id, title, playing));
@@ -1164,6 +1192,7 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
         let wmi_con = match WMIConnection::with_namespace_path("root\\WMI", com_lib) { Ok(con) => con, Err(_) => return };
         let first = wmi_con.query::<WmiMonitorBrightness>();
         let supported = first.as_ref().map(|r| !r.is_empty()).unwrap_or(false);
+        crate::monitor_brightness::WMI_OK.store(supported, Ordering::Relaxed);
         let poll = if supported { 1500 } else { 30_000 };
         let saved_brightness = if supported { None } else {
             handle_brightness.path().app_config_dir().ok()
@@ -1174,6 +1203,8 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
         let mut last_brightness = match first.ok().and_then(|res| res.first().map(|b| b.current_brightness as u32)) { Some(v) => v, None => saved_brightness.unwrap_or(50) };
         CURRENT_BRIGHTNESS.store(last_brightness, Ordering::Relaxed);
         loop {
+            // WMI queries can hitch a game, and nobody changes the brightness from the desktop while one is full screen.
+            if CURRENT_FOREGROUND_FULLSCREEN.load(Ordering::Relaxed) { std::thread::sleep(std::time::Duration::from_secs(3)); continue; }
             if get_now_ms() - LAST_BRIGHTNESS_CHANGE.load(Ordering::Relaxed) < 2000 { std::thread::sleep(std::time::Duration::from_millis(500)); continue; }
             if let Ok(results) = wmi_con.query::<WmiMonitorBrightness>() {
                 if let Some(b) = results.first() {
@@ -1384,6 +1415,12 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                     is_shell_launcher_focused = false;
                 }
 
+                // A popup or dialog doesn't uncover the maximized window that owns it.
+                if !hwnd.is_invalid() && !is_known_shell && !should_overlap && maximized_owner(hwnd) {
+                    should_overlap = true;
+                    should_notch_overlap = true;
+                }
+
                 // Overlap only counts on the monitor the foreground window is on.
                 let monitor_of = |label: &str| {
                     handle_visibility.get_webview_window(label)
@@ -1471,6 +1508,7 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                     last_dock_shell_surface = Some(shell_on_dock);
                 }
                 CURRENT_FOREGROUND_FULLSCREEN.store(current_is_fs, Ordering::Relaxed);
+                crate::game_mode::update(&handle_visibility, current_is_fs);
                 let fullscreen_on = |label: &str| match monitor_of(label) {
                     Some((mx, my, _, _)) => monitor_fullscreen((mx, my), focused_monitor, current_is_fs, &fullscreen_monitors),
                     None => current_is_fs && fg_on(label),
@@ -1624,11 +1662,15 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
 
 
 
+/// When set, only the monitor with this device name takes the DDC/CI write.
+static DDC_ONLY: Mutex<Option<String>> = Mutex::new(None);
+
 static DDC_FOUND: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static DDC_APPLIED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
 /// Returns how many external monitors were found and how many took the new value.
-fn set_physical_monitors_brightness(brightness: u32) -> (u32, u32) {
+fn set_physical_monitors_brightness(brightness: u32, only: Option<String>) -> (u32, u32) {
+    if let Ok(mut g) = DDC_ONLY.lock() { *g = only; }
     DDC_FOUND.store(0, Ordering::Relaxed);
     DDC_APPLIED.store(0, Ordering::Relaxed);
     unsafe {
@@ -1643,6 +1685,11 @@ fn set_physical_monitors_brightness(brightness: u32) -> (u32, u32) {
             lparam: LPARAM,
         ) -> BOOL {
             let brightness = lparam.0 as u32;
+            if let Some(only) = DDC_ONLY.lock().ok().and_then(|g| g.clone()) {
+                if crate::monitor_brightness::device_name(hmonitor).as_deref() != Some(only.as_str()) {
+                    return true.into();
+                }
+            }
             #[repr(C)]
             #[derive(Clone, Copy)]
             struct PHYSICAL_MONITOR {
@@ -1749,7 +1796,12 @@ fn external_brightness_only(rx: std::sync::mpsc::Receiver<u32>) {
         while let Ok(newer) = rx.try_recv() {
             brightness = newer;
         }
-        let (found, applied) = set_physical_monitors_brightness(brightness.min(100));
+        let only = match crate::monitor_brightness::take_target() {
+            Some(crate::monitor_brightness::Target::Internal) => continue,
+            Some(crate::monitor_brightness::Target::External(id)) => Some(id),
+            None => None,
+        };
+        let (found, applied) = set_physical_monitors_brightness(brightness.min(100), only);
         if found > 0 && applied == 0 {
             crate::diagnostics::log(&format!("brightness: {found} external monitor(s) found, none accepted {brightness}"));
         }
@@ -1817,10 +1869,13 @@ pub fn setup_brightness_worker() {
                 brightness = newer;
             }
             let brightness = brightness.min(100);
+            // None = every screen (the old behaviour); otherwise the write is aimed at the laptop panel or one monitor.
+            let target = crate::monitor_brightness::take_target();
+            let wmi_wanted = !matches!(target, Some(crate::monitor_brightness::Target::External(_)));
             // 1. Laptop internal panel via WMI WmiMonitorBrightnessMethods
             let wql = windows::core::BSTR::from("WQL");
             let q = windows::core::BSTR::from("SELECT * FROM WmiMonitorBrightnessMethods");
-            if let Ok(enum_obj) = services.ExecQuery(&wql, &q, WBEM_GENERIC_FLAG_TYPE(0), None) {
+            if let Some(enum_obj) = if wmi_wanted { services.ExecQuery(&wql, &q, WBEM_GENERIC_FLAG_TYPE(0), None).ok() } else { None } {
                 let mut row = [None::<IWbemClassObject>; 1];
                 let mut returned = 0u32;
                 while enum_obj.Next(-1i32, &mut row, &mut returned).is_ok() && returned > 0 {
@@ -1862,7 +1917,12 @@ pub fn setup_brightness_worker() {
             }
 
             // 2. Desktop external monitor via Physical Monitor API (DXVA2 DDC/CI)
-            let (found, applied) = set_physical_monitors_brightness(brightness);
+            let only = match target {
+                Some(crate::monitor_brightness::Target::Internal) => continue,
+                Some(crate::monitor_brightness::Target::External(id)) => Some(id),
+                None => None,
+            };
+            let (found, applied) = set_physical_monitors_brightness(brightness, only);
             if found > 0 && applied == 0 {
                 crate::diagnostics::log(&format!("brightness: {found} external monitor(s) found, none accepted {brightness}"));
             }
@@ -2007,6 +2067,18 @@ static MOUSE_X: AtomicI32 = AtomicI32::new(0);
 static MOUSE_Y: AtomicI32 = AtomicI32::new(0);
 static MOUSE_DIRTY: AtomicBool = AtomicBool::new(false);
 static MOUSE_WORKER: OnceLock<std::thread::Thread> = OnceLock::new();
+static MOUSE_WORKER_LAST_MS: AtomicI64 = AtomicI64::new(0);
+
+pub fn mouse_worker_report() -> String {
+    let last = MOUSE_WORKER_LAST_MS.load(Ordering::Relaxed);
+    let ago = if last == 0 { "never".to_string() } else { format!("{}ms ago", now_ms() - last) };
+    format!(
+        "Mouse worker: last pass {ago}, click-through dock={} notch={} overlay={}",
+        MH_LAST_DOCK_IGNORE.load(Ordering::Relaxed),
+        MH_LAST_MAIN_IGNORE.load(Ordering::Relaxed),
+        MH_LAST_OV_IGNORE.load(Ordering::Relaxed),
+    )
+}
 
 /// Hover intent for the top edge: touching the band starts a dwell clock, and the edge only arms
 /// (peek, claim input) after resting there for nectar-notch-edge-delay ms (0 = instant).
@@ -2081,7 +2153,9 @@ fn start_mouse_worker(app_handle: AppHandle) {
                 x: MOUSE_X.load(Ordering::Relaxed),
                 y: MOUSE_Y.load(Ordering::Relaxed),
             };
-            unsafe { process_mouse_move(&app_handle, cursor) };
+            // One panic here would leave every window click-through until a restart.
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe { process_mouse_move(&app_handle, cursor) }));
+            MOUSE_WORKER_LAST_MS.store(now_ms(), Ordering::Relaxed);
             std::thread::sleep(Duration::from_millis(32));
         });
     if let Ok(worker) = worker {
@@ -2091,13 +2165,29 @@ fn start_mouse_worker(app_handle: AppHandle) {
 
 fn start_mouse_hook_thread() {
     let _ = std::thread::Builder::new().name("mouse-hook".into()).spawn(|| unsafe {
-        use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GetMessageW, TranslateMessage, MSG};
-        if let Err(e) = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook_proc), None, 0) {
-            crate::diagnostics::log(&format!("mouse hook install failed: {e}"));
+        use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GetMessageW, TranslateMessage, UnhookWindowsHookEx, MSG};
+        let install = || {
+            SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook_proc), None, 0)
+                .inspect_err(|e| crate::diagnostics::log(&format!("mouse hook install failed: {e}")))
+                .ok()
+        };
+        let mut hook = install();
+        if hook.is_none() {
             return;
         }
+        MOUSE_HOOK_THREAD.store(windows::Win32::System::Threading::GetCurrentThreadId(), Ordering::SeqCst);
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            if msg.hwnd.is_invalid() && msg.message == MOUSE_HOOK_PAUSE {
+                if msg.wParam.0 == 1 {
+                    if let Some(current) = hook.take() {
+                        let _ = UnhookWindowsHookEx(current);
+                    }
+                } else if hook.is_none() {
+                    hook = install();
+                }
+                continue;
+            }
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
@@ -2189,7 +2279,48 @@ unsafe extern "system" fn mouse_hook_proc(code: i32, wparam: WPARAM, lparam: LPA
             std::thread::spawn(|| crate::commands::send_win_chord(windows::Win32::UI::Input::KeyboardAndMouse::VK_D));
         }
     }
+    // A click anywhere else on the screen closes an open dock popup. Those clicks never reach the dock window
+    // (it is click-through outside the bar and the popup), so the hook has to notice them.
+    if code >= 0 && MENU_IS_OPEN.load(Ordering::Relaxed) && !SHUTTING_DOWN.load(Ordering::Relaxed) {
+        use windows::Win32::UI::WindowsAndMessaging::{WM_MBUTTONDOWN, WM_RBUTTONDOWN};
+        let w = wparam.0 as u32;
+        if w == WM_LBUTTONDOWN || w == WM_RBUTTONDOWN || w == WM_MBUTTONDOWN {
+            let pt = (*(lparam.0 as *const MSLLHOOKSTRUCT)).pt;
+            if let Some(app) = WINDOW_CHANGE_APP_HANDLE.get() {
+                if let Some(labels) = labels_if_outside_dock_ui(app, pt.x, pt.y) {
+                    let app = app.clone();
+                    std::thread::spawn(move || {
+                        for label in labels {
+                            let _ = app.emit_to(label.as_str(), "dock-outside-click", ());
+                        }
+                    });
+                }
+            }
+        }
+    }
     CallNextHookEx(None, code, wparam, lparam)
+}
+
+/// Dock window labels to notify when (x, y) is on neither a dock bar nor its open popup. Uses try_lock: this runs in
+/// the hook, which must never wait, so a busy lock counts as "inside".
+fn labels_if_outside_dock_ui(app: &AppHandle, x: i32, y: i32) -> Option<Vec<String>> {
+    let wins = crate::state::dock_window_rects().try_lock().ok()?.clone();
+    let bars = crate::state::dock_rects().try_lock().ok()?.clone();
+    let menu = *MENU_RECT.try_lock().ok()?;
+    let mut labels = Vec::new();
+    for (label, (pos, _size)) in wins.iter() {
+        let scale = app.get_webview_window(label).and_then(|w| w.scale_factor().ok()).unwrap_or(1.0);
+        let inside = |r: &IntRect, pad: f64| {
+            let (rx, ry) = (pos.x + (r.x as f64 * scale - pad * scale) as i32, pos.y + (r.y as f64 * scale - pad * scale) as i32);
+            let (rw, rh) = ((r.width as f64 * scale + 2.0 * pad * scale) as i32, (r.height as f64 * scale + 2.0 * pad * scale) as i32);
+            x >= rx && x <= rx + rw && y >= ry && y <= ry + rh
+        };
+        if bars.get(label).is_some_and(|r| inside(r, 6.0)) || menu.as_ref().is_some_and(|r| inside(r, 6.0)) {
+            return None;
+        }
+        labels.push(label.clone());
+    }
+    Some(labels)
 }
 
 fn in_show_desktop_corner(x: i32, y: i32) -> bool {
@@ -2678,6 +2809,23 @@ fn cursor_monitor_origin() -> Option<(i32, i32)> {
         let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
         GetMonitorInfoA(h_monitor, &mut mi).as_bool().then_some((mi.rcMonitor.left, mi.rcMonitor.top))
     }
+}
+
+fn maximized_owner(hwnd: HWND) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindow, IsIconic, IsZoomed, GW_OWNER};
+    let mut current = hwnd;
+    for _ in 0..8 {
+        let Ok(owner) = (unsafe { GetWindow(current, GW_OWNER) }) else { return false };
+        if owner.is_invalid() {
+            return false;
+        }
+        let shown = unsafe { IsWindowVisible(owner).as_bool() && !IsIconic(owner).as_bool() && IsZoomed(owner).as_bool() };
+        if shown && monitor_rect_for_hwnd(owner) == monitor_rect_for_hwnd(hwnd) {
+            return true;
+        }
+        current = owner;
+    }
+    false
 }
 
 fn monitor_rect_for_hwnd(hwnd: HWND) -> Option<(i32, i32, i32, i32)> {
@@ -3375,10 +3523,9 @@ fn register_dock_appbar_inner(window: tauri::WebviewWindow, attempt: i32) {
 
             let mut abd = APPBARDATA { cbSize: std::mem::size_of::<APPBARDATA>() as u32, hWnd: hwnd, ..Default::default() };
 
-            if !crate::state::get_flag(crate::state::dock_appbar_registered(), &label) {
-                SHAppBarMessage(ABM_NEW, &mut abd);
-                crate::state::set_flag(crate::state::dock_appbar_registered(), &label, true);
-            }
+            // The flag marks a fixed dock, with or without a reserved strip.
+            crate::state::set_flag(crate::state::dock_appbar_registered(), &label, true);
+            let reserve = crate::utils::get_setting_str(window.app_handle(), "nectar-dock-reserve-space").as_deref() != Some("false");
 
             abd.uEdge = ABE_BOTTOM;
             abd.rc = RECT { 
@@ -3388,8 +3535,13 @@ fn register_dock_appbar_inner(window: tauri::WebviewWindow, attempt: i32) {
                 bottom: m_pos.y + m_size.height as i32 
             };
             
-            SHAppBarMessage(ABM_QUERYPOS, &mut abd);
-            SHAppBarMessage(ABM_SETPOS, &mut abd);
+            if reserve {
+                SHAppBarMessage(ABM_NEW, &mut abd);
+                SHAppBarMessage(ABM_QUERYPOS, &mut abd);
+                SHAppBarMessage(ABM_SETPOS, &mut abd);
+            } else {
+                SHAppBarMessage(windows::Win32::UI::Shell::ABM_REMOVE, &mut abd);
+            }
             
             // Critical: Force the window to the actual bottom of the screen, 
             // ignoring what ABM_SETPOS might have tried to "correct" (like stacking on invisible taskbar)

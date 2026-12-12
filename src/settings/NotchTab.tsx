@@ -4,6 +4,7 @@ import { NotchEdgeDelay } from "./NotchEdgeDelay";
 import { EdgeArea } from "./EdgeArea";
 import { NetWidgetMode } from "./NetWidgetMode";
 import { NotchHotkey } from "./NotchHotkey";
+import { NotchPlacement } from "./NotchPlacement";
 import {
   PanelTop,
   Calendar,
@@ -36,6 +37,11 @@ import {
   Volume2,
   CalendarClock,
   ArrowLeftRight,
+  Cpu,
+  Bell,
+  LayoutGrid,
+  ClipboardList,
+  MicVocal,
 } from "lucide-react";
 import { formatNotchDate, type NotchDateFormat, type NotchDatePosition } from "../notchDate";
 import { DEFAULT_PANEL_ORDER, type CcLayout, type PanelId } from "../panelOrder";
@@ -46,6 +52,11 @@ import type { ComponentType } from "react";
 const PANEL_ICONS: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
   "command-center": SlidersHorizontal,
   status: Activity,
+  system: Cpu,
+  notifications: Bell,
+  apps: LayoutGrid,
+  clipboard: ClipboardList,
+  lyrics: MicVocal,
   music: Music,
   calendar: CalendarDays,
   shelf: Inbox,
@@ -266,6 +277,8 @@ export function NotchTab({
 
         {notchMode !== "fixed" && <NotchEdgeDelay />}
         {notchMode !== "fixed" && <EdgeArea settingKey="nectar-notch-edge-area" />}
+
+        <NotchPlacement />
 
         <SettingRow icon={MonitorCheck} label={t("common.showOn")} desc={t("notch.showOn.desc")}>
           <Dropdown

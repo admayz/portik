@@ -352,6 +352,14 @@ unsafe fn shortcut_custom_icon(lnk: &Path) -> Option<String> {
     icon
 }
 
+pub fn icon_for_named_pin(target: &str, name: &str) -> Option<String> {
+    let lower = target.to_lowercase();
+    let (_, lnk) = pin_shortcuts().iter().find(|(t, lnk)| {
+        *t == lower && lnk.file_stem().is_some_and(|stem| stem.to_string_lossy().eq_ignore_ascii_case(name))
+    })?;
+    unsafe { shortcut_custom_icon(lnk) }
+}
+
 pub fn icon_for_target(target: &str) -> Option<String> {
     if target.to_lowercase().starts_with("shell:") { return None; }
     let lower = target.to_lowercase();

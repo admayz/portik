@@ -1,0 +1,73 @@
+/* Claude usage window. The frame (.cw, titlebar) comes from Calendar.css. */
+.cu * { scrollbar-width: none; }
+.cu *::-webkit-scrollbar { display: none; }
+
+.cu-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 18px 10px; border-bottom: 1px solid var(--cw-line); }
+.cu-tabs, .cu-ranges, .cu-seg { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(255, 255, 255, 0.06); }
+.cu-tabs button, .cu-ranges button, .cu-seg button {
+  border: 0; border-radius: 8px; padding: 6px 14px; background: transparent; color: inherit;
+  font-size: 12.5px; opacity: 0.6; cursor: pointer;
+}
+.cu-tabs button:hover, .cu-ranges button:hover, .cu-seg button:hover { opacity: 0.9; }
+.cu-tabs button.on, .cu-ranges button.on, .cu-seg button.on { background: rgba(255, 255, 255, 0.16); opacity: 1; font-weight: 600; }
+
+.cu-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 28px 28px; }
+.cu-view { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.cu-muted { opacity: 0.5; font-size: 13px; padding: 8px 0; }
+.cu-error { color: #ff9f0a; font-size: 13px; line-height: 1.4; }
+.cu-note { font-size: 11.5px; opacity: 0.45; line-height: 1.5; margin-top: 4px; }
+
+.cu-provider { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.cu-spark { color: #d97757; }
+.cu-provider em { font-style: normal; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(217, 119, 87, 0.2); color: #e9a287; }
+.cu-refresh { margin-left: auto; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: inherit; opacity: 0.6; cursor: pointer; }
+.cu-refresh:hover { opacity: 1; background: rgba(255, 255, 255, 0.08); }
+
+/* limit rows */
+.cu-limit { display: grid; grid-template-columns: 210px 1fr; gap: 24px; align-items: center; padding: 18px 20px; border: 1px solid var(--cw-line); border-radius: 14px; background: rgba(255, 255, 255, 0.02); }
+.cu-lleft { display: flex; flex-direction: column; gap: 4px; }
+.cu-lleft > span { font-size: 13px; font-weight: 600; }
+.cu-lleft b { display: flex; align-items: baseline; gap: 6px; font-size: 32px; font-weight: 700; line-height: 1.1; }
+.cu-lleft em { font-style: normal; font-size: 13px; font-weight: 400; opacity: 0.5; }
+.cu-lleft svg { align-self: center; }
+.cu-up { color: #ff9f0a; }
+.cu-down { color: #30d158; }
+.cu-lbar {
+  position: relative; height: 34px; border-radius: 9px; overflow: hidden;
+  background: repeating-linear-gradient(135deg, rgba(110, 100, 200, 0.28) 0 2px, rgba(255, 255, 255, 0.03) 2px 6px);
+}
+.cu-lfill { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: #6f4630; }
+.cu-pace { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; }
+.cu-reset { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 7px; background: rgba(15, 15, 22, 0.85); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* tokens */
+.cu-ranges { align-self: flex-end; }
+.cu-top { display: grid; grid-template-columns: 300px 1fr; gap: 28px; }
+.cu-big > b { display: block; font-size: 46px; font-weight: 700; line-height: 1.05; }
+.cu-big > span { display: block; font-size: 12.5px; opacity: 0.5; margin-bottom: 14px; }
+.cu-src { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 8px; align-items: center; font-size: 13px; }
+.cu-src i { width: 8px; height: 8px; border-radius: 50%; background: #d97757; }
+.cu-src em { font-style: normal; opacity: 0.5; font-size: 11.5px; }
+.cu-src b { font-size: 15px; }
+.cu-chartbox h4, .cu-h { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.cu-chart { width: 100%; height: 230px; display: block; }
+.cu-grid { stroke: rgba(255, 255, 255, 0.1); stroke-width: 1; }
+.cu-ytick, .cu-xtick { fill: rgba(255, 255, 255, 0.5); font-size: 10px; }
+.cu-area { fill: rgba(217, 119, 87, 0.14); }
+.cu-line { fill: none; stroke: #e0845f; stroke-width: 2; }
+
+.cu-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.cu-totals span { display: block; font-size: 11.5px; opacity: 0.5; }
+.cu-totals b { font-size: 20px; }
+.cu-typebar { display: flex; gap: 3px; height: 9px; }
+.cu-typebar i { display: block; border-radius: 5px; }
+.cu-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; opacity: 0.85; }
+.cu-legend u { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.cu-legend b { margin-left: 4px; }
+.cu-bhead { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.cu-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cu-table th { text-align: left; font-weight: 500; font-size: 11.5px; opacity: 0.5; padding: 6px 8px; border-bottom: 1px solid var(--cw-line); }
+.cu-table td { padding: 9px 8px; border-bottom: 1px solid var(--cw-line); position: relative; font-variant-numeric: tabular-nums; }
+.cu-table th:nth-child(3), .cu-table th:nth-child(4), .cu-table td:nth-child(3), .cu-table td:nth-child(4) { text-align: right; width: 90px; }
+.cu-table th:first-child, .cu-table td:first-child { width: 32px; opacity: 0.6; }
+.cu-table td i { position: absolute; left: 8px; bottom: 4px; height: 2px; border-radius: 1px; background: #e0845f; max-width: calc(100% - 16px); }

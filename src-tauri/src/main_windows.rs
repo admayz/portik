@@ -12,6 +12,7 @@ use crate::commands::*;
 
 unsafe extern "system" fn ctrl_handler(ctrl_type: u32) -> BOOL {
     if ctrl_type == CTRL_C_EVENT || ctrl_type == CTRL_BREAK_EVENT || ctrl_type == CTRL_CLOSE_EVENT {
+        crate::diagnostics::clean_exit(&format!("console control event {ctrl_type}"));
         set_taskbar_visibility(true, true);
         NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
 
@@ -156,6 +157,9 @@ fn main() {
             connections::wifi_connect,
             connections::wifi_disconnect,
             connections::wifi_forget,
+            connections::wifi_needs_sign_in,
+            connections::wifi_open_sign_in,
+            connections::bluetooth_add_device,
             connections::bluetooth_devices,
             connections::bluetooth_unpair,
             focus_window,
@@ -229,9 +233,74 @@ fn main() {
             caldav::caldav_disconnect,
             calendar_sync::caldav_sync_now,
             calendar_sync::caldav_get_cache,
+            local_calendar::local_event_save,
+            local_calendar::local_event_delete,
+            local_calendar::todo_list,
+            local_calendar::todo_add,
+            local_calendar::todo_set_done,
+            local_calendar::todo_delete,
+            local_calendar::todo_clear_done,
             ics::ics_add_link,
             ics::ics_remove_link,
-            ics::ics_detect
+            ics::ics_detect,
+            crate::clipboard::get_clipboard_history,
+            crate::clipboard::clear_clipboard_history,
+            crate::clipboard::copy_to_clipboard,
+            crate::clipboard::clip_list,
+            crate::clipboard::clip_thumb,
+            crate::clipboard::clip_paste,
+            crate::clipboard::clip_paste_text,
+            crate::clipboard::clip_text,
+            crate::clipboard::clip_file,
+            crate::clipboard::clip_pin,
+            crate::clipboard::clip_delete,
+            crate::clipboard::clip_pause,
+            crate::clipboard::clip_open,
+            crate::clipboard::clip_hide,
+            crate::nvml::get_nvidia_stats,
+            crate::dock_extras::recent_downloads,
+            crate::dock_extras::downloads_dir,
+            crate::dock_extras::recycle_paths,
+            crate::dock_extras::recycle_bin_count,
+            crate::dock_extras::empty_recycle_bin,
+            crate::dock_extras::power_action,
+            crate::dock_extras::get_virtual_desktops,
+            crate::dock_extras::switch_virtual_desktop,
+            crate::dock_extras::new_virtual_desktop,
+            crate::dock_extras::get_network_totals,
+            crate::dock_extras::set_toasts_enabled,
+            crate::dock_extras::check_internet,
+            crate::widgets::get_widgets,
+            crate::claude_usage::claude_usage,
+            crate::claude_usage::claude_limits,
+            crate::claude_usage::claude_stats,
+            crate::cpu_info::get_cpu_info,
+            crate::fps::get_fps,
+            crate::monitor::monitor_history,
+            crate::monitor::monitor_events,
+            crate::monitor::monitor_top,
+            crate::monitor::monitor_game,
+            crate::usage::usage_history,
+            crate::input_stats::input_stats,
+            crate::input_stats::input_stats_enable,
+            crate::shazam::recognize_song,
+            crate::monitor::trim_memory,
+            crate::cleanup::cleanup_scan,
+            crate::cleanup::cleanup_run,
+            crate::monitor::open_assistant_window,
+            crate::claude_usage::open_claude_usage_window,
+            crate::widgets::add_widget,
+            crate::widgets::get_widget_page,
+            crate::widgets::set_widget_page,
+            crate::widgets::set_widget_size,
+            crate::widgets::widget_visible,
+            crate::monitor_brightness::list_monitor_brightness,
+            crate::monitor_brightness::set_monitor_brightness,
+            crate::dock_extras::top_processes,
+            crate::dock_extras::docker_containers,
+            crate::widgets::remove_widget,
+            crate::widgets::save_widget_pos,
+            toggle_mute
         ])
         .setup(|app| {
             startup::mark("setup started");
@@ -251,6 +320,13 @@ fn main() {
             }
 
             agent_api::start(app.handle().clone());
+            crate::notifications::start(app.handle().clone());
+            crate::clipboard::start(app.handle().clone());
+            crate::watchers::start(app.handle().clone());
+            crate::widgets::start(&app.handle().clone());
+            crate::usage::load(app.path().app_data_dir().ok());
+            crate::input_stats::start(app.path().app_data_dir().ok());
+            crate::monitor::start(app.path().app_data_dir().ok());
 
             #[cfg(not(debug_assertions))]
             std::thread::spawn(crate::uninstall_registry::heal_uninstall_registration);
@@ -281,6 +357,12 @@ fn main() {
 
             sync_overlays(app.handle());
 
+            // The splash plays in the overlay window. Without that window nothing would ever mark it finished,
+            // and the dock and notch would sit out the full 8 second wait on every launch.
+            if app.get_webview_window("overlay").is_none() {
+                crate::state::SPLASH_FINISHED.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+
             {
                 let ah = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
@@ -305,6 +387,7 @@ fn main() {
 
             watch_webview_processes(app.handle());
             setup_mouse_hook(app.handle().clone());
+            diagnostics::watch_main_thread(app.handle().clone());
             setup_display_change_monitor(app.handle().clone());
             setup_window_change_hook(app.handle().clone());
             attention::start(app.handle().clone());
@@ -415,6 +498,7 @@ fn main() {
         .expect("error while building tauri application");
     app.run(|_, event| {
         if let tauri::RunEvent::Exit = event {
+            crate::diagnostics::clean_exit("event loop ended");
             set_taskbar_visibility(true, true);
             NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
 

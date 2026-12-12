@@ -8,9 +8,15 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder}
 
 pub const SETTINGS: &str = "settings";
 pub const CALENDAR: &str = "calendar";
+pub const CLAUDE_USAGE: &str = "claude-usage";
+pub const ASSISTANT: &str = "assistant";
+pub const CLIPBOARD: &str = "clipboard";
 
 static SETTINGS_BUILDING: AtomicBool = AtomicBool::new(false);
 static CALENDAR_BUILDING: AtomicBool = AtomicBool::new(false);
+static CLAUDE_USAGE_BUILDING: AtomicBool = AtomicBool::new(false);
+static ASSISTANT_BUILDING: AtomicBool = AtomicBool::new(false);
+static CLIPBOARD_BUILDING: AtomicBool = AtomicBool::new(false);
 static WAITING_FOR_PAINT: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
 
 const PAINT_WAIT: Duration = Duration::from_millis(2500);
@@ -56,10 +62,43 @@ const CALENDAR_SPEC: Spec = Spec {
     min_height: 480.0,
 };
 
+const CLAUDE_USAGE_SPEC: Spec = Spec {
+    label: CLAUDE_USAGE,
+    url: "claude-usage.html",
+    title: "Claude usage",
+    width: 900.0,
+    height: 680.0,
+    min_width: 680.0,
+    min_height: 520.0,
+};
+
+const ASSISTANT_SPEC: Spec = Spec {
+    label: ASSISTANT,
+    url: "assistant.html",
+    title: "Nectar system assistant",
+    width: 920.0,
+    height: 700.0,
+    min_width: 700.0,
+    min_height: 520.0,
+};
+
+const CLIPBOARD_SPEC: Spec = Spec {
+    label: CLIPBOARD,
+    url: "clipboard.html",
+    title: "Nectar clipboard",
+    width: 390.0,
+    height: 500.0,
+    min_width: 340.0,
+    min_height: 360.0,
+};
+
 fn spec_for(label: &str) -> Option<&'static Spec> {
     match label {
         SETTINGS => Some(&SETTINGS_SPEC),
         CALENDAR => Some(&CALENDAR_SPEC),
+        CLAUDE_USAGE => Some(&CLAUDE_USAGE_SPEC),
+        ASSISTANT => Some(&ASSISTANT_SPEC),
+        CLIPBOARD => Some(&CLIPBOARD_SPEC),
         _ => None,
     }
 }
@@ -68,6 +107,9 @@ fn building_flag(label: &str) -> Option<&'static AtomicBool> {
     match label {
         SETTINGS => Some(&SETTINGS_BUILDING),
         CALENDAR => Some(&CALENDAR_BUILDING),
+        CLAUDE_USAGE => Some(&CLAUDE_USAGE_BUILDING),
+        ASSISTANT => Some(&ASSISTANT_BUILDING),
+        CLIPBOARD => Some(&CLIPBOARD_BUILDING),
         _ => None,
     }
 }
@@ -83,10 +125,10 @@ fn build(app: &AppHandle, spec: &Spec) -> Option<WebviewWindow> {
         .maximizable(false)
         .minimizable(true)
         .closable(false)
-        .always_on_top(false)
+        .always_on_top(spec.label == CLIPBOARD) // a popup: above everything, gone when it loses focus
         .visible_on_all_workspaces(false)
         .focused(true)
-        .skip_taskbar(false)
+        .skip_taskbar(spec.label == CLIPBOARD)
         .shadow(true)
         .visible(false)
         .center()
@@ -102,17 +144,44 @@ fn build(app: &AppHandle, spec: &Spec) -> Option<WebviewWindow> {
     }
 
     let win = window.clone();
-    window.on_window_event(move |event| {
-        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+    let popup = spec.label == CLIPBOARD;
+    window.on_window_event(move |event| match event {
+        tauri::WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
-            let _ = win.hide();
-            set_memory_level(&win, true);
-            set_suspended(&win, true);
-            crate::memory_saver::trim_soon();
+            put_away(&win);
         }
+        tauri::WindowEvent::Focused(false) if popup => put_away(&win),
+        _ => {}
     });
 
     Some(window)
+}
+
+fn put_away(win: &WebviewWindow) {
+    if !win.is_visible().unwrap_or(false) {
+        return;
+    }
+    let _ = win.hide();
+    set_memory_level(win, true);
+    set_suspended(win, true);
+    crate::memory_saver::trim_soon();
+}
+
+pub fn dismiss(app: &AppHandle, label: &str) {
+    if let Some(win) = app.get_webview_window(label) {
+        put_away(&win);
+    }
+}
+
+/// Beside the pointer, kept inside that screen's work area.
+fn move_to_cursor(win: &WebviewWindow) {
+    let (Ok(at), Ok(size)) = (win.cursor_position(), win.outer_size()) else { return };
+    let Ok(Some(monitor)) = win.monitor_from_point(at.x, at.y) else { return };
+    let area = monitor.work_area();
+    let fit = |want: i32, start: i32, room: u32, len: u32| want.min(start + room as i32 - len as i32).max(start);
+    let x = fit(at.x as i32 + 12, area.position.x, area.size.width, size.width);
+    let y = fit(at.y as i32 - 80, area.position.y, area.size.height, size.height);
+    let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
 }
 
 pub fn open(app: &AppHandle, label: &str) {
@@ -146,6 +215,9 @@ pub fn open(app: &AppHandle, label: &str) {
 fn present(win: &WebviewWindow) {
     set_suspended(win, false);
     set_memory_level(win, false);
+    if win.label() == CLIPBOARD {
+        move_to_cursor(win);
+    }
     let _ = win.show();
     let _ = win.unminimize();
     let _ = win.set_focus();

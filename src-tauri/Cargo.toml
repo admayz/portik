@@ -1,6 +1,6 @@
 [package]
 name = "nectar"
-version = "1.11.2"
+version = "1.12.1"
 description = ""
 authors = ["kua8"]
 edition = "2021"
@@ -25,6 +25,10 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 
 base64 = "0.22"
+# Song recognition fingerprint (src/shazam)
+chfft = "0.3"
+byteorder = "1"
+crc32fast = "1"
 tauri-plugin-autostart = "2.5.1"
 tokio = { version = "1", features = ["time", "sync"] }
 image = "0.25"
@@ -39,6 +43,7 @@ chrono-tz = "0.10"
 [target.'cfg(windows)'.dependencies]
 windows-core = "0.61"
 windows = { version = "0.61", features = [
+  "Win32_UI_Input",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_Shell",
   "Win32_UI_Shell_PropertiesSystem",
@@ -73,6 +78,7 @@ windows = { version = "0.61", features = [
   "Win32_Globalization",
   "Win32_Devices_FunctionDiscovery",
   "Devices_Radios",
+  "Networking_Connectivity",
   "Devices_Bluetooth",
   "Devices_Enumeration",
   "Foundation_Collections",
@@ -82,6 +88,9 @@ windows = { version = "0.61", features = [
   "Win32_NetworkManagement_Ndis",
   "Win32_Networking_WinSock",
   "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Diagnostics_Etw",
+  "Win32_System_Shutdown",
+  "Win32_System_Time",
   "Win32_System_ProcessStatus",
   "Graphics_Capture",
   "Graphics_DirectX",
@@ -93,7 +102,12 @@ windows = { version = "0.61", features = [
   "Win32_Graphics_Dxgi_Common",
   "Win32_System_WinRT",
   "Win32_System_WinRT_Direct3D11",
-  "Win32_System_WinRT_Graphics_Capture"
+  "Win32_System_WinRT_Graphics_Capture",
+  "ApplicationModel",
+  "UI_Notifications_Management",
+  "Win32_System_Performance",
+  "Win32_System_DataExchange",
+  "Media_Ocr"
 ] }
 tauri-plugin-updater = "2"
 rustfft = "6"
@@ -101,6 +115,7 @@ window-vibrancy = "0.7.1"
 wmi = "0.14"
 webview2-com = "0.38"
 keyring = { version = "3", features = ["windows-native"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb = { version = "0.13", features = ["composite", "xtest", "randr"] }
@@ -112,3 +127,6 @@ gtk = "0.18"
 [profile.release]
 strip = true
 
+
+[patch.crates-io]
+tao = { path = "vendor/tao" }

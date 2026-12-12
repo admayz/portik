@@ -11,6 +11,7 @@ const MAX_LOG_BYTES: u64 = 1_000_000;
 const LOG_FILE: &str = "nectar.log";
 const REPORT_FILE: &str = "diagnostics.txt";
 const HITBOX_INTERVAL_MS: i64 = 250;
+const SESSION_FILE: &str = "session.flag";
 
 static LOG_DIR: OnceLock<PathBuf> = OnceLock::new();
 static LOG_LOCK: Mutex<()> = Mutex::new(());
@@ -33,6 +34,77 @@ pub fn init() {
         env!("CARGO_PKG_VERSION"),
         std::process::id()
     ));
+    check_previous_session();
+}
+
+/// "pid started last_alive" as written by `heartbeat`, split into its parts.
+fn parse_session(text: &str) -> (String, Option<i64>, Option<i64>) {
+    let mut it = text.split_whitespace();
+    let pid = it.next().unwrap_or("?").to_string();
+    let started = it.next().and_then(|s| s.parse().ok());
+    let alive = it.next().and_then(|s| s.parse().ok());
+    (pid, started, alive)
+}
+
+fn clock(ts: Option<i64>) -> String {
+    use chrono::TimeZone;
+    ts.and_then(|t| chrono::Local.timestamp_opt(t, 0).single()).map(|d| d.format("%Y-%m-%d %H:%M:%S").to_string()).unwrap_or_else(|| "?".into())
+}
+
+/// A leftover session file means the last run never reached a clean exit: it was killed, lost with the system or crashed
+/// without a panic. The last heartbeat says roughly when. Then this run takes the file over.
+fn check_previous_session() {
+    let Some(dir) = LOG_DIR.get() else { return };
+    let path = dir.join(SESSION_FILE);
+    if let Ok(text) = fs::read_to_string(&path) {
+        let (pid, started, alive) = parse_session(&text);
+        log(&format!(
+            "previous run (pid {pid}, started {}) did not exit cleanly; last seen alive at {}. No clean-exit line and no panic were logged, so it was killed from outside, crashed natively or was lost with the system",
+            clock(started),
+            clock(alive)
+        ));
+    }
+    let now = chrono::Local::now().timestamp();
+    let _ = fs::write(&path, format!("{} {now} {now}
+", std::process::id()));
+}
+
+/// Rewrites the session file with the current time, so an abrupt end can be dated to within half a minute.
+pub fn heartbeat() {
+    static LAST: AtomicI64 = AtomicI64::new(0);
+    let now = chrono::Local::now().timestamp();
+    if now - LAST.load(Ordering::Relaxed) < 30 {
+        return;
+    }
+    LAST.store(now, Ordering::Relaxed);
+    let Some(dir) = LOG_DIR.get() else { return };
+    let path = dir.join(SESSION_FILE);
+    if let Ok(text) = fs::read_to_string(&path) {
+        let (pid, started, _) = parse_session(&text);
+        if pid == std::process::id().to_string() {
+            let _ = fs::write(&path, format!("{pid} {} {now}
+", started.unwrap_or(now)));
+        }
+    }
+}
+
+/// Every deliberate way out of the app calls this, so a missing line in the log means the run did not end by choice.
+pub fn clean_exit(reason: &str) {
+    log(&format!("exit: {reason}"));
+    if let Some(dir) = LOG_DIR.get() {
+        let _ = fs::remove_file(dir.join(SESSION_FILE));
+    }
+}
+
+#[cfg(test)]
+mod session_tests {
+    #[test]
+    fn parses_the_session_file() {
+        assert_eq!(super::parse_session("123 1000 1500
+"), ("123".to_string(), Some(1000), Some(1500)));
+        assert_eq!(super::parse_session("").0, "?");
+        assert_eq!(super::parse_session("7 x").1, None);
+    }
 }
 
 pub fn log_dir() -> Option<PathBuf> {
@@ -50,6 +122,24 @@ pub fn log(msg: &str) {
         let stamp = chrono::Local::now().format("%Y-%m-%d %H:%M:%S%.3f");
         let _ = writeln!(f, "[{stamp}] {msg}");
     }
+}
+
+pub fn watch_main_thread(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_secs(10));
+        heartbeat();
+        let (tx, rx) = std::sync::mpsc::channel::<()>();
+        if app.run_on_main_thread(move || { let _ = tx.send(()); }).is_err() {
+            return;
+        }
+        if let Err(std::sync::mpsc::RecvTimeoutError::Timeout) = rx.recv_timeout(std::time::Duration::from_secs(10)) {
+            log("main thread has not responded for 10 s");
+            let started = std::time::Instant::now();
+            if rx.recv().is_ok() {
+                log(&format!("main thread responded again after {} s", 10 + started.elapsed().as_secs()));
+            }
+        }
+    });
 }
 
 fn install_panic_hook() {
@@ -219,7 +309,8 @@ pub fn build_report(app: &AppHandle) -> String {
          Elevated: {elevated}\n\
          Possibly conflicting apps running: {conflicts}\n\n\
          Monitors:\n{monitors}\n\
-         Mouse hook: {events} events, last {hook_age}\n\n\
+         Mouse hook: {events} events, last {hook_age}\n\
+         {worker}\n\n\
          Windows:\n{windows_info}\n\
          Settings:\n{settings}\n\n\
          Recent log:\n{log}\n",
@@ -233,6 +324,7 @@ pub fn build_report(app: &AppHandle) -> String {
         monitors = monitor_report(app),
         events = HOOK_EVENTS.load(Ordering::Relaxed),
         hook_age = hook_age,
+        worker = crate::services::mouse_worker_report(),
         windows_info = window_report(app),
         settings = settings_snapshot(),
         log = tail(24_000),

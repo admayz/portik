@@ -12,6 +12,11 @@ import { useT } from './i18n';
 import { PlayIcon, PauseIcon, SkipBackIcon, SkipForwardIcon } from './icons';
 import { setVisibleInterval } from "./hooks/visibleInterval";
 import { appAttention } from "./attention";
+import { SongPanel } from "./components/SongPanel";
+import { DockPop, DockStatus, DockWeather, DownloadsPopover, PowerPopover, StatusPopover, ToolsPopover, useDockStatus } from "./components/DockStatus";
+import { NotificationsPopover, WidgetsPopover, FolderIcon, FolderPopover, WeatherPopover, useFocus, useFolders, useForecast, useToastLog, type FolderApp } from "./components/DockMore";
+import { CalendarPopover } from "./components/DockCalendar";
+import { MediaRing, VolumeFlash, useMediaProgress, useToastBadges, useWheelVolume } from "./components/DockIconExtras";
 
 interface AppInfo {
   name: string;
@@ -44,6 +49,11 @@ export function appIdentity(p: string, executable?: string, name?: string) {
   }
   if (executable) return `${normalized}:${executable.toLowerCase()}`;
   return normalized;
+}
+
+export function profileDirectory(args?: string): string | undefined {
+  const m = args?.match(/--profile-directory=(?:"([^"]+)"|(\S+))/);
+  return m ? (m[1] ?? m[2]) : undefined;
 }
 
 // AUMID -> package family, e.g. "microsoft.windowsterminal_8wekyb3d8bbwe"
@@ -189,7 +199,7 @@ const ITEM_EXIT = { opacity: 0, scale: 0 };
 const ICON_SPRING = { type: "spring", stiffness: 500, damping: 38 } as const;
 const ICON_VARIANTS = {
   idle: { y: 0, scale: 1, transition: ICON_SPRING },
-  hover: { y: -5, scale: 1.1, transition: ICON_SPRING },
+  hover: { y: -3, scale: 1.08, transition: ICON_SPRING },
   drag: { y: -10, scale: 1.1, opacity: 0.8, transition: ICON_SPRING },
   tap: { scale: 0.95, transition: ICON_SPRING }
 };
@@ -354,6 +364,10 @@ function DockPreviewTooltip({
     if (Math.abs(delta) > 0.5) setShift((s) => s + delta / (zoom || 1));
   }, [previews, zoom]);
   const [liveHwnds, setLiveHwnds] = useState<Set<number>>(() => new Set());
+  const maxItemsWidth = (window.innerWidth - 16) / (zoom || 1) - 18;
+  const itemsWidth = previews.reduce((sum, p) => sum + Math.max(150, previewBox(p.ratio).width + 16), 0);
+  const gaps = 6 * (previews.length - 1);
+  const fit = Math.min(1, (maxItemsWidth - gaps) / itemsWidth);
   const surfaceRefs = useRef<Map<number, HTMLDivElement>>(new Map());
 
   useLayoutEffect(() => {
@@ -446,18 +460,24 @@ function DockPreviewTooltip({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      <div className="preview-items">
+      <div
+        className="preview-items"
+        style={{ maxWidth: maxItemsWidth }}
+        onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY; }}
+      >
         <AnimatePresence initial={false}>
         {previews.map((prev, idx) => {
           const isLive = liveHwnds.has(prev.hwnd);
-          const box = previewBox(prev.ratio);
+          const full = previewBox(prev.ratio);
+          const box = { width: Math.round(Math.max(94, full.width * fit)), height: 0 };
+          box.height = Math.round(box.width / prev.ratio);
           return (
             <motion.div
               key={prev.hwnd}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
               className="preview-item"
-              style={{ width: Math.max(150, box.width + 16) }}
+              style={{ width: Math.max(fit < 1 ? 110 : 150, box.width + 16) }}
               onClick={() => invoke('focus_window', { hwnd: prev.hwnd })}
             >
               <div
@@ -551,7 +571,7 @@ const Dock = memo(function Dock() {
   });
   const [dockPreviewEnabled, setDockPreviewEnabled] = useState(() => localStorage.getItem("nectar-dock-preview-enabled") !== "false");
   const [previewDelay, setPreviewDelay] = useState(() => { const v = localStorage.getItem("nectar-dock-preview-delay"); return v === null ? 300 : Number(v) || 0; });
-  const [hideDelay, setHideDelay] = useState(() => Number(localStorage.getItem("nectar-dock-hide-delay")) || 800);
+  const [hideDelay, setHideDelay] = useState(() => Number(localStorage.getItem("nectar-dock-hide-delay")) || 100);
   const [dockAttentionEnabled, setDockAttentionEnabled] = useState(() => localStorage.getItem("nectar-dock-attention-enabled") !== "false");
   const [attentionWindows, setAttentionWindows] = useState<Set<number>>(() => new Set());
   const [dockSearchEnabled, setDockSearchEnabled] = useState(() => localStorage.getItem("nectar-dock-search-enabled") !== "false");
@@ -588,7 +608,18 @@ const Dock = memo(function Dock() {
       return {};
     }
   });
-  const popupOpen = showAddPopup || !!renameApp;
+  const dockStatus = useDockStatus();
+  const toastBadges = useToastBadges();
+  const forecast = useForecast();
+  const focus = useFocus();
+  const toastLog = useToastLog();
+  const folders = useFolders();
+  const mediaProgress = useMediaProgress();
+  const wheelVol = useWheelVolume();
+  const [launching, setLaunching] = useState<string | null>(null);
+  type PopKind = "status" | "downloads" | "weather" | "folder" | "notes" | "widgets" | "calendar" | "tools" | "power" | "song";
+  const [statusAnchor, setStatusAnchor] = useState<{ kind: PopKind; rect: DOMRect; id?: string } | null>(null);
+  const popupOpen = showAddPopup || !!renameApp || !!statusAnchor;
   const displayName = (app: AppInfo) =>
     dockNames[itemKey(app)] || (app.path === 'nectar-settings' && app.name === 'Settings' ? t('settings.title') : app.name);
   const saveName = (app: AppInfo, name: string) => {
@@ -675,6 +706,10 @@ const Dock = memo(function Dock() {
   const isAdaptive = dockAdaptive && dockMode === 'fixed' && isMaximized && isExpanded && !isHidden;
   const gap = isAdaptive ? 0 : floatGap;
   const floating = gap > 0;
+  // Floating dock is drawn as a wide bar with a tray + clock cluster on the right (like a styled Windows taskbar).
+  const wide = floating && !isAdaptive;
+  // The wide bar keeps its shape and just slides away; morphing a 1400px bar into a 34px pill mid-slide looks broken.
+  const keepShape = !isHidden || wide;
   // Nearly full width, 24px margin per side. Width is pre-scale, so (viewport - 48*scale) / scale.
   const adaptiveWidth = (viewportWidth - 48 * scale) / scale;
 
@@ -721,10 +756,13 @@ const Dock = memo(function Dock() {
       if (dockRef.current) {
         const rect = dockRef.current.getBoundingClientRect();
         const hasPreview = !!previewData;
+        const tip = hasPreview ? document.querySelector('.preview-tooltip')?.getBoundingClientRect() : undefined;
+        const left = Math.min(rect.x - (hasPreview ? 500 : 0), tip?.left ?? rect.x);
+        const right = Math.max(rect.right + (hasPreview ? 500 : 0), tip?.right ?? rect.right);
         const next = {
-          x: Math.round(rect.x) - (hasPreview ? 500 : 0),
+          x: Math.round(left),
           y: Math.round(rect.y) - (hasPreview ? 320 : 0),
-          width: Math.round(rect.width) + (hasPreview ? 1000 : 0),
+          width: Math.round(right - left),
           height: Math.round(rect.height) + (hasPreview ? 320 : 0)
         };
         // Only the shown, expanded dock defines the overlap footprint.
@@ -767,7 +805,7 @@ const Dock = memo(function Dock() {
 
       refreshDockMode();
 
-      setHideDelay(Number(getVal("nectar-dock-hide-delay", "800")) || 800);
+      setHideDelay(Number(getVal("nectar-dock-hide-delay", "100")) || 100);
       setPreviewDelay(Number(getVal("nectar-dock-preview-delay", "300")) || 0);
 
       const preview = getVal("nectar-dock-preview-enabled", "true");
@@ -808,7 +846,7 @@ const Dock = memo(function Dock() {
 
       const pinned = await invoke<AppInfo[]>('load_pinned_apps');
       setPinnedApps(pinned.map(a => ({ ...a, is_pinned: true })));
-      pinned.forEach(app => fetchIcon(app.path));
+      pinned.forEach(app => fetchIcon(app.path, isBrowserHost(app.path) ? app.name : undefined));
 
 
       // Load custom icons
@@ -864,7 +902,7 @@ const Dock = memo(function Dock() {
       "nectar-dock-mode-by-monitor": refreshDockMode,
       "nectar-dock-monitor-mode": refreshDockMode,
       "nectar-dock-monitor-id": refreshDockMode,
-      "nectar-dock-hide-delay": (v) => setHideDelay(Number(v) || 800),
+      "nectar-dock-hide-delay": (v) => setHideDelay(Number(v) || 100),
       "nectar-dock-preview-delay": (v) => setPreviewDelay(Number(v) || 0),
       "nectar-dock-preview-enabled": setDockPreviewEnabled,
       "nectar-dock-attention-enabled": (v) => setDockAttentionEnabled(v !== false && v !== "false"),
@@ -975,7 +1013,7 @@ const Dock = memo(function Dock() {
       await invoke('clear_icon_cache');
       iconsRef.current = {};
       setIconsTick(t => t + 1);
-      pinnedApps.forEach(app => fetchIcon(app.path));
+      pinnedApps.forEach(app => fetchIcon(app.path, isBrowserHost(app.path) ? app.name : undefined));
     } catch (e) {
       console.error("Failed to clear icon cache:", e);
     }
@@ -1047,7 +1085,53 @@ const Dock = memo(function Dock() {
     }
   };
 
+  // Mouse wheel anywhere on the bar changes the master volume (Alt + wheel on an icon changes that app's volume),
+  // and a middle click on the bar mutes. A touchpad sends many small steps, so they add up to one 2% step per 100.
+  const wheelAcc = useRef(0);
+  const volRef = useRef(dockStatus.vol);
+  volRef.current = dockStatus.vol;
+  const dockWheel = (e: React.WheelEvent) => {
+    wheelAcc.current += e.deltaY;
+    if (Math.abs(wheelAcc.current) < 100) return;
+    const steps = Math.trunc(wheelAcc.current / 100);
+    wheelAcc.current -= steps * 100;
+    const next = Math.min(1, Math.max(0, Math.round(((volRef.current?.volume ?? 0) - steps * 0.02) * 100) / 100));
+    dockStatus.setVol({ volume: next, is_muted: false });
+    invoke('set_volume', { volume: next }).catch(() => { });
+  };
+  const dockMiddle = (e: React.MouseEvent) => {
+    if (e.button !== 1 || (e.target as HTMLElement).closest('.dock-icon-wrapper, .ds-pop')) return;
+    e.preventDefault();
+    invoke('toggle_mute').catch(() => { });
+  };
+
+  const togglePop = (kind: PopKind, rect: DOMRect, id?: string) => {
+    if (statusAnchor?.kind === kind && statusAnchor.id === id) closePopup();
+    else setStatusAnchor({ kind, rect, id });
+  };
+  const iconOf = (app: AppInfo) =>
+    iconsRef.current[app.path] || Object.entries(iconsRef.current).find(([k]) => k.startsWith(app.path + '-'))?.[1] || app.icon;
+  const addToFolder = (app: AppInfo, folderId: string | null) => {
+    folders.add(folderId, { name: displayName(app), path: app.path, icon: iconOf(app), args: app.args, executable: app.executable });
+    if (app.is_pinned) togglePin(app);
+    closeMenu();
+  };
+
+  // The backend sees clicks anywhere on screen; one that lands off the bar and off the open popup closes it.
+  const closeAllRef = useRef(() => { });
+  closeAllRef.current = () => { closePopup(); closeMenu(); };
+  useEffect(() => {
+    const un = listen('dock-outside-click', () => closeAllRef.current());
+    return () => { un.then((f) => f()); };
+  }, []);
+
   const handleAppClick = async (app: AppInfo) => {
+    toastBadges.clear(app);
+    if (!app.is_running && !app.hwnd && app.path !== 'start') {
+      const key = itemKey(app);
+      setLaunching(key);
+      setTimeout(() => setLaunching((l) => (l === key ? null : l)), 6000);
+    }
     try {
       if (app.path === 'start') {
         await invoke('open_app', { appName: 'start' });
@@ -1080,7 +1164,14 @@ const Dock = memo(function Dock() {
     e.preventDefault();
     e.stopPropagation();
     tourDockAction();
-    handleNewInstance(app);
+    // Running: close all of its windows (a polite close, so unsaved work still gets its "save?" prompt).
+    // Not running: open it, as before.
+    const hwnds = app.all_hwnds?.length ? app.all_hwnds.map(([h]) => h) : app.hwnd ? [app.hwnd] : [];
+    if (!hwnds.length) return handleNewInstance(app);
+    setPreviewData(null);
+    setHoveredApp(null);
+    invoke('clear_live_thumbnails').catch(() => { });
+    hwnds.forEach((hwnd) => invoke('close_window', { hwnd }).catch(() => { }));
   };
 
   const togglePin = async (app: AppInfo) => {
@@ -1129,6 +1220,7 @@ const Dock = memo(function Dock() {
   const closePopup = () => {
     setShowAddPopup(false);
     setRenameApp(null);
+    setStatusAnchor(null);
     invoke('set_menu_open', { open: false, rect: null }).catch(() => {});
   };
 
@@ -1172,9 +1264,33 @@ const Dock = memo(function Dock() {
       open = true;
     }
 
+    // While a status panel is mounting its rect isn't known yet; the effect below reports it, so don't clear it here.
+    if (!open && popupOpen) return;
     invoke('set_menu_open', { open, rect }).catch(() => {});
 
   }, [contextMenu, contextMenuHeight, contextMenuWidth, popupOpen, pinnedApps, activeApps, activeSubmenu, scale]);
+
+  // The open panel's area is what the click-outside check compares against, so it has to follow the panel: it grows
+  // when a list loads, and switching from the Tools menu to the widget library swaps in a different, larger panel.
+  useEffect(() => {
+    if (!popupOpen || contextMenu) return;
+    let last = "";
+    // Read the element fresh each time: when one panel replaces another (Tools -> Widgets) the ref points to the new one
+    // only after it mounts, so a rect taken at swap time would be the old, smaller panel's.
+    const report = () => {
+      const el = popupRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const rect = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
+      const key = JSON.stringify(rect);
+      if (key === last) return;
+      last = key;
+      invoke('set_menu_open', { open: true, rect }).catch(() => {});
+    };
+    report();
+    const timer = setInterval(report, 150);
+    return () => clearInterval(timer);
+  }, [popupOpen, statusAnchor?.kind, contextMenu]);
 
   const dockItems = useMemo(() => {
     const runningMap = new Map();
@@ -1202,12 +1318,16 @@ const Dock = memo(function Dock() {
         return running;
       }
 
+      // Windows carry a profile only while profiles are split; then a pin takes its own profile's windows.
+      const pinProfile = profileDirectory(p.args) ?? 'Default';
+      const sameProfile = (a: AppInfo) => !isBrowserHost(a.path) || (profileDirectory(a.args) ?? pinProfile) === pinProfile;
+
       // 3. Try fallback match by executable name if defined. File Explorer pinned from Start is stored by
       const pinExe = p.executable
         ?? (/^(shell:appsfolder\\)?microsoft\.windows\.explorer$/i.test(p.path) ? 'explorer.exe' : undefined);
       if (pinExe) {
         const targetExe = pinExe.toLowerCase();
-        const found = activeApps.find(a => !isIdentifier(a.path) && a.executable?.toLowerCase() === targetExe);
+        const found = activeApps.find(a => !isIdentifier(a.path) && a.executable?.toLowerCase() === targetExe && sameProfile(a));
         if (found) {
           matchedRunningKeys.add(appIdentity(found.path, found.executable, found.name));
           return found;
@@ -1218,7 +1338,7 @@ const Dock = memo(function Dock() {
       const pinFilename = p.path.split('/').pop()?.split('\\').pop()?.toLowerCase() || "";
       if (pinFilename) {
         const found = activeApps.find(a => {
-          if (isIdentifier(a.path)) return false;
+          if (isIdentifier(a.path) || !sameProfile(a)) return false;
           const runExe = a.executable?.toLowerCase() || a.path.split('/').pop()?.split('\\').pop()?.toLowerCase() || "";
           return runExe === pinFilename || runExe === `${pinFilename}.exe` || `${runExe}.exe` === pinFilename;
         });
@@ -1294,13 +1414,31 @@ const Dock = memo(function Dock() {
 
   const startItem = useMemo(() => dockItems.find(i => i.path === 'start') as AppInfo, [dockItems]);
 
-  const attentionBadge = (app: AppInfo) => {
-    if (!dockAttentionEnabled || legacyMode || !app.is_running) return null;
-    const { flashing, count } = appAttention(app, attentionWindows);
-    return flashing || count > 0 ? <AttentionBadge count={count} /> : null;
+
+  // Badge (window flash/title count + Windows notifications), media progress ring, wheel-volume level.
+  const iconExtras = (app: AppInfo) => {
+    const p = app.is_running ? mediaProgress(app) : null;
+    const toasts = dockAttentionEnabled && !legacyMode ? toastBadges.count(app) : 0;
+    const win = app.is_running && dockAttentionEnabled && !legacyMode ? appAttention(app, attentionWindows) : { flashing: false, count: 0 };
+    const count = Math.max(win.count, toasts);
+    return (
+      <>
+        {p !== null && <MediaRing p={p} />}
+        {(win.flashing || count > 0) && <AttentionBadge count={count} />}
+        {wheelVol.flash?.key === itemKey(app) && <VolumeFlash v={wheelVol.flash.v} />}
+      </>
+    );
   };
+  // Bounces while an app starts, and a few times when a window asks for attention.
+  const bounceClass = (app: AppInfo) =>
+    launching === itemKey(app) ? ' launching' : (app.is_running && dockAttentionEnabled && appAttention(app, attentionWindows).flashing ? ' calling' : '');
   const pinnedItems = useMemo(() => dockItems.filter(i => i.path !== 'start' && i.is_pinned), [dockItems]);
   const unpinnedItems = useMemo(() => dockItems.filter(i => !i.is_pinned), [dockItems]);
+
+  useEffect(() => {
+    if (launching && dockItems.some((a) => itemKey(a) === launching && a.is_running)) setLaunching(null);
+  }, [dockItems, launching]);
+
 
   // Latest state for the Win+Number listener, which subscribes only once.
   useEffect(() => {
@@ -1600,23 +1738,23 @@ const Dock = memo(function Dock() {
         <motion.div
           ref={dockRef}
           layout={!startupAnimating}
-          className={`dock ${isExpanded && !isHidden ? 'dock-expanded' : ''} ${isImpacted && !isExpanded && !isHidden ? 'dock-impacted' : ''} ${dockIconOnly ? 'dock-icon-only' : ''} ${isAdaptive ? 'dock-adaptive' : ''} ${floating ? 'dock-floating' : ''}`}
+          className={`dock ${wide ? 'dock-wide' : ''} ${isExpanded && !isHidden ? 'dock-expanded' : ''} ${isImpacted && !isExpanded && !isHidden ? 'dock-impacted' : ''} ${dockIconOnly ? 'dock-icon-only' : ''} ${isAdaptive ? 'dock-adaptive' : ''} ${floating ? 'dock-floating' : ''}`}
           onMouseEnter={() => setIsDockHovered(true)}
           onMouseLeave={() => { setIsDockHovered(false); setHoveredApp(null); setPressedApp(null); }}
         initial={{ y: -800, opacity: 1, width: 34, height: 34, borderTopLeftRadius: 17, borderTopRightRadius: 17, borderBottomLeftRadius: 17, borderBottomRightRadius: 17 }}
         animate={{
           y: !isReady ? -800 : (isHidden ? 100 + gap : 0),
-          width: isExpanded && !isHidden ? (isAdaptive ? adaptiveWidth : 'auto') : 34,
-          height: isExpanded && !isHidden ? 'auto' : 34,
-          borderTopLeftRadius: (isImpacted || isExpanded) && !isHidden ? 18 : 17,
-          borderTopRightRadius: (isImpacted || isExpanded) && !isHidden ? 18 : 17,
-          borderBottomLeftRadius: (isImpacted || isExpanded) && !isHidden ? (floating ? 18 : 0) : 17,
-          borderBottomRightRadius: (isImpacted || isExpanded) && !isHidden ? (floating ? 18 : 0) : 17,
+          width: isExpanded && keepShape ? (isAdaptive ? adaptiveWidth : 'auto') : 34,
+          height: isExpanded && keepShape ? 'auto' : 34,
+          borderTopLeftRadius: (isImpacted || isExpanded) && keepShape ? 18 : 17,
+          borderTopRightRadius: (isImpacted || isExpanded) && keepShape ? 18 : 17,
+          borderBottomLeftRadius: (isImpacted || isExpanded) && keepShape ? (floating ? 18 : 0) : 17,
+          borderBottomRightRadius: (isImpacted || isExpanded) && keepShape ? (floating ? 18 : 0) : 17,
           opacity: 1,
           scale: scale,
         }}
         transition={{
-          y: { type: "spring", stiffness: 400, damping: 35, mass: 0.8 },
+          y: { type: "spring", stiffness: 800, damping: 48, mass: 0.7 },
           // Critically damped so the dock grows and settles without wobbling
           width: DOCK_SPRING,
           height: DOCK_SPRING,
@@ -1628,15 +1766,18 @@ const Dock = memo(function Dock() {
           opacity: { type: "tween", duration: 0.2 },
           scale: { duration: 0 },
         }}
-        style={{ originX: 0.5, originY: 1, minWidth: 34, marginBottom: gap }}
+        style={{ originX: 0.5, originY: 1, minWidth: wide && isExpanded && keepShape ? 'min(74vw, 1420px)' : 34, marginBottom: gap }}
         onContextMenu={(e) => handleContextMenu(e, null)}
+        onWheel={dockWheel}
+        onAuxClick={dockMiddle}
+        onMouseDown={(e) => { if (e.button === 1 && !(e.target as HTMLElement).closest('.dock-icon-wrapper')) e.preventDefault(); }}
       >
         <SurfaceShape
           edge="bottom"
-          flare={isExpanded && !isHidden && !floating ? 13 : 0}
+          flare={isExpanded && keepShape && !floating ? 13 : 0}
           settling={startupAnimating}
-          radius={(isImpacted || isExpanded) && !isHidden ? 18 : 17}
-          edgeRadius={(isImpacted || isExpanded) && !isHidden ? (floating ? 18 : 0) : 17}
+          radius={(isImpacted || isExpanded) && keepShape ? 18 : 17}
+          edgeRadius={(isImpacted || isExpanded) && keepShape ? (floating ? 18 : 0) : 17}
         />
         <AnimatePresence>
           {isExpanded && (
@@ -1791,8 +1932,9 @@ const Dock = memo(function Dock() {
                     }}
                   >
                     <motion.div
-                      className="dock-icon-wrapper"
+                      className={`dock-icon-wrapper${bounceClass(app)}`}
                       data-app-key={itemKey(app)}
+                      onWheel={(e) => { if (e.altKey && app.is_running) { e.stopPropagation(); wheelVol.onWheel(itemKey(app), app, e.deltaY); } }}
                       initial={ITEM_INITIAL}
                       animate={ITEM_ANIMATE}
                       exit={ITEM_EXIT}
@@ -1842,7 +1984,7 @@ const Dock = memo(function Dock() {
                       <div className="fallback-icon">{app.name[0]}</div>
                     );
                   })()}
-                  {attentionBadge(app)}
+                  {iconExtras(app)}
                 </motion.div>
                   {app.is_running && <WindowDots count={app.all_hwnds?.length ?? 1} mode={windowIndicator} />}
                     </motion.div>
@@ -1878,8 +2020,9 @@ const Dock = memo(function Dock() {
                     }}
                   >
                     <motion.div
-                      className="dock-icon-wrapper"
+                      className={`dock-icon-wrapper${bounceClass(app)}`}
                       data-app-key={itemKey(app)}
+                      onWheel={(e) => { if (e.altKey && app.is_running) { e.stopPropagation(); wheelVol.onWheel(itemKey(app), app, e.deltaY); } }}
                       initial={{ opacity: 0, scale: 0 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0, transition: { duration: 0.12 } }}
@@ -1925,7 +2068,7 @@ const Dock = memo(function Dock() {
                             <div className="fallback-icon">{app.name[0]}</div>
                           );
                         })()}
-                        {attentionBadge(app)}
+                        {iconExtras(app)}
                       </motion.div>
                       {app.is_running && <WindowDots count={app.all_hwnds?.length ?? 1} mode={windowIndicator} />}
                     </motion.div>
@@ -1958,8 +2101,9 @@ const Dock = memo(function Dock() {
                     }}
                   >
                     <motion.div
-                      className="dock-icon-wrapper"
+                      className={`dock-icon-wrapper${bounceClass(app)}`}
                       data-app-key={itemKey(app)}
+                      onWheel={(e) => { if (e.altKey && app.is_running) { e.stopPropagation(); wheelVol.onWheel(itemKey(app), app, e.deltaY); } }}
                       initial={ITEM_INITIAL}
                       animate={ITEM_ANIMATE}
                       exit={ITEM_EXIT}
@@ -2006,13 +2150,40 @@ const Dock = memo(function Dock() {
                             <div className="fallback-icon">{app.name[0]}</div>
                           );
                         })()}
-                        {attentionBadge(app)}
+                        {iconExtras(app)}
                       </motion.div>
                       {app.is_running && <WindowDots count={app.all_hwnds?.length ?? 1} mode={windowIndicator} />}
                     </motion.div>
                   </Reorder.Item>
                 ))}
               </Reorder.Group>
+              )}
+
+              {wide && !legacyMode && folders.folders.length > 0 && (
+                <>
+                  <span className="dock-sep" />
+                  {folders.folders.map((f, i) => renderShortcut(
+                    'folder:' + f.id, f.name, 0.03 * i, (rect) => togglePop("folder", rect, f.id), <FolderIcon folder={f} />,
+                  ))}
+                </>
+              )}
+
+              {wide && !legacyMode && <DockWeather open={statusAnchor?.kind === "weather"} rainSoon={!!forecast?.rainSoon} onOpen={(rect) => togglePop("weather", rect)} powerOpen={statusAnchor?.kind === "power"} onPower={(rect) => togglePop("power", rect)} />}
+
+              {wide && (
+                <DockStatus
+                  status={dockStatus}
+                  open={statusAnchor?.kind === "status"}
+                  onToggle={(rect) => togglePop("status", rect)}
+                  focus={focus}
+                  toolsOpen={statusAnchor?.kind === "tools" || statusAnchor?.kind === "widgets" || statusAnchor?.kind === "downloads" || statusAnchor?.kind === "song"}
+                  onTools={(rect) => togglePop("tools", rect)}
+                  calOpen={statusAnchor?.kind === "calendar"}
+                  onCalendar={(rect) => togglePop("calendar", rect)}
+                  notesOpen={statusAnchor?.kind === "notes"}
+                  onNotes={(rect) => togglePop("notes", rect)}
+                  unseen={toastLog.unseen}
+                />
               )}
 
               {dockShowDesktop && (
@@ -2066,6 +2237,19 @@ const Dock = memo(function Dock() {
                 <div className="menu-item" onClick={() => hideFromDock(contextMenu.app!)}>
                   {t("dockmenu.hide")}
                 </div>
+              )}
+              {wide && contextMenu.app.path !== 'start' && (
+                <>
+                  <div className="menu-divider" />
+                  {folders.folders.map((f) => (
+                    <div key={f.id} className="menu-item" onClick={() => addToFolder(contextMenu.app!, f.id)}>
+                      “{f.name}” klasörüne taşı
+                    </div>
+                  ))}
+                  <div className="menu-item" onClick={() => addToFolder(contextMenu.app!, null)}>
+                    Yeni klasöre taşı
+                  </div>
+                </>
               )}
               {contextMenu.app.is_pinned && contextMenu.app.path !== 'start' && (
                 <>
@@ -2143,6 +2327,28 @@ const Dock = memo(function Dock() {
       />
 
       <AnimatePresence>
+        {statusAnchor && (
+          statusAnchor.kind === "status" ? <StatusPopover key="status" status={dockStatus} anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
+          : statusAnchor.kind === "downloads" ? <DownloadsPopover key="downloads" anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
+          : statusAnchor.kind === "weather" ? <WeatherPopover key="weather" f={forecast} anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
+          : statusAnchor.kind === "widgets" ? <WidgetsPopover key="widgets" anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
+          : statusAnchor.kind === "tools" ? <ToolsPopover key="tools" anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} focus={focus} onPick={(k) => setStatusAnchor({ kind: k, rect: statusAnchor.rect })} />
+          : statusAnchor.kind === "song" ? <DockPop key="song" anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} className="ds-song" sticky><b>Şarkı tanı</b><SongPanel /></DockPop>
+          : statusAnchor.kind === "power" ? <PowerPopover key="power" anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
+          : statusAnchor.kind === "calendar" ? <CalendarPopover key="calendar" anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
+          : statusAnchor.kind === "notes" ? <NotificationsPopover key="notes" toasts={toastLog} anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
+          : (() => {
+            const f = folders.folders.find((x) => x.id === statusAnchor.id);
+            return f ? (
+              <FolderPopover
+                key={"folder" + f.id} folder={f} anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup}
+                onOpen={(a: FolderApp) => handleAppClick({ ...a, icon: a.icon, is_running: false } as AppInfo)}
+                onRemove={(a: FolderApp) => folders.remove(f.id, a)}
+                onRename={(name: string) => folders.rename(f.id, name)}
+              />
+            ) : null;
+          })()
+        )}
         {renameApp && (
           <RenamePopup
             containerRef={popupRef}

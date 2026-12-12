@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { motion, AnimatePresence } from "framer-motion";
 import { listen, emit } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
+
+// Volume/brightness now show inside the notch (App.tsx NotchHud); the edge HUDs and edge sliders stay off.
+const NOTCH_HUD = true;
 import { useSettingsSync } from "./hooks/useSettingsSync";
 import { useTrailingThrottle } from "./hooks/useTrailingThrottle";
 import { getVersion } from "@tauri-apps/api/app";
@@ -820,7 +823,7 @@ function OverlayApp() {
     document.addEventListener('contextmenu', preventContext);
 
     const volPromise = listen("volume-change", (event: any) => {
-      if (splashActiveRef.current || !volumeOverlayEnabled) return;
+      if (NOTCH_HUD || splashActiveRef.current || !volumeOverlayEnabled) return;
       invoke("hide_native_osd");
       const { volume: newVolume, is_muted } = event.payload;
       setVolume(newVolume);
@@ -830,7 +833,7 @@ function OverlayApp() {
     });
 
     const volEdgePromise = listen<boolean>("volume-edge-hover", (event) => {
-      if (splashActiveRef.current || !volumeOverlayEnabled || !volumeEdgeEnabled) return;
+      if (NOTCH_HUD || splashActiveRef.current || !volumeOverlayEnabled || !volumeEdgeEnabled) return;
       if (event.payload) {
         setMode('volume');
         if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -841,7 +844,7 @@ function OverlayApp() {
     });
 
     const brightPromise = listen("brightness-change", (event: any) => {
-      if (splashActiveRef.current || !brightnessOverlayEnabled) return;
+      if (NOTCH_HUD || splashActiveRef.current || !brightnessOverlayEnabled) return;
       invoke("hide_native_osd");
       const { brightness: newBrightness } = event.payload;
       setBrightness(newBrightness);
@@ -850,7 +853,7 @@ function OverlayApp() {
     });
 
     const brightEdgePromise = listen<boolean>("brightness-edge-hover", (event) => {
-      if (splashActiveRef.current || !brightnessOverlayEnabled || !brightnessEdgeEnabled) return;
+      if (NOTCH_HUD || splashActiveRef.current || !brightnessOverlayEnabled || !brightnessEdgeEnabled) return;
       if (event.payload) {
         invoke<number>("get_brightness").then((value) => setBrightness(value)).catch(() => {});
         setMode('brightness');

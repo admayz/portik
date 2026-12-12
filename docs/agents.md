@@ -108,6 +108,16 @@ The answer is `{"decision":"allow"}` or `{"decision":"deny"}`. If nobody answers
 
 To ask a multiple choice question instead, add `"questions": [{ "question": "Which one?", "options": ["A", "B"] }]` (up to 4 questions with 2 to 4 options each). An allowed answer then carries `"choices": [0]`, the index picked for each question in order.
 
+### Push a notification to the notch
+
+Any script can show a card on the notch, no agent needed.
+
+```
+nectar.exe agent notify "Build finished" --body "main passed" --app "CI" --url "https://example.com/run/1"
+```
+
+Or `POST` to `/notify` with the same header as `/activity` and a JSON body: `title` (required), `body`, `app`, `url` (http or https only). A good request returns `204`.
+
 ### Good to know
 
 - Only programs on the same computer can connect, and only with the token. Treat `agent.json` like a password.

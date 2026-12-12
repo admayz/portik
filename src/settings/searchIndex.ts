@@ -11,7 +11,7 @@ const group = (tab: SettingsTab, keys: string[]): SearchEntry[] => keys.map((key
 export const SEARCH_ENTRIES: SearchEntry[] = [
   ...group("general", [
     "general.launchAtLogin", "general.updateIndicator", "general.language", "general.weekStart", "general.time24h",
-    "general.legacyMode", "general.ramSaver", "general.ramUltra", "general.lowBattery", "general.restart", "general.quit",
+    "general.legacyMode", "general.ramSaver", "general.ramUltra", "general.gameMode", "general.lowBattery", "general.restart", "general.quit",
   ]),
   ...group("appearance", [
     "appearance.style", "appearance.mode", "appearance.presets", "appearance.accent", "appearance.accentColor",
@@ -23,10 +23,10 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     "notch.stopwatch", "notch.dualClock", "notch.date", "notch.dateFormat", "notch.datePosition", "notch.musicMode", "notch.compactMode", "notch.mediaLayout", "notch.artworkTheme",
     "notch.ambientGlow", "notch.compactGlow", "notch.rememberMode",
     "notch.panelOrder", "notch.scrollDirection", "notch.agentApi", "notch.agentSounds", "notch.scrollVolume", "notch.shelfPersist", "notch.weather",
-    "notch.hotkey", "notch.netWidget", "notch.edgeDelay", "notch.widgets.group", "notch.ccTiles", "notch.ccButtons", "notch.ccSliders",
+    "notch.hotkey", "notch.cycleHotkey", "notch.openWith", "notch.position", "notch.netWidget", "notch.edgeDelay", "notch.widgets.group", "notch.ccTiles", "notch.ccButtons", "notch.ccSliders",
   ]),
   ...group("dock", [
-    "dock.enable", "dock.behavior", "dock.previews", "dock.previewDelay", "dock.hideDelay", "dock.attention", "dock.console",
+    "dock.enable", "dock.behavior", "dock.previews", "dock.previewDelay", "dock.hideDelay", "dock.reserveSpace", "dock.splitProfiles", "dock.attention", "dock.console",
     "dock.search", "dock.searchWith", "dock.searchShortcut", "dock.calendar", "dock.tray", "dock.taskView", "dock.showDesktop",
     "dock.recycleBin", "dock.iconOnly", "dock.indicator", "dock.winNumber", "dock.adaptive", "dock.float", "dock.mixed", "dock.startIcon",
     "dock.hidden.title", "dock.menu.title",

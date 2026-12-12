@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import { useT } from "../i18n";
 
 export type AgentState = "working" | "tool" | "needs_input" | "done" | "error";
@@ -11,15 +12,9 @@ export interface AgentActivity {
   detail?: string;
   ask?: { id: number; tool?: string; detail?: string; questions?: { question: string; options: string[] }[] };
   cancelled?: number;
+  /** When the current run started (ms); kept across tool and thinking steps, set by the notch. */
+  since?: number;
 }
-
-const MASCOT: Record<AgentState, string> = {
-  working: "working",
-  tool: "working",
-  needs_input: "needs-input",
-  done: "done",
-  error: "error",
-};
 
 export function useAgentLabel(activity: AgentActivity) {
   const t = useT();
@@ -28,33 +23,12 @@ export function useAgentLabel(activity: AgentActivity) {
   return `${name ?? t("agent.default")} · ${project ? `${status} · ${project}` : status}`;
 }
 
-export function AgentMascot({ activity }: { activity: AgentActivity }) {
-  return (
-    <motion.img
-      className="agent-mascot"
-      key={activity.state}
-      src={`/mascot/${MASCOT[activity.state]}.svg`}
-      title={useAgentLabel(activity)}
-      alt=""
-      draggable={false}
-      initial={{ scale: 0.6, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: "spring", stiffness: 520, damping: 22 }}
-    />
-  );
-}
-
 export function AgentDot({ activity }: { activity: AgentActivity }) {
   return <span className={`agent-dot ${activity.state}`} title={useAgentLabel(activity)} />;
 }
 
 export function AgentLeft({ activity, dot }: { activity: AgentActivity; dot: boolean }) {
-  return (
-    <>
-      <AgentMascot activity={activity} />
-      {dot && <AgentDot activity={activity} />}
-    </>
-  );
+  return dot ? <AgentDot activity={activity} /> : null;
 }
 
 export function AgentPanel({ activity, picks, onPick, onOpen, onDismiss, onAnswer }: { activity: AgentActivity; picks: number[]; onPick: (choices: number[]) => void; onOpen: () => void; onDismiss: () => void; onAnswer: (allow: boolean, choices?: number[]) => void }) {
@@ -72,7 +46,6 @@ export function AgentPanel({ activity, picks, onPick, onOpen, onDismiss, onAnswe
   return (
     <>
       <div className="agent-panel-head">
-        <img className="agent-panel-mascot" src={`/mascot/${MASCOT[activity.state]}.svg`} alt="" draggable={false} />
         <div className="agent-panel-text">
           <b>{activity.name ?? t("agent.default")}</b>
           <span>{activity.project ? `${t(`agent.${activity.state}`)} · ${activity.project}` : t(`agent.${activity.state}`)}</span>
@@ -114,5 +87,44 @@ export function AgentPanel({ activity, picks, onPick, onOpen, onDismiss, onAnswe
         {!ask && <button className="agent-btn" onClick={onDismiss}>{t("agent.dismiss")}</button>}
       </div>}
     </>
+  );
+}
+
+const VERB: Record<string, string> = {
+  Bash: "agent.verb.bash", Edit: "agent.verb.edit", MultiEdit: "agent.verb.edit", NotebookEdit: "agent.verb.edit",
+  Write: "agent.verb.write", Read: "agent.verb.read", Grep: "agent.verb.search", Glob: "agent.verb.search",
+  WebSearch: "agent.verb.web", WebFetch: "agent.verb.fetch", Task: "agent.verb.task", Agent: "agent.verb.task", TodoWrite: "agent.verb.plan",
+};
+
+/** "Edit · App.tsx" from the hook becomes a verb plus its target; no detail means the agent is thinking. */
+export function agentStep(activity: AgentActivity, t: (k: string) => string) {
+  if (activity.state !== "tool" || !activity.detail) return { verb: t("agent.thinking"), target: "" };
+  const [tool, ...rest] = activity.detail.split(" · ");
+  return { verb: VERB[tool] ? t(VERB[tool]) : tool, target: rest.join(" · ") };
+}
+
+export const clock = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+/** Second line under the notch clock while an agent runs: what it is doing right now, and for how long. */
+export function AgentLive({ activity }: { activity: AgentActivity }) {
+  const t = useT();
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const { verb, target } = agentStep(activity, t);
+  return (
+    <div className="agent-live">
+      <span className={`agent-dot ${activity.state}`} />
+      <motion.span key={verb + target} className="agent-live-text" initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.16 }}>
+        <b>{verb}</b>
+        {target && <span>{target}</span>}
+      </motion.span>
+      {activity.since && <span className="agent-live-time">{clock(now - activity.since)}</span>}
+    </div>
   );
 }

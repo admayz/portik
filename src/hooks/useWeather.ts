@@ -23,7 +23,7 @@ import { setVisibleInterval } from "./visibleInterval";
 
 // WMO weather interpretation codes
 // https://open-meteo.com/en/docs#weathervariables
-const WMO_CODES: Record<number, string> = {
+export const WMO_CODES: Record<number, string> = {
   0: "Clear",
   1: "Mostly Clear",
   2: "Partly Cloudy",
@@ -68,7 +68,7 @@ interface ResolvedLocation {
   city?: string;
 }
 
-function getWeatherIcon(
+export function getWeatherIcon(
   condition: string,
   isDay = true,
 ): ComponentType<LucideProps> {
@@ -148,7 +148,7 @@ function lastIpLocation(): ResolvedLocation | null {
   }
 }
 
-async function resolveLocation(): Promise<ResolvedLocation | null> {
+export async function resolveLocation(): Promise<ResolvedLocation | null> {
   // 1. Check saved coordinates from settings or localStorage
   try {
     const settings = (await invoke("load_settings").catch(() => ({}))) as Record<

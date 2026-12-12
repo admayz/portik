@@ -1,0 +1,43 @@
+.mc { display: flex; flex-direction: column; gap: 10px; width: 100%; box-sizing: border-box; color: var(--nectar-text, #fff); user-select: none; }
+.mc-top { display: flex; align-items: center; gap: 14px; }
+.mc-art {
+  flex: none; width: 92px; height: 92px; border-radius: 14px; overflow: hidden;
+  display: grid; place-items: center; background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.75); opacity: 0.95;
+}
+.mc-art.click { cursor: pointer; }
+.mc-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mc-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mc-src { font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--nectar-accent, #0a84ff); }
+.mc-title { font-size: 18px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-artist { font-size: 13px; opacity: 0.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-topright { align-self: flex-start; display: flex; align-items: center; gap: 4px; }
+
+.mc-progress { display: flex; flex-direction: column; gap: 5px; }
+.mc-bar { position: relative; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); }
+.mc-fill { height: 100%; border-radius: 2px; background: #fff; pointer-events: none; }
+.mc-dot { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; }
+.mc-bar:hover .mc-dot { opacity: 1; }
+.mc-seek { position: absolute; left: 0; top: -8px; width: 100%; height: 20px; margin: 0; opacity: 0; cursor: pointer; }
+.mc-times { display: flex; justify-content: space-between; font-size: 11px; opacity: 0.5; font-variant-numeric: tabular-nums; }
+
+.mc-ctl { display: flex; align-items: center; justify-content: center; gap: 30px; }
+.mc-btn {
+  display: grid; place-items: center; padding: 6px; border: 0; border-radius: 50%;
+  background: transparent; color: inherit; opacity: 0.85; cursor: pointer; pointer-events: auto;
+}
+.mc-btn:hover { opacity: 1; }
+.mc-btn:active { transform: scale(0.92); }
+.mc-play { width: 48px; height: 48px; padding: 0; background: #fff; color: #000; opacity: 1; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.6); }
+.mc-play:hover { background: #f2f2f2; }
+
+/* small: art and text on top, thin bar, no times */
+.mc-s { gap: 8px; }
+.mc-s .mc-art { width: 66px; height: 66px; border-radius: 12px; }
+.mc-s .mc-title { font-size: 15px; }
+.mc-s .mc-artist { font-size: 12px; }
+.mc-s .mc-ctl { gap: 22px; }
+.mc-s .mc-play { width: 38px; height: 38px; }
+
+/* large: same as medium, with room for lyrics below */
+.mc-l { height: 100%; }
