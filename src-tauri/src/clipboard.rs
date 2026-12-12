@@ -202,6 +202,21 @@ fn drop_files(list: &str) -> Vec<u8> {
     out
 }
 
+/// A picture (PNG bytes) onto the clipboard, for the screenshot tool.
+pub fn copy_image(png: &[u8]) -> bool {
+    let Ok(picture) = image::load_from_memory_with_format(png, image::ImageFormat::Png) else { return false };
+    if !open() {
+        return false;
+    }
+    unsafe {
+        let _ = EmptyClipboard();
+        let _ = put(RegisterClipboardFormatW(w!("PNG")), png);
+        let ok = put(CF_DIB, &image_to_dib(&picture)).is_some();
+        let _ = CloseClipboard();
+        ok
+    }
+}
+
 /// Puts an entry back on the clipboard. `plain` leaves out the formatting.
 fn set_clipboard(id: i64, plain: bool) -> bool {
     let Some(Some((kind, data, html))) = store(|s| {

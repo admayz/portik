@@ -70,6 +70,7 @@ import {
 } from "lucide-react";
 import { setVisibleInterval } from "./hooks/visibleInterval";
 import { LISTENING, SONG_APP } from "./components/songId";
+import { weeklyNotice } from "./weekly";
 
 // One critically damped spring for the notch's width, height and corners, so the shape settles
 // together without overshooting or wobbling.
@@ -1702,6 +1703,13 @@ function App() {
     }).catch(() => { });
     const id = setInterval(check, 30_000);
     return () => clearInterval(id);
+  }, [windowLabel]);
+
+  // Once a week, shortly after start, how last week went (one window only).
+  useEffect(() => {
+    if (windowLabel !== "main") return;
+    const t = setTimeout(() => weeklyNotice().catch(() => { }), 25_000);
+    return () => clearTimeout(t);
   }, [windowLabel]);
 
   const pingActive = statusWidgets.left.includes("ping") || statusWidgets.right.includes("ping");

@@ -45,6 +45,8 @@ export default defineConfig(async () => ({
         claudeUsage: "claude-usage.html",
         assistant: "assistant.html",
         clipboard: "clipboard.html",
+        search: "search.html",
+        shot: "shot.html",
       },
     },
   },

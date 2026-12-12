@@ -142,7 +142,7 @@ export function ToolsPopover({ anchor, containerRef, onClose, focus, onPick }: {
     { key: "song", label: "Şarkı tanı", sub: "Çalan şarkıyı bulur", Icon: AudioLines, tint: "#38bdf8", run: () => onPick("song") },
     { key: "assist", label: "Sistem asistanı", sub: "Kayıt, neden, temizlik", Icon: Activity, tint: "#2dd4bf", run: () => { invoke("open_assistant_window").catch(() => { }); onClose(); } },
     { key: "clip", label: "Pano geçmişi", sub: "Alt + \"", Icon: ClipboardList, tint: "#ff9f0a", run: () => { invoke("clip_open").catch(() => { }); onClose(); } },
-    { key: "shot", label: "Ekran görüntüsü", sub: "Bölge seç ve rafa ekle", Icon: Camera, tint: "#ff375f", run: () => { takeScreenshot(); onClose(); } },
+    { key: "shot", label: "Ekran görüntüsü", sub: "Alt+Shift+S · seç, çiz, kopyala", Icon: Camera, tint: "#ff375f", run: () => { takeScreenshot(); onClose(); } },
     { key: "dl", label: "İndirilenler", sub: "Son dosyalar", Icon: ArrowDownToLine, tint: "#30d158", run: () => onPick("downloads") },
     {
       key: "trash", label: "Çöp kutusu", sub: trash.full ? "Dolu · sağ tık boşaltır" : "Boş", Icon: trash.full ? Trash2 : Trash, tint: trash.full ? "#ff6b61" : "#8e8e93",

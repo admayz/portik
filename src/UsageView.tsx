@@ -11,7 +11,7 @@ export const dayKey = (back: number) => {
   d.setDate(d.getDate() - back);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
-const span = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} sa ${Math.floor((s % 3600) / 60)} dk` : s >= 60 ? `${Math.floor(s / 60)} dk` : `${s} sn`);
+export const span = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} sa ${Math.floor((s % 3600) / 60)} dk` : s >= 60 ? `${Math.floor(s / 60)} dk` : `${s} sn`);
 export const label = (day: string) => new Date(`${day}T12:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
 const total = (apps: Record<string, App>) => Object.values(apps).reduce((n, a) => n + a.secs, 0);
 

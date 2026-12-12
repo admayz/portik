@@ -127,8 +127,8 @@ export function useNetRate() {
 
 /* ── Clipboard + screenshot ───────────────────────────────────────── */
 
-/** Snipping Tool's region capture; saved shots land on the notch Shelf through the screenshots watcher. */
-export const takeScreenshot = () => invoke("open_app", { appName: "ms-screenclip:", args: null }).catch(() => { });
+/** Nectar's own capture with drawing tools (also on PrtSc); saved shots land on the notch Shelf. */
+export const takeScreenshot = () => invoke("shot_start").catch(() => { });
 
 export const ToolIcons = { Camera, ClipboardList, Moon };
 

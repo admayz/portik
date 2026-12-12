@@ -1,0 +1,253 @@
+/** The screenshot overlay: drag a region, mark it up, copy (Enter) or save (Ctrl+S). Coordinates are screen pixels. */
+import './platform';
+import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { Copy, Download, Droplets, Highlighter, Minus, MousePointer2, MoveUpRight, Pencil, Square, Type, Undo2, X } from "lucide-react";
+import "./ShotPage.css";
+
+type Tool = "move" | "pen" | "line" | "arrow" | "rect" | "mark" | "text" | "blur";
+type P = { x: number; y: number };
+type Mark = { tool: Tool; color: string; size: number; points: P[]; text?: string };
+type Box = { x: number; y: number; w: number; h: number };
+
+const TOOLS: [Tool, string, typeof Pencil][] = [["move", "Seç / taşı", MousePointer2], ["pen", "Kalem", Pencil], ["line", "Çizgi", Minus], ["arrow", "Ok", MoveUpRight], ["rect", "Kutu", Square], ["mark", "Vurgula", Highlighter], ["text", "Yazı", Type], ["blur", "Bulanıklaştır", Droplets]];
+const COLORS = ["#ff3b30", "#ffcc00", "#34c759", "#0a84ff", "#ffffff", "#000000"];
+const SIZES = [3, 6, 12];
+
+const box = (a: P, b: P): Box => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+
+function draw(ctx: CanvasRenderingContext2D, m: Mark, source: CanvasImageSource) {
+  const [a] = m.points, b = m.points[m.points.length - 1];
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = m.color;
+  ctx.lineWidth = m.size;
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.beginPath();
+  if (m.tool === "pen" || m.tool === "mark") {
+    if (m.tool === "mark") { ctx.globalAlpha = 0.35; ctx.lineWidth = m.size * 4; ctx.lineCap = "butt"; }
+    m.points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    if (m.points.length === 1) ctx.lineTo(a.x + 0.1, a.y);
+    ctx.stroke();
+  } else if (m.tool === "line" || m.tool === "arrow") {
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    if (m.tool === "arrow") {
+      const angle = Math.atan2(b.y - a.y, b.x - a.x), head = m.size * 4 + 6;
+      ctx.beginPath();
+      ctx.moveTo(b.x + Math.cos(angle) * m.size, b.y + Math.sin(angle) * m.size);
+      for (const side of [-0.45, 0.45]) ctx.lineTo(b.x - head * Math.cos(angle + side), b.y - head * Math.sin(angle + side));
+      ctx.fill();
+    }
+  } else if (m.tool === "rect") {
+    const r = box(a, b);
+    ctx.strokeRect(r.x, r.y, r.w, r.h);
+  } else if (m.tool === "blur") {
+    // Big pixels taken from the untouched screen: what was there cannot be read back from the result.
+    const r = box(a, b), block = 14;
+    if (r.w > 1 && r.h > 1) {
+      const small = document.createElement("canvas");
+      small.width = Math.max(1, Math.round(r.w / block));
+      small.height = Math.max(1, Math.round(r.h / block));
+      small.getContext("2d")!.drawImage(source, r.x, r.y, r.w, r.h, 0, 0, small.width, small.height);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(small, 0, 0, small.width, small.height, r.x, r.y, r.w, r.h);
+    }
+  } else if (m.tool === "text" && m.text) {
+    ctx.font = `600 ${m.size * 3 + 12}px "Segoe UI", sans-serif`;
+    ctx.textBaseline = "top";
+    ctx.fillText(m.text, a.x, a.y);
+  }
+  ctx.restore();
+}
+
+/** Which edges of the selection are under the pointer ("nw", "e", "" inside), or null outside. */
+function grip(s: Box, p: P, near: number): string | null {
+  if (p.x < s.x - near || p.x > s.x + s.w + near || p.y < s.y - near || p.y > s.y + s.h + near) return null;
+  const v = Math.abs(p.y - s.y) <= near ? "n" : Math.abs(p.y - s.y - s.h) <= near ? "s" : "";
+  const h = Math.abs(p.x - s.x) <= near ? "w" : Math.abs(p.x - s.x - s.w) <= near ? "e" : "";
+  return v + h;
+}
+
+function Shot() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const base = useRef<HTMLCanvasElement>(document.createElement("canvas"));
+  const [frame, setFrame] = useState(0); // bumps when a new screen arrives
+  const [sel, setSel] = useState<Box | null>(null);
+  const [marks, setMarks] = useState<Mark[]>([]);
+  const [live, setLive] = useState<Mark | null>(null);
+  const [tool, setTool] = useState<Tool>("move");
+  const [color, setColor] = useState(COLORS[0]);
+  const [size, setSize] = useState(SIZES[0]);
+  const [typing, setTyping] = useState<P | null>(null);
+  const [dragging, setDragging] = useState(false); // the toolbar hides while the selection is being dragged
+  const drag = useRef<{ from: P; sel: Box | null; grip: string | null } | null>(null);
+  const scale = () => base.current.width / window.innerWidth;
+
+  const reset = () => { setSel(null); setMarks([]); setLive(null); setTool("move"); setTyping(null); setDragging(false); drag.current = null; };
+  const load = useCallback(async () => {
+    const bytes = await invoke<ArrayBuffer>("shot_frame");
+    if (bytes.byteLength < 8) return;
+    const head = new DataView(bytes);
+    const w = head.getUint32(0, true), h = head.getUint32(4, true);
+    base.current.width = w;
+    base.current.height = h;
+    base.current.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(bytes, 8), w, h), 0, 0);
+    reset();
+    setFrame((f) => f + 1);
+    // A hidden window draws no frames, so this cannot wait for requestAnimationFrame.
+    setTimeout(() => invoke("on_demand_window_ready").catch(() => { }), 30);
+  }, []);
+  useEffect(() => {
+    load();
+    const un = listen("shot-new", () => load());
+    return () => { un.then((f) => f()); };
+  }, [load]);
+
+  useEffect(() => {
+    const c = canvas.current!;
+    if (!base.current.width) return;
+    if (c.width !== base.current.width || c.height !== base.current.height) { c.width = base.current.width; c.height = base.current.height; }
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(base.current, 0, 0);
+    for (const m of live ? [...marks, live] : marks) draw(ctx, m, base.current);
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    if (!sel) { ctx.fillRect(0, 0, c.width, c.height); return; }
+    ctx.fillRect(0, 0, c.width, sel.y);
+    ctx.fillRect(0, sel.y + sel.h, c.width, c.height - sel.y - sel.h);
+    ctx.fillRect(0, sel.y, sel.x, sel.h);
+    ctx.fillRect(sel.x + sel.w, sel.y, c.width - sel.x - sel.w, sel.h);
+    const s = scale();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = s;
+    ctx.strokeRect(sel.x, sel.y, sel.w, sel.h);
+    ctx.fillStyle = "#fff";
+    for (const x of [0, 0.5, 1]) for (const y of [0, 0.5, 1]) if (x !== 0.5 || y !== 0.5) ctx.fillRect(sel.x + sel.w * x - 4 * s, sel.y + sel.h * y - 4 * s, 8 * s, 8 * s);
+  }, [frame, sel, marks, live]);
+
+  const close = useCallback(() => {
+    reset();
+    canvas.current!.getContext("2d")!.clearRect(0, 0, canvas.current!.width, canvas.current!.height);
+    base.current.width = 0;
+    invoke("popup_hide").catch(() => { });
+  }, []);
+
+  /** The chosen part with its marks, as PNG; nothing chosen means the whole screen. */
+  const finish = useCallback(async (to: "copy" | "save") => {
+    const area = sel ?? { x: 0, y: 0, w: base.current.width, h: base.current.height };
+    const out = document.createElement("canvas");
+    out.width = Math.max(1, Math.round(area.w));
+    out.height = Math.max(1, Math.round(area.h));
+    const ctx = out.getContext("2d")!;
+    ctx.translate(-area.x, -area.y);
+    ctx.drawImage(base.current, 0, 0);
+    for (const m of marks) draw(ctx, m, base.current);
+    const blob = await new Promise<Blob | null>((r) => out.toBlob(r, "image/png"));
+    if (!blob) return;
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    close();
+    await invoke("shot_done", bytes, { headers: { to } }).catch((e) => console.error(e));
+  }, [sel, marks, close]);
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (typing) return;
+      if (e.key === "Escape") close();
+      else if (e.key === "Enter" || (e.ctrlKey && e.key.toLowerCase() === "c")) finish("copy");
+      else if (e.ctrlKey && e.key.toLowerCase() === "s") finish("save");
+      else if (e.ctrlKey && e.key.toLowerCase() === "z") setMarks((m) => m.slice(0, -1));
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [typing, close, finish]);
+
+  const point = (e: React.PointerEvent): P => ({ x: e.clientX * scale(), y: e.clientY * scale() });
+  const down = (e: React.PointerEvent) => {
+    if (e.button !== 0 || typing) return;
+    const p = point(e);
+    canvas.current!.setPointerCapture(e.pointerId);
+    const g = sel ? grip(sel, p, 8 * scale()) : null;
+    // Drawing tools work inside the selection; its edges and everything outside still select.
+    if (tool !== "move" && sel && g === "") {
+      // Without preventDefault the click itself takes the focus back from the text box, closing it at once.
+      if (tool === "text") { e.preventDefault(); return setTyping(p); }
+      setLive({ tool, color, size: size * scale(), points: [p] });
+    } else {
+      drag.current = { from: p, sel, grip: g };
+      setDragging(true);
+      if (g === null) { setSel({ x: p.x, y: p.y, w: 0, h: 0 }); setMarks([]); setTool("move"); }
+    }
+  };
+  const move = (e: React.PointerEvent) => {
+    const p = point(e);
+    if (live) return setLive({ ...live, points: live.tool === "pen" || live.tool === "mark" ? [...live.points, p] : [live.points[0], p] });
+    const d = drag.current;
+    if (!d) {
+      const g = sel ? grip(sel, p, 8 * scale()) : null;
+      canvas.current!.style.cursor = g === null ? "crosshair" : g ? `${g}-resize` : tool === "move" ? "move" : tool === "text" ? "text" : "crosshair";
+      return;
+    }
+    if (d.grip === null || !d.sel) return setSel(box(d.from, p));
+    const dx = p.x - d.from.x, dy = p.y - d.from.y, s = d.sel;
+    if (d.grip === "") {
+      const x = Math.max(0, Math.min(base.current.width - s.w, s.x + dx)), y = Math.max(0, Math.min(base.current.height - s.h, s.y + dy));
+      return setSel({ ...s, x, y });
+    }
+    const a = { x: s.x, y: s.y }, b = { x: s.x + s.w, y: s.y + s.h };
+    if (d.grip.includes("w")) a.x = p.x;
+    if (d.grip.includes("e")) b.x = p.x;
+    if (d.grip.includes("n")) a.y = p.y;
+    if (d.grip.includes("s")) b.y = p.y;
+    setSel(box(a, b));
+  };
+  const up = () => {
+    if (live) { setMarks((m) => [...m, live]); setLive(null); }
+    drag.current = null;
+    setDragging(false);
+    setSel((s) => (s && (s.w < 5 || s.h < 5) ? null : s));
+  };
+  const commit = (value: string) => {
+    if (typing && value.trim()) setMarks((m) => [...m, { tool: "text", color, size: size * scale(), points: [typing], text: value }]);
+    setTyping(null);
+  };
+
+  // The toolbar sits under the selection, or inside it when there is no room.
+  const bar = sel && !dragging && (() => {
+    const s = scale(), w = 560;
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, (sel.x + sel.w) / s - w));
+    const below = (sel.y + sel.h) / s + 8;
+    return { left, top: below + 46 < window.innerHeight ? below : Math.max(8, (sel.y + sel.h) / s - 54) };
+  })();
+
+  return (
+    <div className="shot">
+      <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onDoubleClick={() => sel && tool === "move" && finish("copy")} />
+      {!sel && frame > 0 && <div className="shot-hint">Alanı sürükleyerek seç · Enter tüm ekranı kopyalar · Esc kapatır</div>}
+      {sel && <div className="shot-size" style={{ left: sel.x / scale(), top: Math.max(0, sel.y / scale() - 24) }}>{Math.round(sel.w)} × {Math.round(sel.h)}</div>}
+      {typing && (
+        <input className="shot-text" autoFocus style={{ left: typing.x / scale(), top: typing.y / scale(), color, fontSize: (size * 3 + 12) }}
+          onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") commit(e.currentTarget.value); if (e.key === "Escape") setTyping(null); }} />
+      )}
+      {bar && (
+        <div className="shot-bar" style={bar}>
+          {TOOLS.map(([id, name, Icon]) => <button key={id} className={tool === id ? "on" : ""} title={name} aria-label={name} onClick={() => setTool(id)}><Icon size={16} /></button>)}
+          <i />
+          {COLORS.map((c) => <button key={c} className={`dot${color === c ? " on" : ""}`} title={c} aria-label={`Renk ${c}`} onClick={() => setColor(c)}><b style={{ background: c }} /></button>)}
+          <button title="Kalınlık" aria-label="Kalınlık" onClick={() => setSize(SIZES[(SIZES.indexOf(size) + 1) % SIZES.length])}><b className="shot-dot" style={{ width: size + 3, height: size + 3 }} /></button>
+          <i />
+          <button title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled={!marks.length} onClick={() => setMarks((m) => m.slice(0, -1))}><Undo2 size={16} /></button>
+          <button title="Kaydet (Ctrl+S)" aria-label="Kaydet" onClick={() => finish("save")}><Download size={16} /></button>
+          <button className="go" title="Kopyala (Enter)" aria-label="Kopyala" onClick={() => finish("copy")}><Copy size={16} /></button>
+          <button title="Kapat (Esc)" aria-label="Kapat" onClick={close}><X size={16} /></button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+document.addEventListener("contextmenu", (e) => e.preventDefault());
+createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><Shot /></StrictMode>);

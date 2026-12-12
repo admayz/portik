@@ -11,12 +11,22 @@ pub const CALENDAR: &str = "calendar";
 pub const CLAUDE_USAGE: &str = "claude-usage";
 pub const ASSISTANT: &str = "assistant";
 pub const CLIPBOARD: &str = "clipboard";
+pub const SEARCH: &str = "search";
+/// The screenshot overlay: one whole screen.
+pub const SHOT: &str = "shot";
+
+/// Small windows that float above everything and go away when they lose focus.
+fn is_popup(label: &str) -> bool {
+    label == CLIPBOARD || label == SEARCH
+}
 
 static SETTINGS_BUILDING: AtomicBool = AtomicBool::new(false);
 static CALENDAR_BUILDING: AtomicBool = AtomicBool::new(false);
 static CLAUDE_USAGE_BUILDING: AtomicBool = AtomicBool::new(false);
 static ASSISTANT_BUILDING: AtomicBool = AtomicBool::new(false);
 static CLIPBOARD_BUILDING: AtomicBool = AtomicBool::new(false);
+static SEARCH_BUILDING: AtomicBool = AtomicBool::new(false);
+static SHOT_BUILDING: AtomicBool = AtomicBool::new(false);
 static WAITING_FOR_PAINT: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
 
 const PAINT_WAIT: Duration = Duration::from_millis(2500);
@@ -92,6 +102,26 @@ const CLIPBOARD_SPEC: Spec = Spec {
     min_height: 360.0,
 };
 
+const SEARCH_SPEC: Spec = Spec {
+    label: SEARCH,
+    url: "search.html",
+    title: "Nectar search",
+    width: 640.0,
+    height: 440.0,
+    min_width: 520.0,
+    min_height: 320.0,
+};
+
+const SHOT_SPEC: Spec = Spec {
+    label: SHOT,
+    url: "shot.html",
+    title: "Nectar screenshot",
+    width: 800.0,
+    height: 600.0,
+    min_width: 200.0,
+    min_height: 200.0,
+};
+
 fn spec_for(label: &str) -> Option<&'static Spec> {
     match label {
         SETTINGS => Some(&SETTINGS_SPEC),
@@ -99,6 +129,8 @@ fn spec_for(label: &str) -> Option<&'static Spec> {
         CLAUDE_USAGE => Some(&CLAUDE_USAGE_SPEC),
         ASSISTANT => Some(&ASSISTANT_SPEC),
         CLIPBOARD => Some(&CLIPBOARD_SPEC),
+        SEARCH => Some(&SEARCH_SPEC),
+        SHOT => Some(&SHOT_SPEC),
         _ => None,
     }
 }
@@ -110,6 +142,8 @@ fn building_flag(label: &str) -> Option<&'static AtomicBool> {
         CLAUDE_USAGE => Some(&CLAUDE_USAGE_BUILDING),
         ASSISTANT => Some(&ASSISTANT_BUILDING),
         CLIPBOARD => Some(&CLIPBOARD_BUILDING),
+        SEARCH => Some(&SEARCH_BUILDING),
+        SHOT => Some(&SHOT_BUILDING),
         _ => None,
     }
 }
@@ -121,15 +155,15 @@ fn build(app: &AppHandle, spec: &Spec) -> Option<WebviewWindow> {
         .min_inner_size(spec.min_width, spec.min_height)
         .decorations(false)
         .transparent(true)
-        .resizable(true)
+        .resizable(spec.label != SHOT)
         .maximizable(false)
         .minimizable(true)
         .closable(false)
-        .always_on_top(spec.label == CLIPBOARD) // a popup: above everything, gone when it loses focus
+        .always_on_top(is_popup(spec.label) || spec.label == SHOT)
         .visible_on_all_workspaces(false)
         .focused(true)
-        .skip_taskbar(spec.label == CLIPBOARD)
-        .shadow(true)
+        .skip_taskbar(is_popup(spec.label) || spec.label == SHOT)
+        .shadow(spec.label != SHOT)
         .visible(false)
         .center()
         .build()
@@ -137,14 +171,16 @@ fn build(app: &AppHandle, spec: &Spec) -> Option<WebviewWindow> {
 
     #[cfg(target_os = "windows")]
     {
-        let _ = window_vibrancy::apply_acrylic(&window, Some((10, 10, 15, 20)));
+        if spec.label != SHOT {
+            let _ = window_vibrancy::apply_acrylic(&window, Some((10, 10, 15, 20)));
+        }
     }
     if let Ok(hwnd) = window.hwnd() {
         crate::active_look::keep_active_look(hwnd);
     }
 
     let win = window.clone();
-    let popup = spec.label == CLIPBOARD;
+    let popup = is_popup(spec.label) || spec.label == SHOT;
     window.on_window_event(move |event| match event {
         tauri::WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
@@ -173,15 +209,49 @@ pub fn dismiss(app: &AppHandle, label: &str) {
     }
 }
 
-/// Beside the pointer, kept inside that screen's work area.
+/// The clipboard opens beside the pointer, the search in the upper middle of the pointer's screen.
 fn move_to_cursor(win: &WebviewWindow) {
     let (Ok(at), Ok(size)) = (win.cursor_position(), win.outer_size()) else { return };
     let Ok(Some(monitor)) = win.monitor_from_point(at.x, at.y) else { return };
     let area = monitor.work_area();
     let fit = |want: i32, start: i32, room: u32, len: u32| want.min(start + room as i32 - len as i32).max(start);
-    let x = fit(at.x as i32 + 12, area.position.x, area.size.width, size.width);
-    let y = fit(at.y as i32 - 80, area.position.y, area.size.height, size.height);
+    let (want_x, want_y) = if win.label() == SEARCH {
+        (area.position.x + (area.size.width as i32 - size.width as i32) / 2, area.position.y + area.size.height as i32 / 5)
+    } else {
+        (at.x as i32 + 12, at.y as i32 - 80)
+    };
+    let x = fit(want_x, area.position.x, area.size.width, size.width);
+    let y = fit(want_y, area.position.y, area.size.height, size.height);
     let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+}
+
+fn cover(win: &WebviewWindow, at: (i32, i32), size: (u32, u32)) {
+    let _ = win.set_position(tauri::PhysicalPosition::new(at.0, at.1));
+    let _ = win.set_size(tauri::PhysicalSize::new(size.0, size.1));
+}
+
+/// Puts the screenshot overlay over one screen. It is shown once the page has drawn the frame and says it is ready.
+pub fn open_over(app: &AppHandle, at: (i32, i32), size: (u32, u32)) {
+    crate::memory_saver::mark_interaction();
+    let existing = app.get_webview_window(SHOT);
+    if existing.is_none() && SHOT_BUILDING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if let Some(win) = &existing {
+        cover(win, at, size);
+        set_suspended(win, false); // a suspended page would not hear about the new frame
+        set_memory_level(win, false);
+    }
+    start_waiting(SHOT);
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let win = existing.or_else(|| build(&app, &SHOT_SPEC).inspect(|w| cover(w, at, size)));
+        SHOT_BUILDING.store(false, Ordering::SeqCst);
+        tokio::time::sleep(PAINT_WAIT).await;
+        if let (true, Some(win)) = (take_waiting(SHOT), win) {
+            present(&win);
+        }
+    });
 }
 
 pub fn open(app: &AppHandle, label: &str) {
@@ -215,7 +285,7 @@ pub fn open(app: &AppHandle, label: &str) {
 fn present(win: &WebviewWindow) {
     set_suspended(win, false);
     set_memory_level(win, false);
-    if win.label() == CLIPBOARD {
+    if is_popup(win.label()) {
         move_to_cursor(win);
     }
     let _ = win.show();
@@ -276,6 +346,12 @@ fn set_suspended(win: &WebviewWindow, suspend: bool) {
             let _ = core.Resume();
         }
     });
+}
+
+/// A popup asking to be put away.
+#[tauri::command]
+pub fn popup_hide(app: AppHandle, window: tauri::Window) {
+    dismiss(&app, window.label());
 }
 
 #[tauri::command]

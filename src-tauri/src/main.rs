@@ -40,6 +40,7 @@ mod i18n;
 #[cfg(windows)] mod nvml;
 #[cfg(windows)] mod clipboard;
 #[cfg(windows)] mod clip_store;
+#[cfg(windows)] mod shot;
 #[cfg(windows)] mod watchers;
 #[cfg(windows)] mod dock_extras;
 #[cfg(windows)] mod widgets;

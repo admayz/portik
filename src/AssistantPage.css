@@ -66,3 +66,18 @@
 .kb-top span { display: flex; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); }
 .kb-switch { margin-left: 10px; padding: 3px 10px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; cursor: pointer; }
 .kb-switch:hover { background: rgba(255, 255, 255, 0.18); }
+
+/* Weekly summary */
+.wk-nav { display: flex; align-items: center; justify-content: space-between; }
+.wk-nav button { border: 0; border-radius: 8px; padding: 4px 12px; background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.wk-nav button:disabled { opacity: 0.3; cursor: default; }
+.wk-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.wk-cards div { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
+.wk-cards span { font-size: 11.5px; opacity: 0.6; }
+.wk-cards b { font-size: 20px; font-weight: 600; white-space: nowrap; }
+.wk-change { font-style: normal; font-size: 11px; opacity: 0.6; white-space: nowrap; }
+.wk-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 110px; flex: none; }
+.wk-days div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-height: 0; }
+.wk-days i { width: 100%; max-width: 46px; border-radius: 6px 6px 2px 2px; background: rgba(45, 212, 191, 0.45); }
+.wk-days .top i { background: #2dd4bf; }
+.wk-days span { font-size: 11px; opacity: 0.6; }

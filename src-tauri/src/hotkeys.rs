@@ -3,7 +3,7 @@ use tauri::{AppHandle, Emitter};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     MapVirtualKeyW, RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MAPVK_VSC_TO_VK, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, VK_LCONTROL,
-    VK_LMENU, VK_LSHIFT, VK_LWIN,
+    VK_LMENU, VK_LSHIFT, VK_LWIN, VK_SNAPSHOT, VK_SPACE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{GetMessageW, PeekMessageW, PostThreadMessageW, MSG, PM_NOREMOVE, WM_APP, WM_HOTKEY, WM_USER};
 use windows::Win32::Foundation::{LPARAM, WPARAM};
@@ -29,6 +29,34 @@ fn register_clipboard(app: &AppHandle) {
     if let Err(e) = unsafe { RegisterHotKey(None, CLIPBOARD.0, MOD_ALT | MOD_NOREPEAT, key) } {
         crate::diagnostics::log(&format!("hotkey: could not register the clipboard shortcut: {e}"));
     }
+}
+
+/// Quick search: `nectar-search-hotkey` in the settings file, else Alt+Space, else (another launcher has it)
+/// Shift+Alt+Space.
+const SEARCH: (i32, &str) = (4, "nectar-search-hotkey");
+/// Screenshot: Print Screen and Alt+Shift+S. Both, because the Snipping Tool or Lightshot can swallow Print Screen
+/// even after it registers here (and Lightshot's Ctrl+Print Screen uploads the screen, so that one is left alone).
+const SHOT: i32 = 5;
+const SHOT_ALT: i32 = 6;
+
+/// Registers the first of these that no other program holds.
+fn register_first(id: i32, what: &str, choices: &[(HOT_KEY_MODIFIERS, u32)]) {
+    if !choices.iter().any(|&(mods, key)| unsafe { RegisterHotKey(None, id, mods | MOD_NOREPEAT, key) }.is_ok()) {
+        crate::diagnostics::log(&format!("hotkey: every shortcut for {what} is taken"));
+    }
+}
+
+fn register_search(app: &AppHandle) {
+    if crate::utils::get_setting_str(app, SEARCH.1).is_some_and(|s| !s.trim().is_empty()) {
+        return register(app, SEARCH.0, SEARCH.1);
+    }
+    let space = VK_SPACE.0 as u32;
+    register_first(SEARCH.0, "quick search", &[(MOD_ALT, space), (MOD_ALT | MOD_SHIFT, space)]);
+}
+
+fn register_shot() {
+    register_first(SHOT, "screenshot (Print Screen)", &[(HOT_KEY_MODIFIERS(0), VK_SNAPSHOT.0 as u32)]);
+    register_first(SHOT_ALT, "screenshot (Alt+Shift+S)", &[(MOD_ALT | MOD_SHIFT, 'S' as u32)]);
 }
 
 fn register(app: &AppHandle, id: i32, setting: &str) {
@@ -59,6 +87,11 @@ fn apply(app: &AppHandle) {
     }
     let _ = unsafe { UnregisterHotKey(None, CLIPBOARD.0) };
     register_clipboard(app);
+    let _ = unsafe { UnregisterHotKey(None, SEARCH.0) };
+    register_search(app);
+    let _ = unsafe { UnregisterHotKey(None, SHOT) };
+    let _ = unsafe { UnregisterHotKey(None, SHOT_ALT) };
+    register_shot();
 }
 
 pub fn start(app: AppHandle) {
@@ -70,6 +103,13 @@ pub fn start(app: AppHandle) {
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
             match msg.message {
                 WM_HOTKEY => {
+                    if msg.wParam.0 == SHOT as usize || msg.wParam.0 == SHOT_ALT as usize {
+                        crate::shot::start(&app);
+                    }
+                    if msg.wParam.0 == SEARCH.0 as usize {
+                        crate::clipboard::remember_target();
+                        crate::on_demand_windows::open(&app, crate::on_demand_windows::SEARCH);
+                    }
                     if msg.wParam.0 == CLIPBOARD.0 as usize {
                         crate::clipboard::show(&app);
                     }
