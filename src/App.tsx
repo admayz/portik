@@ -642,7 +642,7 @@ function App() {
 
   const isAnyInteraction = isHovered || isNotchHovered || isEdgeHovered;
   const isHidden = hotkeyHidden || ((notchMode === 'smart' || notchMode === 'peek') && isFullscreen) ||
-    (!startupAnimating && !tourActive && !(isNotchWindow && (agentActivity || timers.length > 0 || toast?.app === "Zamanlayıcı")) && (
+    (!startupAnimating && !tourActive && !(isNotchWindow && (agentActivity || timers.length > 0 || (toast && !toast.aumid))) && (
       (notchMode === 'smart' && isOverlapped && interactionState === 'none') ||
       (notchMode === 'peek' && interactionState === 'none' && !eventPeek)
     ));
