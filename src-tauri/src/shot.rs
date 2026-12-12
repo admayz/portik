@@ -1,5 +1,7 @@
 //! Screenshot with drawing (PrtSc): freezes the screen under the pointer and hands the pixels to shot.html, which
-//! sends back the chosen, marked-up part to copy or save.
+//! sends back the chosen, marked-up part to copy, save, read as text or pin on top of everything. Also picks colours.
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 use windows::Win32::Foundation::{POINT, RECT};
@@ -8,6 +10,13 @@ use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
 
 /// The frozen screen: width and height (4 bytes each), then RGBA.
 static FRAME: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+/// Top left of the captured screen, so a pinned piece can stay where it was.
+static ORIGIN: Mutex<(i32, i32)> = Mutex::new((0, 0));
+/// Opened to pick a colour.
+static PICK: AtomicBool = AtomicBool::new(false);
+/// Pinned pictures by window label.
+static PINS: Mutex<BTreeMap<String, Vec<u8>>> = Mutex::new(BTreeMap::new());
+static NEXT_PIN: AtomicU32 = AtomicU32::new(1);
 
 fn capture() -> Option<(RECT, Vec<u8>)> {
     unsafe {
@@ -52,7 +61,8 @@ fn capture() -> Option<(RECT, Vec<u8>)> {
     }
 }
 
-pub fn start(app: &AppHandle) {
+pub fn start(app: &AppHandle, pick: bool) {
+    PICK.store(pick, Ordering::Relaxed);
     // A second press while the overlay is up must not capture the overlay itself.
     if app.get_webview_window(crate::on_demand_windows::SHOT).is_some_and(|w| w.is_visible().unwrap_or(false)) {
         return;
@@ -62,6 +72,7 @@ pub fn start(app: &AppHandle) {
         return;
     };
     *FRAME.lock().unwrap_or_else(|e| e.into_inner()) = frame;
+    *ORIGIN.lock().unwrap_or_else(|e| e.into_inner()) = (area.left, area.top);
     let existed = app.get_webview_window(crate::on_demand_windows::SHOT).is_some();
     crate::on_demand_windows::open_over(app, (area.left, area.top), ((area.right - area.left) as u32, (area.bottom - area.top) as u32));
     if existed {
@@ -70,11 +81,11 @@ pub fn start(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub fn shot_start(app: AppHandle) {
+pub fn shot_start(app: AppHandle, pick: Option<bool>) {
     // Give the menu that asked a moment to disappear from the screen.
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(250));
-        start(&app);
+        start(&app, pick.unwrap_or(false));
     });
 }
 
@@ -83,17 +94,102 @@ pub fn shot_frame() -> tauri::ipc::Response {
     tauri::ipc::Response::new(FRAME.lock().map(|f| f.clone()).unwrap_or_default())
 }
 
-/// The finished picture (PNG bytes as the request body). Header `to`: "copy" or "save".
+#[tauri::command]
+pub fn shot_picking() -> bool {
+    PICK.load(Ordering::Relaxed)
+}
+
+fn toast(app: &AppHandle, title: &str, body: &str) {
+    let _ = app.emit("notification-toast", serde_json::json!({ "app": "Ekran görüntüsü", "title": title, "body": body, "icon": null, "aumid": "" }));
+}
+
+#[tauri::command]
+pub fn shot_color(app: AppHandle, hex: String) {
+    if crate::clipboard::copy_to_clipboard(hex.clone()) {
+        toast(&app, "Renk kopyalandı", &hex);
+    }
+}
+
+/// Reads the text in a picture onto the clipboard.
+fn copy_text(app: AppHandle, png: Vec<u8>) {
+    std::thread::spawn(move || {
+        unsafe {
+            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
+        }
+        let text = image::load_from_memory_with_format(&png, image::ImageFormat::Png).ok().and_then(|p| {
+            // Small screen text reads much better at twice the size.
+            let p = if p.width() < 1600 { p.resize(p.width() * 2, p.height() * 2, image::imageops::FilterType::CatmullRom) } else { p };
+            crate::clipboard::ocr(&p).map_err(|e| crate::diagnostics::log(&format!("screenshot ocr: {e}"))).ok()
+        });
+        match text.filter(|t| !t.trim().is_empty()) {
+            Some(t) if crate::clipboard::copy_to_clipboard(t.clone()) => toast(&app, "Yazı kopyalandı", &t.chars().take(80).collect::<String>()),
+            _ => toast(&app, "Yazı okunamadı", "Seçilen alanda yazı bulunamadı"),
+        }
+    });
+}
+
+/// A small window that floats over everything, showing the piece where it was taken from.
+fn pin(app: AppHandle, png: Vec<u8>, at: (i32, i32)) {
+    let Ok(size) = image::ImageReader::with_format(std::io::Cursor::new(&png), image::ImageFormat::Png).into_dimensions() else { return };
+    let label = format!("pin-{}", NEXT_PIN.fetch_add(1, Ordering::Relaxed));
+    let origin = *ORIGIN.lock().unwrap_or_else(|e| e.into_inner());
+    PINS.lock().unwrap_or_else(|e| e.into_inner()).insert(label.clone(), png);
+    // Building a window from inside a command deadlocks on Windows.
+    tauri::async_runtime::spawn(async move {
+        let built = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App("shot.html".into()))
+            .title("Nectar pin")
+            .decorations(false)
+            .resizable(false)
+            .maximizable(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .shadow(false) // the shadow's invisible border would shift the picture off where it was taken
+            .visible(false)
+            .build();
+        match built {
+            Ok(w) => {
+                let _ = w.set_position(tauri::PhysicalPosition::new(origin.0 + at.0, origin.1 + at.1));
+                let _ = w.set_size(tauri::PhysicalSize::new(size.0, size.1));
+                let _ = w.show();
+            }
+            Err(e) => crate::diagnostics::log(&format!("screenshot pin: {e}")),
+        }
+    });
+}
+
+#[tauri::command]
+pub fn shot_pin_image(window: tauri::Window) -> tauri::ipc::Response {
+    tauri::ipc::Response::new(PINS.lock().ok().and_then(|p| p.get(window.label()).cloned()).unwrap_or_default())
+}
+
+#[tauri::command]
+pub fn shot_unpin(window: tauri::Window) {
+    if PINS.lock().is_ok_and(|mut p| p.remove(window.label()).is_some()) {
+        let _ = window.destroy();
+    }
+}
+
+/// The finished picture (PNG bytes as the request body). Header `to`: "copy", "save", "text" or "pin" (with `x`, `y`).
 #[tauri::command]
 pub fn shot_done(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<String, String> {
     let tauri::ipc::InvokeBody::Raw(png) = request.body() else { return Err("no picture".into()) };
     FRAME.lock().map(|mut f| *f = Vec::new()).ok();
-    if request.headers().get("to").and_then(|v| v.to_str().ok()) == Some("save") {
+    let header = |name: &str| request.headers().get(name).and_then(|v| v.to_str().ok()).unwrap_or_default();
+    let to = header("to");
+    if to == "text" {
+        copy_text(app, png.clone());
+        return Ok("reading".into());
+    }
+    if to == "pin" {
+        pin(app, png.clone(), (header("x").parse().unwrap_or(0), header("y").parse().unwrap_or(0)));
+        return Ok("pinned".into());
+    }
+    if to == "save" {
         let dir = app.path().picture_dir().map_err(|e| e.to_string())?.join("Screenshots");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let name = format!("Nectar_{}.png", chrono::Local::now().format("%Y-%m-%d_%H-%M-%S"));
         std::fs::write(dir.join(&name), png).map_err(|e| e.to_string())?;
-        let _ = app.emit("notification-toast", serde_json::json!({ "app": "Ekran görüntüsü", "title": "Kaydedildi", "body": name, "icon": null, "aumid": "" }));
+        toast(&app, "Kaydedildi", &name);
         return Ok(name);
     }
     // The clipboard history records it like any other copy.

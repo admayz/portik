@@ -104,7 +104,7 @@ pub fn start(app: AppHandle) {
             match msg.message {
                 WM_HOTKEY => {
                     if msg.wParam.0 == SHOT as usize || msg.wParam.0 == SHOT_ALT as usize {
-                        crate::shot::start(&app);
+                        crate::shot::start(&app, false);
                     }
                     if msg.wParam.0 == SEARCH.0 as usize {
                         crate::clipboard::remember_target();

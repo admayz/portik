@@ -261,7 +261,8 @@ fn source_app() -> String {
     crate::utils::exe_description(&path).unwrap_or(stem)
 }
 
-fn ocr(image: &image::DynamicImage) -> windows::core::Result<String> {
+/// The text in a picture, one line per line read.
+pub fn ocr(image: &image::DynamicImage) -> windows::core::Result<String> {
     use windows::Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap};
     use windows::Media::Ocr::OcrEngine;
     use windows::Storage::Streams::DataWriter;
@@ -277,7 +278,11 @@ fn ocr(image: &image::DynamicImage) -> windows::core::Result<String> {
     let writer = DataWriter::new()?;
     writer.WriteBytes(rgba.as_raw())?;
     let bitmap = SoftwareBitmap::CreateCopyFromBuffer(&writer.DetachBuffer()?, BitmapPixelFormat::Rgba8, rgba.width() as i32, rgba.height() as i32)?;
-    Ok(OcrEngine::TryCreateFromUserProfileLanguages()?.RecognizeAsync(&bitmap)?.get()?.Text()?.to_string())
+    let mut lines = Vec::new();
+    for line in OcrEngine::TryCreateFromUserProfileLanguages()?.RecognizeAsync(&bitmap)?.get()?.Lines()? {
+        lines.push(line.Text()?.to_string());
+    }
+    Ok(lines.join("\n"))
 }
 
 fn changed() {
@@ -324,7 +329,7 @@ fn record() {
         }
         match ocr(&picture) {
             Ok(text) if !text.trim().is_empty() => {
-                let _ = store(|s| s.set_ocr(id, &text));
+                let _ = store(|s| s.set_ocr(id, &text.replace('\n', " "))); // searched as one run
                 changed();
             }
             Ok(_) => {}

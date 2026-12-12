@@ -48,6 +48,9 @@ Tek kutudan:
 ### ✂️ Ekran görüntüsü
 Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
 - Kalem, çizgi, ok, kutu, vurgulayıcı, yazı, bulanıklaştırma.
+- **Yazıyı kopyala:** seçilen alandaki yazıyı okur (OCR).
+- **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur. Sürükleyin, çift tıkla ya da `Esc` ile kapatın.
+- **Renk seçici:** `C` ile ya da hızlı aramada "renk" yazarak; renk kodu panoya gider.
 - `Enter` kopyalar, `Ctrl` + `S` `Resimler\Screenshots` içine kaydeder, `Ctrl` + `Z` geri alır, `Esc` kapatır.
 - Kopyalanan görüntü pano geçmişine de düşer.
 

@@ -48,6 +48,9 @@ One box for:
 ### ✂️ Screenshot
 Select a region, mark it up, copy or save.
 - Pen, line, arrow, box, highlighter, text, blur.
+- **Copy text:** reads the writing in the selected area (OCR).
+- **Pin to screen:** the piece floats above everything in a small window. Drag it; double click or `Esc` closes.
+- **Colour picker:** press `C`, or type "renk" in quick search; the colour code goes to the clipboard.
 - `Enter` copies, `Ctrl` + `S` saves to `Pictures\Screenshots`, `Ctrl` + `Z` undoes, `Esc` closes.
 - A copied screenshot also lands in the clipboard history.
 
