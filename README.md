@@ -51,7 +51,7 @@ Tek kutudan:
 ### ✂️ Ekran görüntüsü
 Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
 - Kalem, çizgi, ok, kutu, vurgulayıcı, yazı, numaralı adım, bulanıklaştırma.
-- Ekranın tamamı seçili açılır; sürükleyerek küçük bir alan seçebilirsiniz. Araç çubuğu sürüklenip taşınabilir.
+- Alttaki **Numara** düğmesi ekranın tamamını seçip numaralandırmaya başlar. Araç çubuğu sürüklenip taşınabilir.
 - Numaralı adımın şekli (daire, kare, baklava, iğne), rengi ve boyutu ayarlanır.
 - **Yazıyı kopyala:** seçilen alandaki yazıyı okur (OCR).
 - **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur. Sürükleyin, çift tıkla ya da `Esc` ile kapatın.

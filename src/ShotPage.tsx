@@ -94,14 +94,15 @@ function draw(ctx: CanvasRenderingContext2D, m: Mark, source: CanvasImageSource)
   ctx.restore();
 }
 
-/** What can be done before anything is selected. Out of the way at the bottom, and never takes a click. */
-function Hint({ Icon, title, keys }: { Icon: React.ComponentType<{ size?: number }>; title: string; keys: [string, string][] }) {
+/** What can be done before anything is selected. Out of the way at the bottom; only a button in it takes a click. */
+function Hint({ Icon, title, keys, children }: { Icon: React.ComponentType<{ size?: number }>; title: string; keys: [string, string][]; children?: React.ReactNode }) {
   return (
     <div className="shot-hint">
       <span className="shot-hint-icon"><Icon size={18} /></span>
       <b>{title}</b>
       <i />
       {keys.map(([key, does]) => <span key={key} className="shot-hint-key"><kbd>{key}</kbd>{does}</span>)}
+      {children}
     </div>
   );
 }
@@ -152,9 +153,7 @@ function Shot() {
     base.current.height = h;
     base.current.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(bytes, 8), w, h), 0, 0);
     reset();
-    const wanted = await invoke<Mode>("shot_mode");
-    setMode(wanted);
-    if (wanted === "shot") setSel({ x: 0, y: 0, w, h }); // a screenshot starts with everything chosen
+    setMode(await invoke<Mode>("shot_mode"));
     setFrame((f) => f + 1);
     // A hidden window draws no frames, so this cannot wait for requestAnimationFrame.
     setTimeout(() => invoke("on_demand_window_ready").catch(() => { }), 30);
@@ -311,7 +310,7 @@ function Shot() {
     if (live) { setMarks((m) => [...m, live]); setLive(null); }
     drag.current = null;
     setDragging(false);
-    setSel((s) => (s && (s.w < 5 || s.h < 5) ? (mode === "shot" ? screen() : null) : s));
+    setSel((s) => (s && (s.w < 5 || s.h < 5) ? (mode === "shot" && marks.length ? screen() : null) : s)); // a stray click must not strand the numbers
   };
   const commit = (value: string) => {
     if (typing && value.trim()) setMarks((m) => [...m, { tool: "text", color, size: size * scale(), points: [typing], text: value }]);
@@ -350,7 +349,11 @@ function Shot() {
   return (
     <div className="shot">
       <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onDoubleClick={() => sel && mode === "shot" && tool === "move" && finish("copy")} />
-      {whole && mode === "shot" && tool === "move" && !marks.length && !dragging && <Hint Icon={SquareDashedMousePointer} title="Alan için sürükle" keys={[["Enter", "Tüm ekranı kopyala"], ["Esc", "Kapat"]]} />}
+      {!sel && mode === "shot" && frame > 0 && (
+        <Hint Icon={SquareDashedMousePointer} title="Alanı sürükleyerek seç" keys={[["Enter", "Tüm ekran"], ["Esc", "Kapat"]]}>
+          <button title="Tüm ekranı seçip numaralandır" onClick={() => { setSel(screen()); setTool("step"); }}><StepIcon />Numara</button>
+        </Hint>
+      )}
       {!sel && mode === "translate" && <Hint Icon={Languages} title="Çevirmek istediğin yazıyı seç" keys={[["Esc", "Kapat"]]} />}
       {sel && <div className="shot-size" style={{ left: sel.x / scale(), top: Math.max(0, sel.y / scale() - 24) }}>{Math.round(sel.w)} × {Math.round(sel.h)}</div>}
       {picking && !under && <Hint Icon={Pipette} title="Rengini almak istediğin noktaya tıkla" keys={[["Esc", "Kapat"]]} />}

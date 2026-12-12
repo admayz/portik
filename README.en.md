@@ -51,7 +51,7 @@ One box for:
 ### ✂️ Screenshot
 Select a region, mark it up, copy or save.
 - Pen, line, arrow, box, highlighter, text, numbered steps, blur.
-- Opens with the whole screen selected; drag to pick a smaller area. The toolbar can be dragged out of the way.
+- The **Numara** (number) button at the bottom selects the whole screen and starts numbering. The toolbar can be dragged out of the way.
 - Numbered steps come in four shapes (circle, square, diamond, pin), in any of the colours and three sizes.
 - **Copy text:** reads the writing in the selected area (OCR).
 - **Pin to screen:** the piece floats above everything in a small window. Drag it; double click or `Esc` closes.
