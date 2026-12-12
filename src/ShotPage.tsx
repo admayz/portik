@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Copy, Download, Droplets, Highlighter, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, Type, Undo2, X } from "lucide-react";
+import { Copy, Download, Droplets, Highlighter, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, SquareDashedMousePointer, Type, Undo2, X } from "lucide-react";
 import "./ShotPage.css";
 
 type Tool = "move" | "pen" | "line" | "arrow" | "rect" | "mark" | "text" | "blur";
@@ -63,6 +63,18 @@ function draw(ctx: CanvasRenderingContext2D, m: Mark, source: CanvasImageSource)
     ctx.fillText(m.text, a.x, a.y);
   }
   ctx.restore();
+}
+
+/** What can be done before anything is selected. Out of the way at the bottom, and never takes a click. */
+function Hint({ Icon, title, keys }: { Icon: typeof Pencil; title: string; keys: [string, string][] }) {
+  return (
+    <div className="shot-hint">
+      <span className="shot-hint-icon"><Icon size={18} /></span>
+      <b>{title}</b>
+      <i />
+      {keys.map(([key, does]) => <span key={key} className="shot-hint-key"><kbd>{key}</kbd>{does}</span>)}
+    </div>
+  );
 }
 
 /** Which edges of the selection are under the pointer ("nw", "e", "" inside), or null outside. */
@@ -243,9 +255,9 @@ function Shot() {
   return (
     <div className="shot">
       <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onDoubleClick={() => sel && tool === "move" && finish("copy")} />
-      {!sel && !picking && frame > 0 && <div className="shot-hint">Alanı sürükleyerek seç · Enter tüm ekranı kopyalar · C renk seçer · Esc kapatır</div>}
+      {!sel && !picking && frame > 0 && <Hint Icon={SquareDashedMousePointer} title="Alanı sürükleyerek seç" keys={[["Enter", "Tüm ekran"], ["C", "Renk seç"], ["Esc", "Kapat"]]} />}
       {sel && <div className="shot-size" style={{ left: sel.x / scale(), top: Math.max(0, sel.y / scale() - 24) }}>{Math.round(sel.w)} × {Math.round(sel.h)}</div>}
-      {picking && !under && <div className="shot-hint">Rengini almak istediğin noktaya tıkla · C vazgeçer</div>}
+      {picking && !under && <Hint Icon={Pipette} title="Rengini almak istediğin noktaya tıkla" keys={[["C", "Vazgeç"], ["Esc", "Kapat"]]} />}
       {picking && under && (
         <div className="shot-pick" style={{ left: Math.min(under.x + 16, window.innerWidth - 110), top: Math.min(under.y + 16, window.innerHeight - 36) }}><b style={{ background: under.hex }} />{under.hex}</div>
       )}
