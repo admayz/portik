@@ -27,7 +27,7 @@ bucket_name = "nectar-share"
 Invoke-Wrangler login
 "2/4  Depo ve temizlik kuralları"
 # Depo zaten varsa bu adımlar hata verir; sorun değil.
-bunx wrangler@4.158.0 r2 bucket create nectar-share
+bunx wrangler@4.158.0 r2 bucket create nectar-share --update-config=false
 bunx wrangler@4.158.0 r2 bucket lifecycle add nectar-share one-day 1/ --expire-days 1 --force
 bunx wrangler@4.158.0 r2 bucket lifecycle add nectar-share one-week 7/ --expire-days 7 --force
 "3/4  Worker yayınlanıyor"
