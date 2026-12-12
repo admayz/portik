@@ -50,6 +50,7 @@ Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
 - Kalem, çizgi, ok, kutu, vurgulayıcı, yazı, bulanıklaştırma.
 - **Yazıyı kopyala:** seçilen alandaki yazıyı okur (OCR).
 - **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur. Sürükleyin, çift tıkla ya da `Esc` ile kapatın.
+- **Bağlantı al:** görüntüyü kendi alan adına yükler (1 gün, 7 gün ya da silene kadar), bağlantı panoya gelir. Silmek için bağlantıyı hızlı aramaya yapıştırın. Kurulum aşağıda.
 - **Renk seçici:** `C` ile ya da hızlı aramada "renk" yazarak; renk kodu panoya gider.
 - `Enter` kopyalar, `Ctrl` + `S` `Resimler\Screenshots` içine kaydeder, `Ctrl` + `Z` geri alır, `Esc` kapatır.
 - Kopyalanan görüntü pano geçmişine de düşer.
@@ -69,10 +70,21 @@ Bilgisayarda çalan sesi dinler, şarkıyı kapağıyla bulur; Spotify ve YouTub
 ### 🧩 Widget'lar ve diğerleri
 Saat, hava, takvim, sistem, oyun özeti, işlemler, Docker, müzik, ses çıkışı, not, yapılacaklar, zamanlayıcı, yapay zeka ajanı, Claude kullanımı, piyasa. Köşeden boyutlandırılır, beş farklı görünüm seçilir. Ayrıca ses çıkışı değiştirme, parlaklık, bildirimler ve oyun modu.
 
+## Paylaşımı kurma (isteğe bağlı)
+
+Alan adının DNS'i Cloudflare'de olmalı ve panelde R2 bir kez etkinleştirilmeli. Sonra:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\share\setup.ps1
+```
+
+Betik Cloudflare'e giriş ister, depoyu ve [Worker](share/worker.js)'ı kurar, anahtarı üretip `share.json` dosyasına yazar.
+
 ## Gizlilik
 
 Verileriniz `%APPDATA%\com.kua8.nectar` içinde, kendi bilgisayarınızda durur. İnternete çıkan özellikler:
 - **Şarkı tanıma:** sesin parmak izini Shazam sunucusuna gönderir (sesin kendisini değil).
+- **Bağlantı al:** yalnız düğmeye bastığınızda seçtiğiniz görüntüyü kendi sunucunuza yükler; bağlantıyı bilen herkes görebilir.
 - **Kur ve piyasa:** döviz kuru ve fiyat servisleri.
 - **Hava durumu**, albüm kapakları ve güncelleme denetimi.
 

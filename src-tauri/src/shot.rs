@@ -169,7 +169,7 @@ pub fn shot_unpin(window: tauri::Window) {
     }
 }
 
-/// The finished picture (PNG bytes as the request body). Header `to`: "copy", "save", "text" or "pin" (with `x`, `y`).
+/// The finished picture (PNG bytes as the request body). Header `to`: "copy", "save", "text", "pin" (with `x`, `y`) or "link" (with `days`).
 #[tauri::command]
 pub fn shot_done(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<String, String> {
     let tauri::ipc::InvokeBody::Raw(png) = request.body() else { return Err("no picture".into()) };
@@ -183,6 +183,10 @@ pub fn shot_done(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<Str
     if to == "pin" {
         pin(app, png.clone(), (header("x").parse().unwrap_or(0), header("y").parse().unwrap_or(0)));
         return Ok("pinned".into());
+    }
+    if to == "link" {
+        crate::share::upload(app, png.clone(), header("days").parse().unwrap_or(1));
+        return Ok("uploading".into());
     }
     if to == "save" {
         let dir = app.path().picture_dir().map_err(|e| e.to_string())?.join("Screenshots");

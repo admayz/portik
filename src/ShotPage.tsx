@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Copy, Download, Droplets, Highlighter, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, Type, Undo2, X } from "lucide-react";
+import { Copy, Download, Droplets, Highlighter, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, Type, Undo2, X } from "lucide-react";
 import "./ShotPage.css";
 
 type Tool = "move" | "pen" | "line" | "arrow" | "rect" | "mark" | "text" | "blur";
@@ -86,11 +86,12 @@ function Shot() {
   const [typing, setTyping] = useState<P | null>(null);
   const [dragging, setDragging] = useState(false); // the toolbar hides while the selection is being dragged
   const [picking, setPicking] = useState(false);
+  const [linking, setLinking] = useState(false); // asking how long a link should live
   const [under, setUnder] = useState<{ x: number; y: number; hex: string } | null>(null); // the pixel being picked
   const drag = useRef<{ from: P; sel: Box | null; grip: string | null } | null>(null);
   const scale = () => base.current.width / window.innerWidth;
 
-  const reset = () => { setSel(null); setMarks([]); setLive(null); setTool("move"); setTyping(null); setDragging(false); setPicking(false); setUnder(null); drag.current = null; };
+  const reset = () => { setSel(null); setMarks([]); setLive(null); setTool("move"); setTyping(null); setDragging(false); setPicking(false); setLinking(false); setUnder(null); drag.current = null; };
   const load = useCallback(async () => {
     const bytes = await invoke<ArrayBuffer>("shot_frame");
     if (bytes.byteLength < 8) return;
@@ -142,7 +143,7 @@ function Shot() {
   const hexAt = (p: P) => "#" + [...base.current.getContext("2d")!.getImageData(Math.floor(p.x), Math.floor(p.y), 1, 1).data.slice(0, 3)].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
 
   /** The chosen part with its marks, as PNG; nothing chosen means the whole screen. */
-  const finish = useCallback(async (to: "copy" | "save" | "text" | "pin") => {
+  const finish = useCallback(async (to: "copy" | "save" | "text" | "pin" | "link", days = 1) => {
     const area = sel ?? { x: 0, y: 0, w: base.current.width, h: base.current.height };
     const out = document.createElement("canvas");
     out.width = Math.max(1, Math.round(area.w));
@@ -155,7 +156,7 @@ function Shot() {
     if (!blob) return;
     const bytes = new Uint8Array(await blob.arrayBuffer());
     close();
-    await invoke("shot_done", bytes, { headers: { to, x: String(Math.round(area.x)), y: String(Math.round(area.y)) } }).catch((e) => console.error(e));
+    await invoke("shot_done", bytes, { headers: { to, x: String(Math.round(area.x)), y: String(Math.round(area.y)), days: String(days) } }).catch((e) => console.error(e));
   }, [sel, marks, close]);
 
   useEffect(() => {
@@ -193,6 +194,7 @@ function Shot() {
     } else {
       drag.current = { from: p, sel, grip: g };
       setDragging(true);
+      setLinking(false);
       if (g === null) { setSel({ x: p.x, y: p.y, w: 0, h: 0 }); setMarks([]); setTool("move"); }
     }
   };
@@ -232,7 +234,7 @@ function Shot() {
 
   // The toolbar sits under the selection, or inside it when there is no room.
   const bar = sel && !dragging && (() => {
-    const s = scale(), w = 650;
+    const s = scale(), w = 680;
     const left = Math.max(8, Math.min(window.innerWidth - w - 8, (sel.x + sel.w) / s - w));
     const below = (sel.y + sel.h) / s + 8;
     return { left, top: below + 46 < window.innerHeight ? below : Math.max(8, (sel.y + sel.h) / s - 54) };
@@ -261,6 +263,13 @@ function Shot() {
           <i />
           <button title="Yazıyı kopyala" aria-label="Yazıyı kopyala" onClick={() => finish("text")}><ScanText size={16} /></button>
           <button title="Ekrana iğnele" aria-label="Ekrana iğnele" onClick={() => finish("pin")}><Pin size={16} /></button>
+          <button className={linking ? "on" : ""} title="Bağlantı al (internete yükler)" aria-label="Bağlantı al" onClick={() => setLinking((l) => !l)}><Link2 size={16} /></button>
+          {linking && (
+            <div className={`shot-link${bar.top > 120 ? " up" : ""}`}>
+              <span>Görüntü internete yüklenir. Bağlantıyı bilen görebilir.</span>
+              <div>{([[1, "1 gün"], [7, "7 gün"], [0, "Silene kadar"]] as const).map(([d, label]) => <button key={d} onClick={() => finish("link", d)}>{label}</button>)}</div>
+            </div>
+          )}
           <button title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled={!marks.length} onClick={() => setMarks((m) => m.slice(0, -1))}><Undo2 size={16} /></button>
           <button title="Kaydet (Ctrl+S)" aria-label="Kaydet" onClick={() => finish("save")}><Download size={16} /></button>
           <button className="go" title="Kopyala (Enter)" aria-label="Kopyala" onClick={() => finish("copy")}><Copy size={16} /></button>

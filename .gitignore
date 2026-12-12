@@ -30,4 +30,5 @@ dist-ssr
 
 # Marketing site — hosted separately (Apache, own domain), not part of this repo
 /website/
-
+share/wrangler.toml
+share/.wrangler/

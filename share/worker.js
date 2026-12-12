@@ -1,0 +1,51 @@
+// Screenshot sharing on your own domain (Cloudflare Worker + R2). Set up with share/setup.ps1.
+// POST /upload?days=1|7|0 (PNG body, "Authorization: Bearer <KEY>") -> {url}. GET serves it until it expires.
+// DELETE /<link path> with the same header removes it.
+const DAYS = [1, 7, 0]; // 0 = stays until deleted
+const MAX = 20 * 1024 * 1024;
+const PATH = /^\/(1|7|0)\/[A-Za-z0-9_-]{22}\.png$/;
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+const digest = async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+async function allowed(request, env) {
+  const key = (env.KEY || "").trim();
+  if (!key) return false;
+  const [a, b] = await Promise.all([digest(request.headers.get("authorization") || ""), digest(`Bearer ${key}`)]);
+  return a.reduce((diff, v, i) => diff | (v ^ b[i]), 0) === 0; // no early exit, so timing tells nothing
+}
+const text = (body, status) => new Response(body, { status, headers: { "x-robots-tag": "noindex" } });
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "POST" && url.pathname === "/upload") {
+      if (!(await allowed(request, env))) return text("no", 401);
+      const days = Number(url.searchParams.get("days"));
+      if (!DAYS.includes(days)) return text("bad days", 400);
+      if (Number(request.headers.get("content-length")) > MAX) return text("too big", 413);
+      const body = new Uint8Array(await request.arrayBuffer());
+      if (body.length > MAX) return text("too big", 413);
+      if (!PNG.every((b, i) => body[i] === b)) return text("png only", 415);
+      // 16 random bytes: links cannot be guessed or walked through.
+      const name = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+      const key = `${days}/${name}.png`;
+      await env.BUCKET.put(key, body, { customMetadata: { expires: String(days ? Date.now() + days * 86400000 : 0) } });
+      return Response.json({ url: `${url.origin}/${key}` });
+    }
+    if (!PATH.test(url.pathname)) return text("not found", 404);
+    const key = url.pathname.slice(1);
+    if (request.method === "DELETE") {
+      if (!(await allowed(request, env))) return text("no", 401);
+      await env.BUCKET.delete(key);
+      return text("deleted", 200);
+    }
+    if (request.method !== "GET" && request.method !== "HEAD") return text("no", 405);
+    const object = await env.BUCKET.get(key);
+    const expires = Number(object?.customMetadata?.expires || 0);
+    // The bucket's own clean-up can run up to a day late, so the date is checked here too.
+    if (!object || (expires && Date.now() > expires)) return text("not found", 404);
+    return new Response(object.body, {
+      headers: { "content-type": "image/png", "cache-control": "private, max-age=300", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" },
+    });
+  },
+};

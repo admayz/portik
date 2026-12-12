@@ -98,6 +98,8 @@ fn main() {
             crate::shot::shot_color,
             crate::shot::shot_pin_image,
             crate::shot::shot_unpin,
+            crate::share::share_base,
+            crate::share::share_delete,
             open_calendar_window,
             open_tray_window,
             open_tray_at_cursor,

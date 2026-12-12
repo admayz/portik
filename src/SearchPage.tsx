@@ -6,7 +6,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Activity, ArrowRightLeft, Calculator, Camera, ClipboardList, Globe, Pipette, Search } from "lucide-react";
+import { Activity, ArrowRightLeft, Calculator, Camera, ClipboardList, Globe, Pipette, Search, Trash2 } from "lucide-react";
 import { AppIcon } from "./components/AppIcon";
 import { initTheme } from "./theme";
 import { calculate, convertUnit, moneyQuestion, plain } from "./quickCalc";
@@ -54,11 +54,13 @@ function QuickSearch() {
   const [clips, setClips] = useState<{ id: number; kind: string; text: string }[]>([]);
   const [money, setMoney] = useState<{ q: string; value: number; to: string } | null>(null);
   const [at, setAt] = useState(0);
+  const [shareBase, setShareBase] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const q = fold(query.trim());
 
   useEffect(() => {
     const load = () => {
+      invoke<string | null>("share_base").then(setShareBase).catch(() => { });
       invoke<App[]>("get_installed_apps").then((a) => setApps(a.filter((x) => x.path !== "start"))).catch(() => { });
       invoke<Record<string, Record<string, { name: string; secs: number }>>>("usage_history").then((h) => {
         const total: Record<string, number> = {};
@@ -112,11 +114,13 @@ function QuickSearch() {
 
     if (q) {
       const url = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(query.trim()) && !/^[\d.,]+$/.test(query.trim());
+      // A pasted screenshot link of one's own: offer to take it down.
+      if (shareBase && query.trim().startsWith(`${shareBase}/`)) out.push({ key: "unshare", title: "Bu paylaşımı sil", hint: "Sunucudan kaldırır", icon: <Trash2 size={18} />, run: () => invoke("share_delete", { link: query.trim() }) });
       if (url) out.push({ key: "url", title: query.trim(), hint: "Siteyi aç", icon: <Globe size={18} />, run: () => openUrl(query.includes("://") ? query.trim() : `https://${query.trim()}`) });
       out.push({ key: "web", title: query.trim(), hint: "Google'da ara", icon: <Search size={18} />, run: () => openUrl(`https://www.google.com/search?q=${encodeURIComponent(query.trim())}`) });
     }
     return out;
-  }, [query, q, apps, used, clips, money]);
+  }, [query, q, apps, used, clips, money, shareBase]);
 
   const run = async (r: Result | undefined) => {
     if (!r) return;

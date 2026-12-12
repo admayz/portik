@@ -50,6 +50,7 @@ Select a region, mark it up, copy or save.
 - Pen, line, arrow, box, highlighter, text, blur.
 - **Copy text:** reads the writing in the selected area (OCR).
 - **Pin to screen:** the piece floats above everything in a small window. Drag it; double click or `Esc` closes.
+- **Get a link:** uploads the picture to your own domain (1 day, 7 days or until deleted) and copies the link. To remove it, paste the link into quick search. Setup below.
 - **Colour picker:** press `C`, or type "renk" in quick search; the colour code goes to the clipboard.
 - `Enter` copies, `Ctrl` + `S` saves to `Pictures\Screenshots`, `Ctrl` + `Z` undoes, `Esc` closes.
 - A copied screenshot also lands in the clipboard history.
@@ -69,10 +70,21 @@ Listens to what the computer is playing and finds the song with its cover; opens
 ### 🧩 Widgets and more
 Clock, weather, calendar, system, game summary, processes, Docker, music, audio output, note, to-do, timer, AI agent, Claude usage, markets. Resize from the corner and pick one of five looks. Also audio output switching, brightness, notifications and a game mode.
 
+## Setting up sharing (optional)
+
+Your domain's DNS must be on Cloudflare and R2 enabled once in the dashboard. Then:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\share\setup.ps1
+```
+
+The script signs you in to Cloudflare, creates the bucket and [Worker](share/worker.js), and writes a freshly made key to `share.json`. Its messages are in Turkish.
+
 ## Privacy
 
 Your data stays on your computer, in `%APPDATA%\com.kua8.nectar`. These features go online:
 - **Song recognition** sends an audio fingerprint to Shazam's server (not the audio itself).
+- **Get a link** uploads the selected picture to your own server, only when you press the button; anyone with the link can see it.
 - **Currency and markets** use exchange rate and price services.
 - **Weather**, album covers and the update check.
 
