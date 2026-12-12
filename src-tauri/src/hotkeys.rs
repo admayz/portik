@@ -43,6 +43,8 @@ const COLOR: i32 = 7;
 const TRANSLATE: i32 = 8;
 /// Translates the text selected in the program in front (Alt+Shift+D).
 const TRANSLATE_SELECTION: i32 = 9;
+/// Alt+Shift+V: choose a part of the screen to record; pressed again, stops.
+const RECORD: i32 = 10;
 
 /// Registers the first of these that no other program holds.
 fn register_first(id: i32, what: &str, choices: &[(HOT_KEY_MODIFIERS, u32)]) {
@@ -65,6 +67,7 @@ fn register_shot() {
     register_first(COLOR, "colour picker (Alt+Shift+C)", &[(MOD_ALT | MOD_SHIFT, 'C' as u32)]);
     register_first(TRANSLATE, "screen translation (Alt+Shift+T)", &[(MOD_ALT | MOD_SHIFT, 'T' as u32)]);
     register_first(TRANSLATE_SELECTION, "selection translation (Alt+Shift+D)", &[(MOD_ALT | MOD_SHIFT, 'D' as u32)]);
+    register_first(RECORD, "screen recording (Alt+Shift+V)", &[(MOD_ALT | MOD_SHIFT, 'V' as u32)]);
 }
 
 fn register(app: &AppHandle, id: i32, setting: &str) {
@@ -102,6 +105,7 @@ fn apply(app: &AppHandle) {
     let _ = unsafe { UnregisterHotKey(None, COLOR) };
     let _ = unsafe { UnregisterHotKey(None, TRANSLATE) };
     let _ = unsafe { UnregisterHotKey(None, TRANSLATE_SELECTION) };
+    let _ = unsafe { UnregisterHotKey(None, RECORD) };
     register_shot();
 }
 
@@ -125,6 +129,13 @@ pub fn start(app: AppHandle) {
                     }
                     if msg.wParam.0 == TRANSLATE as usize {
                         crate::shot::start(&app, crate::shot::TRANSLATE);
+                    }
+                    if msg.wParam.0 == RECORD as usize {
+                        if crate::record::active() {
+                            crate::record::stop();
+                        } else {
+                            crate::shot::start(&app, crate::shot::RECORD);
+                        }
                     }
                     if msg.wParam.0 == SEARCH.0 as usize {
                         crate::clipboard::remember_target();

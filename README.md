@@ -24,6 +24,7 @@
 | `Alt` + `Shift` + `C` | Renk seçici |
 | `Alt` + `Shift` + `T` | Ekrandan çeviri |
 | `Alt` + `Shift` + `D` | Seçili yazıyı çevir |
+| `Alt` + `Shift` + `V` | Ekran kaydı (tekrar basınca durur) |
 | Dock simgesinde orta tık | Açık uygulamayı kapatır |
 | Dock boşluğunda orta tık | Sesi kapatır/açar |
 
@@ -38,6 +39,9 @@ Tek kutudan:
 - birim: `10 km mil`, `100 c f`, `5 gb mb`,
 - kur: `100 dolar`, `50 euro usd`,
 - pano geçmişinden bulup yapıştırma,
+- zamanlayıcı ve hatırlatıcı: `10 dk çay`, `1 saat 30 dk mola`, `17:30 toplantı`. Geri sayım çentikte görünür; iptal için "zamanlayıcı" yazın,
+- hazır metinler: yazıyı kopyalayıp `+adres` ile saklayın, `adres` yazıp Enter ile yapıştırın, `-adres` ile silin,
+- QR kod: `qr` ve ardından yazı ya da bağlantı,
 - site açma ve web'de arama.
 
 ### 📋 Pano geçmişi
@@ -54,10 +58,14 @@ Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
 - Alttaki **Numara** düğmesi ekranın tamamını seçip numaralandırmaya başlar. Araç çubuğu sürüklenip taşınabilir.
 - Numaralı adımın şekli (daire, kare, baklava, iğne), rengi ve boyutu ayarlanır.
 - **Yazıyı kopyala:** seçilen alandaki yazıyı okur (OCR).
+- **QR kodu oku:** seçilen alandaki kodu panoya kopyalar. Bağlantıların QR kodu panodan (`Ctrl` + `K`) ve Paylaşımlar listesinden gösterilir; çift tıkla kapanır.
 - **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur. Sürükleyin, çift tıkla ya da `Esc` ile kapatın.
 - **Bağlantı al:** görüntüyü kendi alan adına yükler (1 gün, 7 gün ya da silene kadar), bağlantı panoya gelir. Silmek için bağlantıyı hızlı aramaya yapıştırın. Kurulum aşağıda.
 - `Enter` kopyalar, `Ctrl` + `S` `Resimler\Screenshots` içine kaydeder, `Ctrl` + `Z` geri alır, `Esc` kapatır.
 - Kopyalanan görüntü pano geçmişine de düşer.
+
+### 🎬 Ekran kaydı
+`Alt` + `Shift` + `V`: alanı seçin, kayıt başlar (ya da ekran görüntüsü araç çubuğundaki kamera düğmesi). Aynı kısayol veya **Durdur** ile biter. Video `Videolar\Nectar` içine MP4 olarak kaydedilir; çıkan küçük pencereden 1 ya da 7 günlük bağlantı alınır. **Ses kaydedilmez**, en fazla 5 dakika.
 
 ### 🎨 Renk seçici
 `Alt` + `Shift` + `C`: ekranda bir noktaya tıklayın, renk kodu panoya gelir.

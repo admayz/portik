@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Copy, ExternalLink, File, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, File, QrCode, Trash2 } from "lucide-react";
 
 type Share = { url: string; size: number; uploaded: number; expires: number };
 
@@ -44,6 +44,7 @@ export function SharesView() {
           <Thumb link={s.url} />
           <div><b>{fileName(s.url) ? decodeURIComponent(fileName(s.url)) : when(s.uploaded)}</b><em>{fileName(s.url) ? `${when(s.uploaded)} · ` : ""}{left(s.expires)} · {s.size >= 1048576 ? `${(s.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(s.size / 1024))} KB`}</em></div>
           <button title="Bağlantıyı kopyala" aria-label="Bağlantıyı kopyala" onClick={() => invoke("copy_to_clipboard", { text: s.url })}><Copy size={15} /></button>
+          <button title="QR kodunu göster (telefondan açmak için)" aria-label="QR kodu göster" onClick={() => invoke("qr_show", { text: s.url })}><QrCode size={15} /></button>
           <button title="Tarayıcıda aç" aria-label="Tarayıcıda aç" onClick={() => openUrl(s.url)}><ExternalLink size={15} /></button>
           <button className={sure === s.url ? "sure" : ""} title="Sil" aria-label="Sil" onBlur={() => setSure("")}
             onClick={() => (sure === s.url ? invoke("share_delete", { link: s.url }).then(load) : setSure(s.url))}>

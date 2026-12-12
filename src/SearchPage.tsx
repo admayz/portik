@@ -6,16 +6,20 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Activity, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Globe, Languages, Link2, Pipette, Search, Trash2 } from "lucide-react";
+import { Activity, AlarmClock, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Globe, Languages, Link2, Pipette, QrCode, Search, TextQuote, Trash2, Video } from "lucide-react";
 import { AppIcon } from "./components/AppIcon";
 import { initTheme } from "./theme";
 import { calculate, convertUnit, moneyQuestion, plain } from "./quickCalc";
+import { left, parseTimer } from "./quickTimer";
+import type { Timer } from "./components/TimerLive";
 import "./Calendar.css";
 import "./SearchPage.css";
 
 const appWindow = getCurrentWebviewWindow();
 
 type App = { name: string; path: string; args?: string };
+type Snippet = { name: string; text: string };
+const snippets = (): Snippet[] => JSON.parse(localStorage.getItem("nectar-snippets") || "[]");
 type Result = { key: string; title: string; hint: string; icon: ReactNode; run: () => unknown };
 
 const hide = () => invoke("popup_hide").catch(() => { });
@@ -34,6 +38,7 @@ function score(name: string, q: string): number | null {
 
 const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["Ekran görüntüsü", "ss screenshot", <Camera size={18} />, () => invoke("shot_start")],
+  ["Ekran kaydı", "video kaydet record", <Video size={18} />, () => invoke("shot_start", { mode: "record" })],
   ["Renk seçici", "color hex pipet", <Pipette size={18} />, () => invoke("shot_start", { mode: "color" })],
   ["Ekrandan çeviri", "translate tercüme çevir", <Languages size={18} />, () => invoke("shot_start", { mode: "translate" })],
   ["Pano geçmişi", "clipboard kopyala", <ClipboardList size={18} />, () => invoke("clip_open")],
@@ -59,12 +64,18 @@ function QuickSearch() {
   const [money, setMoney] = useState<{ q: string; value: number; to: string } | null>(null);
   const [at, setAt] = useState(0);
   const [shareBase, setShareBase] = useState<string | null>(null);
+  const [timers, setTimers] = useState<Timer[]>([]);
+  const [ready, setReady] = useState<Snippet[]>(snippets);
+  const [copied, setCopied] = useState(""); // what "+name" would save
   const input = useRef<HTMLInputElement>(null);
   const q = fold(query.trim());
 
   useEffect(() => {
     const load = () => {
       invoke<string | null>("share_base").then(setShareBase).catch(() => { });
+      invoke<Timer[]>("timer_list").then(setTimers).catch(() => { });
+      invoke<string>("clip_current").then(setCopied).catch(() => { });
+      setReady(snippets());
       invoke<App[]>("get_installed_apps").then((a) => setApps(a.filter((x) => x.path !== "start"))).catch(() => { });
       invoke<Record<string, Record<string, { name: string; secs: number }>>>("usage_history").then((h) => {
         const total: Record<string, number> = {};
@@ -101,11 +112,30 @@ function QuickSearch() {
   const results = useMemo(() => {
     const out: Result[] = [];
     const copy = (key: string, text: string, hint: string, icon: ReactNode) => out.push({ key, title: text, hint, icon, run: () => invoke("copy_to_clipboard", { text: text.split(" ")[0] }) });
+    // A pasted link of one's own: taking it down comes first, above the clipboard entry holding the same link.
+    if (shareBase && query.trim().startsWith(`${shareBase}/`)) out.push({ key: "unshare", title: "Bu paylaşımı sil", hint: "Sunucudan kaldırır", icon: <Trash2 size={18} />, run: () => invoke("share_delete", { link: query.trim() }) });
     const sum = calculate(query);
     if (sum !== null) copy("sum", plain(sum), "Enter: kopyala", <Calculator size={18} />);
     const unit = convertUnit(query);
     if (unit) copy("unit", `${plain(Math.round(unit.value * 1000) / 1000)} ${unit.unit}`, "Enter: kopyala", <ArrowRightLeft size={18} />);
     if (money && money.q === query) copy("money", `${plain(Math.round(money.value * 100) / 100)} ${money.to}`, "Güncel kur · Enter: kopyala", <ArrowRightLeft size={18} />);
+
+    const timer = parseTimer(query, Date.now());
+    if (timer) out.push({ key: "timer", title: timer.label || "Zamanlayıcı", hint: `${new Date(timer.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}'de uyar · Enter: kur`, icon: <AlarmClock size={18} />, run: () => invoke("timer_add", timer) });
+
+    // "+adres" keeps the copied text under that name, "-adres" forgets it.
+    const keep = (list: Snippet[]) => { localStorage.setItem("nectar-snippets", JSON.stringify(list)); setReady(list); };
+    const named = /^([+-])\s*(\S.*)$/.exec(query.trim());
+    if (named && named[1] === "+") {
+      const name = named[2];
+      out.push(copied.trim()
+        ? { key: "save", title: `“${name}” adıyla kaydet`, hint: copied.replace(/\s+/g, " ").slice(0, 60), icon: <TextQuote size={18} />, run: () => keep([...ready.filter((s) => fold(s.name) !== fold(name)), { name, text: copied }]) }
+        : { key: "save", title: "Önce kaydedilecek yazıyı kopyala", hint: "Sonra +ad yaz", icon: <TextQuote size={18} />, run: () => { } });
+    }
+    for (const s of ready) {
+      if (named && named[1] === "-" && score(s.name, fold(named[2])) !== null) out.push({ key: `drop:${s.name}`, title: `“${s.name}” metnini sil`, hint: s.text.replace(/\s+/g, " ").slice(0, 60), icon: <Trash2 size={18} />, run: () => keep(ready.filter((x) => x.name !== s.name)) });
+      else if (q && !named && score(`${s.name} hazır metin`, q) !== null) out.push({ key: `text:${s.name}`, title: s.name, hint: "Hazır metin · Enter: yapıştır", icon: <TextQuote size={18} />, run: () => invoke("snippet_paste", { text: s.text }) });
+    }
 
     const habit = (a: App) => used[fold(a.name)] ?? 0;
     const found = q
@@ -116,15 +146,20 @@ function QuickSearch() {
     for (const [name, words, icon, run] of TOOLS) if (q && score(`${name} ${words}`, q) !== null) out.push({ key: name, title: name, hint: "Nectar", icon, run });
     for (const c of clips) out.push({ key: `clip:${c.id}`, title: c.kind === "image" ? "Resim" : c.text.replace(/\s+/g, " ").slice(0, 90), hint: "Panodan yapıştır", icon: <ClipboardList size={18} />, run: () => invoke("clip_paste", { id: c.id, plain: false }) });
 
+    // Waiting timers: at the bottom of an empty search, or when asked for by name.
+    for (const t of timers) if (!q || score(`zamanlayıcı hatırlatıcı timer iptal ${t.label}`, q) !== null) out.push({ key: `timer:${t.id}`, title: `${t.label || "Zamanlayıcı"} · ${left(t.at - Date.now())} kaldı`, hint: "Enter: iptal et", icon: <AlarmClock size={18} />, run: () => invoke("timer_cancel", { id: t.id }) });
+
+    // "qr <text>" floats a code for a phone to read; a pasted address offers the same.
+    const wanted = /^qr\s+(.+)$/i.exec(query.trim())?.[1] ?? (/^https?:\/\/\S+$/i.test(query.trim()) ? query.trim() : "");
+    if (wanted) out.push({ key: "qr", title: wanted.slice(0, 80), hint: "QR kod göster", icon: <QrCode size={18} />, run: () => invoke("qr_show", { text: wanted }) });
+
     if (q) {
       const url = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(query.trim()) && !/^[\d.,]+$/.test(query.trim());
-      // A pasted screenshot link of one's own: offer to take it down.
-      if (shareBase && query.trim().startsWith(`${shareBase}/`)) out.push({ key: "unshare", title: "Bu paylaşımı sil", hint: "Sunucudan kaldırır", icon: <Trash2 size={18} />, run: () => invoke("share_delete", { link: query.trim() }) });
       if (url) out.push({ key: "url", title: query.trim(), hint: "Siteyi aç", icon: <Globe size={18} />, run: () => openUrl(query.includes("://") ? query.trim() : `https://${query.trim()}`) });
       out.push({ key: "web", title: query.trim(), hint: "Google'da ara", icon: <Search size={18} />, run: () => openUrl(`https://www.google.com/search?q=${encodeURIComponent(query.trim())}`) });
     }
     return out;
-  }, [query, q, apps, used, clips, money, shareBase]);
+  }, [query, q, apps, used, clips, money, shareBase, timers, ready, copied]);
 
   const run = async (r: Result | undefined) => {
     if (!r) return;

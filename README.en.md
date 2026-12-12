@@ -24,6 +24,7 @@ A personal fork of [kua8/Nectar](https://github.com/kua8/Nectar) (1.12.1). Every
 | `Alt` + `Shift` + `C` | Colour picker |
 | `Alt` + `Shift` + `T` | Translate from screen |
 | `Alt` + `Shift` + `D` | Translate the selected text |
+| `Alt` + `Shift` + `V` | Screen recording (press again to stop) |
 | Middle click on a dock icon | Closes the running app |
 | Middle click on empty dock space | Mutes or unmutes |
 
@@ -39,6 +40,10 @@ One box for:
 - currency: `100 dolar`, `50 euro usd`,
 - finding and pasting from clipboard history,
 - opening sites and searching the web.
+
+- Timers and reminders: `10 dk çay`, `1 saat 30 dk mola`, `17:30 toplantı`; the countdown shows in the notch. Type "zamanlayıcı" to cancel.
+- Ready-made snippets: copy some text, save it with `+name`, paste it by typing `name`, remove it with `-name`.
+- QR code: `qr` followed by text or a link. The screenshot toolbar reads a code on screen.
 
 ### 📋 Clipboard history
 - Text, links, colours, images and files, each shown differently.
@@ -58,6 +63,9 @@ Select a region, mark it up, copy or save.
 - **Get a link:** uploads the picture to your own domain (1 day, 7 days or until deleted) and copies the link. To remove it, paste the link into quick search. Setup below.
 - `Enter` copies, `Ctrl` + `S` saves to `Pictures\Screenshots`, `Ctrl` + `Z` undoes, `Esc` closes.
 - A copied screenshot also lands in the clipboard history.
+
+### 🎬 Screen recording
+`Alt` + `Shift` + `V`: drag over a region and recording starts (or use the camera button on the screenshot toolbar). The same shortcut or **Durdur** stops it. The MP4 goes to `Videos\Nectar`; the small window that follows gets a 1 or 7 day link. **No sound**, 5 minutes at most.
 
 ### 🎨 Colour picker
 `Alt` + `Shift` + `C`: click a point on the screen and its colour code goes to the clipboard.

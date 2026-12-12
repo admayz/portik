@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Copy, Download, Droplets, GripVertical, Highlighter, Languages, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, SquareDashedMousePointer, Type, Undo2, X } from "lucide-react";
+import { Copy, Download, Droplets, FolderOpen, GripVertical, Highlighter, Languages, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, QrCode, ScanText, Square, SquareDashedMousePointer, Type, Undo2, Video, X } from "lucide-react";
 import "./ShotPage.css";
 
 type Tool = "move" | "pen" | "line" | "arrow" | "rect" | "mark" | "text" | "step" | "blur";
@@ -15,7 +15,7 @@ type P = { x: number; y: number };
 type Shape = "circle" | "square" | "diamond" | "pin";
 type Mark = { tool: Tool; color: string; size: number; points: P[]; text?: string; shape?: Shape };
 type Box = { x: number; y: number; w: number; h: number };
-type Mode = "shot" | "color" | "translate";
+type Mode = "shot" | "color" | "translate" | "record";
 
 /** A "1" in a ring says what the tool does better than any list symbol. */
 const StepIcon = () => <b className="shot-num">1</b>;
@@ -208,7 +208,7 @@ function Shot() {
     return blob && { area, bytes: new Uint8Array(await blob.arrayBuffer()) };
   }, [sel, marks]);
 
-  const finish = useCallback(async (to: "copy" | "save" | "text" | "pin" | "link", days = 1) => {
+  const finish = useCallback(async (to: "copy" | "save" | "text" | "qr" | "pin" | "link", days = 1) => {
     const made = await render();
     if (!made) return;
     const { area, bytes } = made;
@@ -239,6 +239,7 @@ function Shot() {
       const copy = e.key === "Enter" || (e.ctrlKey && e.key.toLowerCase() === "c");
       if (e.key === "Escape") close();
       else if (mode === "translate" && copy) copyTranslation();
+      else if (mode === "record" && copy) record(screen());
       else if (mode !== "shot") return;
       else if (copy) finish("copy");
       else if (e.ctrlKey && e.key.toLowerCase() === "s") finish("save");
@@ -250,8 +251,15 @@ function Shot() {
     return () => window.removeEventListener("keydown", key);
   }, [typing, mode, close, finish, copyTranslation]);
 
-  // Translating needs no button: it starts when the selection is let go.
+  /** Closes the overlay and records the chosen part until stopped. */
+  const record = (area: Box) => {
+    close();
+    invoke("record_start", { x: Math.round(area.x), y: Math.round(area.y), w: Math.round(area.w), h: Math.round(area.h) }).catch((e) => console.error(e));
+  };
+
+  // Translating and recording need no button: they start when the selection is let go.
   useEffect(() => {
+    if (mode === "record" && !dragging && sel && sel.w >= 5 && sel.h >= 5) record(sel);
     if (mode === "translate" && !dragging && sel && sel.w >= 5 && sel.h >= 5) translate();
   }, [dragging]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -339,7 +347,7 @@ function Shot() {
   // The toolbar sits under the selection, else above it, else (the whole screen is chosen) well clear of the bottom edge.
   const bar = sel && !dragging && mode === "shot" && (() => {
     if (barAt) return barAt;
-    const s = scale(), w = 710;
+    const s = scale(), w = 770;
     const left = Math.max(8, Math.min(window.innerWidth - w - 8, (sel.x + sel.w) / s - w));
     const below = (sel.y + sel.h) / s + 8;
     const above = sel.y / s - 54;
@@ -354,6 +362,7 @@ function Shot() {
           <button title="Tüm ekranı seçip numaralandır" onClick={() => { setSel(screen()); setTool("step"); }}><StepIcon />Numara</button>
         </Hint>
       )}
+      {!sel && mode === "record" && <Hint Icon={Video} title="Kaydedilecek alanı seç" keys={[["Enter", "Tüm ekran"], ["Alt+Shift+V", "Kaydı durdurur"], ["Esc", "Kapat"]]} />}
       {!sel && mode === "translate" && <Hint Icon={Languages} title="Çevirmek istediğin yazıyı seç" keys={[["Esc", "Kapat"]]} />}
       {sel && <div className="shot-size" style={{ left: sel.x / scale(), top: Math.max(0, sel.y / scale() - 24) }}>{Math.round(sel.w)} × {Math.round(sel.h)}</div>}
       {picking && !under && <Hint Icon={Pipette} title="Rengini almak istediğin noktaya tıkla" keys={[["Esc", "Kapat"]]} />}
@@ -380,6 +389,8 @@ function Shot() {
           <button title="Kalınlık" aria-label="Kalınlık" onClick={() => setSize(SIZES[(SIZES.indexOf(size) + 1) % SIZES.length])}><b className="shot-dot" style={{ width: size + 3, height: size + 3 }} /></button>
           <i />
           <button title="Yazıyı kopyala" aria-label="Yazıyı kopyala" onClick={() => finish("text")}><ScanText size={16} /></button>
+          <button title="QR kodu oku" aria-label="QR kodu oku" onClick={() => finish("qr")}><QrCode size={16} /></button>
+          <button title="Bu alanı video kaydet (ses yok)" aria-label="Video kaydet" onClick={() => record(sel!)}><Video size={16} /></button>
           <button title="Ekrana iğnele" aria-label="Ekrana iğnele" onClick={() => finish("pin")}><Pin size={16} /></button>
           <button className={linking ? "on" : ""} title="Bağlantı al (internete yükler)" aria-label="Bağlantı al" onClick={() => setLinking((l) => !l)}><Link2 size={16} /></button>
           {tool === "step" && !linking && (
@@ -427,6 +438,33 @@ function Pinned() {
   );
 }
 
+/** The small window of a screen recording: time and stop while it runs, then what to do with the file. */
+function Recording() {
+  const [s, setS] = useState<{ seconds: number; file: string | null; error: string | null; size: number }>({ seconds: 0, file: null, error: null, size: 0 });
+  const [sent, setSent] = useState(false);
+  const done = !!(s.file || s.error);
+  useEffect(() => {
+    if (done) return;
+    const id = setInterval(() => invoke<typeof s>("record_status").then(setS).catch(() => { }), 500);
+    return () => clearInterval(id);
+  }, [done]);
+  const close = () => invoke("record_close").catch(() => { });
+  const time = `${Math.floor(s.seconds / 60)}:${String(s.seconds % 60).padStart(2, "0")}`;
+  return (
+    <div className="rec">
+      {!done && <><i /><b>{time}</b><span>Kaydediliyor</span><button className="stop" onClick={() => invoke("record_stop")}><Square size={13} fill="currentColor" />Durdur</button></>}
+      {s.error && <><span title={s.error}>Kayıt yapılamadı</span><button aria-label="Kapat" onClick={close}><X size={14} /></button></>}
+      {s.file && <>
+        <b title={s.file}>{time}</b><span>{s.size >= 1048576 ? `${(s.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(s.size / 1024))} KB`}</span>
+        <button disabled={sent} title="Videoyu yükler, bağlantıyı kopyalar (1 gün)" onClick={() => { setSent(true); invoke("record_share", { days: 1 }); }}><Link2 size={14} />1 gün</button>
+        <button disabled={sent} title="Videoyu yükler, bağlantıyı kopyalar (7 gün)" onClick={() => { setSent(true); invoke("record_share", { days: 7 }); }}><Link2 size={14} />7 gün</button>
+        <button title="Klasörde göster" onClick={() => invoke("record_reveal")}><FolderOpen size={14} />Klasör</button>
+        <button aria-label="Kapat" onClick={close}><X size={14} /></button>
+      </>}
+    </div>
+  );
+}
+
 const appWindow = getCurrentWebviewWindow();
 document.addEventListener("contextmenu", (e) => e.preventDefault());
-createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode>{appWindow.label.startsWith("pin-") ? <Pinned /> : <Shot />}</StrictMode>);
+createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode>{appWindow.label === "rec" ? <Recording /> : appWindow.label.startsWith("pin-") ? <Pinned /> : <Shot />}</StrictMode>);

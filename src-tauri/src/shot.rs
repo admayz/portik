@@ -17,20 +17,33 @@ static MODE: AtomicU8 = AtomicU8::new(0);
 pub const SHOT: u8 = 0;
 pub const COLOR: u8 = 1;
 pub const TRANSLATE: u8 = 2;
-const MODES: [&str; 3] = ["shot", "color", "translate"];
+pub const RECORD: u8 = 3;
+const MODES: [&str; 4] = ["shot", "color", "translate", "record"];
 /// Pinned pictures by window label.
 static PINS: Mutex<BTreeMap<String, Vec<u8>>> = Mutex::new(BTreeMap::new());
 static NEXT_PIN: AtomicU32 = AtomicU32::new(1);
 
-fn capture() -> Option<(RECT, Vec<u8>)> {
+/// The screen the overlay was last opened on.
+pub fn captured_screen() -> Option<RECT> {
+    let (x, y) = *ORIGIN.lock().unwrap_or_else(|e| e.into_inner());
+    unsafe {
+        let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        GetMonitorInfoW(MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST), &mut info).as_bool().then_some(info.rcMonitor)
+    }
+}
+
+pub fn monitor_under_pointer() -> Option<RECT> {
     unsafe {
         let mut at = POINT::default();
         GetCursorPos(&mut at).ok()?;
         let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
-        if !GetMonitorInfoW(MonitorFromPoint(at, MONITOR_DEFAULTTONEAREST), &mut info).as_bool() {
-            return None;
-        }
-        let r = info.rcMonitor;
+        GetMonitorInfoW(MonitorFromPoint(at, MONITOR_DEFAULTTONEAREST), &mut info).as_bool().then_some(info.rcMonitor)
+    }
+}
+
+fn capture() -> Option<(RECT, Vec<u8>)> {
+    let r = monitor_under_pointer()?;
+    unsafe {
         let (w, h) = (r.right - r.left, r.bottom - r.top);
         let screen = GetDC(None);
         let memory = CreateCompatibleDC(Some(screen));
@@ -138,9 +151,20 @@ fn copy_text(app: AppHandle, png: Vec<u8>) {
 
 /// A small window that floats over everything, showing the piece where it was taken from.
 fn pin(app: AppHandle, png: Vec<u8>, at: (i32, i32)) {
+    let origin = *ORIGIN.lock().unwrap_or_else(|e| e.into_inner());
+    pin_at(app, png, (origin.0 + at.0, origin.1 + at.1));
+}
+
+/// Floats a picture in the middle of the screen under the pointer.
+pub fn pin_centred(app: AppHandle, png: Vec<u8>) {
+    let Ok((w, h)) = image::ImageReader::with_format(std::io::Cursor::new(&png), image::ImageFormat::Png).into_dimensions() else { return };
+    let Some(r) = monitor_under_pointer() else { return };
+    pin_at(app, png, ((r.left + r.right - w as i32) / 2, (r.top + r.bottom - h as i32) / 2));
+}
+
+fn pin_at(app: AppHandle, png: Vec<u8>, at: (i32, i32)) {
     let Ok(size) = image::ImageReader::with_format(std::io::Cursor::new(&png), image::ImageFormat::Png).into_dimensions() else { return };
     let label = format!("pin-{}", NEXT_PIN.fetch_add(1, Ordering::Relaxed));
-    let origin = *ORIGIN.lock().unwrap_or_else(|e| e.into_inner());
     PINS.lock().unwrap_or_else(|e| e.into_inner()).insert(label.clone(), png);
     // Building a window from inside a command deadlocks on Windows.
     tauri::async_runtime::spawn(async move {
@@ -156,7 +180,7 @@ fn pin(app: AppHandle, png: Vec<u8>, at: (i32, i32)) {
             .build();
         match built {
             Ok(w) => {
-                let _ = w.set_position(tauri::PhysicalPosition::new(origin.0 + at.0, origin.1 + at.1));
+                let _ = w.set_position(tauri::PhysicalPosition::new(at.0, at.1));
                 let _ = w.set_size(tauri::PhysicalSize::new(size.0, size.1));
                 let _ = w.show();
             }
@@ -186,6 +210,10 @@ pub fn shot_done(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<Str
     let to = header("to");
     if to == "text" {
         copy_text(app, png.clone());
+        return Ok("reading".into());
+    }
+    if to == "qr" {
+        crate::qr::copy_from(app, png.clone());
         return Ok("reading".into());
     }
     if to == "pin" {

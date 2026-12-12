@@ -104,6 +104,18 @@ fn main() {
             crate::share::share_list,
             crate::share::share_clip,
             crate::share::share_pick,
+            crate::clipboard::clip_current,
+            crate::clipboard::snippet_paste,
+            crate::qr::qr_show,
+            crate::record::record_start,
+            crate::record::record_stop,
+            crate::record::record_status,
+            crate::record::record_share,
+            crate::record::record_reveal,
+            crate::record::record_close,
+            crate::timers::timer_add,
+            crate::timers::timer_cancel,
+            crate::timers::timer_list,
             crate::share::share_image,
             crate::translate::translate_open,
             crate::translate::translate_pending,
@@ -341,6 +353,7 @@ fn main() {
             crate::notifications::start(app.handle().clone());
             crate::clipboard::start(app.handle().clone());
             crate::watchers::start(app.handle().clone());
+            crate::timers::start(app.handle());
             crate::widgets::start(&app.handle().clone());
             crate::usage::load(app.path().app_data_dir().ok());
             crate::input_stats::start(app.path().app_data_dir().ok());

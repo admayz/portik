@@ -51,3 +51,11 @@ html, body, #root, .shot { margin: 0; width: 100%; height: 100%; overflow: hidde
 .shot-bar .shot-steps button.on { background: rgba(255, 255, 255, 0.2); }
 .shot-steps span { margin-left: 8px; color: rgba(255, 255, 255, 0.6); }
 .shot-grip { display: grid; place-items: center; width: 18px; height: 28px; opacity: 0.45; }
+.rec { display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; margin: 4px auto 0; padding: 6px 8px 6px 14px; border-radius: 14px; background: #1f1f24; border: 1px solid rgba(255, 255, 255, 0.12); color: #fff; font-size: 13px; white-space: nowrap; }
+.rec i { width: 9px; height: 9px; border-radius: 50%; background: #ff3b30; }
+.rec b { font-variant-numeric: tabular-nums; }
+.rec span { color: rgba(255, 255, 255, 0.6); font-size: 12px; }
+.rec button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.rec button:hover { background: rgba(255, 255, 255, 0.2); }
+.rec button.stop { background: #e5372e; font-weight: 600; }
+.rec button:disabled { opacity: 0.4; cursor: default; }

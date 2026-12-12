@@ -594,6 +594,27 @@ pub fn clip_hide(app: AppHandle) {
     crate::on_demand_windows::dismiss(&app, crate::on_demand_windows::CLIPBOARD);
 }
 
+/// The text on the clipboard right now, for saving it as a ready-made snippet.
+#[tauri::command]
+pub fn clip_current() -> String {
+    if !open() {
+        return String::new();
+    }
+    let text = unsafe { get(CF_UNICODETEXT) }.map(|b| from_wide(&b)).unwrap_or_default();
+    unsafe {
+        let _ = CloseClipboard();
+    }
+    text.chars().take(5000).collect()
+}
+
+/// Puts a snippet on the clipboard and types it into the program that was in front.
+#[tauri::command]
+pub fn snippet_paste(app: AppHandle, text: String) {
+    if copy_to_clipboard(text) {
+        paste_into_target(&app);
+    }
+}
+
 /// The plain-text view the notch panel shows.
 #[tauri::command]
 pub fn get_clipboard_history() -> Vec<String> {

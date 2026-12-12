@@ -28,6 +28,7 @@ import { SurfaceShape } from "./components/SurfaceShape";
 import { playAgentSound } from "./agentSounds";
 import { ToastIcon } from "./components/AppIcon";
 import { AgentLeft, AgentDot, AgentLive, AgentPanel, type AgentActivity } from "./components/AgentStatus";
+import { TimerLive, type Timer } from "./components/TimerLive";
 import { SystemPanel } from "./components/SystemPanel";
 import { NotificationsPanel, AppsPanel, ClipboardPanel, PanelTabs, SummaryPanel, NotchHud, LyricsPanel, openToast, type Hud, type ToastItem } from "./components/ExtraPanels";
 import type { WidgetConfig } from "./components/StatusWidgetConfig";
@@ -614,6 +615,12 @@ function App() {
   const [dockEnabled, setDockEnabled] = useState(() => localStorage.getItem("nectar-dock-enabled") !== "false");
   const [isNotchHovered, setIsNotchHovered] = useState(false);
   const [agentActivity, setAgentActivity] = useState<AgentActivity | null>(null);
+  const [timers, setTimers] = useState<Timer[]>([]);
+  useEffect(() => {
+    invoke<Timer[]>("timer_list").then(setTimers).catch(() => { });
+    const un = listen<Timer[]>("timers", (e) => setTimers(e.payload));
+    return () => { un.then((f) => f()); };
+  }, []);
   const [agentPicks, setAgentPicks] = useState<{ id: number; choices: number[] }>({ id: 0, choices: [] });
   const lastAgentKey = useRef("");
   const windowLabelRef = useRef("");
@@ -635,7 +642,7 @@ function App() {
 
   const isAnyInteraction = isHovered || isNotchHovered || isEdgeHovered;
   const isHidden = hotkeyHidden || ((notchMode === 'smart' || notchMode === 'peek') && isFullscreen) ||
-    (!startupAnimating && !tourActive && !(agentActivity && isNotchWindow) && (
+    (!startupAnimating && !tourActive && !(isNotchWindow && (agentActivity || timers.length > 0 || toast?.app === "Zamanlayıcı")) && (
       (notchMode === 'smart' && isOverlapped && interactionState === 'none') ||
       (notchMode === 'peek' && interactionState === 'none' && !eventPeek)
     ));
@@ -2235,6 +2242,8 @@ function App() {
   const agentWings = !!agentActivity && isNotchWindow && !isHovered && (nectarMode === 'status' || isMusicMode);
   // While the agent runs the notch grows a line under the clock with what it is doing.
   const agentLive = agentWings && (agentActivity?.state === 'working' || agentActivity?.state === 'tool') && !toastOpen && !hud;
+  // A waiting timer takes the same second line when no agent is using it.
+  const timerLive = !agentLive && timers.length > 0 && isNotchWindow && !isHovered && (nectarMode === 'status' || isMusicMode) && !toastOpen && !hud;
 
   const getDynamicWidth = () => {
     const widgetsRowWidth = isHovered && statusWidgets.left.length + statusWidgets.right.length > 0
@@ -2256,7 +2265,7 @@ function App() {
     }
     if (isMusicMode && isHovered) return mediaLayout === 'compact' ? 400 : 340;
     if (toastOpen) return 360;
-    if (agentLive) return 340;
+    if (agentLive || timerLive) return 340;
     if (hud && !isHovered) return 280;
     if ((showPowerPulse || showLowBatteryPulse || showUpdatePulse) && !isHovered) return 200;
 
@@ -2278,7 +2287,7 @@ function App() {
       return isImpacted ? 28.9 : 44.2;
     }
     if (toastOpen) return toast?.body ? 128 : 104;
-    if (agentLive) return 62;
+    if (agentLive || timerLive) return 62;
     if (nectarMode === 'agent') {
       const ask = agentActivity?.ask;
       const qs = ask?.questions;
@@ -3212,6 +3221,11 @@ function App() {
                     transition={{ duration: 0.2, delay: 0.12 }}
                   >
                     <AgentLive activity={agentActivity} />
+                  </motion.div>
+                )}
+                {timerLive && (
+                  <motion.div key="timer-live" className="agent-live-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.2, delay: 0.12 }}>
+                    <TimerLive timers={timers} />
                   </motion.div>
                 )}
               </AnimatePresence>
