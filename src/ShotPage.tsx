@@ -12,7 +12,8 @@ import "./ShotPage.css";
 
 type Tool = "move" | "pen" | "line" | "arrow" | "rect" | "mark" | "text" | "step" | "blur";
 type P = { x: number; y: number };
-type Mark = { tool: Tool; color: string; size: number; points: P[]; text?: string };
+type Shape = "circle" | "square" | "diamond" | "pin";
+type Mark = { tool: Tool; color: string; size: number; points: P[]; text?: string; shape?: Shape };
 type Box = { x: number; y: number; w: number; h: number };
 type Mode = "shot" | "color" | "translate";
 
@@ -22,6 +23,7 @@ const StepIcon = () => <b className="shot-num">1</b>;
 const TOOLS: [Tool, string, React.ComponentType<{ size?: number }>][] = [["move", "Seç / taşı", MousePointer2], ["pen", "Kalem", Pencil], ["line", "Çizgi", Minus], ["arrow", "Ok", MoveUpRight], ["rect", "Kutu", Square], ["mark", "Vurgula", Highlighter], ["text", "Yazı", Type], ["step", "Numaralı adım: tıkladıkça 1, 2, 3 koyar", StepIcon], ["blur", "Bulanıklaştır", Droplets]];
 const COLORS = ["#ff3b30", "#ffcc00", "#34c759", "#0a84ff", "#ffffff", "#000000"];
 const SIZES = [3, 6, 12];
+const SHAPES: [Shape, string, string][] = [["circle", "Daire", "M8 2a6 6 0 1 1 0 12a6 6 0 1 1 0-12z"], ["square", "Kare", "M5 2.5h6a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 11V5A2.5 2.5 0 0 1 5 2.5z"], ["diamond", "Baklava", "M8 1l7 7l-7 7l-7-7z"], ["pin", "İğne: ucu tıkladığın noktayı gösterir", "M8 15.5L4.4 9.3a5 5 0 1 1 7.2 0z"]];
 
 const box = (a: P, b: P): Box => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
 
@@ -64,7 +66,17 @@ function draw(ctx: CanvasRenderingContext2D, m: Mark, source: CanvasImageSource)
     }
   } else if (m.tool === "step") {
     const r = m.size * 2 + 9;
-    ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
+    let cy = a.y; // where the digit sits
+    if (m.shape === "square") ctx.roundRect(a.x - r * 0.95, a.y - r * 0.95, r * 1.9, r * 1.9, r * 0.35);
+    else if (m.shape === "diamond") { for (const [x, y] of [[0, -1.3], [1.3, 0], [0, 1.3], [-1.3, 0]]) ctx.lineTo(a.x + x * r, a.y + y * r); ctx.closePath(); }
+    else if (m.shape === "pin") {
+      // A drop whose tip is exactly where the user clicked.
+      cy = a.y - r * 1.7;
+      const half = Math.acos(1 / 1.7);
+      ctx.arc(a.x, cy, r, Math.PI / 2 + half, Math.PI / 2 - half + Math.PI * 2);
+      ctx.lineTo(a.x, a.y);
+      ctx.closePath();
+    } else ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = "#fff";
@@ -73,7 +85,7 @@ function draw(ctx: CanvasRenderingContext2D, m: Mark, source: CanvasImageSource)
     ctx.font = `700 ${Math.round(r * 1.15)}px "Segoe UI", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(m.text ?? "", a.x, a.y + 1);
+    ctx.fillText(m.text ?? "", a.x, cy + 1);
   } else if (m.tool === "text" && m.text) {
     ctx.font = `600 ${m.size * 3 + 12}px "Segoe UI", sans-serif`;
     ctx.textBaseline = "top";
@@ -110,7 +122,9 @@ function Shot() {
   const [marks, setMarks] = useState<Mark[]>([]);
   const [live, setLive] = useState<Mark | null>(null);
   const [tool, setTool] = useState<Tool>("move");
-  const [color, setColor] = useState(COLORS[0]);
+  const [color, setColor] = useState(() => localStorage.getItem("shot-color") || COLORS[0]);
+  const [shape, setShape] = useState<Shape>(() => (localStorage.getItem("shot-shape") as Shape) || "circle");
+  useEffect(() => { localStorage.setItem("shot-color", color); localStorage.setItem("shot-shape", shape); }, [color, shape]);
   const [size, setSize] = useState(SIZES[0]);
   const [typing, setTyping] = useState<P | null>(null);
   const [dragging, setDragging] = useState(false); // the toolbar hides while the selection is being dragged
@@ -124,6 +138,8 @@ function Shot() {
   const [under, setUnder] = useState<{ x: number; y: number; hex: string } | null>(null); // the pixel being picked
   const drag = useRef<{ from: P; sel: Box | null; grip: string | null } | null>(null);
   const scale = () => base.current.width / window.innerWidth;
+  const screen = (): Box => ({ x: 0, y: 0, w: base.current.width, h: base.current.height });
+  const whole = !!sel && sel.w === base.current.width && sel.h === base.current.height;
 
   const dropTranslation = () => { asked.current++; setTranslation(null); };
   const reset = () => { setSel(null); setMarks([]); setLive(null); setTool("move"); setTyping(null); setDragging(false); setLinking(false); setBarAt(null); setUnder(null); dropTranslation(); drag.current = null; };
@@ -136,7 +152,9 @@ function Shot() {
     base.current.height = h;
     base.current.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(bytes, 8), w, h), 0, 0);
     reset();
-    setMode(await invoke<Mode>("shot_mode"));
+    const wanted = await invoke<Mode>("shot_mode");
+    setMode(wanted);
+    if (wanted === "shot") setSel({ x: 0, y: 0, w, h }); // a screenshot starts with everything chosen
     setFrame((f) => f + 1);
     // A hidden window draws no frames, so this cannot wait for requestAnimationFrame.
     setTimeout(() => invoke("on_demand_window_ready").catch(() => { }), 30);
@@ -249,20 +267,21 @@ function Shot() {
       return;
     }
     canvas.current!.setPointerCapture(e.pointerId);
-    const g = sel ? grip(sel, p, 8 * scale()) : null;
+    let g = sel ? grip(sel, p, 8 * scale()) : null;
+    if (g === "" && whole && tool === "move") g = null; // the whole screen cannot be moved, so dragging picks an area
     // Drawing tools work inside the selection; its edges and everything outside still select.
     if (tool !== "move" && sel && g === "") {
       // Without preventDefault the click itself takes the focus back from the text box, closing it at once.
       if (tool === "text") { e.preventDefault(); return setTyping(p); }
       // Numbers go up with each click; undoing one frees its number again.
-      if (tool === "step") return setMarks((m) => [...m, { tool, color, size: size * scale(), points: [p], text: String(m.filter((x) => x.tool === "step").length + 1) }]);
+      if (tool === "step") return setMarks((m) => [...m, { tool, color, shape, size: size * scale(), points: [p], text: String(m.filter((x) => x.tool === "step").length + 1) }]);
       setLive({ tool, color, size: size * scale(), points: [p] });
     } else {
       drag.current = { from: p, sel, grip: g };
       setDragging(true);
       setLinking(false);
       dropTranslation();
-      if (g === null) { setSel({ x: p.x, y: p.y, w: 0, h: 0 }); setMarks([]); setTool("move"); setBarAt(null); }
+      if (g === null) { setSel({ x: p.x, y: p.y, w: 0, h: 0 }); if (!whole) setMarks([]); setTool("move"); setBarAt(null); }
     }
   };
   const move = (e: React.PointerEvent) => {
@@ -272,7 +291,7 @@ function Shot() {
     const d = drag.current;
     if (!d) {
       const g = sel ? grip(sel, p, 8 * scale()) : null;
-      canvas.current!.style.cursor = g === null ? "crosshair" : g ? `${g}-resize` : tool === "move" ? "move" : tool === "text" ? "text" : "crosshair";
+      canvas.current!.style.cursor = g === null || (g === "" && whole && tool === "move") ? "crosshair" : g ? `${g}-resize` : tool === "move" ? "move" : tool === "text" ? "text" : "crosshair";
       return;
     }
     if (d.grip === null || !d.sel) return setSel(box(d.from, p));
@@ -292,7 +311,7 @@ function Shot() {
     if (live) { setMarks((m) => [...m, live]); setLive(null); }
     drag.current = null;
     setDragging(false);
-    setSel((s) => (s && (s.w < 5 || s.h < 5) ? null : s));
+    setSel((s) => (s && (s.w < 5 || s.h < 5) ? (mode === "shot" ? screen() : null) : s));
   };
   const commit = (value: string) => {
     if (typing && value.trim()) setMarks((m) => [...m, { tool: "text", color, size: size * scale(), points: [typing], text: value }]);
@@ -307,7 +326,7 @@ function Shot() {
 
   // Dragging the toolbar by anything that is not a button moves it, kept on screen.
   const barDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest("button, .shot-link")) return;
+    if ((e.target as HTMLElement).closest("button, .shot-link, .shot-steps")) return;
     const r = e.currentTarget.getBoundingClientRect();
     barDrag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -331,7 +350,7 @@ function Shot() {
   return (
     <div className="shot">
       <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onDoubleClick={() => sel && mode === "shot" && tool === "move" && finish("copy")} />
-      {!sel && mode === "shot" && frame > 0 && <Hint Icon={SquareDashedMousePointer} title="Alanı sürükleyerek seç" keys={[["Enter", "Tüm ekran"], ["Esc", "Kapat"]]} />}
+      {whole && mode === "shot" && tool === "move" && !marks.length && !dragging && <Hint Icon={SquareDashedMousePointer} title="Alan için sürükle" keys={[["Enter", "Tüm ekranı kopyala"], ["Esc", "Kapat"]]} />}
       {!sel && mode === "translate" && <Hint Icon={Languages} title="Çevirmek istediğin yazıyı seç" keys={[["Esc", "Kapat"]]} />}
       {sel && <div className="shot-size" style={{ left: sel.x / scale(), top: Math.max(0, sel.y / scale() - 24) }}>{Math.round(sel.w)} × {Math.round(sel.h)}</div>}
       {picking && !under && <Hint Icon={Pipette} title="Rengini almak istediğin noktaya tıkla" keys={[["Esc", "Kapat"]]} />}
@@ -349,7 +368,6 @@ function Shot() {
           {translation!.text && <button className="copy" onClick={copyTranslation}><Copy size={14} />Çeviriyi kopyala</button>}
         </div>
       )}
-      {bar && tool === "step" && <Hint Icon={StepIcon} title="Alanın içinde sırayla tıkla: 1, 2, 3…" keys={[["Ctrl+Z", "Sonuncuyu sil"]]} />}
       {bar && (
         <div className="shot-bar" style={bar} onPointerDown={barDown} onPointerMove={barMove} onPointerUp={() => (barDrag.current = null)}>
           <span className="shot-grip" title="Sürükleyip taşı"><GripVertical size={16} /></span>
@@ -361,6 +379,12 @@ function Shot() {
           <button title="Yazıyı kopyala" aria-label="Yazıyı kopyala" onClick={() => finish("text")}><ScanText size={16} /></button>
           <button title="Ekrana iğnele" aria-label="Ekrana iğnele" onClick={() => finish("pin")}><Pin size={16} /></button>
           <button className={linking ? "on" : ""} title="Bağlantı al (internete yükler)" aria-label="Bağlantı al" onClick={() => setLinking((l) => !l)}><Link2 size={16} /></button>
+          {tool === "step" && !linking && (
+            <div className={`shot-steps${bar.top > 120 ? " up" : ""}`}>
+              {SHAPES.map(([id, name, path]) => <button key={id} className={shape === id ? "on" : ""} title={name} aria-label={name} onClick={() => setShape(id)}><svg width="18" height="18" viewBox="0 0 16 16"><path d={path} fill={color} stroke="#fff" strokeWidth="1" /></svg></button>)}
+              <span>Tıkla: 1, 2, 3… Renk ve boyut yukarıdan</span>
+            </div>
+          )}
           {linking && (
             <div className={`shot-link${bar.top > 120 ? " up" : ""}`}>
               <span>Görüntü internete yüklenir. Bağlantıyı bilen görebilir.</span>

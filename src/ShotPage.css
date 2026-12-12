@@ -1,6 +1,6 @@
 html, body, #root, .shot { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; font-family: "Segoe UI Variable", "Segoe UI", sans-serif; user-select: none; }
 .shot canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; touch-action: none; }
-.shot-hint { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 8px 18px 8px 8px; border-radius: 16px; background: rgba(24, 24, 30, 0.78); backdrop-filter: blur(20px) saturate(1.4); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06); color: #fff; font-size: 13px; white-space: nowrap; pointer-events: none; animation: shot-in 0.18s ease-out; }
+.shot-hint { position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 8px 18px 8px 8px; border-radius: 16px; background: rgba(24, 24, 30, 0.78); backdrop-filter: blur(20px) saturate(1.4); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06); color: #fff; font-size: 13px; white-space: nowrap; pointer-events: none; animation: shot-in 0.18s ease-out; }
 .shot-hint-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(145deg, #38bdf8, #0a84ff); }
 .shot-hint b { font-size: 13.5px; font-weight: 600; }
 .shot-hint i { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.14); }
@@ -44,4 +44,8 @@ html, body, #root, .shot { margin: 0; width: 100%; height: 100%; overflow: hidde
 .shot-tr button.copy { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; height: 32px; border-radius: 9px; background: #0a84ff; font-size: 12.5px; font-weight: 600; }
 .shot-num { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid currentColor; font: 700 10px/1 "Segoe UI", sans-serif; }
 .shot-bar { cursor: move; touch-action: none; }
+.shot-steps { position: absolute; left: 0; top: calc(100% + 6px); display: flex; align-items: center; gap: 4px; padding: 5px 10px 5px 6px; border-radius: 12px; background: #1f1f24; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); font-size: 12px; white-space: nowrap; cursor: default; }
+.shot-steps.up { top: auto; bottom: calc(100% + 6px); }
+.shot-bar .shot-steps button.on { background: rgba(255, 255, 255, 0.2); }
+.shot-steps span { margin-left: 8px; color: rgba(255, 255, 255, 0.6); }
 .shot-grip { display: grid; place-items: center; width: 18px; height: 28px; opacity: 0.45; }
