@@ -38,6 +38,9 @@ const SEARCH: (i32, &str) = (4, "nectar-search-hotkey");
 /// even after it registers here (and Lightshot's Ctrl+Print Screen uploads the screen, so that one is left alone).
 const SHOT: i32 = 5;
 const SHOT_ALT: i32 = 6;
+/// Colour picker (Alt+Shift+C) and screen translation (Alt+Shift+T): the same overlay, opened for one job.
+const COLOR: i32 = 7;
+const TRANSLATE: i32 = 8;
 
 /// Registers the first of these that no other program holds.
 fn register_first(id: i32, what: &str, choices: &[(HOT_KEY_MODIFIERS, u32)]) {
@@ -57,6 +60,8 @@ fn register_search(app: &AppHandle) {
 fn register_shot() {
     register_first(SHOT, "screenshot (Print Screen)", &[(HOT_KEY_MODIFIERS(0), VK_SNAPSHOT.0 as u32)]);
     register_first(SHOT_ALT, "screenshot (Alt+Shift+S)", &[(MOD_ALT | MOD_SHIFT, 'S' as u32)]);
+    register_first(COLOR, "colour picker (Alt+Shift+C)", &[(MOD_ALT | MOD_SHIFT, 'C' as u32)]);
+    register_first(TRANSLATE, "screen translation (Alt+Shift+T)", &[(MOD_ALT | MOD_SHIFT, 'T' as u32)]);
 }
 
 fn register(app: &AppHandle, id: i32, setting: &str) {
@@ -91,6 +96,8 @@ fn apply(app: &AppHandle) {
     register_search(app);
     let _ = unsafe { UnregisterHotKey(None, SHOT) };
     let _ = unsafe { UnregisterHotKey(None, SHOT_ALT) };
+    let _ = unsafe { UnregisterHotKey(None, COLOR) };
+    let _ = unsafe { UnregisterHotKey(None, TRANSLATE) };
     register_shot();
 }
 
@@ -104,7 +111,13 @@ pub fn start(app: AppHandle) {
             match msg.message {
                 WM_HOTKEY => {
                     if msg.wParam.0 == SHOT as usize || msg.wParam.0 == SHOT_ALT as usize {
-                        crate::shot::start(&app, false);
+                        crate::shot::start(&app, crate::shot::SHOT);
+                    }
+                    if msg.wParam.0 == COLOR as usize {
+                        crate::shot::start(&app, crate::shot::COLOR);
+                    }
+                    if msg.wParam.0 == TRANSLATE as usize {
+                        crate::shot::start(&app, crate::shot::TRANSLATE);
                     }
                     if msg.wParam.0 == SEARCH.0 as usize {
                         crate::clipboard::remember_target();

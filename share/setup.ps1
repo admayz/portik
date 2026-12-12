@@ -21,6 +21,9 @@ routes = [{ pattern = "$Domain", custom_domain = true }]
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "nectar-share"
+
+[ai]
+binding = "AI"
 "@)
 
 "1/4  Cloudflare girişi (tarayıcı açılacak)"

@@ -1,7 +1,7 @@
 //! Screenshot with drawing (PrtSc): freezes the screen under the pointer and hands the pixels to shot.html, which
 //! sends back the chosen, marked-up part to copy, save, read as text or pin on top of everything. Also picks colours.
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU8, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 use windows::Win32::Foundation::{POINT, RECT};
@@ -12,8 +12,12 @@ use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
 static FRAME: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 /// Top left of the captured screen, so a pinned piece can stay where it was.
 static ORIGIN: Mutex<(i32, i32)> = Mutex::new((0, 0));
-/// Opened to pick a colour.
-static PICK: AtomicBool = AtomicBool::new(false);
+/// What the overlay was opened for: an index into MODES.
+static MODE: AtomicU8 = AtomicU8::new(0);
+pub const SHOT: u8 = 0;
+pub const COLOR: u8 = 1;
+pub const TRANSLATE: u8 = 2;
+const MODES: [&str; 3] = ["shot", "color", "translate"];
 /// Pinned pictures by window label.
 static PINS: Mutex<BTreeMap<String, Vec<u8>>> = Mutex::new(BTreeMap::new());
 static NEXT_PIN: AtomicU32 = AtomicU32::new(1);
@@ -61,12 +65,12 @@ fn capture() -> Option<(RECT, Vec<u8>)> {
     }
 }
 
-pub fn start(app: &AppHandle, pick: bool) {
-    PICK.store(pick, Ordering::Relaxed);
+pub fn start(app: &AppHandle, mode: u8) {
     // A second press while the overlay is up must not capture the overlay itself.
     if app.get_webview_window(crate::on_demand_windows::SHOT).is_some_and(|w| w.is_visible().unwrap_or(false)) {
         return;
     }
+    MODE.store(mode, Ordering::Relaxed);
     let Some((area, frame)) = capture() else {
         crate::diagnostics::log("screenshot: could not capture the screen");
         return;
@@ -81,11 +85,12 @@ pub fn start(app: &AppHandle, pick: bool) {
 }
 
 #[tauri::command]
-pub fn shot_start(app: AppHandle, pick: Option<bool>) {
+pub fn shot_start(app: AppHandle, mode: Option<String>) {
+    let mode = MODES.iter().position(|m| Some(*m) == mode.as_deref()).unwrap_or(0) as u8;
     // Give the menu that asked a moment to disappear from the screen.
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(250));
-        start(&app, pick.unwrap_or(false));
+        start(&app, mode);
     });
 }
 
@@ -95,8 +100,8 @@ pub fn shot_frame() -> tauri::ipc::Response {
 }
 
 #[tauri::command]
-pub fn shot_picking() -> bool {
-    PICK.load(Ordering::Relaxed)
+pub fn shot_mode() -> &'static str {
+    MODES[MODE.load(Ordering::Relaxed) as usize % MODES.len()]
 }
 
 fn toast(app: &AppHandle, title: &str, body: &str) {
@@ -110,18 +115,21 @@ pub fn shot_color(app: AppHandle, hex: String) {
     }
 }
 
+/// The words in a PNG, or None. Takes a while: call it off the main thread.
+pub fn read_text(png: &[u8]) -> Option<String> {
+    unsafe {
+        let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
+    }
+    let p = image::load_from_memory_with_format(png, image::ImageFormat::Png).ok()?;
+    // Small screen text reads much better at twice the size.
+    let p = if p.width() < 1600 { p.resize(p.width() * 2, p.height() * 2, image::imageops::FilterType::CatmullRom) } else { p };
+    crate::clipboard::ocr(&p).map_err(|e| crate::diagnostics::log(&format!("screenshot ocr: {e}"))).ok().filter(|t| !t.trim().is_empty())
+}
+
 /// Reads the text in a picture onto the clipboard.
 fn copy_text(app: AppHandle, png: Vec<u8>) {
     std::thread::spawn(move || {
-        unsafe {
-            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
-        }
-        let text = image::load_from_memory_with_format(&png, image::ImageFormat::Png).ok().and_then(|p| {
-            // Small screen text reads much better at twice the size.
-            let p = if p.width() < 1600 { p.resize(p.width() * 2, p.height() * 2, image::imageops::FilterType::CatmullRom) } else { p };
-            crate::clipboard::ocr(&p).map_err(|e| crate::diagnostics::log(&format!("screenshot ocr: {e}"))).ok()
-        });
-        match text.filter(|t| !t.trim().is_empty()) {
+        match read_text(&png) {
             Some(t) if crate::clipboard::copy_to_clipboard(t.clone()) => toast(&app, "Yazı kopyalandı", &t.chars().take(80).collect::<String>()),
             _ => toast(&app, "Yazı okunamadı", "Seçilen alanda yazı bulunamadı"),
         }

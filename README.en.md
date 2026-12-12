@@ -21,6 +21,8 @@ A personal fork of [kua8/Nectar](https://github.com/kua8/Nectar) (1.12.1). Every
 | `Shift` + `Alt` + `Space` | Quick search (`Alt` + `Space` if no other program holds it) |
 | `Alt` + the key left of `1` | Clipboard history |
 | `Alt` + `Shift` + `S` or `PrtSc` | Screenshot |
+| `Alt` + `Shift` + `C` | Colour picker |
+| `Alt` + `Shift` + `T` | Translate from screen |
 | Middle click on a dock icon | Closes the running app |
 | Middle click on empty dock space | Mutes or unmutes |
 
@@ -51,9 +53,14 @@ Select a region, mark it up, copy or save.
 - **Copy text:** reads the writing in the selected area (OCR).
 - **Pin to screen:** the piece floats above everything in a small window. Drag it; double click or `Esc` closes.
 - **Get a link:** uploads the picture to your own domain (1 day, 7 days or until deleted) and copies the link. To remove it, paste the link into quick search. Setup below.
-- **Colour picker:** press `C`, or type "renk" in quick search; the colour code goes to the clipboard.
 - `Enter` copies, `Ctrl` + `S` saves to `Pictures\Screenshots`, `Ctrl` + `Z` undoes, `Esc` closes.
 - A copied screenshot also lands in the clipboard history.
+
+### 🎨 Colour picker
+`Alt` + `Shift` + `C`: click a point on the screen and its colour code goes to the clipboard.
+
+### 🌐 Translate from screen
+`Alt` + `Shift` + `T`: select the writing and the Turkish (or English, if it is Turkish) appears beside it; `Enter` copies. Runs on Workers AI on your own Worker (daily free allowance); needs the sharing setup.
 
 ### 📊 System assistant
 | Tab | Contents |
@@ -85,6 +92,7 @@ The script signs you in to Cloudflare, creates the bucket and [Worker](share/wor
 Your data stays on your computer, in `%APPDATA%\com.kua8.nectar`. These features go online:
 - **Song recognition** sends an audio fingerprint to Shazam's server (not the audio itself).
 - **Get a link** uploads the selected picture to your own server, only when you press the button; anyone with the link can see it.
+- **Translate** sends only the text read from the picture to your own Worker, and only when you press the button.
 - **Currency and markets** use exchange rate and price services.
 - **Weather**, album covers and the update check.
 

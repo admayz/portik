@@ -1,5 +1,6 @@
 //! Screenshot links on the user's own domain (share/worker.js). `share.json` in the app data folder holds the
-//! address and key; share/setup.ps1 writes it. Nothing is uploaded unless the user presses the button.
+//! address and key; share/setup.ps1 writes it. Nothing is sent unless the user presses the button: a picture for a
+//! link, or only the text read from it for a translation.
 use tauri::{AppHandle, Emitter, Manager};
 
 struct Share {
@@ -50,6 +51,23 @@ pub fn upload(app: AppHandle, png: Vec<u8>, days: u32) {
             }
         }
     });
+}
+
+/// The words in a selected piece of the screen (PNG bytes as the request body), translated by the user's Worker.
+#[tauri::command]
+pub async fn shot_translate(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(png) = request.body() else { return Err("Görüntü yok".into()) };
+    let png = png.clone();
+    let share = config(&app).ok_or("Çeviri kurulu değil: share/setup.ps1 betiğini çalıştır")?;
+    let text = tauri::async_runtime::spawn_blocking(move || crate::shot::read_text(&png)).await.map_err(|e| e.to_string())?;
+    let text = text.ok_or("Seçilen alanda yazı bulunamadı")?;
+    if text.chars().count() > 4000 {
+        return Err("Yazı çok uzun: daha küçük bir alan seç".into());
+    }
+    let request = reqwest::Client::new().post(format!("{}/translate", share.url)).header("content-type", "application/json").body(serde_json::json!({ "text": text }).to_string());
+    let body = send(request, &share.key).await?;
+    let json: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
+    json.get("text").and_then(|t| t.as_str()).map(String::from).ok_or_else(|| "Çeviri gelmedi".into())
 }
 
 /// Where the user's links live, so the quick search can recognise one.

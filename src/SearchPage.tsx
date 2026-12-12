@@ -6,7 +6,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Activity, ArrowRightLeft, Calculator, Camera, ClipboardList, Globe, Pipette, Search, Trash2 } from "lucide-react";
+import { Activity, ArrowRightLeft, Calculator, Camera, ClipboardList, Globe, Languages, Pipette, Search, Trash2 } from "lucide-react";
 import { AppIcon } from "./components/AppIcon";
 import { initTheme } from "./theme";
 import { calculate, convertUnit, moneyQuestion, plain } from "./quickCalc";
@@ -34,7 +34,8 @@ function score(name: string, q: string): number | null {
 
 const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["Ekran görüntüsü", "ss screenshot", <Camera size={18} />, () => invoke("shot_start")],
-  ["Renk seçici", "color hex pipet", <Pipette size={18} />, () => invoke("shot_start", { pick: true })],
+  ["Renk seçici", "color hex pipet", <Pipette size={18} />, () => invoke("shot_start", { mode: "color" })],
+  ["Ekrandan çeviri", "translate tercüme çevir", <Languages size={18} />, () => invoke("shot_start", { mode: "translate" })],
   ["Pano geçmişi", "clipboard kopyala", <ClipboardList size={18} />, () => invoke("clip_open")],
   ["Sistem asistanı", "özet kullanım bellek temizlik", <Activity size={18} />, () => invoke("open_assistant_window")],
 ];

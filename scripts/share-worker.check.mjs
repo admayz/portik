@@ -3,6 +3,7 @@ import worker from "../share/worker.js";
 const store = new Map();
 const env = {
   KEY: "secret\n",
+  AI: { run: async (_model, { messages }) => ({ response: ` <text>çeviri:${messages[1].content.split("\n")[2]}</text> ` }) },
   BUCKET: {
     put: async (k, body, o) => store.set(k, { body, ...o }),
     get: async (k) => store.get(k) ?? null,
@@ -29,4 +30,11 @@ same((await ask(path, { method: "DELETE", headers: auth })).status, 200, "delete
 same(store.size, 0, "gone");
 same((await ask("/upload")).status, 404, "upload by GET");
 same((await worker.fetch(new Request("https://x/upload?days=1", { method: "POST", body: png, headers: auth }), { ...env, KEY: "" })).status, 401, "no key configured");
+const say = (body, headers = auth) => ask("/translate", { method: "POST", body: JSON.stringify(body), headers });
+same((await say({ text: "hi" }, {})).status, 401, "translate without key");
+same((await say({ text: "" })).status, 400, "nothing to translate");
+same((await say({ text: "x".repeat(4001) })).status, 400, "too long");
+same((await (await say({ text: " hi " })).json()).text, "çeviri:hi", "translated");
+env.AI.run = async () => { throw new Error("quota"); };
+same((await say({ text: "hi" })).status, 502, "model failure");
 console.log("share worker ok");

@@ -33,3 +33,12 @@ html, body, #root, .shot { margin: 0; width: 100%; height: 100%; overflow: hidde
 .shot-link > div { display: flex; gap: 6px; }
 .shot-bar .shot-link button { flex: 1; width: auto; padding: 0 10px; background: rgba(255, 255, 255, 0.1); font: inherit; }
 .shot-bar .shot-link button:hover { background: #0a84ff; }
+.shot-tr { position: fixed; display: flex; flex-direction: column; gap: 10px; max-height: 320px; padding: 12px; box-sizing: border-box; border-radius: 16px; background: rgba(24, 24, 30, 0.94); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45); color: #fff; font-size: 13.5px; }
+.shot-tr header { display: flex; align-items: center; gap: 8px; color: rgba(255, 255, 255, 0.65); }
+.shot-tr header b { flex: 1; font-size: 12.5px; font-weight: 600; }
+.shot-tr p { margin: 0; overflow-y: auto; white-space: pre-wrap; line-height: 1.5; user-select: text; cursor: text; }
+.shot-tr p.quiet { color: rgba(255, 255, 255, 0.6); }
+.shot-tr button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.shot-tr header button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 6px; }
+.shot-tr header button:hover { background: rgba(255, 255, 255, 0.12); }
+.shot-tr button.copy { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; height: 32px; border-radius: 9px; background: #0a84ff; font-size: 12.5px; font-weight: 600; }

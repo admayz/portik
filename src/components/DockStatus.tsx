@@ -9,8 +9,7 @@ import { AudioOutputList, useAudioOutputs } from "./AudioOutputs";
 import { AppIcon } from "./AppIcon";
 import {
   ArrowDownToLine, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, ChevronRight, ChevronUp, EthernetPort,
-  Activity, AudioLines, Bell, Camera, ClipboardList, Droplet, LayoutGrid, Lock, MoonStar, Power, RotateCw, File, Folder, Moon, Sun, Trash, Trash2, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff,
-} from "lucide-react";
+  Activity, AudioLines, Bell, Camera, ClipboardList, Droplet, LayoutGrid, Lock, MoonStar, Power, RotateCw, File, Folder, Moon, Sun, Trash, Trash2, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, Languages, Pipette } from "lucide-react";
 
 type Net = "wifi" | "lan" | "off";
 type Bat = { level: number; charging: boolean } | null;
@@ -143,6 +142,8 @@ export function ToolsPopover({ anchor, containerRef, onClose, focus, onPick }: {
     { key: "assist", label: "Sistem asistanı", sub: "Kayıt, neden, temizlik", Icon: Activity, tint: "#2dd4bf", run: () => { invoke("open_assistant_window").catch(() => { }); onClose(); } },
     { key: "clip", label: "Pano geçmişi", sub: "Alt + \"", Icon: ClipboardList, tint: "#ff9f0a", run: () => { invoke("clip_open").catch(() => { }); onClose(); } },
     { key: "shot", label: "Ekran görüntüsü", sub: "Alt+Shift+S · seç, çiz, kopyala", Icon: Camera, tint: "#ff375f", run: () => { takeScreenshot(); onClose(); } },
+    { key: "color", label: "Renk seçici", sub: "Alt+Shift+C", Icon: Pipette, tint: "#c084fc", run: () => { invoke("shot_start", { mode: "color" }).catch(() => { }); onClose(); } },
+    { key: "translate", label: "Ekrandan çeviri", sub: "Alt+Shift+T · seç, çevir", Icon: Languages, tint: "#38bdf8", run: () => { invoke("shot_start", { mode: "translate" }).catch(() => { }); onClose(); } },
     { key: "dl", label: "İndirilenler", sub: "Son dosyalar", Icon: ArrowDownToLine, tint: "#30d158", run: () => onPick("downloads") },
     {
       key: "trash", label: "Çöp kutusu", sub: trash.full ? "Dolu · sağ tık boşaltır" : "Boş", Icon: trash.full ? Trash2 : Trash, tint: trash.full ? "#ff6b61" : "#8e8e93",

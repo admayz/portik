@@ -1,18 +1,20 @@
-/** The screenshot overlay: drag a region, mark it up, copy (Enter), save (Ctrl+S), read its text or pin it; C picks a
- *  colour. The same page shows a pinned piece in its own window. Coordinates are screen pixels. */
+/** The screen overlay, opened for one of three jobs: a screenshot (drag a region, mark it up, copy, save, read its
+ *  text, pin or share it), picking a colour, or translating the text in a region. The same page shows a pinned piece
+ *  in its own window. Coordinates are screen pixels. */
 import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Copy, Download, Droplets, Highlighter, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, SquareDashedMousePointer, Type, Undo2, X } from "lucide-react";
+import { Copy, Download, Droplets, Highlighter, Languages, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, ScanText, Square, SquareDashedMousePointer, Type, Undo2, X } from "lucide-react";
 import "./ShotPage.css";
 
 type Tool = "move" | "pen" | "line" | "arrow" | "rect" | "mark" | "text" | "blur";
 type P = { x: number; y: number };
 type Mark = { tool: Tool; color: string; size: number; points: P[]; text?: string };
 type Box = { x: number; y: number; w: number; h: number };
+type Mode = "shot" | "color" | "translate";
 
 const TOOLS: [Tool, string, typeof Pencil][] = [["move", "Seç / taşı", MousePointer2], ["pen", "Kalem", Pencil], ["line", "Çizgi", Minus], ["arrow", "Ok", MoveUpRight], ["rect", "Kutu", Square], ["mark", "Vurgula", Highlighter], ["text", "Yazı", Type], ["blur", "Bulanıklaştır", Droplets]];
 const COLORS = ["#ff3b30", "#ffcc00", "#34c759", "#0a84ff", "#ffffff", "#000000"];
@@ -97,13 +99,17 @@ function Shot() {
   const [size, setSize] = useState(SIZES[0]);
   const [typing, setTyping] = useState<P | null>(null);
   const [dragging, setDragging] = useState(false); // the toolbar hides while the selection is being dragged
-  const [picking, setPicking] = useState(false);
+  const [mode, setMode] = useState<Mode>("shot");
+  const picking = mode === "color";
   const [linking, setLinking] = useState(false); // asking how long a link should live
+  const [translation, setTranslation] = useState<{ text?: string; error?: string } | null>(null); // {} while waiting
+  const asked = useRef(0); // which translation request is current
   const [under, setUnder] = useState<{ x: number; y: number; hex: string } | null>(null); // the pixel being picked
   const drag = useRef<{ from: P; sel: Box | null; grip: string | null } | null>(null);
   const scale = () => base.current.width / window.innerWidth;
 
-  const reset = () => { setSel(null); setMarks([]); setLive(null); setTool("move"); setTyping(null); setDragging(false); setPicking(false); setLinking(false); setUnder(null); drag.current = null; };
+  const dropTranslation = () => { asked.current++; setTranslation(null); };
+  const reset = () => { setSel(null); setMarks([]); setLive(null); setTool("move"); setTyping(null); setDragging(false); setLinking(false); setUnder(null); dropTranslation(); drag.current = null; };
   const load = useCallback(async () => {
     const bytes = await invoke<ArrayBuffer>("shot_frame");
     if (bytes.byteLength < 8) return;
@@ -113,7 +119,7 @@ function Shot() {
     base.current.height = h;
     base.current.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(bytes, 8), w, h), 0, 0);
     reset();
-    setPicking(await invoke<boolean>("shot_picking"));
+    setMode(await invoke<Mode>("shot_mode"));
     setFrame((f) => f + 1);
     // A hidden window draws no frames, so this cannot wait for requestAnimationFrame.
     setTimeout(() => invoke("on_demand_window_ready").catch(() => { }), 30);
@@ -155,7 +161,7 @@ function Shot() {
   const hexAt = (p: P) => "#" + [...base.current.getContext("2d")!.getImageData(Math.floor(p.x), Math.floor(p.y), 1, 1).data.slice(0, 3)].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
 
   /** The chosen part with its marks, as PNG; nothing chosen means the whole screen. */
-  const finish = useCallback(async (to: "copy" | "save" | "text" | "pin" | "link", days = 1) => {
+  const render = useCallback(async () => {
     const area = sel ?? { x: 0, y: 0, w: base.current.width, h: base.current.height };
     const out = document.createElement("canvas");
     out.width = Math.max(1, Math.round(area.w));
@@ -165,26 +171,55 @@ function Shot() {
     ctx.drawImage(base.current, 0, 0);
     for (const m of marks) draw(ctx, m, base.current);
     const blob = await new Promise<Blob | null>((r) => out.toBlob(r, "image/png"));
-    if (!blob) return;
-    const bytes = new Uint8Array(await blob.arrayBuffer());
+    return blob && { area, bytes: new Uint8Array(await blob.arrayBuffer()) };
+  }, [sel, marks]);
+
+  const finish = useCallback(async (to: "copy" | "save" | "text" | "pin" | "link", days = 1) => {
+    const made = await render();
+    if (!made) return;
+    const { area, bytes } = made;
     close();
     await invoke("shot_done", bytes, { headers: { to, x: String(Math.round(area.x)), y: String(Math.round(area.y)), days: String(days) } }).catch((e) => console.error(e));
-  }, [sel, marks, close]);
+  }, [render, close]);
+
+  const translate = async () => {
+    const mine = ++asked.current;
+    setLinking(false);
+    setTranslation({});
+    const made = await render();
+    if (!made) return;
+    const answer = await invoke<string>("shot_translate", made.bytes).then((text) => ({ text }), (e) => ({ error: String(e) }));
+    if (asked.current === mine) setTranslation(answer); // the selection may have changed while waiting
+  };
+
+  const copyTranslation = useCallback(() => {
+    const text = translation?.text;
+    if (!text) return;
+    close();
+    invoke("copy_to_clipboard", { text }).catch(() => { });
+  }, [translation, close]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (typing) return;
+      const copy = e.key === "Enter" || (e.ctrlKey && e.key.toLowerCase() === "c");
       if (e.key === "Escape") close();
-      else if (e.key === "Enter" || (e.ctrlKey && e.key.toLowerCase() === "c")) finish("copy");
+      else if (mode === "translate" && copy) copyTranslation();
+      else if (mode !== "shot") return;
+      else if (copy) finish("copy");
       else if (e.ctrlKey && e.key.toLowerCase() === "s") finish("save");
       else if (e.ctrlKey && e.key.toLowerCase() === "z") setMarks((m) => m.slice(0, -1));
-      else if (!e.ctrlKey && e.key.toLowerCase() === "c") { setPicking((p) => !p); setUnder(null); }
       else return;
       e.preventDefault();
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [typing, close, finish]);
+  }, [typing, mode, close, finish, copyTranslation]);
+
+  // Translating needs no button: it starts when the selection is let go.
+  useEffect(() => {
+    if (mode === "translate" && !dragging && sel && sel.w >= 5 && sel.h >= 5) translate();
+  }, [dragging]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const point = (e: React.PointerEvent): P => ({ x: e.clientX * scale(), y: e.clientY * scale() });
   const down = (e: React.PointerEvent) => {
@@ -207,6 +242,7 @@ function Shot() {
       drag.current = { from: p, sel, grip: g };
       setDragging(true);
       setLinking(false);
+      dropTranslation();
       if (g === null) { setSel({ x: p.x, y: p.y, w: 0, h: 0 }); setMarks([]); setTool("move"); }
     }
   };
@@ -244,9 +280,15 @@ function Shot() {
     setTyping(null);
   };
 
+  // The translation goes beside the selection, on whichever side has room.
+  const panel = sel && !dragging && translation && (() => {
+    const s = scale(), w = 360, right = (sel.x + sel.w) / s + 12, left = sel.x / s - w - 12;
+    return { left: right + w < window.innerWidth ? right : left > 0 ? left : window.innerWidth - w - 12, top: Math.max(12, Math.min(sel.y / s, window.innerHeight - 340)), width: w };
+  })();
+
   // The toolbar sits under the selection, or inside it when there is no room.
-  const bar = sel && !dragging && (() => {
-    const s = scale(), w = 680;
+  const bar = sel && !dragging && mode === "shot" && (() => {
+    const s = scale(), w = 650;
     const left = Math.max(8, Math.min(window.innerWidth - w - 8, (sel.x + sel.w) / s - w));
     const below = (sel.y + sel.h) / s + 8;
     return { left, top: below + 46 < window.innerHeight ? below : Math.max(8, (sel.y + sel.h) / s - 54) };
@@ -254,10 +296,11 @@ function Shot() {
 
   return (
     <div className="shot">
-      <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onDoubleClick={() => sel && tool === "move" && finish("copy")} />
-      {!sel && !picking && frame > 0 && <Hint Icon={SquareDashedMousePointer} title="Alanı sürükleyerek seç" keys={[["Enter", "Tüm ekran"], ["C", "Renk seç"], ["Esc", "Kapat"]]} />}
+      <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onDoubleClick={() => sel && mode === "shot" && tool === "move" && finish("copy")} />
+      {!sel && mode === "shot" && frame > 0 && <Hint Icon={SquareDashedMousePointer} title="Alanı sürükleyerek seç" keys={[["Enter", "Tüm ekran"], ["Esc", "Kapat"]]} />}
+      {!sel && mode === "translate" && <Hint Icon={Languages} title="Çevirmek istediğin yazıyı seç" keys={[["Esc", "Kapat"]]} />}
       {sel && <div className="shot-size" style={{ left: sel.x / scale(), top: Math.max(0, sel.y / scale() - 24) }}>{Math.round(sel.w)} × {Math.round(sel.h)}</div>}
-      {picking && !under && <Hint Icon={Pipette} title="Rengini almak istediğin noktaya tıkla" keys={[["C", "Vazgeç"], ["Esc", "Kapat"]]} />}
+      {picking && !under && <Hint Icon={Pipette} title="Rengini almak istediğin noktaya tıkla" keys={[["Esc", "Kapat"]]} />}
       {picking && under && (
         <div className="shot-pick" style={{ left: Math.min(under.x + 16, window.innerWidth - 110), top: Math.min(under.y + 16, window.innerHeight - 36) }}><b style={{ background: under.hex }} />{under.hex}</div>
       )}
@@ -265,13 +308,19 @@ function Shot() {
         <input className="shot-text" autoFocus style={{ left: typing.x / scale(), top: typing.y / scale(), color, fontSize: (size * 3 + 12) }}
           onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") commit(e.currentTarget.value); if (e.key === "Escape") setTyping(null); }} />
       )}
+      {panel && (
+        <div className="shot-tr" style={panel}>
+          <header><Languages size={14} /><b>Çeviri</b><button aria-label="Çeviriyi kapat" onClick={mode === "translate" ? close : dropTranslation}><X size={14} /></button></header>
+          <p className={translation!.text ? "" : "quiet"}>{translation!.text ?? translation!.error ?? "Çevriliyor…"}</p>
+          {translation!.text && <button className="copy" onClick={copyTranslation}><Copy size={14} />Çeviriyi kopyala</button>}
+        </div>
+      )}
       {bar && (
         <div className="shot-bar" style={bar}>
           {TOOLS.map(([id, name, Icon]) => <button key={id} className={tool === id ? "on" : ""} title={name} aria-label={name} onClick={() => setTool(id)}><Icon size={16} /></button>)}
           <i />
           {COLORS.map((c) => <button key={c} className={`dot${color === c ? " on" : ""}`} title={c} aria-label={`Renk ${c}`} onClick={() => setColor(c)}><b style={{ background: c }} /></button>)}
           <button title="Kalınlık" aria-label="Kalınlık" onClick={() => setSize(SIZES[(SIZES.indexOf(size) + 1) % SIZES.length])}><b className="shot-dot" style={{ width: size + 3, height: size + 3 }} /></button>
-          <button className={picking ? "on" : ""} title="Renk seç (C)" aria-label="Renk seç" onClick={() => setPicking((p) => !p)}><Pipette size={16} /></button>
           <i />
           <button title="Yazıyı kopyala" aria-label="Yazıyı kopyala" onClick={() => finish("text")}><ScanText size={16} /></button>
           <button title="Ekrana iğnele" aria-label="Ekrana iğnele" onClick={() => finish("pin")}><Pin size={16} /></button>

@@ -21,6 +21,8 @@
 | `Shift` + `Alt` + `Boşluk` | Hızlı arama (`Alt` + `Boşluk` boştaysa o da olur) |
 | `Alt` + `"` (1'in solundaki tuş) | Pano geçmişi |
 | `Alt` + `Shift` + `S` veya `PrtSc` | Ekran görüntüsü |
+| `Alt` + `Shift` + `C` | Renk seçici |
+| `Alt` + `Shift` + `T` | Ekrandan çeviri |
 | Dock simgesinde orta tık | Açık uygulamayı kapatır |
 | Dock boşluğunda orta tık | Sesi kapatır/açar |
 
@@ -51,9 +53,14 @@ Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
 - **Yazıyı kopyala:** seçilen alandaki yazıyı okur (OCR).
 - **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur. Sürükleyin, çift tıkla ya da `Esc` ile kapatın.
 - **Bağlantı al:** görüntüyü kendi alan adına yükler (1 gün, 7 gün ya da silene kadar), bağlantı panoya gelir. Silmek için bağlantıyı hızlı aramaya yapıştırın. Kurulum aşağıda.
-- **Renk seçici:** `C` ile ya da hızlı aramada "renk" yazarak; renk kodu panoya gider.
 - `Enter` kopyalar, `Ctrl` + `S` `Resimler\Screenshots` içine kaydeder, `Ctrl` + `Z` geri alır, `Esc` kapatır.
 - Kopyalanan görüntü pano geçmişine de düşer.
+
+### 🎨 Renk seçici
+`Alt` + `Shift` + `C`: ekranda bir noktaya tıklayın, renk kodu panoya gelir.
+
+### 🌐 Ekrandan çeviri
+`Alt` + `Shift` + `T`: yazıyı seçin, Türkçesi (Türkçeyse İngilizcesi) yanında belirir; `Enter` kopyalar. Kendi Worker'ınızdaki Workers AI ile çalışır (günlük ücretsiz kota); paylaşım kurulumu gerekir.
 
 ### 📊 Sistem asistanı
 | Sekme | İçerik |
@@ -85,6 +92,7 @@ Betik Cloudflare'e giriş ister, depoyu ve [Worker](share/worker.js)'ı kurar, a
 Verileriniz `%APPDATA%\com.kua8.nectar` içinde, kendi bilgisayarınızda durur. İnternete çıkan özellikler:
 - **Şarkı tanıma:** sesin parmak izini Shazam sunucusuna gönderir (sesin kendisini değil).
 - **Bağlantı al:** yalnız düğmeye bastığınızda seçtiğiniz görüntüyü kendi sunucunuza yükler; bağlantıyı bilen herkes görebilir.
+- **Çevir:** yalnız düğmeye bastığınızda, görüntüden okunan yazı kendi Worker'ınıza gider (görüntü gitmez).
 - **Kur ve piyasa:** döviz kuru ve fiyat servisleri.
 - **Hava durumu**, albüm kapakları ve güncelleme denetimi.
 
