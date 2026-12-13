@@ -132,8 +132,12 @@ fn throttled(ghz: f32, base_mhz: u32, cpu: u32, temp: f32) -> bool {
     ghz * 1000.0 < base_mhz as f32 * 0.7 && cpu >= 60 && temp >= 80.0
 }
 
+/// Menus and loading screens run uncapped at several hundred frames; that is not the rate the game is played at, so
+/// nothing above this counts as "normal": after a 500 fps menu, playing at 100 is not a drop.
+const SMOOTH_FPS: f32 = 120.0;
+
 fn fps_dip(ema: f32, fps: u32) -> bool {
-    ema >= 40.0 && (fps as f32) < ema * 0.45
+    ema >= 40.0 && (fps as f32) < ema.min(SMOOTH_FPS) * 0.45
 }
 
 /// Seconds the rate has to stay down before it counts: single slow seconds (a cut, a menu) are not a stutter.
@@ -499,7 +503,7 @@ fn fps_dip_event(ema: f32, fps: u32, card: Option<crate::nvml::NvidiaLive>, seen
     if !held.is_empty() {
         ctx += &format!(" · Ekran kartı kısıtı: {}", held.join(", "));
     }
-    let nectar = top.cpu.iter().filter(|r| r.name.eq_ignore_ascii_case("nectar") || r.name.eq_ignore_ascii_case("msedgewebview2")).map(|r| r.cpu).sum::<f32>();
+    let nectar = top.cpu.iter().filter(|r| r.name.eq_ignore_ascii_case("nectar") || r.name.eq_ignore_ascii_case("msedgewebview2")).map(|r| r.cpu).sum::<f32>() + 0.0; // an empty sum is -0.0, which prints as "%-0"
     push_event("fps", format!("FPS {:.0} → {}", ema, fps), format!("{ctx}. En yoğun: {}. Nectar ve WebView: %{:.0} CPU.", names(&top.cpu, 3, true), nectar), 0);
 }
 
@@ -654,5 +658,8 @@ mod tests {
         assert!(super::fps_dip(144.0, 12));
         assert!(!super::fps_dip(144.0, 120));
         assert!(!super::fps_dip(20.0, 5)); // never was smooth
+        assert!(!super::fps_dip(500.0, 100)); // a menu, then the game
+        assert!(!super::fps_dip(500.0, 60)); // a menu, then a capped cutscene
+        assert!(super::fps_dip(500.0, 30));
     }
 }
