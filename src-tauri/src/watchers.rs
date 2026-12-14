@@ -80,7 +80,94 @@ fn watch_streams(app: AppHandle) {
     }
 }
 
+// ── Microphone in use ───────────────────────────────────────────────────────────
+
+fn watch_mic(app: AppHandle) {
+    let mut mic = Vec::<String>::new();
+    loop {
+        std::thread::sleep(Duration::from_secs(3));
+        let now = crate::commands::mic_users();
+        if now == mic { continue; }
+        for name in now.iter().filter(|n| !mic.contains(n)) {
+            card(&app, "Gizlilik", "Mikrofon kullanılıyor".into(), name.clone(), None);
+        }
+        mic = now;
+        let _ = app.emit("privacy-use", &mic);
+    }
+}
+
+// ── Finished downloads ──────────────────────────────────────────────────────────
+
+/// Names a browser or downloader uses while it is still writing.
+fn is_partial(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    [".crdownload", ".part", ".partial", ".tmp", ".download", ".opdownload", ".!ut", ".aria2", ".mdmpart", ".ini"].iter().any(|x| n.ends_with(x))
+}
+
+fn watch_downloads(app: AppHandle) {
+    let Some(dir) = crate::dock_extras::downloads_dir().map(PathBuf::from) else { return };
+    let list = |dir: &PathBuf| -> Vec<(PathBuf, u64, Option<SystemTime>)> {
+        let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+        entries.flatten().filter_map(|e| {
+            let m = e.metadata().ok()?;
+            (m.is_file() && !is_partial(&e.file_name().to_string_lossy())).then(|| (e.path(), m.len(), m.modified().ok()))
+        }).collect()
+    };
+    let since = SystemTime::now();
+    let mut known: HashSet<PathBuf> = list(&dir).into_iter().map(|f| f.0).collect();
+    let mut growing: std::collections::HashMap<PathBuf, u64> = Default::default();
+    loop {
+        std::thread::sleep(Duration::from_secs(3));
+        let files = list(&dir);
+        // A deleted file that is downloaded again counts as new.
+        known.retain(|p| files.iter().any(|f| &f.0 == p));
+        let mut done = Vec::new();
+        for (path, len, modified) in &files {
+            if known.contains(path) { continue; }
+            // Wait until the size holds still; an empty file is only a browser's placeholder.
+            if *len == 0 || growing.insert(path.clone(), *len) != Some(*len) { continue; }
+            growing.remove(path);
+            known.insert(path.clone());
+            // Something moved or unzipped here keeps its old date and isn't a download.
+            if modified.is_some_and(|m| m > since) { done.push(path.clone()); }
+        }
+        let Some(first) = done.first() else { continue };
+        let name = first.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let body = if done.len() > 1 { format!("{name} ve {} dosya daha", done.len() - 1) } else { name };
+        let _ = app.emit("notification-toast", serde_json::json!({ "app": "İndirme", "title": "İndirme bitti", "body": body, "icon": null, "aumid": "", "path": first.to_string_lossy() }));
+    }
+}
+
+/// Open a finished download, or show it in its folder. Only paths inside Downloads.
+#[tauri::command]
+pub fn open_download(path: String, reveal: bool) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    let dir = crate::dock_extras::downloads_dir().ok_or("no Downloads folder")?;
+    let p = PathBuf::from(&path);
+    if p.parent() != Some(std::path::Path::new(&dir)) || !p.is_file() {
+        return Err("not a downloaded file".into());
+    }
+    let mut cmd = std::process::Command::new("explorer.exe");
+    // explorer wants /select,"path" exactly, which normal argument quoting breaks.
+    if reveal { cmd.raw_arg(format!("/select,\"{path}\"")); } else { cmd.arg(&p); }
+    cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn half_written_files_are_not_finished_downloads() {
+        assert!(super::is_partial("Unconfirmed 12.crdownload"));
+        assert!(super::is_partial("film.mkv.PART"));
+        assert!(!super::is_partial("kurulum.exe"));
+    }
+}
+
 pub fn start(app: AppHandle) {
+    let a = app.clone();
+    std::thread::spawn(move || watch_mic(a));
+    let a = app.clone();
+    std::thread::spawn(move || watch_downloads(a));
     let a = app.clone();
     std::thread::spawn(move || watch_screenshots(a));
     std::thread::spawn(move || watch_streams(app));

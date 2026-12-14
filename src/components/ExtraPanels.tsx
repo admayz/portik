@@ -33,11 +33,12 @@ export function PanelTabs({ modes, current, badge, onSelect }: { modes: string[]
   );
 }
 
-export type ToastItem = { app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; at: number };
+export type ToastItem = { app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string; at: number };
 
 /** Bring the sender forward: stream cards open their channel, app notifications activate the app. */
-export function openToast(t: { aumid?: string; url?: string }) {
-  if (t.url) openUrl(t.url).catch(() => { });
+export function openToast(t: { aumid?: string; url?: string; path?: string }) {
+  if (t.path) invoke("open_download", { path: t.path, reveal: true }).catch(() => { });
+  else if (t.url) openUrl(t.url).catch(() => { });
   else if (t.aumid) invoke("open_app", { appName: "shell:AppsFolder\\" + t.aumid, args: null }).catch(() => { });
 }
 
@@ -53,7 +54,7 @@ function Empty({ text }: { text: string }) {
 }
 
 export function NotificationsPanel({ items, onClear }: { items: ToastItem[]; onClear: () => void }) {
-  const clickable = (n: ToastItem) => !!(n.url || n.aumid);
+  const clickable = (n: ToastItem) => !!(n.url || n.aumid || n.path);
   return (
     <div className="xp">
       <div className="xp-head">

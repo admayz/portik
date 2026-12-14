@@ -289,6 +289,7 @@ fn main() {
             crate::clipboard::clip_hide,
             crate::nvml::get_nvidia_stats,
             crate::dock_extras::recent_downloads,
+            crate::watchers::open_download,
             crate::dock_extras::downloads_dir,
             crate::dock_extras::recycle_paths,
             crate::dock_extras::recycle_bin_count,

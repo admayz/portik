@@ -519,7 +519,7 @@ function App() {
   const [showUpdateIndicator, setShowUpdateIndicator] = useState(() => localStorage.getItem("nectar-show-update-indicator") !== "false");
   const [showUpdatePulse, setShowUpdatePulse] = useState(false);
 
-  const [toast, setToast] = useState<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string } | null>(null);
+  const [toast, setToast] = useState<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string } | null>(null);
   const [toastHistory, setToastHistory] = useState<ToastItem[]>([]);
 
   // Volume/brightness HUD inside the notch (replaces the edge overlays). The first event of each kind only seeds the value.
@@ -543,9 +543,14 @@ function App() {
     return () => { clearTimeout(clear); un1.then((f) => f()); un2.then((f) => f()); };
   }, [windowLabel]);
   const [unseenToasts, setUnseenToasts] = useState(false);
+  const [micUsers, setMicUsers] = useState<string[]>([]);
+  useEffect(() => {
+    const un = listen<string[]>("privacy-use", (e) => setMicUsers(e.payload));
+    return () => { un.then((f) => f()); };
+  }, []);
   useEffect(() => {
     let clear: ReturnType<typeof setTimeout> | undefined;
-    const unlisten = listen<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string }>("notification-toast", (event) => {
+    const unlisten = listen<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string }>("notification-toast", (event) => {
       // Focus mode (toggled from the dock, shared via localStorage): keep the history, skip the card.
       const song = event.payload.app === SONG_APP; // asked for by the user, so focus mode doesn't hide it
       if (localStorage.getItem("nectar-focus") === "1" && !song) {
@@ -554,9 +559,10 @@ function App() {
       }
       clearTimeout(clear);
       const listening = song && event.payload.title === LISTENING;
-      const stay = listening ? 30_000 : song ? 10_000 : 6000;
+      const key = event.payload.app === "Klavye"; // a blink, not a notification
+      const stay = listening ? 30_000 : song ? 10_000 : key ? 1500 : 6000;
       setToast(event.payload);
-      if (!listening) {
+      if (!listening && !key) {
         setToastHistory((h) => [{ ...event.payload, at: Date.now() }, ...h].slice(0, 20));
         setUnseenToasts(true);
       }
@@ -2288,7 +2294,7 @@ function App() {
     if (!isExpanded || isHidden) {
       return isImpacted ? 28.9 : 44.2;
     }
-    if (toastOpen) return toast?.body ? 128 : 104;
+    if (toastOpen) return (toast?.body ? 128 : 104) + (toast?.path ? 32 : 0);
     if (agentLive || timerLive) return 62;
     if (nectarMode === 'agent') {
       const ask = agentActivity?.ask;
@@ -3231,6 +3237,8 @@ function App() {
                 )}
               </AnimatePresence>
 
+              {isNotchWindow && micUsers.length > 0 && <i className="privacy-dot" title={`Mikrofon: ${micUsers.join(", ")}`} />}
+
               <AnimatePresence>
                 {toastOpen && toast && (
                   <motion.div
@@ -3247,6 +3255,13 @@ function App() {
                       <span className="toast-app">{toast.app}</span>
                       {toast.title && <b className="toast-title">{toast.title}</b>}
                       {toast.body && <span className="toast-body">{toast.body}</span>}
+                      {toast.path && (
+                        <div className="toast-actions">
+                          {([["Aç", false], ["Klasörde göster", true]] as const).map(([label, reveal]) => (
+                            <button key={label} onClick={(e) => { e.stopPropagation(); invoke("open_download", { path: toast.path, reveal }).catch(() => { }); setToast(null); }}>{label}</button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </motion.div>
                 )}

@@ -152,6 +152,17 @@ fn emit_dock_win_number(index: u8) {
     });
 }
 
+fn caps_lock_card() {
+    let Some(app) = KEYBOARD_HOOK_APP_HANDLE.get().cloned() else { return };
+    std::thread::spawn(move || {
+        use windows::Win32::UI::Input::KeyboardAndMouse::GetKeyState;
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        // The first call makes this new thread load the current keyboard state.
+        let on = unsafe { let _ = GetKeyState(0); GetKeyState(0x14) } & 1 != 0;
+        let _ = app.emit("notification-toast", serde_json::json!({ "app": "Klavye", "title": if on { "Caps Lock açık" } else { "Caps Lock kapalı" }, "body": "", "icon": null, "aumid": "" }));
+    });
+}
+
 unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: windows::Win32::Foundation::WPARAM, lparam: windows::Win32::Foundation::LPARAM) -> windows::Win32::Foundation::LRESULT {
     use windows::Win32::UI::WindowsAndMessaging::{KBDLLHOOKSTRUCT, WM_KEYDOWN, WM_SYSKEYDOWN, WM_KEYUP, WM_SYSKEYUP, LLKHF_INJECTED};
     use windows::Win32::UI::Input::KeyboardAndMouse::{VK_VOLUME_MUTE, VK_VOLUME_UP, VK_VOLUME_DOWN, VK_LWIN, VK_RWIN, VIRTUAL_KEY};
@@ -163,6 +174,8 @@ unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: windows::Win32::
 
         // Only physical keys count, our own injected taps must not loop back in.
         if (kb.flags.0 & LLKHF_INJECTED.0) == 0 {
+            // Caps Lock only gets a card; the key itself goes on to the system.
+            if vk_code.0 == 0x14 && is_up { caps_lock_card(); }
             if vk_code == VK_LWIN || vk_code == VK_RWIN {
                 if is_down {
                     // Auto-repeat re-sends keydown while held, only the first press starts a combo.
