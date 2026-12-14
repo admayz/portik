@@ -1281,6 +1281,7 @@ function App() {
         : ['command-center', 'status', 'system', 'music', 'lyrics', 'calendar', 'shelf', 'notifications', 'apps', 'clipboard'];
     const noStatusWidgets = !panelStatus;
     return modes.filter(m => {
+      if (m === 'clipboard') return false; // the clipboard history has its own window
       if (m === 'status' && noStatusWidgets && nectarMode !== 'status') return false;
       if ((m === 'music' || m === 'lyrics') && (!settingsMusicModeEnabled || !mediaInfo.has_media)) return false;
       if (m === 'calendar' && !productivityEnabled) return false;

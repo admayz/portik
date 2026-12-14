@@ -1,11 +1,10 @@
-import { AudioOutputList, useAudioOutputs } from "./AudioOutputs";
 import { ToastIcon } from "./AppIcon";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState, type ComponentType } from "react";
 import { motion } from "framer-motion";
-import { ChevronLeft, MicVocal, type LucideProps, Sun, SunDim, Volume, Volume1, Volume2, VolumeX, BatteryCharging, BatteryMedium, Bell, LayoutDashboard, CalendarDays, ClipboardList, Cpu, Inbox, LayoutGrid, Music, SlidersHorizontal } from "lucide-react";
+import { MicVocal, type LucideProps, Sun, SunDim, Volume, Volume1, Volume2, VolumeX, BatteryCharging, BatteryMedium, Bell, LayoutDashboard, CalendarDays, ClipboardList, Cpu, Inbox, LayoutGrid, Music, SlidersHorizontal } from "lucide-react";
 
 const TAB_ICONS: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
   "command-center": SlidersHorizontal, status: LayoutDashboard, system: Cpu, music: Music, calendar: CalendarDays,
@@ -157,8 +156,6 @@ export function SummaryPanel({ hour12, weather, battery, events }: {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-  const { devices, current, pick } = useAudioOutputs();
-  const [outputsOpen, setOutputsOpen] = useState(false);
   const [note, setNote] = useState(() => localStorage.getItem("nectar-quick-note") ?? "");
   const saveNote = (v: string) => { setNote(v); localStorage.setItem("nectar-quick-note", v); };
   const next = events
@@ -170,14 +167,6 @@ export function SummaryPanel({ hour12, weather, battery, events }: {
     const day = d.toDateString() === now.toDateString() ? "" : "yarın ";
     return e.allDay ? (day ? "yarın" : "bugün") : `${day}${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12 })}`;
   };
-  if (outputsOpen) {
-    return (
-      <div className="sum">
-        <button className="ao-back" onClick={() => setOutputsOpen(false)}><ChevronLeft size={15} /> Ses çıkışı</button>
-        <AudioOutputList devices={devices} onPick={(id) => { pick(id); setOutputsOpen(false); }} />
-      </div>
-    );
-  }
   return (
     <div className="sum">
       <div className="sum-top">
@@ -210,11 +199,6 @@ export function SummaryPanel({ hour12, weather, battery, events }: {
           <span className="sum-chip" title={battery.text}>
             {battery.charging ? <BatteryCharging size={13} /> : <BatteryMedium size={13} />} %{battery.level}{battery.charging ? " · şarj oluyor" : ""}
           </span>
-        )}
-        {current && (
-          <button className="sum-chip sum-audio" title={current.name} onClick={() => devices.length > 1 && setOutputsOpen(true)}>
-            <Volume2 size={13} /> <span>{current.name}</span>
-          </button>
         )}
         <span className="sum-chip sum-event">
           {next
