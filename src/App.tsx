@@ -30,7 +30,7 @@ import { ToastIcon } from "./components/AppIcon";
 import { AgentLeft, AgentDot, AgentLive, AgentPanel, type AgentActivity } from "./components/AgentStatus";
 import { TimerLive, type Timer } from "./components/TimerLive";
 import { SystemPanel } from "./components/SystemPanel";
-import { NotificationsPanel, AppsPanel, ClipboardPanel, PanelTabs, SummaryPanel, NotchHud, LyricsPanel, openToast, type Hud, type ToastItem } from "./components/ExtraPanels";
+import { NotificationsPanel, AppsPanel, ClipboardPanel, PanelTabs, SummaryPanel, NotchHud, useLyrics, openToast, type Hud, type ToastItem } from "./components/ExtraPanels";
 import type { WidgetConfig } from "./components/StatusWidgetConfig";
 import {
   DEFAULT_DUAL_CLOCK_ZONE,
@@ -1277,13 +1277,12 @@ function App() {
     const modes: ('command-center' | 'status' | 'system' | 'music' | 'lyrics' | 'calendar' | 'shelf' | 'notifications' | 'apps' | 'clipboard')[] = panelOrder
       ? [...panelOrder]
       : musicBeforeStatus
-        ? ['command-center', 'music', 'lyrics', 'status', 'system', 'calendar', 'shelf', 'notifications', 'apps', 'clipboard']
-        : ['command-center', 'status', 'system', 'music', 'lyrics', 'calendar', 'shelf', 'notifications', 'apps', 'clipboard'];
+        ? ['command-center', 'music', 'status', 'system', 'calendar', 'shelf', 'notifications', 'apps']
+        : ['command-center', 'status', 'system', 'music', 'calendar', 'shelf', 'notifications', 'apps'];
     const noStatusWidgets = !panelStatus;
     return modes.filter(m => {
-      if (m === 'clipboard') return false; // the clipboard history has its own window
       if (m === 'status' && noStatusWidgets && nectarMode !== 'status') return false;
-      if ((m === 'music' || m === 'lyrics') && (!settingsMusicModeEnabled || !mediaInfo.has_media)) return false;
+      if (m === 'music' && (!settingsMusicModeEnabled || !mediaInfo.has_media)) return false;
       if (m === 'calendar' && !productivityEnabled) return false;
       if (m === 'shelf' && (!isNotchWindow || settingsLegacyMode || !panelShelf)) return false;
       if (m === 'command-center' && !panelControlCenter) return false;
@@ -2199,6 +2198,8 @@ function App() {
 
   // Music mode shows any time we have media info (playing or paused) and music mode setting is enabled
   const isMusicMode = mediaInfo.has_media && nectarMode === 'music' && settingsMusicModeEnabled;
+  const [lyricsOpen, setLyricsOpen] = useState(false);
+  const lyrics = useLyrics(mediaInfo.title, mediaInfo.artist, mediaInfo.duration_ms ?? 0, isMusicMode && isHovered && mediaLayout === 'compact');
 
   // Rule: when music starts the notch shows the player, and when it stops it goes back to where it was.
   // Never while the pointer is on the notch, and only from the quiet modes, so it can't yank a panel away.
@@ -2253,7 +2254,7 @@ function App() {
     if (nectarMode === 'agent') return 340;
     if (nectarMode === 'system') return 640;
     if (nectarMode === 'status' && isHovered) return 400;
-    if (nectarMode === 'notifications' || nectarMode === 'clipboard' || nectarMode === 'apps' || nectarMode === 'lyrics') return 400;
+    if (nectarMode === 'notifications' || nectarMode === 'clipboard' || nectarMode === 'apps') return 400;
     if (nectarMode === 'shelf') return Math.max(300, Math.min(120 + shelf.items.length * 70, 460), widgetsRowWidth);
     if (isCalendarMode) return Math.max(settingsCalendarEnabled && showClockColumn ? 480 : settingsCalendarEnabled ? 310 : 270, 140 + dualClockExtra, widgetsRowWidth);
     if (nectarMode === 'command-center' && isHovered) {
@@ -2304,7 +2305,6 @@ function App() {
     if (nectarMode === 'notifications') return toastHistory.length ? 270 : 110;
     if (nectarMode === 'clipboard') return 270;
     if (nectarMode === 'apps') return 200;
-    if (nectarMode === 'lyrics') return 176;
     if (nectarMode === 'shelf') return shelf.items.length === 0 ? 96 : 176;
     if (nectarMode === 'calendar') return settingsCalendarEnabled ? (caldav.connected ? 350 : 310) : 262;
     if (nectarMode === 'command-center') {
@@ -2319,6 +2319,8 @@ function App() {
     if (isMusicMode && isHovered) {
       const hasProgressBar = (mediaInfo.duration_ms ?? 0) > 0;
       let h = mediaLayout === 'compact' ? (hasProgressBar ? 214 : 184) : 120;
+      // Room for the lyric line, or for the opened lyrics.
+      if (mediaLayout === 'compact' && lyrics) h += lyricsOpen ? 146 : 32; // the row plus the card's 10px gap
       return h;
     }
     return 36;
@@ -2478,6 +2480,8 @@ function App() {
                         onAnimateNext={animateNext}
                         sessions={mediaSessions}
                         onNextPanel={cycleNotchMode}
+                        lyricsOpen={lyricsOpen}
+                        onLyricsOpen={setLyricsOpen}
                         onLayoutChange={(layout) => {
                           setMediaLayout(layout);
                           localStorage.setItem("nectar-media-layout", layout);
@@ -3174,7 +3178,7 @@ function App() {
               </AnimatePresence>
 
               <AnimatePresence>
-                {(nectarMode === 'notifications' || nectarMode === 'apps' || nectarMode === 'clipboard' || nectarMode === 'lyrics') && isHovered && (
+                {(nectarMode === 'notifications' || nectarMode === 'apps' || nectarMode === 'clipboard') && isHovered && (
                   <motion.div
                     key={`xp-${nectarMode}`}
                     className="agent-panel xp-panel"
@@ -3187,10 +3191,6 @@ function App() {
                     {nectarMode === 'notifications' && <NotificationsPanel items={toastHistory} onClear={() => setToastHistory([])} />}
                     {nectarMode === 'apps' && <AppsPanel />}
                     {nectarMode === 'clipboard' && <ClipboardPanel />}
-                    {nectarMode === 'lyrics' && (
-                      <LyricsPanel title={mediaInfo.title} artist={mediaInfo.artist} durationMs={mediaInfo.duration_ms ?? 0}
-                        positionMs={mediaInfo.position_ms ?? 0} updatedAt={mediaInfo.position_updated_at ?? 0} playing={isPlaying} />
-                    )}
                   </motion.div>
                 )}
               </AnimatePresence>

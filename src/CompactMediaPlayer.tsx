@@ -4,6 +4,7 @@ import { identifySong, useSongs } from './components/songId';
 import { useT } from './i18n';
 import { MediaSourceButton, type MediaSession } from "./components/MediaSourceButton";
 import { MusicCard } from "./components/MusicCard";
+import { LyricLine, LyricsPanel, useLyrics } from "./components/ExtraPanels";
 
 interface MediaInfo {
   title: string;
@@ -36,13 +37,17 @@ interface CompactMediaPlayerProps {
   onLayoutChange: (layout: 'classic' | 'compact') => void;
   sessions: MediaSession[];
   onNextPanel: (e: React.MouseEvent) => void;
+  lyricsOpen: boolean;
+  onLyricsOpen: (open: boolean) => void;
 }
 
 /** The notch's compact player: the shared MusicCard plus the notch's skip animation and panel buttons. */
 export function CompactMediaPlayer({
   mediaInfo, albumArtUrl, isPlaying, onTogglePlayPause, prevFront, prevBack, nextFront, nextBack,
-  onAnimatePrev, onAnimateNext, onLayoutChange, sessions, onNextPanel,
+  onAnimatePrev, onAnimateNext, onLayoutChange, sessions, onNextPanel, lyricsOpen, onLyricsOpen,
 }: CompactMediaPlayerProps) {
+  const lyrics = useLyrics(mediaInfo.title, mediaInfo.artist, mediaInfo.duration_ms ?? 0);
+  const at = { positionMs: mediaInfo.position_ms ?? 0, updatedAt: mediaInfo.position_updated_at ?? 0, playing: isPlaying };
   const t = useT();
   // While recognising (and just after a match) the small label over the title says so.
   const { songs, listening, message } = useSongs();
@@ -83,7 +88,15 @@ export function CompactMediaPlayer({
           </button>
         </>
       }
-    />
+    >
+      {lyrics && (lyricsOpen ? (
+        <div className="lyr-open" title="Sözleri kapat" onClick={(e) => { e.stopPropagation(); onLyricsOpen(false); }}>
+          <LyricsPanel title={mediaInfo.title} artist={mediaInfo.artist} durationMs={mediaInfo.duration_ms ?? 0} {...at} />
+        </div>
+      ) : (
+        <LyricLine lyrics={lyrics} onClick={() => onLyricsOpen(true)} {...at} />
+      ))}
+    </MusicCard>
     </div>
   );
 }

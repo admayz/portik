@@ -253,35 +253,55 @@ async function fetchLyrics(title: string, artist: string, durationMs: number): P
     d = Array.isArray(list) ? list.find((x: any) => x.syncedLyrics) ?? list[0] : null;
   }
   if (!d || d.instrumental) return null;
-  return { synced: d.syncedLyrics ? parseLrc(d.syncedLyrics) : [], plain: d.plainLyrics ?? "" };
+  const synced = d.syncedLyrics ? parseLrc(d.syncedLyrics) : [];
+  return synced.length || d.plainLyrics ? { synced, plain: d.plainLyrics ?? "" } : null;
 }
 
-/** Only fetched while this tab is open, so lyrics never load unless asked for. */
-export function LyricsPanel({ title, artist, durationMs, positionMs, updatedAt, playing }: {
-  title: string; artist: string; durationMs: number; positionMs: number; updatedAt: number; playing: boolean;
-}) {
+/** Only fetched while somebody is looking (`on`), so lyrics never load unless asked for. */
+export function useLyrics(title: string, artist: string, durationMs: number, on = true): Lyrics | undefined {
   const key = `${artist}\u0000${title}`;
-  const [lyrics, setLyrics] = useState<Lyrics | undefined>(() => lyricsCache.get(key));
-  const [now, setNow] = useState(Date.now());
+  const [, setLoaded] = useState(0);
   useEffect(() => {
-    if (lyricsCache.has(key)) { setLyrics(lyricsCache.get(key)); return; }
-    setLyrics(undefined);
-    let live = true;
+    if (!on || lyricsCache.has(key)) return;
     fetchLyrics(title, artist, durationMs)
-      .then((l) => { lyricsCache.set(key, l); if (live) setLyrics(l); })
-      .catch(() => { if (live) setLyrics(null); });
-    return () => { live = false; };
-  }, [key]);
+      .catch(() => null)
+      .then((l) => { lyricsCache.set(key, l); setLoaded((n) => n + 1); });
+  }, [key, on]);
+  return lyricsCache.get(key);
+}
+
+type Playback = { positionMs: number; updatedAt: number; playing: boolean };
+
+/** Index of the line being sung; -1 before the first one. */
+function useLineIndex(lines: Line[], { positionMs, updatedAt, playing }: Playback) {
+  const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
   }, []);
+  const pos = positionMs + (playing ? now - (updatedAt || now) : 0);
+  const next = lines.findIndex((l) => l.t > pos);
+  return (next < 0 ? lines.length : next) - 1;
+}
+
+/** The one line under the player; a click opens all of it. */
+export function LyricLine({ lyrics, onClick, ...at }: { lyrics: NonNullable<Lyrics>; onClick: () => void } & Playback) {
+  const i = useLineIndex(lyrics.synced, at);
+  return (
+    <button className="lyr-line" title="Tüm sözler" onClick={(e) => { e.stopPropagation(); onClick(); }}>
+      {lyrics.synced.length ? lyrics.synced[i]?.text || "♪" : "Sözleri göster"}
+    </button>
+  );
+}
+
+export function LyricsPanel({ title, artist, durationMs, positionMs, updatedAt, playing }: {
+  title: string; artist: string; durationMs: number; positionMs: number; updatedAt: number; playing: boolean;
+}) {
+  const lyrics = useLyrics(title, artist, durationMs);
+  const i = useLineIndex(lyrics?.synced ?? [], { positionMs, updatedAt, playing });
   if (lyrics === undefined) return <div className="xp"><Empty text="Sözler aranıyor…" /></div>;
   if (!lyrics || (!lyrics.synced.length && !lyrics.plain)) return <div className="xp"><Empty text="Bu şarkı için söz bulunamadı" /></div>;
   if (!lyrics.synced.length) return <div className="xp xp-scroll lyr-plain">{lyrics.plain}</div>;
-  const pos = positionMs + (playing ? now - (updatedAt || now) : 0);
-  let i = lyrics.synced.findIndex((l) => l.t > pos) - 1;
-  if (i < -1) i = lyrics.synced.length - 1;
   const at = (k: number) => lyrics.synced[k]?.text ?? "";
   return (
     <div className="lyr">

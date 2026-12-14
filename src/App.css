@@ -3444,6 +3444,34 @@ img {
     display: block;
 }
 
+.lyr-line {
+    display: block;
+    width: 100%;
+    height: 22px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0.75;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.lyr-line:hover { opacity: 1; }
+
+.lyr-open {
+    height: 136px;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.lyr-open .xp, .lyr-open .lyr-plain { height: 100%; overflow-y: auto; }
+
 /* Agent live line: what the agent is doing, under the notch clock */
 .agent-live-wrap {
     position: absolute;
