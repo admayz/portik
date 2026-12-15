@@ -544,6 +544,11 @@ function App() {
   }, [windowLabel]);
   const [unseenToasts, setUnseenToasts] = useState(false);
   const [micUsers, setMicUsers] = useState<string[]>([]);
+  const [downloading, setDownloading] = useState<{ count: number; pct: number }>({ count: 0, pct: 0 });
+  useEffect(() => {
+    const un = listen<{ count: number; pct: number }>("downloads-progress", (e) => setDownloading(e.payload));
+    return () => { un.then((f) => f()); };
+  }, []);
   useEffect(() => {
     const un = listen<string[]>("privacy-use", (e) => setMicUsers(e.payload));
     return () => { un.then((f) => f()); };
@@ -3237,6 +3242,9 @@ function App() {
                 )}
               </AnimatePresence>
 
+              {isNotchWindow && downloading.count > 0 && (
+                <i className="notch-download" title={`${downloading.count} indirme · %${Math.round(downloading.pct)}`}><b style={{ width: `${downloading.pct}%` }} /></i>
+              )}
               {isNotchWindow && micUsers.length > 0 && <i className="privacy-dot" title={`Mikrofon: ${micUsers.join(", ")}`} />}
 
               <AnimatePresence>

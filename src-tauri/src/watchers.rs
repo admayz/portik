@@ -101,7 +101,7 @@ fn watch_mic(app: AppHandle) {
 /// Names a browser or downloader uses while it is still writing.
 fn is_partial(name: &str) -> bool {
     let n = name.to_ascii_lowercase();
-    [".crdownload", ".part", ".partial", ".tmp", ".download", ".opdownload", ".!ut", ".aria2", ".mdmpart", ".ini"].iter().any(|x| n.ends_with(x))
+    [".crdownload", ".part", ".partial", ".tmp", ".download", ".opdownload", ".!ut", ".aria2", ".mdmpart", ".mdm.json", ".ini"].iter().any(|x| n.ends_with(x))
 }
 
 fn watch_downloads(app: AppHandle) {
@@ -159,6 +159,7 @@ mod tests {
     fn half_written_files_are_not_finished_downloads() {
         assert!(super::is_partial("Unconfirmed 12.crdownload"));
         assert!(super::is_partial("film.mkv.PART"));
+        assert!(super::is_partial("film.mkv.mdm.json")); // the download manager's note beside a file in progress
         assert!(!super::is_partial("kurulum.exe"));
     }
 }

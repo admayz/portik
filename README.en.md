@@ -25,6 +25,7 @@ A personal fork of [kua8/Nectar](https://github.com/kua8/Nectar) (1.12.1). Every
 | `Alt` + `Shift` + `T` | Translate from screen |
 | `Alt` + `Shift` + `D` | Translate the selected text |
 | `Alt` + `Shift` + `V` | Screen recording (press again to stop) |
+| `Alt` + `Shift` + `I` | Downloads |
 | Middle click on a dock icon | Closes the running app |
 | Middle click on empty dock space | Mutes or unmutes |
 
@@ -44,6 +45,7 @@ One box for:
 - Timers and reminders: `10 dk çay`, `1 saat 30 dk mola`, `17:30 toplantı`; the countdown shows in the notch. Type "zamanlayıcı" to cancel.
 - Ready-made snippets: copy some text, save it with `+name`, paste it by typing `name`, remove it with `-name`.
 - QR code: `qr` followed by text or a link. The screenshot toolbar reads a code on screen.
+- Notch cards: download finished (open / show in folder), microphone in use, Caps Lock on/off.
 
 ### 📋 Clipboard history
 - Text, links, colours, images and files, each shown differently.
@@ -66,6 +68,11 @@ Select a region, mark it up, copy or save.
 
 ### 🎬 Screen recording
 `Alt` + `Shift` + `V`: drag over a region and recording starts (or use the camera button on the screenshot toolbar). The same shortcut or **Durdur** stops it. The MP4 goes to `Videos\Nectar`; the small window that follows gets a 1 or 7 day link. **No sound**, 5 minutes at most.
+
+### ⬇️ Downloads
+`Alt` + `Shift` + `I` (or "indirmeler" in search): paste a link or magnet, or add a `.torrent` file. The list shows progress and speed; pause, resume, show in folder, remove from the list. A thin line under the notch shows progress and a card appears when it finishes. Files go to the Downloads folder.
+
+The engine is [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) (GPL-3.0) running without a window (an `mdm` folder next to Nectar). It listens on this computer only and exits by itself when idle.
 
 ### 🎨 Colour picker
 `Alt` + `Shift` + `C`: click a point on the screen and its colour code goes to the clipboard.

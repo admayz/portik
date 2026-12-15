@@ -3444,6 +3444,25 @@ img {
     display: block;
 }
 
+/* Downloads in progress: a thin line along the bottom of the notch. */
+.notch-download {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 2px;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    z-index: 5;
+}
+
+.notch-download b {
+    display: block;
+    height: 100%;
+    background: var(--nectar-accent, #0a84ff);
+}
+
 /* Microphone in use. Still, on purpose. */
 .privacy-dot {
     position: absolute;

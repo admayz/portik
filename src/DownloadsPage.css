@@ -1,0 +1,23 @@
+.dl { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+.dl button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; opacity: 0.65; }
+.dl button:hover, .dl button:focus-visible { opacity: 1; background: rgba(255, 255, 255, 0.1); }
+.dl-head { display: flex; align-items: center; gap: 9px; padding: 10px 10px 6px 14px; }
+.dl-head b { flex: 1; font-size: 14px; }
+.dl-add { display: flex; align-items: center; gap: 4px; margin: 4px 10px 8px; padding: 3px 4px 3px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+.dl-add input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: 13px; }
+.dl-add input::placeholder { color: inherit; opacity: 0.5; }
+.dl-error { margin: 0 14px 6px; font-size: 12px; color: #ff6961; }
+.dl-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 0 8px 8px; }
+.dl-empty { margin: auto; font-size: 13px; opacity: 0.5; }
+.dl-item { display: flex; align-items: center; gap: 6px; padding: 10px 6px; }
+.dl-item + .dl-item { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.dl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.dl-main b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-main span { font-size: 11.5px; opacity: 0.55; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.dl-track i { display: block; height: 100%; border-radius: 4px; background: var(--nectar-accent, #0a84ff); }
+.dl-item.paused .dl-track i, .dl-item.waiting .dl-track i { background: rgba(255, 255, 255, 0.35); }
+.dl-item.complete .dl-track i { background: #30d158; }
+.dl-item.error .dl-track i { background: #ff453a; }
+.dl-item.error .dl-main span { color: #ff6961; opacity: 1; }
+.dl-act { display: flex; flex: none; }

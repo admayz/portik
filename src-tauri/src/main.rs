@@ -47,6 +47,7 @@ mod i18n;
 #[cfg(windows)] mod qr;
 #[cfg(windows)] mod record;
 #[cfg(windows)] mod watchers;
+#[cfg(windows)] mod downloads;
 #[cfg(windows)] mod dock_extras;
 #[cfg(windows)] mod widgets;
 #[cfg(windows)] mod monitor_brightness;

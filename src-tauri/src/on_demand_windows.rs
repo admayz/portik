@@ -13,6 +13,7 @@ pub const ASSISTANT: &str = "assistant";
 pub const CLIPBOARD: &str = "clipboard";
 pub const SEARCH: &str = "search";
 pub const TRANSLATE: &str = "translate";
+pub const DOWNLOADS: &str = "downloads";
 /// The screenshot overlay: one whole screen.
 pub const SHOT: &str = "shot";
 
@@ -28,6 +29,7 @@ static ASSISTANT_BUILDING: AtomicBool = AtomicBool::new(false);
 static CLIPBOARD_BUILDING: AtomicBool = AtomicBool::new(false);
 static SEARCH_BUILDING: AtomicBool = AtomicBool::new(false);
 static TRANSLATE_BUILDING: AtomicBool = AtomicBool::new(false);
+static DOWNLOADS_BUILDING: AtomicBool = AtomicBool::new(false);
 static SHOT_BUILDING: AtomicBool = AtomicBool::new(false);
 static WAITING_FOR_PAINT: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
 
@@ -134,6 +136,16 @@ const TRANSLATE_SPEC: Spec = Spec {
     min_height: 200.0,
 };
 
+const DOWNLOADS_SPEC: Spec = Spec {
+    label: DOWNLOADS,
+    url: "downloads.html",
+    title: "Nectar downloads",
+    width: 540.0,
+    height: 520.0,
+    min_width: 420.0,
+    min_height: 320.0,
+};
+
 fn spec_for(label: &str) -> Option<&'static Spec> {
     match label {
         SETTINGS => Some(&SETTINGS_SPEC),
@@ -144,6 +156,7 @@ fn spec_for(label: &str) -> Option<&'static Spec> {
         SEARCH => Some(&SEARCH_SPEC),
         TRANSLATE => Some(&TRANSLATE_SPEC),
         SHOT => Some(&SHOT_SPEC),
+        DOWNLOADS => Some(&DOWNLOADS_SPEC),
         _ => None,
     }
 }
@@ -158,6 +171,7 @@ fn building_flag(label: &str) -> Option<&'static AtomicBool> {
         SEARCH => Some(&SEARCH_BUILDING),
         TRANSLATE => Some(&TRANSLATE_BUILDING),
         SHOT => Some(&SHOT_BUILDING),
+        DOWNLOADS => Some(&DOWNLOADS_BUILDING),
         _ => None,
     }
 }

@@ -48,6 +48,7 @@ export default defineConfig(async () => ({
         search: "search.html",
         translate: "translate.html",
         shot: "shot.html",
+        downloads: "downloads.html",
       },
     },
   },

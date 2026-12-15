@@ -6,7 +6,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Activity, AlarmClock, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Globe, Languages, Link2, Pipette, QrCode, Search, TextQuote, Trash2, Video } from "lucide-react";
+import { Activity, AlarmClock, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Globe, Languages, Link2, Pipette, QrCode, Search, TextQuote, Trash2, Video, Download } from "lucide-react";
 import { AppIcon } from "./components/AppIcon";
 import { initTheme } from "./theme";
 import { calculate, convertUnit, moneyQuestion, plain } from "./quickCalc";
@@ -41,6 +41,7 @@ const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["Ekran kaydı", "video kaydet record", <Video size={18} />, () => invoke("shot_start", { mode: "record" })],
   ["Renk seçici", "color hex pipet", <Pipette size={18} />, () => invoke("shot_start", { mode: "color" })],
   ["Ekrandan çeviri", "translate tercüme çevir", <Languages size={18} />, () => invoke("shot_start", { mode: "translate" })],
+  ["İndirmeler", "indir download torrent", <Download size={18} />, () => invoke("downloads_open")],
   ["Pano geçmişi", "clipboard kopyala", <ClipboardList size={18} />, () => invoke("clip_open")],
   ["Dosya paylaş (1 gün)", "bağlantı yükle upload gönder", <FileUp size={18} />, () => invoke("share_pick", { days: 1 })],
   ["Dosya paylaş (7 gün)", "bağlantı yükle upload gönder", <FileUp size={18} />, () => invoke("share_pick", { days: 7 })],

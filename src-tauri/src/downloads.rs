@@ -1,0 +1,244 @@
+//! Downloads: Mister Download Manager (GPL-3.0) runs without a window as the engine, Nectar draws it.
+//! It is started when needed and stopped again once nothing is downloading and the window is closed.
+//! Talked to over its aria2-compatible RPC on this computer only.
+
+use std::os::windows::process::CommandExt;
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::time::Duration;
+
+use serde_json::{json, Value};
+use tauri::{AppHandle, Emitter, Manager};
+
+const PORT: u16 = 6811; // not aria2's own 6800, in case the real one is installed
+const NO_WINDOW: u32 = 0x0800_0000;
+
+static ENGINE: Mutex<Option<Child>> = Mutex::new(None);
+static WATCHING: AtomicBool = AtomicBool::new(false);
+
+/// The engine lives in an `mdm` folder next to Nectar.
+fn engine_exe() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?.parent()?.join("mdm").join("misterdownloadmanager.exe");
+    exe.is_file().then_some(exe)
+}
+
+fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("mdm");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+/// Kept in a file, so a Nectar that restarted can still talk to the engine it left running.
+fn secret(app: &AppHandle) -> Result<String, String> {
+    let file = data_dir(app)?.join("nectar-secret");
+    if let Some(s) = std::fs::read_to_string(&file).ok().filter(|s| s.len() == 32) {
+        return Ok(s);
+    }
+    let mut bytes = [0u8; 16];
+    use windows::Win32::Security::Cryptography::{BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG};
+    unsafe { BCryptGenRandom(None, &mut bytes, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }.ok().map_err(|e| e.to_string())?;
+    let s: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    std::fs::write(&file, &s).map_err(|e| e.to_string())?;
+    Ok(s)
+}
+
+fn call(secret: &str, method: &str, params: Vec<Value>) -> Result<Value, String> {
+    let mut all = vec![json!(format!("token:{secret}"))];
+    all.extend(params);
+    let body = json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": all }).to_string();
+    let client = reqwest::blocking::Client::builder().no_proxy().timeout(Duration::from_secs(5)).build().map_err(|e| e.to_string())?;
+    let bytes = client.post(format!("http://127.0.0.1:{PORT}/jsonrpc")).body(body).send().and_then(|r| r.bytes()).map_err(|e| e.to_string())?;
+    let mut reply: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    match reply["error"]["message"].as_str() {
+        Some(e) => Err(e.to_string()),
+        None => Ok(reply["result"].take()),
+    }
+}
+
+/// Starts the engine unless it already answers, and returns the secret to talk to it with.
+fn ensure(app: &AppHandle) -> Result<String, String> {
+    let secret = secret(app)?;
+    let mut engine = ENGINE.lock().map_err(|e| e.to_string())?;
+    if call(&secret, "aria2.getVersion", vec![]).is_err() {
+        let exe = engine_exe().ok_or("İndirme motoru kurulu değil")?;
+        let downloads = crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?;
+        let child = Command::new(exe)
+            .arg("--headless").arg("--data").arg(data_dir(app)?).arg("--downloads").arg(downloads)
+            .env("MDM_REMOTE", "off")
+            .env("MDM_ARIA2", "on")
+            .env("MDM_ARIA2_PORT", PORT.to_string())
+            .env("MDM_ARIA2_SECRET", &secret)
+            .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+            .creation_flags(NO_WINDOW)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        *engine = Some(child);
+        let up = (0..40).any(|_| {
+            std::thread::sleep(Duration::from_millis(250));
+            call(&secret, "aria2.getVersion", vec![]).is_ok()
+        });
+        if !up {
+            return Err("İndirme motoru açılmadı".into());
+        }
+    }
+    drop(engine);
+    watch(app.clone(), secret.clone());
+    Ok(secret)
+}
+
+/// Asks the engine to save and leave; ends it if it doesn't.
+fn stop(app: &AppHandle) {
+    let Ok(mut engine) = ENGINE.lock() else { return };
+    if let (Some(exe), Ok(dir)) = (engine_exe(), data_dir(app)) {
+        let _ = Command::new(exe).arg("/exit").env("MDM_DATA_DIR", dir).creation_flags(NO_WINDOW).status();
+    }
+    if let Some(mut child) = engine.take() {
+        for _ in 0..20 {
+            if matches!(child.try_wait(), Ok(Some(_))) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
+fn number(v: &Value) -> u64 {
+    v.as_str().and_then(|s| s.parse().ok()).unwrap_or(0)
+}
+
+/// While the engine runs: progress for the notch once a second, and stop it after half a minute of nothing to do.
+fn watch(app: AppHandle, secret: String) {
+    if WATCHING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(move || {
+        let mut idle = 0;
+        loop {
+            std::thread::sleep(Duration::from_secs(1));
+            let Ok(active) = call(&secret, "aria2.tellActive", vec![json!(["completedLength", "totalLength", "downloadSpeed", "seeder"])]) else { break };
+            let downloading: Vec<&Value> = active.as_array().map(|a| a.iter().filter(|d| d["seeder"] != "true").collect()).unwrap_or_default();
+            let sum = |key: &str| downloading.iter().map(|d| number(&d[key])).sum::<u64>();
+            let (done, total) = (sum("completedLength"), sum("totalLength"));
+            let pct = if total > 0 { done as f64 * 100.0 / total as f64 } else { 0.0 };
+            let _ = app.emit("downloads-progress", json!({ "count": downloading.len(), "pct": pct, "speed": sum("downloadSpeed") }));
+
+            let queued = call(&secret, "aria2.tellWaiting", vec![json!(0), json!(100), json!(["status"])])
+                .ok()
+                .and_then(|w| w.as_array().map(|a| a.iter().any(|d| d["status"] == "waiting")))
+                .unwrap_or(false);
+            let shown = app.get_webview_window(crate::on_demand_windows::DOWNLOADS).is_some_and(|w| w.is_visible().unwrap_or(false));
+            // Seeding torrents count as work, as do queued downloads; paused ones don't.
+            let busy = shown || queued || active.as_array().is_some_and(|a| !a.is_empty());
+            idle = if busy { 0 } else { idle + 1 };
+            if idle >= 30 {
+                stop(&app);
+                break;
+            }
+        }
+        let _ = app.emit("downloads-progress", json!({ "count": 0, "pct": 0, "speed": 0 }));
+        WATCHING.store(false, Ordering::SeqCst);
+    });
+}
+
+/// An engine left running by the Nectar before this one is picked up again, so it still gets stopped.
+pub fn start(app: AppHandle) {
+    std::thread::spawn(move || {
+        let Ok(secret) = secret(&app) else { return };
+        if call(&secret, "aria2.getVersion", vec![]).is_ok() {
+            watch(app, secret);
+        }
+    });
+}
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())?
+}
+
+pub fn show(app: &AppHandle) {
+    crate::on_demand_windows::open(app, crate::on_demand_windows::DOWNLOADS);
+}
+
+#[tauri::command]
+pub fn downloads_open(app: AppHandle) {
+    show(&app);
+}
+
+/// Everything in the engine's list, running first.
+#[tauri::command]
+pub async fn downloads_list(app: AppHandle) -> Result<Vec<Value>, String> {
+    blocking(move || {
+        let secret = ensure(&app)?;
+        let keys = json!(["gid", "status", "totalLength", "completedLength", "downloadSpeed", "files", "bittorrent", "errorMessage"]);
+        let mut out = Vec::new();
+        for (method, mut params) in [
+            ("aria2.tellActive", vec![]),
+            ("aria2.tellWaiting", vec![json!(0), json!(200)]),
+            ("aria2.tellStopped", vec![json!(0), json!(200)]),
+        ] {
+            params.push(keys.clone());
+            out.extend(call(&secret, method, params)?.as_array().cloned().unwrap_or_default());
+        }
+        Ok(out)
+    })
+    .await
+}
+
+fn is_address(url: &str) -> bool {
+    let u = url.to_ascii_lowercase();
+    ["http://", "https://", "ftp://", "ftps://", "magnet:"].iter().any(|p| u.starts_with(p))
+}
+
+/// Adds a link or magnet, or (with `torrent`) the Base64 of a .torrent file. Files land in Downloads.
+#[tauri::command]
+pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>) -> Result<(), String> {
+    blocking(move || {
+        let url = url.trim().to_string();
+        if torrent.is_none() && !is_address(&url) {
+            return Err("Bu bir indirme bağlantısı değil".into());
+        }
+        let secret = ensure(&app)?;
+        let options = json!({ "dir": crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")? });
+        match torrent {
+            Some(data) => call(&secret, "aria2.addTorrent", vec![json!(data), json!([]), options])?,
+            None => call(&secret, "aria2.addUri", vec![json!([url]), options])?,
+        };
+        Ok(())
+    })
+    .await
+}
+
+/// "pause", "resume" or "remove" (the file stays on disk).
+#[tauri::command]
+pub async fn downloads_action(app: AppHandle, gid: String, action: String) -> Result<(), String> {
+    blocking(move || {
+        let secret = ensure(&app)?;
+        let id = vec![json!(gid)];
+        match action.as_str() {
+            "pause" => call(&secret, "aria2.pause", id)?,
+            "resume" => call(&secret, "aria2.unpause", id)?,
+            "remove" => {
+                let _ = call(&secret, "aria2.remove", id.clone()); // fails for one already finished, which is fine
+                std::thread::sleep(Duration::from_millis(200));
+                call(&secret, "aria2.removeDownloadResult", id)?
+            }
+            _ => return Err("bilinmeyen işlem".into()),
+        };
+        Ok(())
+    })
+    .await
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn only_download_addresses_are_handed_to_the_engine() {
+        assert!(super::is_address("HTTPS://example.com/a.zip"));
+        assert!(super::is_address("magnet:?xt=urn:btih:abc"));
+        assert!(!super::is_address("C:\\a.exe"));
+        assert!(!super::is_address("file:///c:/a"));
+    }
+}

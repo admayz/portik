@@ -290,6 +290,10 @@ fn main() {
             crate::nvml::get_nvidia_stats,
             crate::dock_extras::recent_downloads,
             crate::watchers::open_download,
+            crate::downloads::downloads_open,
+            crate::downloads::downloads_list,
+            crate::downloads::downloads_add,
+            crate::downloads::downloads_action,
             crate::dock_extras::downloads_dir,
             crate::dock_extras::recycle_paths,
             crate::dock_extras::recycle_bin_count,
@@ -354,6 +358,7 @@ fn main() {
             crate::notifications::start(app.handle().clone());
             crate::clipboard::start(app.handle().clone());
             crate::watchers::start(app.handle().clone());
+            crate::downloads::start(app.handle().clone());
             crate::timers::start(app.handle());
             crate::widgets::start(&app.handle().clone());
             crate::usage::load(app.path().app_data_dir().ok());
