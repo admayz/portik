@@ -1,6 +1,9 @@
 //! Downloads: Mister Download Manager (GPL-3.0) runs without a window as the engine, Nectar draws it.
 //! It is started when needed and stopped again once nothing is downloading and the window is closed.
 //! Talked to over its aria2-compatible RPC on this computer only.
+//!
+//! "Browser mode" is for the browser extension: the engine then also serves its remote control (on this computer
+//! only) and keeps running, so the extension, paired once with a code, can hand it the browser's downloads.
 
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
@@ -17,6 +20,11 @@ const NO_WINDOW: u32 = 0x0800_0000;
 
 static ENGINE: Mutex<Option<Child>> = Mutex::new(None);
 static WATCHING: AtomicBool = AtomicBool::new(false);
+
+/// Browser mode is a file in the engine's data folder, so it survives restarts.
+fn browser_mode(app: &AppHandle) -> bool {
+    data_dir(app).is_ok_and(|d| d.join("browser-on").exists())
+}
 
 /// The engine lives in an `mdm` folder next to Nectar.
 fn engine_exe() -> Option<PathBuf> {
@@ -66,7 +74,8 @@ fn ensure(app: &AppHandle) -> Result<String, String> {
         let downloads = crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?;
         let child = Command::new(exe)
             .arg("--headless").arg("--data").arg(data_dir(app)?).arg("--downloads").arg(downloads)
-            .env("MDM_REMOTE", "off")
+            .env("MDM_REMOTE", if browser_mode(app) { "on" } else { "off" })
+            .env("MDM_REMOTE_LISTEN", "127.0.0.1")
             .env("MDM_ARIA2", "on")
             .env("MDM_ARIA2_PORT", PORT.to_string())
             .env("MDM_ARIA2_SECRET", &secret)
@@ -134,7 +143,7 @@ fn watch(app: AppHandle, secret: String) {
             // Seeding torrents count as work, as do queued downloads; paused ones don't.
             let busy = shown || queued || active.as_array().is_some_and(|a| !a.is_empty());
             idle = if busy { 0 } else { idle + 1 };
-            if idle >= 30 {
+            if idle >= 30 && !browser_mode(&app) {
                 stop(&app);
                 break;
             }
@@ -147,6 +156,10 @@ fn watch(app: AppHandle, secret: String) {
 /// An engine left running by the Nectar before this one is picked up again, so it still gets stopped.
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
+        if browser_mode(&app) {
+            let _ = ensure(&app);
+            return;
+        }
         let Ok(secret) = secret(&app) else { return };
         if call(&secret, "aria2.getVersion", vec![]).is_ok() {
             watch(app, secret);
@@ -232,8 +245,63 @@ pub async fn downloads_action(app: AppHandle, gid: String, action: String) -> Re
     .await
 }
 
+#[derive(serde::Serialize)]
+pub struct Pairing {
+    address: String,
+    code: String,
+}
+
+/// Is browser mode on?
+#[tauri::command]
+pub fn downloads_browser_on(app: AppHandle) -> bool {
+    browser_mode(&app)
+}
+
+/// Turns browser mode on or off; the engine starts again in the new mode.
+#[tauri::command]
+pub async fn downloads_browser_set(app: AppHandle, on: bool) -> Result<(), String> {
+    blocking(move || {
+        let flag = data_dir(&app)?.join("browser-on");
+        if on { std::fs::write(&flag, b"").map_err(|e| e.to_string())? } else { let _ = std::fs::remove_file(&flag); }
+        stop(&app);
+        ensure(&app).map(|_| ())
+    })
+    .await
+}
+
+/// The address to give the extension and a fresh one-time code (good for ten minutes).
+#[tauri::command]
+pub async fn downloads_pair(app: AppHandle) -> Result<Pairing, String> {
+    blocking(move || {
+        if !browser_mode(&app) {
+            return Err("Tarayıcı bağlantısı kapalı".into());
+        }
+        ensure(&app)?;
+        let cli = engine_exe().ok_or("İndirme motoru kurulu değil")?.with_file_name("misterdownloadmanager-cli.exe");
+        let out = Command::new(cli).arg("pair").env("MDM_DATA_DIR", data_dir(&app)?).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        pairing_from(&text).ok_or_else(|| "Kod alınamadı".to_string())
+    })
+    .await
+}
+
+/// "Open https://127.0.0.1:8463/ on the phone ... enter the code 1234 5678 ..." -> address and code.
+fn pairing_from(text: &str) -> Option<Pairing> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let address = words.iter().find(|w| w.starts_with("https://"))?.to_string();
+    let code = words.windows(2).find(|w| w.iter().all(|d| d.len() == 4 && d.bytes().all(|b| b.is_ascii_digit())))?;
+    Some(Pairing { address, code: format!("{} {}", code[0], code[1]) })
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn reads_the_address_and_code_from_the_pair_text() {
+        let p = super::pairing_from("Open https://127.0.0.1:8463/ on the phone (or scan the code above),\nthen enter the code 1037 1606 (it works once, for 10 minutes).").unwrap();
+        assert_eq!((p.address.as_str(), p.code.as_str()), ("https://127.0.0.1:8463/", "1037 1606"));
+        assert!(super::pairing_from("nothing here").is_none());
+    }
+
     #[test]
     fn only_download_addresses_are_handed_to_the_engine() {
         assert!(super::is_address("HTTPS://example.com/a.zip"));

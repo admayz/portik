@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
-import { Download, FileUp, Folder, Pause, Play, Plus, X } from "lucide-react";
+import { Plug, Download, FileUp, Folder, Pause, Play, Plus, X } from "lucide-react";
 import { initTheme } from "./theme";
 import "./Calendar.css";
 import "./DownloadsPage.css";
@@ -43,7 +43,39 @@ function detail(d: Item) {
   return `${amount} · ${size(speed)}/sn${speed && total ? ` · ${left((total - done) / speed)}` : ""}`;
 }
 
+/** Connects the browser extension: the engine serves a small remote control on this computer, and the extension pairs with it. */
+function Browser({ onBack }: { onBack: () => void }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [pairing, setPairing] = useState<{ address: string; code: string } | null>(null);
+  const [error, setError] = useState("");
+  const code = useCallback(() => invoke<{ address: string; code: string }>("downloads_pair").then(setPairing).catch((e) => setError(String(e))), []);
+  useEffect(() => { invoke<boolean>("downloads_browser_on").then((v) => { setOn(v); if (v) code(); }); }, [code]);
+  const toggle = () => {
+    const next = !on;
+    setError(""); setPairing(null); setOn(next);
+    invoke("downloads_browser_set", { on: next }).then(() => { if (next) code(); }).catch((e) => { setError(String(e)); setOn(!next); });
+  };
+  return (
+    <div className="dl-browser">
+      <button className="dl-back" onClick={onBack}>← Listeye dön</button>
+      <label className="dl-switch"><input type="checkbox" checked={!!on} onChange={toggle} /><span>Tarayıcıdan indirmeleri yakala</span></label>
+      <p>Açıkken indirme motoru sürekli çalışır (yaklaşık 30 MB). Yalnız bu bilgisayardan erişilir.</p>
+      {error && <p className="dl-error">{error}</p>}
+      {on && pairing && (
+        <ol>
+          <li>Tarayıcıda eklentinin menüsünü aç, <b>Gönderilecek yer</b> altında <b>Başka bir Mister Download Manager</b>'ı seç.</li>
+          <li>Adres: <code>{pairing.address}</code> Tarayıcı bir kez sertifika uyarısı verir; devam et.</li>
+          <li>Kod: <code className="dl-code">{pairing.code}</code> <button className="dl-link" onClick={code}>Yeni kod</button></li>
+        </ol>
+      )}
+      {on && !pairing && !error && <p>Hazırlanıyor…</p>}
+      <p className="dl-note">Giriş gerektiren indirmeler tarayıcıda kalır (çerezler gönderilmez).</p>
+    </div>
+  );
+}
+
 function Downloads() {
+  const [browser, setBrowser] = useState(false);
   const [items, setItems] = useState<Item[] | null>(null);
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
@@ -86,8 +118,10 @@ function Downloads() {
       <div className="dl-head" data-tauri-drag-region>
         <Download size={16} />
         <b data-tauri-drag-region>İndirmeler</b>
+        <button onClick={() => setBrowser((v) => !v)} title="Tarayıcı eklentisi" aria-label="Tarayıcı eklentisi"><Plug size={15} /></button>
         <button onClick={() => invoke("popup_hide")} title="Kapat (Esc)" aria-label="Kapat"><X size={15} /></button>
       </div>
+      {browser ? <Browser onBack={() => setBrowser(false)} /> : <>
       <form className="dl-add" onSubmit={(e) => { e.preventDefault(); if (url.trim()) add(url); }}>
         <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Bağlantı veya magnet yapıştır…" spellCheck={false} />
         <button type="submit" title="İndir" aria-label="İndir"><Plus size={16} /></button>
@@ -121,6 +155,7 @@ function Downloads() {
           );
         })}
       </div>
+      </>}
     </div>
   );
 }
