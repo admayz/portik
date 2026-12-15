@@ -115,6 +115,85 @@ fn stop(app: &AppHandle) {
     }
 }
 
+/// Video pages (YouTube, Vimeo) are not files: the engine would save the page's HTML. They go to yt-dlp instead.
+fn is_video_page(url: &str) -> bool {
+    let u = url.to_ascii_lowercase();
+    let rest = u.split("://").nth(1).unwrap_or("");
+    let rest = rest.strip_prefix("www.").or_else(|| rest.strip_prefix("m.")).unwrap_or(rest);
+    rest.starts_with("youtu.be/") || rest.starts_with("youtube.com/watch") || rest.starts_with("youtube.com/shorts/") || rest.starts_with("vimeo.com/")
+}
+
+/// The command-line tool lives in `mdm\cli` of the data folder, beside a hard link to the engine (it looks for it there).
+fn cli(app: &AppHandle) -> Option<PathBuf> {
+    data_dir(app).ok().map(|d| d.join("cli").join("misterdownloadmanager-cli.exe")).filter(|p| p.exists())
+}
+
+fn toast(app: &AppHandle, title: &str, body: &str) {
+    let _ = app.emit("notification-toast", json!({ "app": "İndirmeler", "title": title, "body": body, "icon": null, "aumid": "" }));
+}
+
+/// Downloads a video with yt-dlp (through the command-line tool) into a scratch folder, then moves the result to Downloads
+/// in one piece, so the half-made streams never look like finished downloads.
+fn video_get(app: AppHandle, url: String) {
+    let Some(exe) = cli(&app) else { return toast(&app, "Video indirilemedi", "Komut satırı aracı kurulu değil") };
+    std::thread::spawn(move || {
+        let (Ok(data), Some(dest)) = (data_dir(&app), crate::dock_extras::downloads_dir().map(PathBuf::from)) else { return };
+        let tmp = data.join("video").join(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis()).to_string());
+        if std::fs::create_dir_all(&tmp).is_err() {
+            return;
+        }
+        toast(&app, "Video indiriliyor", &url);
+        let out = Command::new(exe).args(["video-get", "-o"]).arg(&tmp).arg(&url).env("MDM_DATA_DIR", &data).creation_flags(NO_WINDOW).output();
+        let text = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr)).unwrap_or_default();
+        let saved = text.lines().rev().find_map(|l| l.trim().strip_prefix("saved ").map(PathBuf::from));
+        match saved.filter(|p| p.exists()) {
+            Some(file) => {
+                let name = file.file_name().map(|n| n.to_owned()).unwrap_or_default();
+                let mut target = dest.join(&name);
+                for n in 1.. {
+                    if !target.exists() {
+                        break;
+                    }
+                    let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+                    let ext = file.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+                    target = dest.join(format!("{stem} ({n}){ext}"));
+                }
+                if std::fs::rename(&file, &target).is_err() {
+                    toast(&app, "Video indirilemedi", "Dosya İndirilenler klasörüne taşınamadı");
+                }
+            }
+            None => toast(&app, "Video indirilemedi", text.lines().rev().find(|l| l.contains("rror")).unwrap_or("Bilinmeyen hata").trim()),
+        }
+        let _ = std::fs::remove_dir_all(&tmp);
+    });
+}
+
+/// Video pages the browser extension handed the engine as plain links: take them back (with the page saved in their place)
+/// and download the video instead.
+fn redirect_videos(app: &AppHandle, secret: &str) {
+    if cli(app).is_none() {
+        return;
+    }
+    let keys = json!(["gid", "files"]);
+    for (method, mut params) in [("aria2.tellActive", vec![]), ("aria2.tellStopped", vec![json!(0), json!(20)])] {
+        params.push(keys.clone());
+        let Ok(list) = call(secret, method, params) else { continue };
+        for d in list.as_array().into_iter().flatten() {
+            let file = &d["files"][0];
+            let Some(url) = file["uris"].as_array().and_then(|u| u.iter().filter_map(|u| u["uri"].as_str()).find(|u| is_video_page(u))) else { continue };
+            let gid = json!(d["gid"]);
+            let _ = call(secret, "aria2.remove", vec![gid.clone()]);
+            let _ = call(secret, "aria2.removeDownloadResult", vec![gid]);
+            if let Some(path) = file["path"].as_str() {
+                for p in [path.to_string(), format!("{path}.mdm.part"), format!("{path}.mdm.json")] {
+                    let _ = std::fs::remove_file(p);
+                }
+            }
+            video_get(app.clone(), url.to_string());
+        }
+    }
+}
+
 fn number(v: &Value) -> u64 {
     v.as_str().and_then(|s| s.parse().ok()).unwrap_or(0)
 }
@@ -135,6 +214,7 @@ fn watch(app: AppHandle, secret: String) {
             let pct = if total > 0 { done as f64 * 100.0 / total as f64 } else { 0.0 };
             let _ = app.emit("downloads-progress", json!({ "count": downloading.len(), "pct": pct, "speed": sum("downloadSpeed") }));
 
+            redirect_videos(&app, &secret);
             let queued = call(&secret, "aria2.tellWaiting", vec![json!(0), json!(100), json!(["status"])])
                 .ok()
                 .and_then(|w| w.as_array().map(|a| a.iter().any(|d| d["status"] == "waiting")))
@@ -212,6 +292,10 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>)
         let url = url.trim().to_string();
         if torrent.is_none() && !is_address(&url) {
             return Err("Bu bir indirme bağlantısı değil".into());
+        }
+        if torrent.is_none() && is_video_page(&url) {
+            video_get(app, url);
+            return Ok(());
         }
         let secret = ensure(&app)?;
         let options = json!({ "dir": crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")? });
@@ -295,6 +379,16 @@ fn pairing_from(text: &str) -> Option<Pairing> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn tells_video_pages_from_files() {
+        for u in ["https://www.youtube.com/watch?v=abc", "https://youtu.be/abc", "https://m.youtube.com/shorts/x", "https://vimeo.com/1"] {
+            assert!(super::is_video_page(u), "{u}");
+        }
+        for u in ["https://example.com/a.zip", "https://youtube.com/", "https://notyoutube.com/watch"] {
+            assert!(!super::is_video_page(u), "{u}");
+        }
+    }
+
     #[test]
     fn reads_the_address_and_code_from_the_pair_text() {
         let p = super::pairing_from("Open https://127.0.0.1:8463/ on the phone (or scan the code above),\nthen enter the code 1037 1606 (it works once, for 10 minutes).").unwrap();
