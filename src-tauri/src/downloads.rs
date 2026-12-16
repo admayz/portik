@@ -122,6 +122,188 @@ fn ensure(app: &AppHandle) -> Result<String, String> {
     Ok(secret)
 }
 
+/// The queue: how many downloads run at once, the scheduler (start and stop times), and what to do when it is all done.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Queue {
+    concurrent: u32,
+    enabled: bool,
+    start: String,
+    stop: String,
+    after: String,
+}
+impl Default for Queue {
+    fn default() -> Self {
+        Queue { concurrent: 4, enabled: false, start: "03:00".into(), stop: String::new(), after: "none".into() }
+    }
+}
+
+fn queue(app: &AppHandle) -> Queue {
+    data_dir(app).ok().and_then(|d| std::fs::read(d.join("queue.json")).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+/// "HH:MM" as minutes into the day.
+fn minutes(hhmm: &str) -> Option<u32> {
+    let (h, m) = hhmm.split_once(':')?;
+    let (h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);
+    (h < 24 && m < 60).then_some(h * 60 + m)
+}
+
+/// Is `now` inside the window from `start` to `stop`? It may cross midnight. Without a stop time it lasts 8 hours.
+fn in_window(start: u32, stop: Option<u32>, now: u32) -> bool {
+    let stop = stop.unwrap_or((start + 480) % 1440);
+    match stop {
+        s if s == start => true,
+        s if start < s => (start..s).contains(&now),
+        s => now >= start || now < s,
+    }
+}
+
+/// Downloads added while the scheduler says "not now" wait paused until its start time.
+fn waiting_for_start(app: &AppHandle) -> bool {
+    let q = queue(app);
+    let Some(start) = minutes(&q.start).filter(|_| q.enabled) else { return false };
+    let now = chrono::Local::now().format("%H:%M").to_string();
+    !in_window(start, minutes(&q.stop), minutes(&now).unwrap_or(0))
+}
+
+/// What to do when the queue has finished, with a minute to change one's mind.
+/// Paused downloads the scheduler lets go one by one as the number running at once allows.
+static HELD: Mutex<Vec<String>> = Mutex::new(Vec::new());
+static AFTER: Mutex<Option<(std::time::Instant, &'static str)>> = Mutex::new(None);
+
+fn after_done(app: &AppHandle, what: &str) {
+    let kind = if what == "shutdown" { "shutdown" } else { "sleep" };
+    let when = std::time::Instant::now() + Duration::from_secs(60);
+    if AFTER.lock().map(|mut a| { let fresh = a.is_none(); *a = Some((when, kind)); fresh }).unwrap_or(false) {
+        toast(app, "İndirmeler bitti", if kind == "shutdown" { "Bilgisayar 60 saniye içinde kapanacak" } else { "Bilgisayar 60 saniye içinde uykuya geçecek" });
+        show(app);
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(1));
+            let Ok(a) = AFTER.lock() else { return };
+            match *a {
+                None => return,
+                Some((at, k)) if std::time::Instant::now() >= at => {
+                    drop(a);
+                    if let Ok(mut a) = AFTER.lock() {
+                        *a = None;
+                    }
+                    let _ = if k == "shutdown" { Command::new("shutdown").args(["/s", "/t", "0"]).creation_flags(NO_WINDOW).status() } else { Command::new("rundll32.exe").args(["powrprof.dll,SetSuspendState", "0,1,0"]).creation_flags(NO_WINDOW).status() };
+                    return;
+                }
+                _ => {}
+            }
+        });
+    }
+}
+
+fn after_entry() -> Vec<Value> {
+    match AFTER.lock().ok().and_then(|a| *a) {
+        Some((at, kind)) => vec![json!({ "gid": "after", "status": "after", "totalLength": at.saturating_duration_since(std::time::Instant::now()).as_secs().to_string(), "completedLength": "0", "downloadSpeed": "0", "files": [{ "path": kind, "uris": [] }] })],
+        None => vec![],
+    }
+}
+
+/// Every 15 seconds: the scheduler's start and stop, and the "when done" action. Works without the engine running.
+fn scheduler(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut inside: Option<bool> = None;
+        let mut busy_since: Option<u64> = None; // finished downloads counted when work began
+        loop {
+            std::thread::sleep(Duration::from_secs(15));
+            let q = queue(&app);
+            let Ok(secret) = secret(&app) else { continue };
+            if q.enabled {
+                if let Some(start) = minutes(&q.start) {
+                    let now = chrono::Local::now().format("%H:%M").to_string();
+                    let inw = in_window(start, minutes(&q.stop), minutes(&now).unwrap_or(0));
+                    if inside != Some(inw) {
+                        let first = inside.is_none();
+                        inside = Some(inw);
+                        // A Nectar that just started does not resume what the person paused by hand.
+                        if inw {
+                            if !first && ensure(&app).is_ok() {
+                                let paused = call(&secret, "aria2.tellWaiting", vec![json!(0), json!(200), json!(["gid", "status"])]).ok();
+                                if let (Some(list), Ok(mut held)) = (paused, HELD.lock()) {
+                                    for d in list.as_array().into_iter().flatten().filter(|d| d["status"] == "paused") {
+                                        let gid = d["gid"].as_str().unwrap_or("").to_string();
+                                        if !held.contains(&gid) {
+                                            held.push(gid);
+                                        }
+                                    }
+                                }
+                            }
+                        } else if !first && call(&secret, "aria2.pauseAll", vec![]).is_ok() {
+                            if let Ok(mut h) = HELD.lock() { h.clear(); }
+                            toast(&app, "Zamanlayıcı", "Kuyruk durduruldu");
+                        }
+                    }
+                }
+            } else {
+                inside = None;
+            }
+            // "When done": work began (something running) and more downloads have finished since, with nothing left running or waiting.
+            let Ok(stat) = call(&secret, "aria2.getGlobalStat", vec![]) else { continue };
+            let (active, waiting, finished) = (number(&stat["numActive"]), number(&stat["numWaiting"]), number(&stat["numStoppedTotal"]));
+            // Inside the window, let held downloads go while there is room.
+            if q.enabled && inside == Some(true) {
+                let room = (q.concurrent.clamp(1, 16) as u64).saturating_sub(active);
+                for _ in 0..room {
+                    let next = HELD.lock().ok().and_then(|mut h| if h.is_empty() { None } else { Some(h.remove(0)) });
+                    match next {
+                        Some(gid) => { let _ = call(&secret, "aria2.unpause", vec![json!(gid)]); }
+                        None => break,
+                    }
+                }
+            }
+            if active > 0 && busy_since.is_none() {
+                busy_since = Some(finished);
+            }
+            if active == 0 && waiting == 0 {
+                if let (Some(before), true) = (busy_since, q.after != "none") {
+                    if finished > before {
+                        after_done(&app, &q.after);
+                    }
+                }
+                busy_since = None;
+            }
+        }
+    });
+}
+
+#[tauri::command]
+pub fn downloads_queue(app: AppHandle) -> Queue {
+    queue(&app)
+}
+
+#[tauri::command]
+pub async fn downloads_queue_set(app: AppHandle, queue: Queue) -> Result<(), String> {
+    blocking(move || {
+        let q = Queue { concurrent: queue.concurrent.clamp(1, 16), after: if ["sleep", "shutdown"].contains(&queue.after.as_str()) { queue.after } else { "none".into() }, ..queue };
+        std::fs::write(data_dir(&app)?.join("queue.json"), serde_json::to_vec(&q).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        if let Ok(secret) = secret(&app) {
+            if call(&secret, "aria2.getVersion", vec![]).is_ok() {
+                apply_limits(&app, &secret);
+            }
+        }
+        Ok(())
+    })
+    .await
+}
+
+/// Starts or stops the whole queue by hand.
+#[tauri::command]
+pub async fn downloads_queue_run(app: AppHandle, on: bool) -> Result<(), String> {
+    blocking(move || call(&ensure(&app)?, if on { "aria2.unpauseAll" } else { "aria2.pauseAll" }, vec![]).map(|_| ())).await
+}
+
+#[tauri::command]
+pub fn downloads_after_cancel() {
+    if let Ok(mut a) = AFTER.lock() {
+        *a = None;
+    }
+}
+
 /// Connections per download and the speed limit for all of them, kept in a file and given to the engine each time it starts.
 fn limits(app: &AppHandle) -> (u32, u32) {
     let v: Value = data_dir(app).ok().and_then(|d| std::fs::read(d.join("limits.json")).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
@@ -131,7 +313,8 @@ fn limits(app: &AppHandle) -> (u32, u32) {
 fn apply_limits(app: &AppHandle, secret: &str) {
     // The engine takes the speed limit globally; the number of parts is given to each download as it is added.
     let kb = limits(app).1;
-    let _ = call(secret, "aria2.changeGlobalOption", vec![json!({ "max-overall-download-limit": (kb as u64 * 1024).to_string() })]);
+    let concurrent = queue(app).concurrent.clamp(1, 16);
+    let _ = call(secret, "aria2.changeGlobalOption", vec![json!({ "max-overall-download-limit": (kb as u64 * 1024).to_string(), "max-concurrent-downloads": concurrent.to_string() })]);
 }
 
 #[tauri::command]
@@ -515,6 +698,7 @@ fn watch(app: AppHandle, secret: String) {
 
 /// An engine left running by the Nectar before this one is picked up again, so it still gets stopped.
 pub fn start(app: AppHandle) {
+    scheduler(app.clone());
     std::thread::spawn(move || {
         if browser_mode(&app) {
             let _ = ensure(&app);
@@ -560,7 +744,7 @@ pub async fn downloads_list(app: AppHandle) -> Result<Vec<Value>, String> {
                 d["files"][0]["path"] = json!(path);
             }
         }
-        out.splice(0..0, asking_entries().into_iter().chain(video_entries()));
+        out.splice(0..0, after_entry().into_iter().chain(asking_entries()).into_iter().chain(video_entries()));
         Ok(out)
     })
     .await
@@ -585,11 +769,18 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>)
         }
         let secret = ensure(&app)?;
         let parts = limits(&app).0.to_string();
-        let options = json!({ "dir": crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?, "split": parts, "max-connection-per-server": parts });
-        match torrent {
+        let mut options = json!({ "dir": crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?, "split": parts, "max-connection-per-server": parts });
+        if waiting_for_start(&app) {
+            options["pause"] = json!("true");
+        }
+        let held = options["pause"] == "true";
+        let gid = match torrent {
             Some(data) => call(&secret, "aria2.addTorrent", vec![json!(data), json!([]), options])?,
             None => call(&secret, "aria2.addUri", vec![json!([url]), options])?,
         };
+        if let (true, Some(gid), Ok(mut h)) = (held, gid.as_str(), HELD.lock()) {
+            h.push(gid.to_string());
+        }
         Ok(())
     })
     .await
@@ -675,6 +866,22 @@ fn pairing_from(text: &str) -> Option<Pairing> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn scheduler_windows() {
+        let m = |s| super::minutes(s).unwrap();
+        assert_eq!(m("03:30"), 210);
+        assert!(super::minutes("24:00").is_none() && super::minutes("x").is_none());
+        assert!(super::in_window(m("03:00"), Some(m("07:00")), m("05:00")));
+        assert!(!super::in_window(m("03:00"), Some(m("07:00")), m("08:00")));
+        // across midnight
+        assert!(super::in_window(m("23:00"), Some(m("06:00")), m("01:00")));
+        assert!(super::in_window(m("23:00"), Some(m("06:00")), m("23:30")));
+        assert!(!super::in_window(m("23:00"), Some(m("06:00")), m("12:00")));
+        // no stop time: 8 hours
+        assert!(super::in_window(m("03:00"), None, m("10:00")));
+        assert!(!super::in_window(m("03:00"), None, m("12:00")));
+    }
+
     #[test]
     fn tells_video_pages_from_files() {
         for u in ["https://www.youtube.com/watch?v=abc", "https://youtu.be/abc", "https://m.youtube.com/shorts/x", "https://vimeo.com/1"] {

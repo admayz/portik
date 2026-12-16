@@ -14,7 +14,7 @@ const appWindow = getCurrentWebviewWindow();
 
 type Item = {
   gid: string;
-  status: "active" | "waiting" | "paused" | "complete" | "error" | "removed" | "ask";
+  status: "active" | "waiting" | "paused" | "complete" | "error" | "removed" | "ask" | "after";
   video?: boolean;
   totalLength: string;
   completedLength: string;
@@ -207,6 +207,35 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
   );
 }
 
+type QueueCfg = { concurrent: number; enabled: boolean; start: string; stop: string; after: string };
+/** The queue: how many run at once, a daily start and stop time, and what to do when everything is done. */
+function QueueSettings({ onError }: { onError: (e: string) => void }) {
+  const [q, setQ] = useState<QueueCfg | null>(null);
+  useEffect(() => { invoke<QueueCfg>("downloads_queue").then(setQ); }, []);
+  if (!q) return null;
+  const save = (next: QueueCfg) => { setQ(next); invoke("downloads_queue_set", { queue: next }).catch((e) => onError(String(e))); };
+  const run = (on: boolean) => invoke("downloads_queue_run", { on }).catch((e) => onError(String(e)));
+  return (
+    <div className="dl-settings">
+      <div><span>Aynı anda inen sayısı</span>
+        <div className="dl-seg">{[1, 2, 3, 4, 6, 8].map((n) => <button key={n} className={q.concurrent === n ? "on" : ""} onClick={() => save({ ...q, concurrent: n })}>{n}</button>)}</div>
+      </div>
+      <div><span>Zamanlayıcı</span>
+        <div className="dl-seg">
+          <button className={q.enabled ? "on" : ""} onClick={() => save({ ...q, enabled: !q.enabled })}>{q.enabled ? "Açık" : "Kapalı"}</button>
+          <label className="dl-time">Başlangıç <input type="time" value={q.start} onChange={(e) => e.target.value && save({ ...q, start: e.target.value })} /></label>
+          <label className="dl-time">Bitiş <input type="time" value={q.stop} onChange={(e) => save({ ...q, stop: e.target.value })} /></label>
+        </div>
+      </div>
+      <div><span>Hepsi bitince</span>
+        <div className="dl-seg">{[["none", "Hiçbir şey"], ["sleep", "Uyku"], ["shutdown", "Bilgisayarı kapat"]].map(([k, l]) => <button key={k} className={q.after === k ? "on" : ""} onClick={() => save({ ...q, after: k })}>{l}</button>)}</div>
+      </div>
+      <div className="dl-seg"><button onClick={() => run(true)}>Hepsini başlat</button><button onClick={() => run(false)}>Hepsini durdur</button></div>
+      <p>Zamanlayıcı açıkken, bitiş saati dışında eklenenler başlangıç saatini bekler. Bitiş boşsa pencere 8 saat sürer. Uyku ve kapatma öncesi 60 saniye iptal edebilirsin.</p>
+    </div>
+  );
+}
+
 /** Parts per download and a speed ceiling for all downloads. */
 function Settings() {
   const [s, setS] = useState<{ split: number; limitKb: number } | null>(null);
@@ -322,12 +351,21 @@ function Downloads() {
           <button type="button" onClick={() => file.current?.click()} title=".torrent dosyası ekle" aria-label=".torrent dosyası ekle"><FileUp size={16} /></button>
           <input ref={file} type="file" accept=".torrent" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) addTorrent(f); e.target.value = ""; }} />
         </form>
-        {prefs && <Settings />}
+        {prefs && <><Settings /><QueueSettings onError={setError} /></>}
         {error && <p className="dl-error">{error}</p>}
         <div className="dl-list">
           {items?.length === 0 && <p className="dl-empty">Henüz indirme yok</p>}
           {items === null && !error && <p className="dl-empty">Motor açılıyor…</p>}
           {items?.map((d) => {
+            if (d.status === "after") {
+              const kind = d.files[0].path === "shutdown" ? "kapanacak" : "uykuya geçecek";
+              return (
+                <div key="after" className="dl-after">
+                  <span>İndirmeler bitti. Bilgisayar {d.totalLength} sn içinde {kind}.</span>
+                  <button onClick={() => invoke("downloads_after_cancel").then(read)}>İptal</button>
+                </div>
+              );
+            }
             if (d.status === "ask") return <VideoPicker key={d.gid} url={address(d)} onDone={read} />;
             const total = Number(d.totalLength);
             const pct = d.status === "complete" ? 100 : total ? (Number(d.completedLength) * 100) / total : 0;
