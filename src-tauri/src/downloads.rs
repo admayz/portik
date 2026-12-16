@@ -131,10 +131,12 @@ pub struct Queue {
     start: String,
     stop: String,
     after: String,
+    /// Wake the computer from sleep at the start time.
+    wake: bool,
 }
 impl Default for Queue {
     fn default() -> Self {
-        Queue { concurrent: 4, enabled: false, start: "03:00".into(), stop: String::new(), after: "none".into() }
+        Queue { concurrent: 4, enabled: false, start: "03:00".into(), stop: String::new(), after: "none".into(), wake: false }
     }
 }
 
@@ -167,9 +169,67 @@ fn waiting_for_start(app: &AppHandle) -> bool {
     !in_window(start, minutes(&q.stop), minutes(&now).unwrap_or(0))
 }
 
+/// A Windows scheduled task that wakes the computer at the start time (it runs nothing: the awake Nectar does the rest).
+/// It exists only while the scheduler is on and "wake" is ticked.
+fn sync_wake(app: &AppHandle) {
+    let q = queue(app);
+    let task = "Nectar Wake";
+    let start = minutes(&q.start).filter(|_| q.enabled && q.wake);
+    let Some(start) = start else {
+        let _ = Command::new("schtasks").args(["/Delete", "/TN", task, "/F"]).creation_flags(NO_WINDOW).output();
+        return;
+    };
+    let Ok(dir) = data_dir(app) else { return };
+    let when = chrono::Local::now().format("%Y-%m-%d").to_string() + &format!("T{:02}:{:02}:00", start / 60, start % 60);
+    let user = std::env::var("USERDOMAIN").unwrap_or_default() + "\\" + &std::env::var("USERNAME").unwrap_or_default();
+    let xml = format!(r#"<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <Triggers><CalendarTrigger><StartBoundary>{when}</StartBoundary><Enabled>true</Enabled><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger></Triggers>
+  <Principals><Principal id="Author"><UserId>{user}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
+  <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><StartWhenAvailable>false</StartWhenAvailable><WakeToRun>true</WakeToRun><ExecutionTimeLimit>PT1M</ExecutionTimeLimit><Enabled>true</Enabled></Settings>
+  <Actions Context="Author"><Exec><Command>cmd.exe</Command><Arguments>/c exit 0</Arguments></Exec></Actions>
+</Task>"#);
+    let file = dir.join("wake.xml");
+    let mut bytes = vec![0xFF, 0xFE];
+    bytes.extend(xml.encode_utf16().flat_map(|u| u.to_le_bytes()));
+    if std::fs::write(&file, bytes).is_ok() {
+        let _ = Command::new("schtasks").args(["/Create", "/TN", task, "/XML"]).arg(&file).arg("/F").creation_flags(NO_WINDOW).output();
+        let _ = std::fs::remove_file(file);
+    }
+}
+
 /// What to do when the queue has finished, with a minute to change one's mind.
 /// Paused downloads the scheduler lets go one by one as the number running at once allows.
 static HELD: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Changes the held list (the order they will start in) and keeps it in a file, so a restart does not forget it.
+fn held_edit<T>(app: &AppHandle, f: impl FnOnce(&mut Vec<String>) -> T) -> Option<T> {
+    let mut held = HELD.lock().ok()?;
+    let out = f(&mut held);
+    if let Ok(dir) = data_dir(app) {
+        let _ = std::fs::write(dir.join("held.json"), json!(*held).to_string());
+    }
+    Some(out)
+}
+
+fn held_load(app: &AppHandle) {
+    let list: Vec<String> = data_dir(app).ok().and_then(|d| std::fs::read(d.join("held.json")).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    if let Ok(mut h) = HELD.lock() {
+        *h = list;
+    }
+}
+
+/// Lets held downloads go, in their order, while fewer than the allowed number run and the scheduler's window is open.
+fn release_held(app: &AppHandle, secret: &str, active: usize) {
+    if HELD.lock().map_or(true, |h| h.is_empty()) || waiting_for_start(app) {
+        return;
+    }
+    let room = (queue(app).concurrent.clamp(1, 16) as usize).saturating_sub(active);
+    for _ in 0..room {
+        let Some(gid) = held_edit(app, |h| if h.is_empty() { None } else { Some(h.remove(0)) }).flatten() else { break };
+        let _ = call(secret, "aria2.unpause", vec![json!(gid)]);
+    }
+}
 static AFTER: Mutex<Option<(std::time::Instant, &'static str)>> = Mutex::new(None);
 
 fn after_done(app: &AppHandle, what: &str) {
@@ -224,17 +284,19 @@ fn scheduler(app: AppHandle) {
                         if inw {
                             if !first && ensure(&app).is_ok() {
                                 let paused = call(&secret, "aria2.tellWaiting", vec![json!(0), json!(200), json!(["gid", "status"])]).ok();
-                                if let (Some(list), Ok(mut held)) = (paused, HELD.lock()) {
-                                    for d in list.as_array().into_iter().flatten().filter(|d| d["status"] == "paused") {
-                                        let gid = d["gid"].as_str().unwrap_or("").to_string();
-                                        if !held.contains(&gid) {
-                                            held.push(gid);
+                                if let Some(list) = paused {
+                                    held_edit(&app, |held| {
+                                        for d in list.as_array().into_iter().flatten().filter(|d| d["status"] == "paused") {
+                                            let gid = d["gid"].as_str().unwrap_or("").to_string();
+                                            if !held.contains(&gid) {
+                                                held.push(gid);
+                                            }
                                         }
-                                    }
+                                    });
                                 }
                             }
                         } else if !first && call(&secret, "aria2.pauseAll", vec![]).is_ok() {
-                            if let Ok(mut h) = HELD.lock() { h.clear(); }
+
                             toast(&app, "Zamanlayıcı", "Kuyruk durduruldu");
                         }
                     }
@@ -245,17 +307,6 @@ fn scheduler(app: AppHandle) {
             // "When done": work began (something running) and more downloads have finished since, with nothing left running or waiting.
             let Ok(stat) = call(&secret, "aria2.getGlobalStat", vec![]) else { continue };
             let (active, waiting, finished) = (number(&stat["numActive"]), number(&stat["numWaiting"]), number(&stat["numStoppedTotal"]));
-            // Inside the window, let held downloads go while there is room.
-            if q.enabled && inside == Some(true) {
-                let room = (q.concurrent.clamp(1, 16) as u64).saturating_sub(active);
-                for _ in 0..room {
-                    let next = HELD.lock().ok().and_then(|mut h| if h.is_empty() { None } else { Some(h.remove(0)) });
-                    match next {
-                        Some(gid) => { let _ = call(&secret, "aria2.unpause", vec![json!(gid)]); }
-                        None => break,
-                    }
-                }
-            }
             if active > 0 && busy_since.is_none() {
                 busy_since = Some(finished);
             }
@@ -281,6 +332,7 @@ pub async fn downloads_queue_set(app: AppHandle, queue: Queue) -> Result<(), Str
     blocking(move || {
         let q = Queue { concurrent: queue.concurrent.clamp(1, 16), after: if ["sleep", "shutdown"].contains(&queue.after.as_str()) { queue.after } else { "none".into() }, ..queue };
         std::fs::write(data_dir(&app)?.join("queue.json"), serde_json::to_vec(&q).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        sync_wake(&app);
         if let Ok(secret) = secret(&app) {
             if call(&secret, "aria2.getVersion", vec![]).is_ok() {
                 apply_limits(&app, &secret);
@@ -295,6 +347,18 @@ pub async fn downloads_queue_set(app: AppHandle, queue: Queue) -> Result<(), Str
 #[tauri::command]
 pub async fn downloads_queue_run(app: AppHandle, on: bool) -> Result<(), String> {
     blocking(move || call(&ensure(&app)?, if on { "aria2.unpauseAll" } else { "aria2.pauseAll" }, vec![]).map(|_| ())).await
+}
+
+/// Moves a held download earlier (-1) or later (+1) in the order they start, or to the front (-100).
+#[tauri::command]
+pub fn downloads_move(app: AppHandle, gid: String, delta: i32) {
+    held_edit(&app, |h| {
+        if let Some(i) = h.iter().position(|g| *g == gid) {
+            let to = if delta <= -100 { 0 } else { (i as i32 + delta).clamp(0, h.len() as i32 - 1) as usize };
+            let g = h.remove(i);
+            h.insert(to, g);
+        }
+    });
 }
 
 #[tauri::command]
@@ -678,6 +742,7 @@ fn watch(app: AppHandle, secret: String) {
 
             redirect_videos(&app, &secret);
             apply_renames(&secret);
+            release_held(&app, &secret, active.as_array().map_or(0, |a| a.len()));
             let queued = call(&secret, "aria2.tellWaiting", vec![json!(0), json!(100), json!(["status"])])
                 .ok()
                 .and_then(|w| w.as_array().map(|a| a.iter().any(|d| d["status"] == "waiting")))
@@ -698,6 +763,8 @@ fn watch(app: AppHandle, secret: String) {
 
 /// An engine left running by the Nectar before this one is picked up again, so it still gets stopped.
 pub fn start(app: AppHandle) {
+    held_load(&app);
+    sync_wake(&app);
     scheduler(app.clone());
     std::thread::spawn(move || {
         if browser_mode(&app) {
@@ -739,11 +806,17 @@ pub async fn downloads_list(app: AppHandle) -> Result<Vec<Value>, String> {
             params.push(keys.clone());
             out.extend(call(&secret, method, params)?.as_array().cloned().unwrap_or_default());
         }
+        let held = HELD.lock().map(|h| h.clone()).unwrap_or_default();
         for d in out.iter_mut() {
+            if let Some(n) = held.iter().position(|g| d["gid"] == g.as_str()) {
+                d["queued"] = json!(n + 1);
+            }
             if let Some(path) = RENAMED.lock().ok().and_then(|r| r.iter().find(|(g, _)| d["gid"] == g.as_str()).map(|(_, p)| p.clone())) {
                 d["files"][0]["path"] = json!(path);
             }
         }
+        // Active first, then the held ones in the order they will start, then the rest.
+        out.sort_by_key(|d| match (d["status"].as_str(), d["queued"].as_u64()) { (Some("active"), _) => (0, 0), (_, Some(n)) => (1, n), (Some("waiting" | "paused"), _) => (2, 0), _ => (3, 0) });
         out.splice(0..0, after_entry().into_iter().chain(asking_entries()).into_iter().chain(video_entries()));
         Ok(out)
     })
@@ -770,7 +843,10 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>)
         let secret = ensure(&app)?;
         let parts = limits(&app).0.to_string();
         let mut options = json!({ "dir": crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?, "split": parts, "max-connection-per-server": parts });
-        if waiting_for_start(&app) {
+        // Held in our own order (so it can be changed) when the scheduler says not now, or all the places are taken.
+        let running = call(&secret, "aria2.tellActive", vec![json!(["gid"])]).ok().and_then(|a| a.as_array().map(|a| a.len())).unwrap_or(0);
+        let crowded = running >= queue(&app).concurrent.clamp(1, 16) as usize || HELD.lock().is_ok_and(|h| !h.is_empty());
+        if waiting_for_start(&app) || crowded {
             options["pause"] = json!("true");
         }
         let held = options["pause"] == "true";
@@ -778,8 +854,8 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>)
             Some(data) => call(&secret, "aria2.addTorrent", vec![json!(data), json!([]), options])?,
             None => call(&secret, "aria2.addUri", vec![json!([url]), options])?,
         };
-        if let (true, Some(gid), Ok(mut h)) = (held, gid.as_str(), HELD.lock()) {
-            h.push(gid.to_string());
+        if let (true, Some(gid)) = (held, gid.as_str()) {
+            held_edit(&app, |h| h.push(gid.to_string()));
         }
         Ok(())
     })
@@ -800,6 +876,9 @@ pub async fn downloads_action(app: AppHandle, gid: String, action: String) -> Re
             return if action == "remove" { video_stop(id); Ok(()) } else { Err("Video duraklatılamaz".into()) };
         }
         let secret = ensure(&app)?;
+        if action != "pause" {
+            held_edit(&app, |h| h.retain(|g| *g != gid));
+        }
         let id = vec![json!(gid)];
         match action.as_str() {
             "pause" => call(&secret, "aria2.pause", id)?,

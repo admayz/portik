@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
-import { ChevronDown, Download, FileUp, Film, Folder, Music, Pause, Play, Plug, Plus, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Download, FileUp, Film, Folder, Music, Pause, Play, Plug, Plus, SlidersHorizontal, X } from "lucide-react";
 import { initTheme } from "./theme";
 import "./Calendar.css";
 import "./DownloadsPage.css";
@@ -16,6 +16,8 @@ type Item = {
   gid: string;
   status: "active" | "waiting" | "paused" | "complete" | "error" | "removed" | "ask" | "after";
   video?: boolean;
+  /** Place in the line of held downloads (1 starts first). */
+  queued?: number;
   totalLength: string;
   completedLength: string;
   downloadSpeed: string;
@@ -55,6 +57,7 @@ function summary(d: Item) {
   if (d.status === "complete") return `Bitti · ${size(total)}`;
   if (d.status === "error") return d.errorMessage || "İndirilemedi";
   const amount = total ? `${size(done)} / ${size(total)}` : size(done);
+  if (d.queued) return `Sırada ${d.queued}. · ${amount}`;
   if (d.status === "paused") return `Duraklatıldı · ${amount}`;
   if (d.status === "waiting") return `Sırada · ${amount}`;
   return `${amount} · ${size(speed)}/sn${speed && total ? ` · ${left((total - done) / speed)}` : ""}`;
@@ -207,7 +210,7 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
   );
 }
 
-type QueueCfg = { concurrent: number; enabled: boolean; start: string; stop: string; after: string };
+type QueueCfg = { concurrent: number; enabled: boolean; start: string; stop: string; after: string; wake: boolean };
 /** The queue: how many run at once, a daily start and stop time, and what to do when everything is done. */
 function QueueSettings({ onError }: { onError: (e: string) => void }) {
   const [q, setQ] = useState<QueueCfg | null>(null);
@@ -224,6 +227,7 @@ function QueueSettings({ onError }: { onError: (e: string) => void }) {
         <div className="dl-seg">
           <button className={q.enabled ? "on" : ""} onClick={() => save({ ...q, enabled: !q.enabled })}>{q.enabled ? "Açık" : "Kapalı"}</button>
           <label className="dl-time">Başlangıç <input type="time" value={q.start} onChange={(e) => e.target.value && save({ ...q, start: e.target.value })} /></label>
+          <button className={q.wake ? "on" : ""} onClick={() => save({ ...q, wake: !q.wake })} title="Bilgisayar uykudaysa başlangıç saatinde uyandırır">Uyandır</button>
           <label className="dl-time">Bitiş <input type="time" value={q.stop} onChange={(e) => save({ ...q, stop: e.target.value })} /></label>
         </div>
       </div>
@@ -380,6 +384,12 @@ function Downloads() {
                     <span>{summary(d)}</span>
                   </div>
                   <div className="dl-act" onClick={(e) => e.stopPropagation()}>
+                    {d.queued && (
+                      <>
+                        <button onClick={() => invoke("downloads_move", { gid: d.gid, delta: -1 }).then(read)} disabled={d.queued === 1} title="Yukarı al" aria-label="Yukarı al"><ChevronUp size={15} /></button>
+                        <button onClick={() => invoke("downloads_move", { gid: d.gid, delta: 1 }).then(read)} title="Aşağı al" aria-label="Aşağı al"><ChevronDown size={15} /></button>
+                      </>
+                    )}
                     {running && !d.video && <button onClick={() => act(d.gid, "pause")} title="Duraklat" aria-label="Duraklat"><Pause size={15} /></button>}
                     {d.status === "paused" && <button onClick={() => act(d.gid, "resume")} title="Devam et" aria-label="Devam et"><Play size={15} /></button>}
                     {d.status === "complete" && d.files?.[0]?.path && (
