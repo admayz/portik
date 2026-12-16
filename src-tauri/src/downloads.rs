@@ -862,6 +862,99 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>)
     .await
 }
 
+/// What kind of file an address points to, by its ending (None: not a file worth offering).
+fn kind_of(path: &str) -> Option<&'static str> {
+    let ext = path.rsplit('/').next()?.rsplit_once('.')?.1.to_ascii_lowercase();
+    Some(match ext.as_str() {
+        "mp4" | "mkv" | "webm" | "avi" | "mov" | "m4v" | "flv" | "wmv" | "ts" | "m3u8" => "video",
+        "mp3" | "m4a" | "flac" | "wav" | "ogg" | "opus" | "aac" => "ses",
+        "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "svg" | "avif" | "tif" | "tiff" => "resim",
+        "zip" | "rar" | "7z" | "tar" | "gz" | "xz" | "bz2" | "iso" | "img" => "arşiv",
+        "pdf" | "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "epub" | "txt" | "csv" => "belge",
+        "exe" | "msi" | "apk" | "dmg" | "deb" | "rpm" | "msix" | "appx" | "torrent" => "program",
+        _ => return None,
+    })
+}
+
+/// Every address in a page or a pasted text: in href/src attributes (made absolute against `base`) and written out in full.
+fn links_in(text: &str, base: Option<&reqwest::Url>) -> Vec<reqwest::Url> {
+    let mut found: Vec<String> = Vec::new();
+    let lower = text.to_ascii_lowercase();
+    for attr in ["href=", "src=", "data-src=", "data-url=", "content="] {
+        let mut from = 0;
+        while let Some(i) = lower[from..].find(attr) {
+            let start = from + i + attr.len();
+            from = start;
+            let rest = &text[start..];
+            let Some(q) = rest.chars().next().filter(|c| *c == '"' || *c == '\'') else { continue };
+            if let Some(end) = rest[1..].find(q) {
+                found.push(rest[1..1 + end].replace("&amp;", "&"));
+            }
+        }
+    }
+    let mut from = 0;
+    while let Some(i) = text[from..].find("http") {
+        let start = from + i;
+        from = start + 4;
+        let rest = &text[start..];
+        if rest.starts_with("http://") || rest.starts_with("https://") {
+            let end = rest.find(|c: char| c.is_whitespace() || "\"'<>)\\".contains(c)).unwrap_or(rest.len());
+            found.push(rest[..end].trim_end_matches([',', '.', ';']).replace("&amp;", "&"));
+        }
+    }
+    let mut out: Vec<reqwest::Url> = Vec::new();
+    for f in found {
+        let url = match base {
+            Some(b) => b.join(f.trim()),
+            None => reqwest::Url::parse(f.trim()),
+        };
+        if let Ok(mut u) = url {
+            u.set_fragment(None);
+            if matches!(u.scheme(), "http" | "https") && !out.contains(&u) {
+                out.push(u);
+            }
+        }
+    }
+    out
+}
+
+/// Links to download from a page (only files: videos, sound, pictures, archives, documents, programs) or from pasted text (every address).
+#[tauri::command]
+pub async fn downloads_grab(input: String) -> Result<Vec<Value>, String> {
+    blocking(move || {
+        let input = input.trim().to_string();
+        let single = !input.contains(char::is_whitespace) && is_address(&input);
+        let (text, base) = if single {
+            let client = reqwest::blocking::Client::builder().timeout(Duration::from_secs(15)).user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36").build().map_err(|e| e.to_string())?;
+            let res = client.get(&input).send().map_err(|e| format!("Sayfa açılamadı: {e}"))?;
+            let base = res.url().clone();
+            if !res.status().is_success() {
+                return Err(format!("Sayfa açılamadı ({})", res.status()));
+            }
+            let mut body = Vec::new();
+            std::io::Read::read_to_end(&mut std::io::Read::take(res, 5_000_000), &mut body).map_err(|e| e.to_string())?;
+            (String::from_utf8_lossy(&body).into_owned(), Some(base))
+        } else {
+            (input, None)
+        };
+        let links = links_in(&text, base.as_ref());
+        let out: Vec<Value> = links
+            .iter()
+            .filter_map(|u| {
+                let kind = kind_of(u.path()).or_else(|| (!single).then_some("bağlantı"))?;
+                let name = u.path().rsplit('/').next().filter(|n| !n.is_empty()).map(|n| reqwest::Url::parse(&format!("http://x/{n}")).ok().map(|x| x.path().trim_start_matches('/').replace("%20", " ")).unwrap_or_else(|| n.to_string())).unwrap_or_else(|| u.host_str().unwrap_or("").to_string());
+                Some(json!({ "url": u.as_str(), "name": name, "kind": kind }))
+            })
+            .take(500)
+            .collect();
+        if out.is_empty() {
+            return Err(if single { "Bu sayfada indirilebilecek dosya bulunamadı" } else { "Metinde bağlantı bulunamadı" }.into());
+        }
+        Ok(out)
+    })
+    .await
+}
+
 /// "pause", "resume" or "remove" (the file stays on disk).
 #[tauri::command]
 pub async fn downloads_action(app: AppHandle, gid: String, action: String) -> Result<(), String> {
@@ -946,6 +1039,16 @@ fn pairing_from(text: &str) -> Option<Pairing> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn finds_links() {
+        let base = reqwest::Url::parse("https://example.com/dir/page.html").unwrap();
+        let html = r#"<a href="a.zip">x</a> <img src='/p/b.PNG'> <a href="https://other.org/c.mp4?x=1&amp;y=2#t">v</a> see https://example.com/d.pdf, ok <a href="page2.html">n</a>"#;
+        let urls: Vec<String> = super::links_in(html, Some(&base)).iter().filter(|u| super::kind_of(u.path()).is_some()).map(|u| u.to_string()).collect();
+        assert_eq!(urls, ["https://example.com/dir/a.zip", "https://other.org/c.mp4?x=1&y=2", "https://example.com/p/b.PNG", "https://example.com/d.pdf"]);
+        assert_eq!(super::kind_of("/x/y.MKV"), Some("video"));
+        assert_eq!(super::kind_of("/x/y"), None);
+    }
+
     #[test]
     fn scheduler_windows() {
         let m = |s| super::minutes(s).unwrap();

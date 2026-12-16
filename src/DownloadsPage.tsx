@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
-import { ChevronDown, ChevronUp, Download, FileUp, Film, Folder, Music, Pause, Play, Plug, Plus, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Download, FileUp, Film, ScanSearch, Folder, Music, Pause, Play, Plug, Plus, SlidersHorizontal, X } from "lucide-react";
 import { initTheme } from "./theme";
 import "./Calendar.css";
 import "./DownloadsPage.css";
@@ -258,6 +258,69 @@ function Switch({ on, onClick, label }: { on: boolean; onClick: () => void; labe
     </span>
   );
 }
+type Found = { url: string; name: string; kind: string };
+/** Link grabber: scans a page (or a pasted text) for files and lets the person pick which ones to download. */
+function Grabber({ onBack, onAdded }: { onBack: () => void; onAdded: () => void }) {
+  const [input, setInput] = useState("");
+  const [found, setFound] = useState<Found[] | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [kind, setKind] = useState("hepsi");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const scan = () => {
+    if (!input.trim() || busy) return;
+    setBusy(true); setError(""); setFound(null);
+    invoke<Found[]>("downloads_grab", { input })
+      .then((r) => { setFound(r); setKind("hepsi"); setPicked(new Set(r.map((f) => f.url))); })
+      .catch((e) => setError(String(e)))
+      .finally(() => setBusy(false));
+  };
+  const kinds = found ? Object.entries(found.reduce<Record<string, number>>((m, f) => ({ ...m, [f.kind]: (m[f.kind] ?? 0) + 1 }), {})) : [];
+  const shown = found?.filter((f) => kind === "hepsi" || f.kind === kind) ?? [];
+  const chosen = shown.filter((f) => picked.has(f.url));
+  const flip = (urls: string[], on: boolean) => setPicked((p) => { const n = new Set(p); urls.forEach((u) => (on ? n.add(u) : n.delete(u))); return n; });
+  const start = async () => {
+    setBusy(true);
+    let failed = 0;
+    for (const f of chosen) await invoke("downloads_add", { url: f.url }).catch(() => failed++);
+    setBusy(false);
+    if (failed) setError(`${failed} bağlantı eklenemedi`); else onBack();
+    onAdded();
+  };
+  return (
+    <div className="dl-browser dl-grab">
+      <button className="dl-back" onClick={onBack}>← Listeye dön</button>
+      <form className="dl-add" onSubmit={(e) => { e.preventDefault(); scan(); }}>
+        <input autoFocus value={input} onChange={(e) => setInput(e.target.value)} placeholder="Sayfa adresi yapıştır ya da bağlantıları içeren metin" spellCheck={false} />
+        <button type="submit" disabled={busy} title="Tara" aria-label="Tara"><ScanSearch size={16} /></button>
+      </form>
+      {busy && !found && <p className="dl-note">Taranıyor…</p>}
+      {error && <p className="dl-error">{error}</p>}
+      {found && (
+        <>
+          <div className="dl-kinds">
+            {[["hepsi", found.length] as [string, number], ...kinds].map(([k, n]) => <button key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{k === "hepsi" ? "Hepsi" : k[0].toUpperCase() + k.slice(1)} <small>{n}</small></button>)}
+          </div>
+          <div className="dl-found">
+            {shown.map((f) => (
+              <label key={f.url} className={picked.has(f.url) ? "on" : ""}>
+                <input type="checkbox" checked={picked.has(f.url)} onChange={(e) => flip([f.url], e.target.checked)} />
+                <span className="dl-tick" />
+                <div><b title={f.name}>{f.name}</b><small title={f.url}>{new URL(f.url).host}</small></div>
+                <em>{f.kind}</em>
+              </label>
+            ))}
+          </div>
+          <div className="dl-grabbar">
+            <button onClick={() => flip(shown.map((f) => f.url), chosen.length !== shown.length)}>{chosen.length === shown.length ? "Seçimi kaldır" : "Hepsini seç"}</button>
+            <button className="go" disabled={!chosen.length || busy} onClick={start}><Download size={14} />{chosen.length} dosyayı indir</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** A time of day, "HH:MM" ("" for none): two typed boxes, changed with the arrow keys or the wheel too. */
 function TimeField({ value, onPick, clearable }: { value: string; onPick: (v: string) => void; clearable?: boolean }) {
   const [h, m] = value ? value.split(":") : ["", ""];
@@ -354,7 +417,7 @@ function Browser({ onBack }: { onBack: () => void }) {
 }
 
 function Downloads() {
-  const [view, setView] = useState<"list" | "browser">("list");
+  const [view, setView] = useState<"list" | "browser" | "grab">("list");
   const [prefs, setPrefs] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const seen = useRef(new Set<string>());
@@ -411,10 +474,11 @@ function Downloads() {
         <button onClick={() => setView((v) => (v === "list" ? "browser" : "list"))} title="Tarayıcı eklentisi" aria-label="Tarayıcı eklentisi"><Plug size={15} /></button>
         <button onClick={() => invoke("popup_hide")} title="Kapat (Esc)" aria-label="Kapat"><X size={15} /></button>
       </div>
-      {view === "browser" ? <Browser onBack={() => setView("list")} /> : <>
+      {view === "browser" ? <Browser onBack={() => setView("list")} /> : view === "grab" ? <Grabber onBack={() => setView("list")} onAdded={read} /> : <>
         <form className="dl-add" onSubmit={(e) => { e.preventDefault(); if (url.trim()) add(url); }}>
           <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Bağlantı, video veya magnet yapıştır…" spellCheck={false} />
           <button type="submit" title="İndir" aria-label="İndir"><Plus size={16} /></button>
+          <button type="button" onClick={() => setView("grab")} title="Sayfadan link yakala" aria-label="Sayfadan link yakala"><ScanSearch size={16} /></button>
           <button type="button" onClick={() => file.current?.click()} title=".torrent dosyası ekle" aria-label=".torrent dosyası ekle"><FileUp size={16} /></button>
           <input ref={file} type="file" accept=".torrent" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) addTorrent(f); e.target.value = ""; }} />
         </form>

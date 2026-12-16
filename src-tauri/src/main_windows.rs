@@ -308,6 +308,7 @@ fn main() {
             crate::downloads::downloads_queue_run,
             crate::downloads::downloads_after_cancel,
             crate::downloads::downloads_move,
+            crate::downloads::downloads_grab,
             crate::downloads::downloads_video_info,
             crate::downloads::downloads_video_start,
             crate::downloads::downloads_video_cancel,
