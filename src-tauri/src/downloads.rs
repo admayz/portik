@@ -154,6 +154,23 @@ pub async fn downloads_limit(app: AppHandle, gid: String, limit_kb: u32) -> Resu
     .await
 }
 
+/// How long a connection to the server takes, in milliseconds (a round trip's worth), or null.
+#[tauri::command]
+pub async fn downloads_ping(url: String) -> Option<u64> {
+    blocking(move || {
+        use std::net::ToSocketAddrs;
+        let rest = url.split("://").nth(1).ok_or("")?;
+        let host = rest.split(['/', '?']).next().unwrap_or("");
+        let addr = if host.contains(':') { host.to_string() } else { format!("{host}:{}", if url.starts_with("https") { 443 } else { 80 }) };
+        let ip = addr.to_socket_addrs().map_err(|e| e.to_string())?.next().ok_or("")?;
+        let start = std::time::Instant::now();
+        std::net::TcpStream::connect_timeout(&ip, Duration::from_secs(3)).map_err(|e| e.to_string())?;
+        Ok(start.elapsed().as_millis() as u64)
+    })
+    .await
+    .ok()
+}
+
 /// A download's details: status, connections and servers, and its own speed limit.
 #[tauri::command]
 pub async fn downloads_details(app: AppHandle, gid: String) -> Result<Value, String> {
@@ -167,7 +184,13 @@ pub async fn downloads_details(app: AppHandle, gid: String) -> Result<Value, Str
         let status = call(&secret, "aria2.tellStatus", vec![json!(gid), json!(["status", "connections", "dir", "errorMessage", "numPieces", "pieceLength", "files"])])?;
         let servers = call(&secret, "aria2.getServers", vec![json!(gid)]).unwrap_or(json!([]));
         let option = call(&secret, "aria2.getOption", vec![json!(gid)]).unwrap_or(json!({}));
-        Ok(json!({ "status": status, "servers": servers, "option": option }))
+        // The engine writes where each connection started, got to and ends beside the file while it downloads.
+        let segments = status["files"][0]["path"].as_str()
+            .and_then(|p| std::fs::read(format!("{p}.mdm.json")).ok())
+            .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+            .map(|v| json!({ "size": v["size"], "list": v["segments"] }))
+            .unwrap_or(Value::Null);
+        Ok(json!({ "status": status, "servers": servers, "option": option, "segments": segments }))
     })
     .await
 }

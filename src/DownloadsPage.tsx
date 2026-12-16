@@ -29,6 +29,7 @@ type Details = {
   status?: { connections?: string; dir?: string; files?: { path: string; uris?: { uri: string }[] }[] };
   servers?: { servers: { uri: string; currentUri: string; downloadSpeed: string }[] }[];
   option?: Record<string, string>;
+  segments?: { size: number; list: { start: number; cursor: number; end: number }[] } | null;
 };
 type Choice = { format: string; label: string; size: number | null; approx: boolean; height: number | null };
 type Info = { title: string; choices: Choice[] };
@@ -114,6 +115,9 @@ const LIMITS = [0, 1, 2, 5, 10, 20];
 /** The details of one download (like a download manager's properties box), live while it is open. */
 function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
   const [more, setMore] = useState<Details | null>(null);
+  const [ping, setPing] = useState<number | null>(null);
+  const target = more?.url || address(d);
+  useEffect(() => { if (target) invoke<number | null>("downloads_ping", { url: target }).then(setPing).catch(() => { }); }, [target]);
   useEffect(() => {
     if (d.status === "complete" || d.status === "error") { invoke<Details>("downloads_details", { gid: d.gid }).then(setMore).catch(() => { }); return; }
     let live = true;
@@ -125,6 +129,8 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
   const total = Number(d.totalLength), done = Number(d.completedLength), speed = Number(d.downloadSpeed);
   const url = more?.url || address(d);
   const conns = more?.servers?.flatMap((f) => f.servers) ?? [];
+  const segs = more?.segments?.list ?? [];
+  const whole = more?.segments?.size || total;
   const peak = Math.max(1, ...conns.map((c) => Number(c.downloadSpeed)));
   const limit = Math.round(Number(more?.option?.["max-download-limit"] ?? 0) / 1048576);
   const row = (k: string, v: string) => v ? <><dt>{k}</dt><dd title={v}>{v}</dd></> : null;
@@ -136,12 +142,32 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
         {row("İndirilen", total ? `${size(done)} (%${((done * 100) / total).toFixed(1)})` : size(done))}
         {row("Hız", d.status === "active" ? `${size(speed)}/sn` : "")}
         {row("Kalan süre", d.status === "active" && speed && total ? left((total - done) / speed) : "")}
-        {row("Sunucu", host(url))}
+        {row("Sunucu", host(url) + (ping === null ? "" : ` · yaklaşık ${ping} ms (${ping < 60 ? "yakın" : ping < 150 ? "orta" : "uzak"})`))}
+        {row("Devam edilebilir", segs.length > 0 ? "Evet" : "")}
         {row("Adres", url)}
         {row("Konum", more?.status?.dir?.replace(/\//g, "\\") ?? "")}
         {row("Bağlantı", more?.status?.connections && d.status === "active" ? `${more.status.connections} parça` : "")}
       </dl>
-      {d.status === "active" && !d.video && conns.length > 1 && (
+      {d.status === "active" && !d.video && segs.length > 0 && whole > 0 && (
+        <div className="dl-parts">
+          <span>Bağlantılara göre ilerleme</span>
+          <div className="dl-bar">
+            {segs.map((g, i) => (
+              <i key={i} style={{ left: `${(g.start * 100) / whole}%`, width: `${((g.cursor - g.start) * 100) / whole}%` }} />
+            ))}
+            {segs.slice(1).map((g, i) => <b key={i} style={{ left: `${(g.start * 100) / whole}%` }} />)}
+          </div>
+          <table>
+            <thead><tr><th>#</th><th>İndirilen</th><th>Durum</th></tr></thead>
+            <tbody>
+              {segs.map((g, i) => (
+                <tr key={i}><td>{i + 1}</td><td>{size(g.cursor - g.start)}</td><td>{g.cursor >= g.end ? "Bitti" : "Veri alınıyor…"}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {d.status === "active" && !d.video && segs.length === 0 && conns.length > 1 && (
         <div className="dl-conns" title="Her çubuk bir bağlantı; yükseklik hızı gösterir">
           {conns.map((c, i) => <i key={i} style={{ height: `${Math.max(8, (Number(c.downloadSpeed) * 100) / peak)}%` }} />)}
         </div>
@@ -213,6 +239,7 @@ function Downloads() {
   const [view, setView] = useState<"list" | "browser">("list");
   const [prefs, setPrefs] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const seen = useRef(new Set<string>());
   const [items, setItems] = useState<Item[] | null>(null);
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
@@ -248,6 +275,11 @@ function Downloads() {
     reader.onload = () => add("", String(reader.result).split(",")[1]);
     reader.readAsDataURL(f);
   };
+  // A download that starts shows its details straight away, once; closing them keeps them closed.
+  useEffect(() => {
+    const fresh = items?.find((d) => d.status === "active" && !d.video && !seen.current.has(d.gid));
+    if (fresh) { seen.current.add(fresh.gid); setOpen(fresh.gid); }
+  }, [items]);
   const act = (gid: string, action: string) => invoke("downloads_action", { gid, action }).then(read).catch((e) => setError(String(e)));
   const speed = items?.filter((d) => d.status === "active").reduce((s, d) => s + Number(d.downloadSpeed), 0) ?? 0;
 

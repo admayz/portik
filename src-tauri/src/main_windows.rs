@@ -301,6 +301,7 @@ fn main() {
             crate::downloads::downloads_settings_set,
             crate::downloads::downloads_limit,
             crate::downloads::downloads_details,
+            crate::downloads::downloads_ping,
             crate::downloads::downloads_video_info,
             crate::downloads::downloads_video_start,
             crate::downloads::downloads_video_cancel,
