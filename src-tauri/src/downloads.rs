@@ -19,12 +19,15 @@ use tauri::{AppHandle, Emitter, Manager};
 struct Job {
     id: u32,
     url: String,
+    title: String,
     pid: u32,
     downloaded: u64,
     size: u64,
     speed: u64,
 }
 static JOBS: Mutex<Vec<Job>> = Mutex::new(Vec::new());
+/// Video pages waiting for the person to pick a quality: (id, address).
+static ASKING: Mutex<Vec<(u32, String)>> = Mutex::new(Vec::new());
 static NEXT_JOB: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
 const PORT: u16 = 6811; // not aria2's own 6800, in case the real one is installed
 const NO_WINDOW: u32 = 0x0800_0000;
@@ -102,10 +105,66 @@ fn ensure(app: &AppHandle) -> Result<String, String> {
         if !up {
             return Err("İndirme motoru açılmadı".into());
         }
+        apply_limits(app, &secret);
     }
     drop(engine);
     watch(app.clone(), secret.clone());
     Ok(secret)
+}
+
+/// Connections per download and the speed limit for all of them, kept in a file and given to the engine each time it starts.
+fn limits(app: &AppHandle) -> (u32, u32) {
+    let v: Value = data_dir(app).ok().and_then(|d| std::fs::read(d.join("limits.json")).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
+    (v["split"].as_u64().unwrap_or(8).clamp(1, 16) as u32, v["limit_kb"].as_u64().unwrap_or(0) as u32)
+}
+
+fn apply_limits(app: &AppHandle, secret: &str) {
+    let (split, kb) = limits(app);
+    let _ = call(secret, "aria2.changeGlobalOption", vec![json!({ "split": split.to_string(), "max-connection-per-server": split.to_string(), "max-overall-download-limit": (kb as u64 * 1024).to_string() })]);
+}
+
+#[tauri::command]
+pub fn downloads_settings(app: AppHandle) -> Value {
+    let (split, limit_kb) = limits(&app);
+    json!({ "split": split, "limitKb": limit_kb })
+}
+
+#[tauri::command]
+pub async fn downloads_settings_set(app: AppHandle, split: u32, limit_kb: u32) -> Result<(), String> {
+    blocking(move || {
+        let body = json!({ "split": split.clamp(1, 16), "limit_kb": limit_kb });
+        std::fs::write(data_dir(&app)?.join("limits.json"), body.to_string()).map_err(|e| e.to_string())?;
+        apply_limits(&app, &ensure(&app)?);
+        Ok(())
+    })
+    .await
+}
+
+/// One download's speed limit (KB/s, 0 for none), at once.
+#[tauri::command]
+pub async fn downloads_limit(app: AppHandle, gid: String, limit_kb: u32) -> Result<(), String> {
+    blocking(move || {
+        call(&ensure(&app)?, "aria2.changeOption", vec![json!(gid), json!({ "max-download-limit": (limit_kb as u64 * 1024).to_string() })]).map(|_| ())
+    })
+    .await
+}
+
+/// A download's details: status, connections and servers, and its own speed limit.
+#[tauri::command]
+pub async fn downloads_details(app: AppHandle, gid: String) -> Result<Value, String> {
+    blocking(move || {
+        if let Some(id) = gid.strip_prefix("video-").and_then(|i| i.parse::<u32>().ok()) {
+            let j = JOBS.lock().map_err(|e| e.to_string())?;
+            let x = j.iter().find(|x| x.id == id).ok_or("Video bitti")?;
+            return Ok(json!({ "video": true, "url": x.url }));
+        }
+        let secret = ensure(&app)?;
+        let status = call(&secret, "aria2.tellStatus", vec![json!(gid), json!(["status", "connections", "dir", "errorMessage", "numPieces", "pieceLength", "files"])])?;
+        let servers = call(&secret, "aria2.getServers", vec![json!(gid)]).unwrap_or(json!([]));
+        let option = call(&secret, "aria2.getOption", vec![json!(gid)]).unwrap_or(json!({}));
+        Ok(json!({ "status": status, "servers": servers, "option": option }))
+    })
+    .await
 }
 
 /// Asks the engine to save and leave; ends it if it doesn't.
@@ -145,11 +204,11 @@ fn toast(app: &AppHandle, title: &str, body: &str) {
 
 /// Downloads a video with yt-dlp (through the command-line tool) into a scratch folder, then moves the result to Downloads
 /// in one piece, so the half-made streams never look like finished downloads.
-fn video_get(app: AppHandle, url: String) {
+fn video_get(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>) {
     let Some(exe) = cli(&app) else { return toast(&app, "Video indirilemedi", "Komut satırı aracı kurulu değil") };
     // The extension may hand over the same page more than once; one run per page at a time.
     let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
-    if !JOBS.lock().is_ok_and(|mut j| !j.iter().any(|x| x.url == url) && { j.push(Job { id, url: url.clone(), pid: 0, downloaded: 0, size: 0, speed: 0 }); true }) {
+    if !JOBS.lock().is_ok_and(|mut j| !j.iter().any(|x| x.url == url) && { j.push(Job { id, url: url.clone(), title: title.clone().unwrap_or_default(), pid: 0, downloaded: 0, size: 0, speed: 0 }); true }) {
         return;
     }
     std::thread::spawn(move || {
@@ -169,7 +228,16 @@ fn video_get(app: AppHandle, url: String) {
         if std::fs::create_dir_all(&tmp).is_err() {
             return finish(&app, None, Some("Geçici klasör açılamadı"));
         }
-        let child = Command::new(exe).args(["--json", "video-get", "-q", "1080", "-o"]).arg(&tmp).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(NO_WINDOW).spawn();
+        let mut cmd = Command::new(exe);
+        cmd.arg("--json").arg("video-get");
+        match format.as_deref().filter(|f| !f.is_empty()) {
+            Some(f) => cmd.args(["-f", f]),
+            None => cmd.args(["-q", "1080"]),
+        };
+        if let Some(c) = container.as_deref().filter(|c| ["mp4", "mkv"].contains(c)) {
+            cmd.args(["--container", c]);
+        }
+        let child = cmd.arg("-o").arg(&tmp).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(NO_WINDOW).spawn();
         let Ok(mut child) = child else { return finish(&app, Some(&tmp), Some("Komut satırı aracı başlamadı")) };
         if let Ok(mut j) = JOBS.lock() {
             j.iter_mut().filter(|x| x.id == id).for_each(|x| x.pid = child.id());
@@ -215,9 +283,56 @@ fn video_get(app: AppHandle, url: String) {
 /// The videos in progress, shaped like the engine's entries so the list shows them the same way.
 fn video_entries() -> Vec<Value> {
     JOBS.lock().map(|j| j.iter().map(|x| {
-        let name = format!("Video · {}", x.url.split("://").last().unwrap_or(&x.url).replace('/', "›"));
-        json!({ "gid": format!("video-{}", x.id), "status": "active", "totalLength": x.size.to_string(), "completedLength": x.downloaded.to_string(), "downloadSpeed": x.speed.to_string(), "files": [{ "path": name, "uris": [] }] })
+        let name = if x.title.is_empty() { format!("Video · {}", x.url.split("://").last().unwrap_or(&x.url).replace('/', "›")) } else { x.title.clone() };
+        json!({ "gid": format!("video-{}", x.id), "video": true, "status": "active", "totalLength": x.size.to_string(), "completedLength": x.downloaded.to_string(), "downloadSpeed": x.speed.to_string(), "files": [{ "path": name, "uris": [] }] })
     }).collect()).unwrap_or_default()
+}
+
+/// Asks which quality to download: the window opens with the page's choices.
+fn ask_video(app: &AppHandle, url: String) {
+    let known = JOBS.lock().is_ok_and(|j| j.iter().any(|x| x.url == url));
+    let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
+    let added = ASKING.lock().is_ok_and(|mut a| !known && !a.iter().any(|(_, u)| *u == url) && { a.push((id, url)); true });
+    if added {
+        show(app);
+    }
+}
+
+fn asking_entries() -> Vec<Value> {
+    ASKING.lock().map(|a| a.iter().map(|(id, url)| json!({ "gid": format!("ask-{id}"), "status": "ask", "totalLength": "0", "completedLength": "0", "downloadSpeed": "0", "files": [{ "path": "", "uris": [{ "uri": url }] }] })).collect()).unwrap_or_default()
+}
+
+/// What a video page holds: its title and the choices (quality, codec, size, audio only, MP3...).
+#[tauri::command]
+pub async fn downloads_video_info(app: AppHandle, url: String) -> Result<Value, String> {
+    blocking(move || {
+        let exe = cli(&app).ok_or("Komut satırı aracı kurulu değil")?;
+        let out = Command::new(exe).args(["--json", "video-info"]).arg(&url).env("MDM_DATA_DIR", data_dir(&app)?).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        let line = text.lines().find(|l| l.trim_start().starts_with('{')).ok_or("Video bilgisi alınamadı")?;
+        let v: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
+        match v["error"].as_str() {
+            Some(e) => Err(e.to_string()),
+            None => Ok(v),
+        }
+    })
+    .await
+}
+
+/// Starts the chosen quality (`format` is a selector from the page's choices; empty: best up to 1080p).
+#[tauri::command]
+pub fn downloads_video_start(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>) {
+    if let Ok(mut a) = ASKING.lock() {
+        a.retain(|(_, u)| *u != url);
+    }
+    video_get(app, url, format, container, title);
+}
+
+#[tauri::command]
+pub fn downloads_video_cancel(url: String) {
+    if let Ok(mut a) = ASKING.lock() {
+        a.retain(|(_, u)| *u != url);
+    }
 }
 
 /// Stops a video download: its tool (and yt-dlp under it) is ended, and the job leaves the list.
@@ -249,7 +364,7 @@ fn redirect_videos(app: &AppHandle, secret: &str) {
                     let _ = std::fs::remove_file(p);
                 }
             }
-            video_get(app.clone(), url.to_string());
+            ask_video(app, url.to_string());
         }
     }
 }
@@ -335,7 +450,7 @@ pub async fn downloads_list(app: AppHandle) -> Result<Vec<Value>, String> {
             params.push(keys.clone());
             out.extend(call(&secret, method, params)?.as_array().cloned().unwrap_or_default());
         }
-        out.splice(0..0, video_entries());
+        out.splice(0..0, asking_entries().into_iter().chain(video_entries()));
         Ok(out)
     })
     .await
@@ -355,7 +470,7 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>)
             return Err("Bu bir indirme bağlantısı değil".into());
         }
         if torrent.is_none() && is_video_page(&url) {
-            video_get(app, url);
+            ask_video(&app, url);
             return Ok(());
         }
         let secret = ensure(&app)?;
@@ -373,6 +488,12 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>)
 #[tauri::command]
 pub async fn downloads_action(app: AppHandle, gid: String, action: String) -> Result<(), String> {
     blocking(move || {
+        if let Some(id) = gid.strip_prefix("ask-").and_then(|i| i.parse::<u32>().ok()) {
+            if let Ok(mut a) = ASKING.lock() {
+                a.retain(|(i, _)| *i != id);
+            }
+            return Ok(());
+        }
         if let Some(id) = gid.strip_prefix("video-").and_then(|i| i.parse().ok()) {
             return if action == "remove" { video_stop(id); Ok(()) } else { Err("Video duraklatılamaz".into()) };
         }

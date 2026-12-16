@@ -140,8 +140,8 @@ const DOWNLOADS_SPEC: Spec = Spec {
     label: DOWNLOADS,
     url: "downloads.html",
     title: "Nectar downloads",
-    width: 540.0,
-    height: 520.0,
+    width: 640.0,
+    height: 640.0,
     min_width: 420.0,
     min_height: 320.0,
 };

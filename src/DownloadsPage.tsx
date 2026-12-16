@@ -1,11 +1,11 @@
-/** Downloads window (Alt+Shift+I). The engine does the work; this lists it and adds to it. */
+/** Downloads window (Alt+Shift+I). The engine does the work; this lists it, shows its details and adds to it. */
 import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
-import { Plug, Download, FileUp, Folder, Pause, Play, Plus, X } from "lucide-react";
+import { ChevronDown, Download, FileUp, Film, Folder, Music, Pause, Play, Plug, Plus, SlidersHorizontal, X } from "lucide-react";
 import { initTheme } from "./theme";
 import "./Calendar.css";
 import "./DownloadsPage.css";
@@ -14,7 +14,8 @@ const appWindow = getCurrentWebviewWindow();
 
 type Item = {
   gid: string;
-  status: "active" | "waiting" | "paused" | "complete" | "error" | "removed";
+  status: "active" | "waiting" | "paused" | "complete" | "error" | "removed" | "ask";
+  video?: boolean;
   totalLength: string;
   completedLength: string;
   downloadSpeed: string;
@@ -22,6 +23,15 @@ type Item = {
   bittorrent?: { info?: { name?: string } };
   errorMessage?: string;
 };
+type Details = {
+  video?: boolean;
+  url?: string;
+  status?: { connections?: string; dir?: string; files?: { path: string; uris?: { uri: string }[] }[] };
+  servers?: { servers: { uri: string; currentUri: string; downloadSpeed: string }[] }[];
+  option?: Record<string, string>;
+};
+type Choice = { format: string; label: string; size: number | null; approx: boolean; height: number | null };
+type Info = { title: string; choices: Choice[] };
 
 const size = (n: number) => {
   const units = ["B", "KB", "MB", "GB", "TB"];
@@ -30,10 +40,13 @@ const size = (n: number) => {
 };
 const left = (seconds: number) =>
   seconds < 60 ? `${Math.ceil(seconds)} sn` : seconds < 3600 ? `${Math.round(seconds / 60)} dk` : `${Math.floor(seconds / 3600)} sa ${Math.round((seconds % 3600) / 60)} dk`;
+const address = (d: Item) => d.files?.[0]?.uris?.[0]?.uri || "";
 const name = (d: Item) =>
-  d.bittorrent?.info?.name || d.files?.[0]?.path.split(/[\\/]/).pop() || d.files?.[0]?.uris?.[0]?.uri || "İndirme";
+  d.bittorrent?.info?.name || d.files?.[0]?.path.split(/[\\/]/).pop() || address(d) || "İndirme";
+const host = (u: string) => { try { return new URL(u).host; } catch { return ""; } };
+const STATUS: Record<string, string> = { active: "İndiriliyor", waiting: "Sırada", paused: "Duraklatıldı", complete: "Tamamlandı", error: "Hata", removed: "Kaldırıldı" };
 
-function detail(d: Item) {
+function summary(d: Item) {
   const total = Number(d.totalLength), done = Number(d.completedLength), speed = Number(d.downloadSpeed);
   if (d.status === "complete") return `Bitti · ${size(total)}`;
   if (d.status === "error") return d.errorMessage || "İndirilemedi";
@@ -41,6 +54,128 @@ function detail(d: Item) {
   if (d.status === "paused") return `Duraklatıldı · ${amount}`;
   if (d.status === "waiting") return `Sırada · ${amount}`;
   return `${amount} · ${size(speed)}/sn${speed && total ? ` · ${left((total - done) / speed)}` : ""}`;
+}
+
+/** Quality, sound or MP3: what the page offers, asked before anything is downloaded. */
+function VideoPicker({ url, onDone }: { url: string; onDone: () => void }) {
+  const [info, setInfo] = useState<Info | null>(null);
+  const [error, setError] = useState("");
+  const [audio, setAudio] = useState(false);
+  const [container, setContainer] = useState<"mp4" | "mkv">("mp4");
+  useEffect(() => {
+    let live = true;
+    invoke<Info>("downloads_video_info", { url }).then((i) => live && setInfo(i)).catch((e) => live && setError(String(e)));
+    return () => { live = false; };
+  }, [url]);
+  const isAudio = (c: Choice) => /^audio only/i.test(c.label);
+  const shown = info?.choices.filter((c) => isAudio(c) === audio) ?? [];
+  const label = (c: Choice) => c.label.replace(/^Audio only/i, "Yalnız ses").replace(/^Most compatible/i, "En uyumlu").replace(/ · /g, " · ");
+  const start = (format: string) => {
+    invoke("downloads_video_start", { url, format, container: audio ? null : container, title: info?.title });
+    onDone();
+  };
+  const cancel = () => { invoke("downloads_video_cancel", { url }); onDone(); };
+  return (
+    <div className="dl-ask">
+      <div className="dl-ask-head">
+        <Film size={16} />
+        <div><b>{info?.title ?? "Video aranıyor…"}</b><span>{host(url)}</span></div>
+        <button onClick={cancel} title="Vazgeç" aria-label="Vazgeç"><X size={15} /></button>
+      </div>
+      {error && <p className="dl-error">{error}</p>}
+      {info && (
+        <>
+          <div className="dl-seg">
+            <button className={!audio ? "on" : ""} onClick={() => setAudio(false)}><Film size={13} /> Video</button>
+            <button className={audio ? "on" : ""} onClick={() => setAudio(true)}><Music size={13} /> Ses (MP3…)</button>
+            {!audio && (
+              <span className="dl-box">
+                <button className={container === "mp4" ? "on" : ""} onClick={() => setContainer("mp4")}>MP4</button>
+                <button className={container === "mkv" ? "on" : ""} onClick={() => setContainer("mkv")}>MKV</button>
+              </span>
+            )}
+          </div>
+          <div className="dl-choices">
+            {shown.map((c, i) => (
+              <button key={c.format} className={i === 0 ? "best" : ""} onClick={() => start(c.format)}>
+                <span>{label(c)}</span>
+                <em>{c.size ? `${c.approx ? "≈ " : ""}${size(c.size)}` : ""}</em>
+              </button>
+            ))}
+            {shown.length === 0 && <p className="dl-empty">Bu sayfada seçenek yok</p>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+const LIMITS = [0, 1, 2, 5, 10, 20];
+/** The details of one download (like a download manager's properties box), live while it is open. */
+function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
+  const [more, setMore] = useState<Details | null>(null);
+  useEffect(() => {
+    if (d.status === "complete" || d.status === "error") { invoke<Details>("downloads_details", { gid: d.gid }).then(setMore).catch(() => { }); return; }
+    let live = true;
+    const tick = () => invoke<Details>("downloads_details", { gid: d.gid }).then((m) => live && setMore(m)).catch(() => { });
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => { live = false; clearInterval(t); };
+  }, [d.gid, d.status]);
+  const total = Number(d.totalLength), done = Number(d.completedLength), speed = Number(d.downloadSpeed);
+  const url = more?.url || address(d);
+  const conns = more?.servers?.flatMap((f) => f.servers) ?? [];
+  const peak = Math.max(1, ...conns.map((c) => Number(c.downloadSpeed)));
+  const limit = Math.round(Number(more?.option?.["max-download-limit"] ?? 0) / 1048576);
+  const row = (k: string, v: string) => v ? <><dt>{k}</dt><dd title={v}>{v}</dd></> : null;
+  return (
+    <div className="dl-more">
+      <dl>
+        {row("Durum", d.video ? "İndiriliyor (video)" : STATUS[d.status] ?? d.status)}
+        {row("Dosya boyutu", total ? size(total) : "")}
+        {row("İndirilen", total ? `${size(done)} (%${((done * 100) / total).toFixed(1)})` : size(done))}
+        {row("Hız", d.status === "active" ? `${size(speed)}/sn` : "")}
+        {row("Kalan süre", d.status === "active" && speed && total ? left((total - done) / speed) : "")}
+        {row("Sunucu", host(url))}
+        {row("Adres", url)}
+        {row("Konum", more?.status?.dir?.replace(/\//g, "\\") ?? "")}
+        {row("Bağlantı", more?.status?.connections && d.status === "active" ? `${more.status.connections} parça` : "")}
+      </dl>
+      {d.status === "active" && !d.video && conns.length > 0 && (
+        <div className="dl-conns" title="Her çubuk bir bağlantı; yükseklik hızı gösterir">
+          {conns.map((c, i) => <i key={i} style={{ height: `${Math.max(8, (Number(c.downloadSpeed) * 100) / peak)}%` }} />)}
+        </div>
+      )}
+      {!d.video && d.status !== "complete" && d.status !== "error" && (
+        <div className="dl-limit"><span>Bu indirmenin hızı</span>
+          {LIMITS.map((m) => (
+            <button key={m} className={limit === m ? "on" : ""} onClick={() => invoke("downloads_limit", { gid: d.gid, limitKb: m * 1024 }).then(() => setMore((x) => x && { ...x, option: { ...x.option, "max-download-limit": String(m * 1048576) } })).catch((e) => onError(String(e)))}>
+              {m === 0 ? "Sınırsız" : `${m} MB/sn`}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Parts per download and a speed ceiling for all downloads. */
+function Settings() {
+  const [s, setS] = useState<{ split: number; limitKb: number } | null>(null);
+  useEffect(() => { invoke<{ split: number; limitKb: number }>("downloads_settings").then(setS); }, []);
+  const save = (next: { split: number; limitKb: number }) => { setS(next); invoke("downloads_settings_set", { split: next.split, limitKb: next.limitKb }); };
+  if (!s) return null;
+  return (
+    <div className="dl-settings">
+      <div><span>Parça sayısı</span>
+        <div className="dl-seg">{[1, 2, 4, 6, 8, 12, 16].map((n) => <button key={n} className={s.split === n ? "on" : ""} onClick={() => save({ ...s, split: n })}>{n}</button>)}</div>
+      </div>
+      <div><span>Hız sınırı (hepsi için)</span>
+        <div className="dl-seg">{LIMITS.map((m) => <button key={m} className={s.limitKb === m * 1024 ? "on" : ""} onClick={() => save({ ...s, limitKb: m * 1024 })}>{m === 0 ? "Sınırsız" : `${m} MB/sn`}</button>)}</div>
+      </div>
+      <p>Parçalar yeni başlayan indirmelere uygulanır; bir dosyayı aynı anda o kadar parçadan çeker.</p>
+    </div>
+  );
 }
 
 /** Connects the browser extension: the engine serves a small remote control on this computer, and the extension pairs with it. */
@@ -75,7 +210,9 @@ function Browser({ onBack }: { onBack: () => void }) {
 }
 
 function Downloads() {
-  const [browser, setBrowser] = useState(false);
+  const [view, setView] = useState<"list" | "browser">("list");
+  const [prefs, setPrefs] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const [items, setItems] = useState<Item[] | null>(null);
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
@@ -112,49 +249,59 @@ function Downloads() {
     reader.readAsDataURL(f);
   };
   const act = (gid: string, action: string) => invoke("downloads_action", { gid, action }).then(read).catch((e) => setError(String(e)));
+  const speed = items?.filter((d) => d.status === "active").reduce((s, d) => s + Number(d.downloadSpeed), 0) ?? 0;
 
   return (
     <div className="dl">
       <div className="dl-head" data-tauri-drag-region>
         <Download size={16} />
         <b data-tauri-drag-region>İndirmeler</b>
-        <button onClick={() => setBrowser((v) => !v)} title="Tarayıcı eklentisi" aria-label="Tarayıcı eklentisi"><Plug size={15} /></button>
+        {speed > 0 && <span className="dl-speed">{size(speed)}/sn</span>}
+        <button onClick={() => { setPrefs((v) => !v); setView("list"); }} className={prefs ? "on" : ""} title="Parça sayısı ve hız sınırı" aria-label="Ayarlar"><SlidersHorizontal size={15} /></button>
+        <button onClick={() => setView((v) => (v === "list" ? "browser" : "list"))} title="Tarayıcı eklentisi" aria-label="Tarayıcı eklentisi"><Plug size={15} /></button>
         <button onClick={() => invoke("popup_hide")} title="Kapat (Esc)" aria-label="Kapat"><X size={15} /></button>
       </div>
-      {browser ? <Browser onBack={() => setBrowser(false)} /> : <>
-      <form className="dl-add" onSubmit={(e) => { e.preventDefault(); if (url.trim()) add(url); }}>
-        <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Bağlantı veya magnet yapıştır…" spellCheck={false} />
-        <button type="submit" title="İndir" aria-label="İndir"><Plus size={16} /></button>
-        <button type="button" onClick={() => file.current?.click()} title=".torrent dosyası ekle" aria-label=".torrent dosyası ekle"><FileUp size={16} /></button>
-        <input ref={file} type="file" accept=".torrent" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) addTorrent(f); e.target.value = ""; }} />
-      </form>
-      {error && <p className="dl-error">{error}</p>}
-      <div className="dl-list">
-        {items?.length === 0 && <p className="dl-empty">Henüz indirme yok</p>}
-        {items === null && !error && <p className="dl-empty">Motor açılıyor…</p>}
-        {items?.map((d) => {
-          const total = Number(d.totalLength);
-          const pct = d.status === "complete" ? 100 : total ? (Number(d.completedLength) * 100) / total : 0;
-          const running = d.status === "active" || d.status === "waiting";
-          return (
-            <div key={d.gid} className={`dl-item ${d.status}`}>
-              <div className="dl-main">
-                <b title={name(d)}>{name(d)}</b>
-                <div className="dl-track"><i style={{ width: `${pct}%` }} /></div>
-                <span>{detail(d)}</span>
+      {view === "browser" ? <Browser onBack={() => setView("list")} /> : <>
+        <form className="dl-add" onSubmit={(e) => { e.preventDefault(); if (url.trim()) add(url); }}>
+          <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Bağlantı, video veya magnet yapıştır…" spellCheck={false} />
+          <button type="submit" title="İndir" aria-label="İndir"><Plus size={16} /></button>
+          <button type="button" onClick={() => file.current?.click()} title=".torrent dosyası ekle" aria-label=".torrent dosyası ekle"><FileUp size={16} /></button>
+          <input ref={file} type="file" accept=".torrent" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) addTorrent(f); e.target.value = ""; }} />
+        </form>
+        {prefs && <Settings />}
+        {error && <p className="dl-error">{error}</p>}
+        <div className="dl-list">
+          {items?.length === 0 && <p className="dl-empty">Henüz indirme yok</p>}
+          {items === null && !error && <p className="dl-empty">Motor açılıyor…</p>}
+          {items?.map((d) => {
+            if (d.status === "ask") return <VideoPicker key={d.gid} url={address(d)} onDone={read} />;
+            const total = Number(d.totalLength);
+            const pct = d.status === "complete" ? 100 : total ? (Number(d.completedLength) * 100) / total : 0;
+            const running = d.status === "active" || d.status === "waiting";
+            const shown = open === d.gid;
+            return (
+              <div key={d.gid} className={`dl-item ${d.status}${shown ? " open" : ""}`}>
+                <div className="dl-row" onClick={() => setOpen(shown ? null : d.gid)}>
+                  <div className="dl-main">
+                    <b title={name(d)}>{name(d)}</b>
+                    <div className="dl-track"><i style={{ width: `${pct}%` }} /></div>
+                    <span>{summary(d)}</span>
+                  </div>
+                  <div className="dl-act" onClick={(e) => e.stopPropagation()}>
+                    {running && !d.video && <button onClick={() => act(d.gid, "pause")} title="Duraklat" aria-label="Duraklat"><Pause size={15} /></button>}
+                    {d.status === "paused" && <button onClick={() => act(d.gid, "resume")} title="Devam et" aria-label="Devam et"><Play size={15} /></button>}
+                    {d.status === "complete" && d.files?.[0]?.path && (
+                      <button onClick={() => invoke("open_download", { path: d.files[0].path.replace(/\//g, "\\"), reveal: true }).catch((e) => setError(String(e)))} title="Klasörde göster" aria-label="Klasörde göster"><Folder size={15} /></button>
+                    )}
+                    <button onClick={() => act(d.gid, "remove")} title={d.video ? "Durdur" : "Listeden kaldır (dosya silinmez)"} aria-label="Kaldır"><X size={15} /></button>
+                    <ChevronDown size={15} className="dl-chev" />
+                  </div>
+                </div>
+                {shown && <More d={d} onError={setError} />}
               </div>
-              <div className="dl-act">
-                {running && !d.gid.startsWith("video-") && <button onClick={() => act(d.gid, "pause")} title="Duraklat" aria-label="Duraklat"><Pause size={15} /></button>}
-                {d.status === "paused" && <button onClick={() => act(d.gid, "resume")} title="Devam et" aria-label="Devam et"><Play size={15} /></button>}
-                {d.status === "complete" && d.files?.[0]?.path && (
-                  <button onClick={() => invoke("open_download", { path: d.files[0].path.replace(/\//g, "\\"), reveal: true }).catch((e) => setError(String(e)))} title="Klasörde göster" aria-label="Klasörde göster"><Folder size={15} /></button>
-                )}
-                <button onClick={() => act(d.gid, "remove")} title="Listeden kaldır (dosya silinmez)" aria-label="Listeden kaldır"><X size={15} /></button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
       </>}
     </div>
   );
