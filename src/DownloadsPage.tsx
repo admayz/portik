@@ -5,7 +5,8 @@ import { createRoot } from "react-dom/client";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
-import { ChevronDown, ChevronUp, Download, FileUp, Film, ScanSearch, Folder, Music, Pause, Play, Plug, Plus, SlidersHorizontal, X } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { ChevronDown, ChevronUp, Download, ExternalLink, FileUp, Film, ScanSearch, Folder, Music, Pause, Play, Plug, Plus, SlidersHorizontal, X } from "lucide-react";
 import { initTheme } from "./theme";
 import "./Calendar.css";
 import "./DownloadsPage.css";
@@ -259,6 +260,8 @@ function Switch({ on, onClick, label }: { on: boolean; onClick: () => void; labe
   );
 }
 type Found = { url: string; name: string; kind: string };
+/** Links to other sites: opened in the browser, not downloaded. */
+const OPEN = "dış bağlantı";
 /** Link grabber: scans a page (or a pasted text) for files and lets the person pick which ones to download. */
 function Grabber({ onBack, onAdded }: { onBack: () => void; onAdded: () => void }) {
   const [input, setInput] = useState("");
@@ -271,13 +274,14 @@ function Grabber({ onBack, onAdded }: { onBack: () => void; onAdded: () => void 
     if (!input.trim() || busy) return;
     setBusy(true); setError(""); setFound(null);
     invoke<Found[]>("downloads_grab", { input })
-      .then((r) => { setFound(r); setKind("hepsi"); setPicked(new Set(r.map((f) => f.url))); })
+      .then((r) => { r = [...r.filter((f) => f.kind === "torrent" || f.kind === OPEN), ...r.filter((f) => f.kind !== "torrent" && f.kind !== OPEN)]; setFound(r); setKind("hepsi"); setPicked(new Set(r.filter((f) => f.kind !== OPEN).map((f) => f.url))); })
       .catch((e) => setError(String(e)))
       .finally(() => setBusy(false));
   };
   const kinds = found ? Object.entries(found.reduce<Record<string, number>>((m, f) => ({ ...m, [f.kind]: (m[f.kind] ?? 0) + 1 }), {})) : [];
   const shown = found?.filter((f) => kind === "hepsi" || f.kind === kind) ?? [];
-  const chosen = shown.filter((f) => picked.has(f.url));
+  const chosen = shown.filter((f) => picked.has(f.url) && f.kind !== OPEN);
+  const pickable = shown.filter((f) => f.kind !== OPEN);
   const flip = (urls: string[], on: boolean) => setPicked((p) => { const n = new Set(p); urls.forEach((u) => (on ? n.add(u) : n.delete(u))); return n; });
   const start = async () => {
     setBusy(true);
@@ -302,17 +306,21 @@ function Grabber({ onBack, onAdded }: { onBack: () => void; onAdded: () => void 
             {[["hepsi", found.length] as [string, number], ...kinds].map(([k, n]) => <button key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{k === "hepsi" ? "Hepsi" : k[0].toUpperCase() + k.slice(1)} <small>{n}</small></button>)}
           </div>
           <div className="dl-found">
-            {shown.map((f) => (
+            {shown.map((f) => f.kind === OPEN ? (
+              <button key={f.url} className="dl-ext" onClick={() => openUrl(f.url)} title={f.url}>
+                <div><b>{f.name}</b><small>{new URL(f.url).host}</small></div><ExternalLink size={14} />
+              </button>
+            ) : (
               <label key={f.url} className={picked.has(f.url) ? "on" : ""}>
                 <input type="checkbox" checked={picked.has(f.url)} onChange={(e) => flip([f.url], e.target.checked)} />
                 <span className="dl-tick" />
-                <div><b title={f.name}>{f.name}</b><small title={f.url}>{new URL(f.url).host}</small></div>
+                <div><b title={f.name}>{f.name}</b><small title={f.url}>{f.url.startsWith("magnet:") ? "magnet bağlantısı" : new URL(f.url).host}</small></div>
                 <em>{f.kind}</em>
               </label>
             ))}
           </div>
           <div className="dl-grabbar">
-            <button onClick={() => flip(shown.map((f) => f.url), chosen.length !== shown.length)}>{chosen.length === shown.length ? "Seçimi kaldır" : "Hepsini seç"}</button>
+            <button onClick={() => flip(pickable.map((f) => f.url), chosen.length !== pickable.length)}>{chosen.length === pickable.length ? "Seçimi kaldır" : "Hepsini seç"}</button>
             <button className="go" disabled={!chosen.length || busy} onClick={start}><Download size={14} />{chosen.length} dosyayı indir</button>
           </div>
         </>

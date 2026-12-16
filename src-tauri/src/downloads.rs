@@ -871,7 +871,8 @@ fn kind_of(path: &str) -> Option<&'static str> {
         "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "svg" | "avif" | "tif" | "tiff" => "resim",
         "zip" | "rar" | "7z" | "tar" | "gz" | "xz" | "bz2" | "iso" | "img" => "arşiv",
         "pdf" | "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "epub" | "txt" | "csv" => "belge",
-        "exe" | "msi" | "apk" | "dmg" | "deb" | "rpm" | "msix" | "appx" | "torrent" => "program",
+        "torrent" => "torrent",
+        "exe" | "msi" | "apk" | "dmg" | "deb" | "rpm" | "msix" | "appx" => "program",
         _ => return None,
     })
 }
@@ -918,6 +919,58 @@ fn links_in(text: &str, base: Option<&reqwest::Url>) -> Vec<reqwest::Url> {
     out
 }
 
+/// The links of a page with the words they carry, as (address, text): `<a href="x">Click Here</a>`.
+fn anchors(html: &str, base: &reqwest::Url) -> Vec<(reqwest::Url, String)> {
+    let lower = html.to_ascii_lowercase();
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(i) = lower[from..].find("<a ") {
+        let start = from + i;
+        from = start + 3;
+        let Some(tag_end) = lower[start..].find('>').map(|e| start + e) else { break };
+        let tag = &html[start..tag_end];
+        let Some(h) = tag.to_ascii_lowercase().find("href=") else { continue };
+        let rest = &tag[h + 5..];
+        let Some(q) = rest.chars().next().filter(|c| *c == '"' || *c == '\'') else { continue };
+        let Some(end) = rest[1..].find(q) else { continue };
+        let close = lower[tag_end..].find("</a>").map_or(html.len(), |c| tag_end + c);
+        let mut text = String::new();
+        let mut in_tag = false;
+        for c in html[tag_end + 1..close].chars() {
+            match c {
+                '<' => in_tag = true,
+                '>' => in_tag = false,
+                c if !in_tag => text.push(c),
+                _ => {}
+            }
+        }
+        let text = text.replace("&amp;", "&").replace("&nbsp;", " ").split_whitespace().collect::<Vec<_>>().join(" ");
+        if let Ok(mut u) = base.join(&rest[1..1 + end].replace("&amp;", "&")) {
+            u.set_fragment(None);
+            out.push((u, text));
+        }
+    }
+    out
+}
+
+/// magnet: links written in a page or text, as (link, name).
+fn magnets_in(text: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut from = 0;
+    while let Some(i) = text[from..].find("magnet:?") {
+        let start = from + i;
+        from = start + 8;
+        let rest = &text[start..];
+        let end = rest.find(|c: char| c.is_whitespace() || "\"'<>".contains(c)).unwrap_or(rest.len());
+        let link = rest[..end].replace("&amp;", "&");
+        let name = link.split('&').find_map(|p| p.strip_prefix("dn=").or_else(|| p.strip_prefix("magnet:?dn="))).map(|n| n.replace('+', " ")).unwrap_or_else(|| "magnet".into());
+        if !out.iter().any(|(l, _)| *l == link) {
+            out.push((link, name));
+        }
+    }
+    out
+}
+
 /// Links to download from a page (only files: videos, sound, pictures, archives, documents, programs) or from pasted text (every address).
 #[tauri::command]
 pub async fn downloads_grab(input: String) -> Result<Vec<Value>, String> {
@@ -938,6 +991,16 @@ pub async fn downloads_grab(input: String) -> Result<Vec<Value>, String> {
             (input, None)
         };
         let links = links_in(&text, base.as_ref());
+        let mut extra: Vec<Value> = magnets_in(&text).into_iter().map(|(l, n)| json!({ "url": l, "name": n, "kind": "torrent" })).collect();
+        // Links to other sites with their words (a "Click Here" that leads to a short link): to open, not to download.
+        if let Some(b) = &base {
+            for (u, label) in anchors(&text, b) {
+                if label.is_empty() || kind_of(u.path()).is_some() || u.host_str() == b.host_str() || !matches!(u.scheme(), "http" | "https") || extra.iter().any(|e| e["url"] == u.as_str()) {
+                    continue;
+                }
+                extra.push(json!({ "url": u.as_str(), "name": label, "kind": "dış bağlantı" }));
+            }
+        }
         let out: Vec<Value> = links
             .iter()
             .filter_map(|u| {
@@ -945,6 +1008,7 @@ pub async fn downloads_grab(input: String) -> Result<Vec<Value>, String> {
                 let name = u.path().rsplit('/').next().filter(|n| !n.is_empty()).map(|n| reqwest::Url::parse(&format!("http://x/{n}")).ok().map(|x| x.path().trim_start_matches('/').replace("%20", " ")).unwrap_or_else(|| n.to_string())).unwrap_or_else(|| u.host_str().unwrap_or("").to_string());
                 Some(json!({ "url": u.as_str(), "name": name, "kind": kind }))
             })
+            .chain(extra)
             .take(500)
             .collect();
         if out.is_empty() {
@@ -1045,6 +1109,10 @@ mod tests {
         let html = r#"<a href="a.zip">x</a> <img src='/p/b.PNG'> <a href="https://other.org/c.mp4?x=1&amp;y=2#t">v</a> see https://example.com/d.pdf, ok <a href="page2.html">n</a>"#;
         let urls: Vec<String> = super::links_in(html, Some(&base)).iter().filter(|u| super::kind_of(u.path()).is_some()).map(|u| u.to_string()).collect();
         assert_eq!(urls, ["https://example.com/dir/a.zip", "https://other.org/c.mp4?x=1&y=2", "https://example.com/p/b.PNG", "https://example.com/d.pdf"]);
+        let page = r#"<p>Torrent - <a href="https://zovo.to/abc" target="_blank">Click <b>Here</b></a> <a href="/local">x</a></p> magnet:?xt=urn:btih:AAAA&amp;dn=Some+Game&amp;tr=udp"#;
+        let a = super::anchors(page, &base);
+        assert_eq!((a[0].0.as_str(), a[0].1.as_str()), ("https://zovo.to/abc", "Click Here"));
+        assert_eq!(super::magnets_in(page)[0], ("magnet:?xt=urn:btih:AAAA&dn=Some+Game&tr=udp".to_string(), "Some Game".to_string()));
         assert_eq!(super::kind_of("/x/y.MKV"), Some("video"));
         assert_eq!(super::kind_of("/x/y"), None);
     }
