@@ -15,6 +15,7 @@ use std::time::Duration;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 
+static VIDEOS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 const PORT: u16 = 6811; // not aria2's own 6800, in case the real one is installed
 const NO_WINDOW: u32 = 0x0800_0000;
 
@@ -136,6 +137,10 @@ fn toast(app: &AppHandle, title: &str, body: &str) {
 /// in one piece, so the half-made streams never look like finished downloads.
 fn video_get(app: AppHandle, url: String) {
     let Some(exe) = cli(&app) else { return toast(&app, "Video indirilemedi", "Komut satırı aracı kurulu değil") };
+    // The extension may hand over the same page more than once; one run per page at a time.
+    if !VIDEOS.lock().is_ok_and(|mut v| !v.contains(&url) && { v.push(url.clone()); true }) {
+        return;
+    }
     std::thread::spawn(move || {
         let (Ok(data), Some(dest)) = (data_dir(&app), crate::dock_extras::downloads_dir().map(PathBuf::from)) else { return };
         let tmp = data.join("video").join(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis()).to_string());
@@ -143,7 +148,7 @@ fn video_get(app: AppHandle, url: String) {
             return;
         }
         toast(&app, "Video indiriliyor", &url);
-        let out = Command::new(exe).args(["video-get", "-o"]).arg(&tmp).arg(&url).env("MDM_DATA_DIR", &data).creation_flags(NO_WINDOW).output();
+        let out = Command::new(exe).args(["video-get", "-q", "1080", "-o"]).arg(&tmp).arg(&url).env("MDM_DATA_DIR", &data).creation_flags(NO_WINDOW).output();
         let text = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr)).unwrap_or_default();
         let saved = text.lines().rev().find_map(|l| l.trim().strip_prefix("saved ").map(PathBuf::from));
         match saved.filter(|p| p.exists()) {
@@ -165,6 +170,9 @@ fn video_get(app: AppHandle, url: String) {
             None => toast(&app, "Video indirilemedi", text.lines().rev().find(|l| l.contains("rror")).unwrap_or("Bilinmeyen hata").trim()),
         }
         let _ = std::fs::remove_dir_all(&tmp);
+        if let Ok(mut v) = VIDEOS.lock() {
+            v.retain(|u| u != &url);
+        }
     });
 }
 
