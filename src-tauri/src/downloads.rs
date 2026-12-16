@@ -15,7 +15,17 @@ use std::time::Duration;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 
-static VIDEOS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// A video being downloaded by the command-line tool: shown in the list beside the engine's downloads.
+struct Job {
+    id: u32,
+    url: String,
+    pid: u32,
+    downloaded: u64,
+    size: u64,
+    speed: u64,
+}
+static JOBS: Mutex<Vec<Job>> = Mutex::new(Vec::new());
+static NEXT_JOB: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
 const PORT: u16 = 6811; // not aria2's own 6800, in case the real one is installed
 const NO_WINDOW: u32 = 0x0800_0000;
 
@@ -138,42 +148,84 @@ fn toast(app: &AppHandle, title: &str, body: &str) {
 fn video_get(app: AppHandle, url: String) {
     let Some(exe) = cli(&app) else { return toast(&app, "Video indirilemedi", "Komut satırı aracı kurulu değil") };
     // The extension may hand over the same page more than once; one run per page at a time.
-    if !VIDEOS.lock().is_ok_and(|mut v| !v.contains(&url) && { v.push(url.clone()); true }) {
+    let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
+    if !JOBS.lock().is_ok_and(|mut j| !j.iter().any(|x| x.url == url) && { j.push(Job { id, url: url.clone(), pid: 0, downloaded: 0, size: 0, speed: 0 }); true }) {
         return;
     }
     std::thread::spawn(move || {
-        let (Ok(data), Some(dest)) = (data_dir(&app), crate::dock_extras::downloads_dir().map(PathBuf::from)) else { return };
-        let tmp = data.join("video").join(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis()).to_string());
-        if std::fs::create_dir_all(&tmp).is_err() {
-            return;
-        }
-        toast(&app, "Video indiriliyor", &url);
-        let out = Command::new(exe).args(["video-get", "-q", "1080", "-o"]).arg(&tmp).arg(&url).env("MDM_DATA_DIR", &data).creation_flags(NO_WINDOW).output();
-        let text = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr)).unwrap_or_default();
-        let saved = text.lines().rev().find_map(|l| l.trim().strip_prefix("saved ").map(PathBuf::from));
-        match saved.filter(|p| p.exists()) {
-            Some(file) => {
-                let name = file.file_name().map(|n| n.to_owned()).unwrap_or_default();
-                let mut target = dest.join(&name);
-                for n in 1.. {
-                    if !target.exists() {
-                        break;
-                    }
-                    let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-                    let ext = file.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
-                    target = dest.join(format!("{stem} ({n}){ext}"));
-                }
-                if std::fs::rename(&file, &target).is_err() {
-                    toast(&app, "Video indirilemedi", "Dosya İndirilenler klasörüne taşınamadı");
-                }
+        let finish = |app: &AppHandle, tmp: Option<&PathBuf>, failed: Option<&str>| {
+            if let Some(why) = failed {
+                toast(app, "Video indirilemedi", why);
             }
-            None => toast(&app, "Video indirilemedi", text.lines().rev().find(|l| l.contains("rror")).unwrap_or("Bilinmeyen hata").trim()),
+            if let Some(tmp) = tmp {
+                let _ = std::fs::remove_dir_all(tmp);
+            }
+            if let Ok(mut j) = JOBS.lock() {
+                j.retain(|x| x.id != id);
+            }
+        };
+        let (Ok(data), Some(dest)) = (data_dir(&app), crate::dock_extras::downloads_dir().map(PathBuf::from)) else { return finish(&app, None, Some("Klasörler bulunamadı")) };
+        let tmp = data.join("video").join(id.to_string());
+        if std::fs::create_dir_all(&tmp).is_err() {
+            return finish(&app, None, Some("Geçici klasör açılamadı"));
         }
-        let _ = std::fs::remove_dir_all(&tmp);
-        if let Ok(mut v) = VIDEOS.lock() {
-            v.retain(|u| u != &url);
+        let child = Command::new(exe).args(["--json", "video-get", "-q", "1080", "-o"]).arg(&tmp).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(NO_WINDOW).spawn();
+        let Ok(mut child) = child else { return finish(&app, Some(&tmp), Some("Komut satırı aracı başlamadı")) };
+        if let Ok(mut j) = JOBS.lock() {
+            j.iter_mut().filter(|x| x.id == id).for_each(|x| x.pid = child.id());
         }
+        let (mut saved, mut error) = (None::<PathBuf>, None::<String>);
+        for line in std::io::BufRead::lines(std::io::BufReader::new(child.stdout.take().expect("piped"))).map_while(Result::ok) {
+            let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
+            match v["event"].as_str() {
+                Some("progress") => {
+                    if let Ok(mut j) = JOBS.lock() {
+                        j.iter_mut().filter(|x| x.id == id).for_each(|x| {
+                            (x.downloaded, x.size, x.speed) = (v["downloaded"].as_u64().unwrap_or(0), v["size"].as_u64().unwrap_or(0), v["speed"].as_u64().unwrap_or(0))
+                        });
+                    }
+                }
+                Some("done") => saved = v["path"].as_str().map(PathBuf::from),
+                _ => {}
+            }
+            if let Some(e) = v["error"].as_str() {
+                error = Some(e.to_string());
+            }
+        }
+        let _ = child.wait();
+        let Some(file) = saved.filter(|p| p.exists()) else {
+            // A video taken off the list was stopped on purpose: no card for that.
+            let stopped = JOBS.lock().is_ok_and(|j| !j.iter().any(|x| x.id == id));
+            return finish(&app, Some(&tmp), if stopped { None } else { Some(error.as_deref().unwrap_or("Bilinmeyen hata")) });
+        };
+        let mut target = dest.join(file.file_name().unwrap_or_default());
+        for n in 1.. {
+            if !target.exists() {
+                break;
+            }
+            let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            let ext = file.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+            target = dest.join(format!("{stem} ({n}){ext}"));
+        }
+        let moved = std::fs::rename(&file, &target).is_ok();
+        finish(&app, Some(&tmp), if moved { None } else { Some("Dosya İndirilenler klasörüne taşınamadı") });
     });
+}
+
+/// The videos in progress, shaped like the engine's entries so the list shows them the same way.
+fn video_entries() -> Vec<Value> {
+    JOBS.lock().map(|j| j.iter().map(|x| {
+        let name = format!("Video · {}", x.url.split("://").last().unwrap_or(&x.url).replace('/', "›"));
+        json!({ "gid": format!("video-{}", x.id), "status": "active", "totalLength": x.size.to_string(), "completedLength": x.downloaded.to_string(), "downloadSpeed": x.speed.to_string(), "files": [{ "path": name, "uris": [] }] })
+    }).collect()).unwrap_or_default()
+}
+
+/// Stops a video download: its tool (and yt-dlp under it) is ended, and the job leaves the list.
+fn video_stop(id: u32) {
+    let Some(pid) = JOBS.lock().ok().and_then(|mut j| { let pid = j.iter().find(|x| x.id == id).map(|x| x.pid); j.retain(|x| x.id != id); pid }) else { return };
+    if pid != 0 {
+        let _ = Command::new("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).creation_flags(NO_WINDOW).status();
+    }
 }
 
 /// Video pages the browser extension handed the engine as plain links: take them back (with the page saved in their place)
@@ -283,6 +335,7 @@ pub async fn downloads_list(app: AppHandle) -> Result<Vec<Value>, String> {
             params.push(keys.clone());
             out.extend(call(&secret, method, params)?.as_array().cloned().unwrap_or_default());
         }
+        out.splice(0..0, video_entries());
         Ok(out)
     })
     .await
@@ -320,6 +373,9 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>)
 #[tauri::command]
 pub async fn downloads_action(app: AppHandle, gid: String, action: String) -> Result<(), String> {
     blocking(move || {
+        if let Some(id) = gid.strip_prefix("video-").and_then(|i| i.parse().ok()) {
+            return if action == "remove" { video_stop(id); Ok(()) } else { Err("Video duraklatılamaz".into()) };
+        }
         let secret = ensure(&app)?;
         let id = vec![json!(gid)];
         match action.as_str() {

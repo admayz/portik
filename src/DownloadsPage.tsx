@@ -144,7 +144,7 @@ function Downloads() {
                 <span>{detail(d)}</span>
               </div>
               <div className="dl-act">
-                {running && <button onClick={() => act(d.gid, "pause")} title="Duraklat" aria-label="Duraklat"><Pause size={15} /></button>}
+                {running && !d.gid.startsWith("video-") && <button onClick={() => act(d.gid, "pause")} title="Duraklat" aria-label="Duraklat"><Pause size={15} /></button>}
                 {d.status === "paused" && <button onClick={() => act(d.gid, "resume")} title="Devam et" aria-label="Devam et"><Play size={15} /></button>}
                 {d.status === "complete" && d.files?.[0]?.path && (
                   <button onClick={() => invoke("open_download", { path: d.files[0].path.replace(/\//g, "\\"), reveal: true }).catch((e) => setError(String(e)))} title="Klasörde göster" aria-label="Klasörde göster"><Folder size={15} /></button>
