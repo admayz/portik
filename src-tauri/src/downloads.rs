@@ -24,6 +24,10 @@ struct Job {
     downloaded: u64,
     size: u64,
     speed: u64,
+    /// "active" while it runs; then "complete" (with `path`) or "error" (with `message`), kept in the list until removed.
+    state: &'static str,
+    path: String,
+    message: String,
 }
 static JOBS: Mutex<Vec<Job>> = Mutex::new(Vec::new());
 /// Video pages waiting for the person to pick a quality: (id, address).
@@ -119,8 +123,9 @@ fn limits(app: &AppHandle) -> (u32, u32) {
 }
 
 fn apply_limits(app: &AppHandle, secret: &str) {
-    let (split, kb) = limits(app);
-    let _ = call(secret, "aria2.changeGlobalOption", vec![json!({ "split": split.to_string(), "max-connection-per-server": split.to_string(), "max-overall-download-limit": (kb as u64 * 1024).to_string() })]);
+    // The engine takes the speed limit globally; the number of parts is given to each download as it is added.
+    let kb = limits(app).1;
+    let _ = call(secret, "aria2.changeGlobalOption", vec![json!({ "max-overall-download-limit": (kb as u64 * 1024).to_string() })]);
 }
 
 #[tauri::command]
@@ -208,11 +213,11 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
     let Some(exe) = cli(&app) else { return toast(&app, "Video indirilemedi", "Komut satırı aracı kurulu değil") };
     // The extension may hand over the same page more than once; one run per page at a time.
     let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
-    if !JOBS.lock().is_ok_and(|mut j| !j.iter().any(|x| x.url == url) && { j.push(Job { id, url: url.clone(), title: title.clone().unwrap_or_default(), pid: 0, downloaded: 0, size: 0, speed: 0 }); true }) {
+    if !JOBS.lock().is_ok_and(|mut j| !j.iter().any(|x| x.url == url && x.state == "active") && { j.push(Job { id, url: url.clone(), title: title.clone().unwrap_or_default(), pid: 0, downloaded: 0, size: 0, speed: 0, state: "active", path: String::new(), message: String::new() }); true }) {
         return;
     }
     std::thread::spawn(move || {
-        let finish = |app: &AppHandle, tmp: Option<&PathBuf>, failed: Option<&str>| {
+        let finish = |app: &AppHandle, tmp: Option<&PathBuf>, failed: Option<&str>, saved: Option<&PathBuf>| {
             if let Some(why) = failed {
                 toast(app, "Video indirilemedi", why);
             }
@@ -220,13 +225,17 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
                 let _ = std::fs::remove_dir_all(tmp);
             }
             if let Ok(mut j) = JOBS.lock() {
-                j.retain(|x| x.id != id);
+                match (failed, saved) {
+                    (None, Some(path)) => j.iter_mut().filter(|x| x.id == id).for_each(|x| (x.state, x.path, x.speed) = ("complete", path.to_string_lossy().into_owned(), 0)),
+                    (Some(why), _) => j.iter_mut().filter(|x| x.id == id).for_each(|x| (x.state, x.message, x.speed) = ("error", why.to_string(), 0)),
+                    _ => j.retain(|x| x.id != id), // stopped on purpose
+                }
             }
         };
-        let (Ok(data), Some(dest)) = (data_dir(&app), crate::dock_extras::downloads_dir().map(PathBuf::from)) else { return finish(&app, None, Some("Klasörler bulunamadı")) };
+        let (Ok(data), Some(dest)) = (data_dir(&app), crate::dock_extras::downloads_dir().map(PathBuf::from)) else { return finish(&app, None, Some("Klasörler bulunamadı"), None) };
         let tmp = data.join("video").join(id.to_string());
         if std::fs::create_dir_all(&tmp).is_err() {
-            return finish(&app, None, Some("Geçici klasör açılamadı"));
+            return finish(&app, None, Some("Geçici klasör açılamadı"), None);
         }
         let mut cmd = Command::new(exe);
         cmd.arg("--json").arg("video-get");
@@ -238,7 +247,7 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
             cmd.args(["--container", c]);
         }
         let child = cmd.arg("-o").arg(&tmp).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(NO_WINDOW).spawn();
-        let Ok(mut child) = child else { return finish(&app, Some(&tmp), Some("Komut satırı aracı başlamadı")) };
+        let Ok(mut child) = child else { return finish(&app, Some(&tmp), Some("Komut satırı aracı başlamadı"), None) };
         if let Ok(mut j) = JOBS.lock() {
             j.iter_mut().filter(|x| x.id == id).for_each(|x| x.pid = child.id());
         }
@@ -264,7 +273,7 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
         let Some(file) = saved.filter(|p| p.exists()) else {
             // A video taken off the list was stopped on purpose: no card for that.
             let stopped = JOBS.lock().is_ok_and(|j| !j.iter().any(|x| x.id == id));
-            return finish(&app, Some(&tmp), if stopped { None } else { Some(error.as_deref().unwrap_or("Bilinmeyen hata")) });
+            return finish(&app, Some(&tmp), if stopped { None } else { Some(error.as_deref().unwrap_or("Bilinmeyen hata")) }, None);
         };
         let mut target = dest.join(file.file_name().unwrap_or_default());
         for n in 1.. {
@@ -276,7 +285,7 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
             target = dest.join(format!("{stem} ({n}){ext}"));
         }
         let moved = std::fs::rename(&file, &target).is_ok();
-        finish(&app, Some(&tmp), if moved { None } else { Some("Dosya İndirilenler klasörüne taşınamadı") });
+        finish(&app, Some(&tmp), if moved { None } else { Some("Dosya İndirilenler klasörüne taşınamadı") }, Some(&target));
     });
 }
 
@@ -284,13 +293,15 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
 fn video_entries() -> Vec<Value> {
     JOBS.lock().map(|j| j.iter().map(|x| {
         let name = if x.title.is_empty() { format!("Video · {}", x.url.split("://").last().unwrap_or(&x.url).replace('/', "›")) } else { x.title.clone() };
-        json!({ "gid": format!("video-{}", x.id), "video": true, "status": "active", "totalLength": x.size.to_string(), "completedLength": x.downloaded.to_string(), "downloadSpeed": x.speed.to_string(), "files": [{ "path": name, "uris": [] }] })
+        let done = x.state == "complete";
+        let (total, got) = if done { let n = std::fs::metadata(&x.path).map_or(0, |m| m.len()); (n, n) } else { (x.size, x.downloaded) };
+        json!({ "gid": format!("video-{}", x.id), "video": true, "status": x.state, "errorMessage": x.message, "totalLength": total.to_string(), "completedLength": got.to_string(), "downloadSpeed": x.speed.to_string(), "files": [{ "path": if done { x.path.clone() } else { name }, "uris": [{ "uri": x.url }] }] })
     }).collect()).unwrap_or_default()
 }
 
 /// Asks which quality to download: the window opens with the page's choices.
 fn ask_video(app: &AppHandle, url: String) {
-    let known = JOBS.lock().is_ok_and(|j| j.iter().any(|x| x.url == url));
+    let known = JOBS.lock().is_ok_and(|j| j.iter().any(|x| x.url == url && x.state == "active"));
     let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
     let added = ASKING.lock().is_ok_and(|mut a| !known && !a.iter().any(|(_, u)| *u == url) && { a.push((id, url)); true });
     if added {
@@ -337,8 +348,8 @@ pub fn downloads_video_cancel(url: String) {
 
 /// Stops a video download: its tool (and yt-dlp under it) is ended, and the job leaves the list.
 fn video_stop(id: u32) {
-    let Some(pid) = JOBS.lock().ok().and_then(|mut j| { let pid = j.iter().find(|x| x.id == id).map(|x| x.pid); j.retain(|x| x.id != id); pid }) else { return };
-    if pid != 0 {
+    let Some((pid, running)) = JOBS.lock().ok().and_then(|mut j| { let r = j.iter().find(|x| x.id == id).map(|x| (x.pid, x.state == "active")); j.retain(|x| x.id != id); r }) else { return };
+    if pid != 0 && running {
         let _ = Command::new("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).creation_flags(NO_WINDOW).status();
     }
 }
@@ -474,7 +485,8 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>)
             return Ok(());
         }
         let secret = ensure(&app)?;
-        let options = json!({ "dir": crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")? });
+        let parts = limits(&app).0.to_string();
+        let options = json!({ "dir": crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?, "split": parts, "max-connection-per-server": parts });
         match torrent {
             Some(data) => call(&secret, "aria2.addTorrent", vec![json!(data), json!([]), options])?,
             None => call(&secret, "aria2.addUri", vec![json!([url]), options])?,

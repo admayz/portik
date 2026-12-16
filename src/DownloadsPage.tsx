@@ -131,7 +131,7 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
   return (
     <div className="dl-more">
       <dl>
-        {row("Durum", d.video ? "İndiriliyor (video)" : STATUS[d.status] ?? d.status)}
+        {row("Durum", STATUS[d.status] ?? d.status)}
         {row("Dosya boyutu", total ? size(total) : "")}
         {row("İndirilen", total ? `${size(done)} (%${((done * 100) / total).toFixed(1)})` : size(done))}
         {row("Hız", d.status === "active" ? `${size(speed)}/sn` : "")}
@@ -141,7 +141,7 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
         {row("Konum", more?.status?.dir?.replace(/\//g, "\\") ?? "")}
         {row("Bağlantı", more?.status?.connections && d.status === "active" ? `${more.status.connections} parça` : "")}
       </dl>
-      {d.status === "active" && !d.video && conns.length > 0 && (
+      {d.status === "active" && !d.video && conns.length > 1 && (
         <div className="dl-conns" title="Her çubuk bir bağlantı; yükseklik hızı gösterir">
           {conns.map((c, i) => <i key={i} style={{ height: `${Math.max(8, (Number(c.downloadSpeed) * 100) / peak)}%` }} />)}
         </div>
