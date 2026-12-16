@@ -219,43 +219,55 @@ function QueueSettings({ onError }: { onError: (e: string) => void }) {
   const save = (next: QueueCfg) => { setQ(next); invoke("downloads_queue_set", { queue: next }).catch((e) => onError(String(e))); };
   const run = (on: boolean) => invoke("downloads_queue_run", { on }).catch((e) => onError(String(e)));
   return (
-    <div className="dl-settings">
-      <div><span>Aynı anda inen sayısı</span>
-        <div className="dl-seg">{[1, 2, 3, 4, 6, 8].map((n) => <button key={n} className={q.concurrent === n ? "on" : ""} onClick={() => save({ ...q, concurrent: n })}>{n}</button>)}</div>
-      </div>
-      <div><span>Zamanlayıcı</span>
-        <div className="dl-seg">
-          <button className={q.enabled ? "on" : ""} onClick={() => save({ ...q, enabled: !q.enabled })}>{q.enabled ? "Açık" : "Kapalı"}</button>
-          <label className="dl-time">Başlangıç <input type="time" value={q.start} onChange={(e) => e.target.value && save({ ...q, start: e.target.value })} /></label>
-          <button className={q.wake ? "on" : ""} onClick={() => save({ ...q, wake: !q.wake })} title="Bilgisayar uykudaysa başlangıç saatinde uyandırır">Uyandır</button>
-          <label className="dl-time">Bitiş <input type="time" value={q.stop} onChange={(e) => save({ ...q, stop: e.target.value })} /></label>
+    <>
+      <Pref name="Aynı anda" hint="En fazla kaç indirme birlikte sürer">
+        <Seg value={q.concurrent} options={[1, 2, 3, 4, 6, 8].map((n) => [n, String(n)])} onPick={(n) => save({ ...q, concurrent: n })} />
+      </Pref>
+      <Pref name="Zamanlayıcı" hint="Belirli saatlerde indir">
+        <Switch on={q.enabled} onClick={() => save({ ...q, enabled: !q.enabled })} label="Zamanlayıcı" />
+      </Pref>
+      {q.enabled && (
+        <div className="dl-sub">
+          <label>Başlangıç <input type="time" value={q.start} onChange={(e) => e.target.value && save({ ...q, start: e.target.value })} /></label>
+          <label>Bitiş <input type="time" value={q.stop} onChange={(e) => save({ ...q, stop: e.target.value })} /></label>
+          <label>Uyandır <Switch on={q.wake} onClick={() => save({ ...q, wake: !q.wake })} label="Bilgisayarı uyandır" /></label>
         </div>
-      </div>
-      <div><span>Hepsi bitince</span>
-        <div className="dl-seg">{[["none", "Hiçbir şey"], ["sleep", "Uyku"], ["shutdown", "Bilgisayarı kapat"]].map(([k, l]) => <button key={k} className={q.after === k ? "on" : ""} onClick={() => save({ ...q, after: k })}>{l}</button>)}</div>
-      </div>
-      <div className="dl-seg"><button onClick={() => run(true)}>Hepsini başlat</button><button onClick={() => run(false)}>Hepsini durdur</button></div>
-      <p>Zamanlayıcı açıkken, bitiş saati dışında eklenenler başlangıç saatini bekler. Bitiş boşsa pencere 8 saat sürer. Uyku ve kapatma öncesi 60 saniye iptal edebilirsin.</p>
-    </div>
+      )}
+      <Pref name="Hepsi bitince">
+        <Seg value={q.after} options={[["none", "Bir şey yapma"], ["sleep", "Uyku"], ["shutdown", "Kapat"]]} onPick={(k) => save({ ...q, after: k })} />
+      </Pref>
+      <div className="dl-runall"><button onClick={() => run(true)}><Play size={13} />Hepsini başlat</button><button onClick={() => run(false)}><Pause size={13} />Hepsini durdur</button></div>
+    </>
   );
 }
 
 /** Parts per download and a speed ceiling for all downloads. */
+/** One setting: name (and a hint) on the left, its control on the right. */
+function Pref({ name, hint, children }: { name: string; hint?: string; children: React.ReactNode }) {
+  return <div className="dl-pref"><div><b>{name}</b>{hint && <small>{hint}</small>}</div>{children}</div>;
+}
+/** A row of choices in one pill track. */
+function Seg<T extends string | number>({ value, options, onPick }: { value: T; options: [T, string][]; onPick: (v: T) => void }) {
+  return <div className="dl-seg">{options.map(([v, label]) => <button key={String(v)} className={value === v ? "on" : ""} onClick={() => onPick(v)}>{label}</button>)}</div>;
+}
+function Switch({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
+  return <button className={`dl-switch${on ? " on" : ""}`} onClick={onClick} role="switch" aria-checked={on} aria-label={label}><i /></button>;
+}
+
 function Settings() {
   const [s, setS] = useState<{ split: number; limitKb: number } | null>(null);
   useEffect(() => { invoke<{ split: number; limitKb: number }>("downloads_settings").then(setS); }, []);
   const save = (next: { split: number; limitKb: number }) => { setS(next); invoke("downloads_settings_set", { split: next.split, limitKb: next.limitKb }); };
   if (!s) return null;
   return (
-    <div className="dl-settings">
-      <div><span>Parça sayısı</span>
-        <div className="dl-seg">{[1, 2, 4, 6, 8, 12, 16].map((n) => <button key={n} className={s.split === n ? "on" : ""} onClick={() => save({ ...s, split: n })}>{n}</button>)}</div>
-      </div>
-      <div><span>Hız sınırı (hepsi için)</span>
-        <div className="dl-seg">{LIMITS.map((m) => <button key={m} className={s.limitKb === m * 1024 ? "on" : ""} onClick={() => save({ ...s, limitKb: m * 1024 })}>{m === 0 ? "Sınırsız" : `${m} MB/sn`}</button>)}</div>
-      </div>
-      <p>Parçalar yeni başlayan indirmelere uygulanır; bir dosyayı aynı anda o kadar parçadan çeker.</p>
-    </div>
+    <>
+      <Pref name="Parça sayısı" hint="Bir dosya aynı anda bu kadar parçadan iner">
+        <Seg value={s.split} options={[1, 2, 4, 8, 16].map((n) => [n, String(n)])} onPick={(n) => save({ ...s, split: n })} />
+      </Pref>
+      <Pref name="Hız sınırı" hint="Tüm indirmeler için">
+        <Seg value={s.limitKb} options={LIMITS.map((m) => [m * 1024, m === 0 ? "Sınırsız" : `${m} MB`])} onPick={(kb) => save({ ...s, limitKb: kb })} />
+      </Pref>
+    </>
   );
 }
 
@@ -355,7 +367,7 @@ function Downloads() {
           <button type="button" onClick={() => file.current?.click()} title=".torrent dosyası ekle" aria-label=".torrent dosyası ekle"><FileUp size={16} /></button>
           <input ref={file} type="file" accept=".torrent" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) addTorrent(f); e.target.value = ""; }} />
         </form>
-        {prefs && <><Settings /><QueueSettings onError={setError} /></>}
+        {prefs && <div className="dl-prefs"><Settings /><hr /><QueueSettings onError={setError} /></div>}
         {error && <p className="dl-error">{error}</p>}
         <div className="dl-list">
           {items?.length === 0 && <p className="dl-empty">Henüz indirme yok</p>}

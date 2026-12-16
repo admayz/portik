@@ -53,12 +53,6 @@
 .dl .dl-limit button, .dl .dl-seg button, .dl .dl-box button { width: auto; height: auto; padding: 4px 11px; border-radius: 999px; font-size: 12px; opacity: 0.75; background: rgba(255, 255, 255, 0.07); display: inline-flex; align-items: center; gap: 5px; }
 .dl .dl-limit button.on, .dl .dl-seg button.on, .dl .dl-box button.on { opacity: 1; background: var(--nectar-accent, #0a84ff); color: #fff; }
 .dl-box { display: inline-flex; gap: 4px; margin-left: auto; }
-.dl-settings { margin: 0 14px 10px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.06); display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; }
-.dl-settings > div { display: flex; flex-direction: column; gap: 6px; }
-.dl-settings > div > span { opacity: 0.6; }
-.dl-settings p { margin: 0; font-size: 11.5px; opacity: 0.5; }
-.dl-time { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; opacity: 0.75; }
-.dl-time input { border: 0; outline: 0; color: inherit; font: inherit; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color-scheme: dark; }
 .dl-after { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 159, 10, 0.18); font-size: 13px; }
 .dl-after span { flex: 1; }
 .dl .dl-after button { width: auto; height: auto; padding: 5px 14px; border-radius: 999px; background: #ff9f0a; color: #000; opacity: 1; font-size: 12px; font-weight: 600; }
@@ -82,3 +76,24 @@
 .dl .dl-back { align-self: flex-start; margin-left: -8px; }
 .dl-switch { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
 .dl-switch input { width: 16px; height: 16px; accent-color: var(--nectar-accent, #0a84ff); }
+
+/* Settings: flat rows, no boxes. */
+.dl-prefs { margin: 0 18px 12px; display: flex; flex-direction: column; font-size: 13px; }
+.dl-prefs hr { border: 0; height: 1px; background: rgba(255, 255, 255, 0.08); margin: 8px 0; }
+.dl-pref { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 0; }
+.dl-pref > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dl-pref b { font-weight: 500; }
+.dl-pref small { font-size: 11px; opacity: 0.5; }
+.dl-prefs .dl-seg { flex-wrap: nowrap; gap: 0; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); flex-shrink: 0; }
+.dl .dl-prefs .dl-seg button { background: transparent; opacity: 0.65; padding: 4px 11px; white-space: nowrap; }
+.dl .dl-prefs .dl-seg button.on { background: var(--nectar-accent, #0a84ff); opacity: 1; }
+.dl-switch { width: 38px; height: 22px; border-radius: 999px; border: 0; padding: 0; position: relative; flex-shrink: 0; background: rgba(255, 255, 255, 0.18); cursor: pointer; transition: background 0.15s; }
+.dl-switch i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.dl-switch.on { background: var(--nectar-accent, #0a84ff); }
+.dl-switch.on i { transform: translateX(16px); }
+.dl-sub { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 2px 0 8px; font-size: 12px; }
+.dl-sub label { display: inline-flex; align-items: center; gap: 8px; opacity: 0.85; }
+.dl-sub input[type="time"] { border: 0; outline: 0; font: inherit; color: inherit; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color-scheme: dark; }
+.dl-runall { display: flex; gap: 8px; padding-top: 6px; }
+.dl .dl-runall button { width: auto; height: auto; flex: 1; justify-content: center; display: inline-flex; align-items: center; gap: 6px; padding: 7px 0; border-radius: 999px; font-size: 12px; background: rgba(255, 255, 255, 0.07); opacity: 0.85; }
+.dl .dl-runall button:hover { opacity: 1; background: rgba(255, 255, 255, 0.12); }
