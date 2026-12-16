@@ -20,6 +20,8 @@ struct Job {
     id: u32,
     url: String,
     title: String,
+    /// The quality chosen ("1080p MP4 · AV1", "Yalnız ses MP3"), for the details.
+    label: String,
     pid: u32,
     downloaded: u64,
     size: u64,
@@ -32,6 +34,10 @@ struct Job {
 static JOBS: Mutex<Vec<Job>> = Mutex::new(Vec::new());
 /// Video pages waiting for the person to pick a quality: (id, address).
 static ASKING: Mutex<Vec<(u32, String)>> = Mutex::new(Vec::new());
+/// Names asked for downloads still running (gid, name): the engine takes a new name only at its next start, so the file is
+/// renamed when it is finished. `RENAMED` remembers where it went, for the list.
+static RENAMES: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+static RENAMED: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 static NEXT_JOB: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
 const PORT: u16 = 6811; // not aria2's own 6800, in case the real one is installed
 const NO_WINDOW: u32 = 0x0800_0000;
@@ -171,6 +177,24 @@ pub async fn downloads_ping(url: String) -> Option<u64> {
     .ok()
 }
 
+/// Gives a download that has not finished another name: its file gets it once it is complete.
+#[tauri::command]
+pub async fn downloads_rename(app: AppHandle, gid: String, name: String) -> Result<(), String> {
+    blocking(move || {
+        let name = name.trim().to_string();
+        if name.is_empty() || name.len() > 200 || name.chars().any(|c| "\\/:*?\"<>|".contains(c) || c.is_control()) {
+            return Err("Geçersiz dosya adı".into());
+        }
+        ensure(&app)?;
+        if let Ok(mut r) = RENAMES.lock() {
+            r.retain(|(g, _)| *g != gid);
+            r.push((gid, name));
+        }
+        Ok(())
+    })
+    .await
+}
+
 /// A download's details: status, connections and servers, and its own speed limit.
 #[tauri::command]
 pub async fn downloads_details(app: AppHandle, gid: String) -> Result<Value, String> {
@@ -178,7 +202,17 @@ pub async fn downloads_details(app: AppHandle, gid: String) -> Result<Value, Str
         if let Some(id) = gid.strip_prefix("video-").and_then(|i| i.parse::<u32>().ok()) {
             let j = JOBS.lock().map_err(|e| e.to_string())?;
             let x = j.iter().find(|x| x.id == id).ok_or("Video bitti")?;
-            return Ok(json!({ "video": true, "url": x.url }));
+            // Video and sound come as separate streams, each with its own connections and state file in the scratch folder.
+            let mut streams = Vec::new();
+            for f in data_dir(&app).ok().and_then(|d| std::fs::read_dir(d.join("video").join(id.to_string())).ok()).into_iter().flatten().flatten() {
+                let path = f.path();
+                if path.to_string_lossy().ends_with(".mdm.json") {
+                    if let Some(v) = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
+                        streams.push(json!({ "size": v["size"], "list": v["segments"] }));
+                    }
+                }
+            }
+            return Ok(json!({ "video": true, "url": x.url, "label": x.label, "streams": streams }));
         }
         let secret = ensure(&app)?;
         let status = call(&secret, "aria2.tellStatus", vec![json!(gid), json!(["status", "connections", "dir", "errorMessage", "numPieces", "pieceLength", "files"])])?;
@@ -232,11 +266,11 @@ fn toast(app: &AppHandle, title: &str, body: &str) {
 
 /// Downloads a video with yt-dlp (through the command-line tool) into a scratch folder, then moves the result to Downloads
 /// in one piece, so the half-made streams never look like finished downloads.
-fn video_get(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>) {
+fn video_get(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>, label: Option<String>) {
     let Some(exe) = cli(&app) else { return toast(&app, "Video indirilemedi", "Komut satırı aracı kurulu değil") };
     // The extension may hand over the same page more than once; one run per page at a time.
     let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
-    if !JOBS.lock().is_ok_and(|mut j| !j.iter().any(|x| x.url == url && x.state == "active") && { j.push(Job { id, url: url.clone(), title: title.clone().unwrap_or_default(), pid: 0, downloaded: 0, size: 0, speed: 0, state: "active", path: String::new(), message: String::new() }); true }) {
+    if !JOBS.lock().is_ok_and(|mut j| !j.iter().any(|x| x.url == url && x.state == "active") && { j.push(Job { id, url: url.clone(), title: title.clone().unwrap_or_default(), label: label.clone().unwrap_or_default(), pid: 0, downloaded: 0, size: 0, speed: 0, state: "active", path: String::new(), message: String::new() }); true }) {
         return;
     }
     std::thread::spawn(move || {
@@ -355,11 +389,11 @@ pub async fn downloads_video_info(app: AppHandle, url: String) -> Result<Value, 
 
 /// Starts the chosen quality (`format` is a selector from the page's choices; empty: best up to 1080p).
 #[tauri::command]
-pub fn downloads_video_start(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>) {
+pub fn downloads_video_start(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>, label: Option<String>) {
     if let Ok(mut a) = ASKING.lock() {
         a.retain(|(_, u)| *u != url);
     }
-    video_get(app, url, format, container, title);
+    video_get(app, url, format, container, title, label);
 }
 
 #[tauri::command]
@@ -374,6 +408,42 @@ fn video_stop(id: u32) {
     let Some((pid, running)) = JOBS.lock().ok().and_then(|mut j| { let r = j.iter().find(|x| x.id == id).map(|x| (x.pid, x.state == "active")); j.retain(|x| x.id != id); r }) else { return };
     if pid != 0 && running {
         let _ = Command::new("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).creation_flags(NO_WINDOW).status();
+    }
+}
+
+/// Finished downloads that were given a name: the file is renamed (never over another file) and the list shows the new place.
+fn apply_renames(secret: &str) {
+    let wanted = RENAMES.lock().map(|r| r.clone()).unwrap_or_default();
+    if wanted.is_empty() {
+        return;
+    }
+    let Ok(list) = call(secret, "aria2.tellStopped", vec![json!(0), json!(50), json!(["gid", "status", "files"])]) else { return };
+    for d in list.as_array().into_iter().flatten() {
+        let gid = d["gid"].as_str().unwrap_or("");
+        let Some((_, name)) = wanted.iter().find(|(g, _)| g == gid) else { continue };
+        if d["status"] != "complete" {
+            if d["status"] == "error" || d["status"] == "removed" {
+                RENAMES.lock().map(|mut r| r.retain(|(g, _)| g != gid)).ok();
+            }
+            continue;
+        }
+        let Some(old) = d["files"][0]["path"].as_str().map(PathBuf::from) else { continue };
+        let mut target = old.with_file_name(name);
+        for n in 1.. {
+            if !target.exists() {
+                break;
+            }
+            let (stem, ext) = (std::path::Path::new(name).file_stem().unwrap_or_default().to_string_lossy().into_owned(), std::path::Path::new(name).extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default());
+            target = old.with_file_name(format!("{stem} ({n}){ext}"));
+        }
+        // The engine may still be putting the finished file in place: try again next second.
+        if !old.exists() {
+            continue;
+        }
+        if std::fs::rename(&old, &target).is_ok() {
+            RENAMED.lock().map(|mut r| r.push((gid.to_string(), target.to_string_lossy().replace('\\', "/")))).ok();
+        }
+        RENAMES.lock().map(|mut r| r.retain(|(g, _)| g != gid)).ok();
     }
 }
 
@@ -424,6 +494,7 @@ fn watch(app: AppHandle, secret: String) {
             let _ = app.emit("downloads-progress", json!({ "count": downloading.len(), "pct": pct, "speed": sum("downloadSpeed") }));
 
             redirect_videos(&app, &secret);
+            apply_renames(&secret);
             let queued = call(&secret, "aria2.tellWaiting", vec![json!(0), json!(100), json!(["status"])])
                 .ok()
                 .and_then(|w| w.as_array().map(|a| a.iter().any(|d| d["status"] == "waiting")))
@@ -483,6 +554,11 @@ pub async fn downloads_list(app: AppHandle) -> Result<Vec<Value>, String> {
         ] {
             params.push(keys.clone());
             out.extend(call(&secret, method, params)?.as_array().cloned().unwrap_or_default());
+        }
+        for d in out.iter_mut() {
+            if let Some(path) = RENAMED.lock().ok().and_then(|r| r.iter().find(|(g, _)| d["gid"] == g.as_str()).map(|(_, p)| p.clone())) {
+                d["files"][0]["path"] = json!(path);
+            }
         }
         out.splice(0..0, asking_entries().into_iter().chain(video_entries()));
         Ok(out)

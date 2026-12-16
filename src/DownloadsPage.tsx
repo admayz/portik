@@ -29,8 +29,11 @@ type Details = {
   status?: { connections?: string; dir?: string; files?: { path: string; uris?: { uri: string }[] }[] };
   servers?: { servers: { uri: string; currentUri: string; downloadSpeed: string }[] }[];
   option?: Record<string, string>;
-  segments?: { size: number; list: { start: number; cursor: number; end: number }[] } | null;
+  segments?: { size: number; list: Seg[] } | null;
+  label?: string;
+  streams?: { size: number; list: Seg[] }[];
 };
+type Seg = { start: number; cursor: number; end: number };
 type Choice = { format: string; label: string; size: number | null; approx: boolean; height: number | null };
 type Info = { title: string; choices: Choice[] };
 
@@ -71,8 +74,8 @@ function VideoPicker({ url, onDone }: { url: string; onDone: () => void }) {
   const isAudio = (c: Choice) => /^audio only/i.test(c.label);
   const shown = info?.choices.filter((c) => isAudio(c) === audio) ?? [];
   const label = (c: Choice) => c.label.replace(/^Audio only/i, "Yalnız ses").replace(/^Most compatible/i, "En uyumlu").replace(/ · /g, " · ");
-  const start = (format: string) => {
-    invoke("downloads_video_start", { url, format, container: audio ? null : container, title: info?.title });
+  const start = (format: string, quality: string) => {
+    invoke("downloads_video_start", { url, format, container: audio ? null : container, title: info?.title, label: quality });
     onDone();
   };
   const cancel = () => { invoke("downloads_video_cancel", { url }); onDone(); };
@@ -98,7 +101,7 @@ function VideoPicker({ url, onDone }: { url: string; onDone: () => void }) {
           </div>
           <div className="dl-choices">
             {shown.map((c, i) => (
-              <button key={c.format} className={i === 0 ? "best" : ""} onClick={() => start(c.format)}>
+              <button key={c.format} className={i === 0 ? "best" : ""} onClick={() => start(c.format, label(c))}>
                 <span>{label(c)}</span>
                 <em>{c.size ? `${c.approx ? "≈ " : ""}${size(c.size)}` : ""}</em>
               </button>
@@ -112,6 +115,40 @@ function VideoPicker({ url, onDone }: { url: string; onDone: () => void }) {
 }
 
 const LIMITS = [0, 1, 2, 5, 10, 20];
+/** Where each connection started and how far it has got: a bar of the whole file, and a row per connection. */
+function Parts({ size: whole, list, title }: { size: number; list: Seg[]; title?: string }) {
+  if (!list?.length || !whole) return null;
+  return (
+    <div className="dl-parts">
+      <span>{title ?? "Bağlantılara göre ilerleme"}</span>
+      <div className="dl-bar">
+        {list.map((g, i) => <i key={i} style={{ left: `${(g.start * 100) / whole}%`, width: `${((g.cursor - g.start) * 100) / whole}%` }} />)}
+        {list.slice(1).map((g, i) => <b key={i} style={{ left: `${(g.start * 100) / whole}%` }} />)}
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>İndirilen</th><th>Durum</th></tr></thead>
+        <tbody>
+          {list.map((g, i) => <tr key={i}><td>{i + 1}</td><td>{size(g.cursor - g.start)}</td><td>{g.cursor >= g.end ? "Bitti" : "Veri alınıyor…"}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** A name for a download that has not finished. */
+function Rename({ d, onError }: { d: Item; onError: (e: string) => void }) {
+  const [text, setText] = useState("");
+  const [done, setDone] = useState(false);
+  const go = () => { if (text.trim()) invoke("downloads_rename", { gid: d.gid, name: text }).then(() => { setDone(true); setText(""); }).catch((e) => onError(String(e))); };
+  return (
+    <form className="dl-rename" onSubmit={(e) => { e.preventDefault(); go(); }}>
+      <span>Yeniden adlandır</span>
+      <input value={text} onChange={(e) => { setText(e.target.value); setDone(false); }} placeholder={name(d)} spellCheck={false} />
+      <button type="submit" disabled={!text.trim()}>{done ? "Tamam" : "Onayla"}</button>
+      {done && <em>İndirme bitince bu adla kaydedilir</em>}
+    </form>
+  );
+}
 /** The details of one download (like a download manager's properties box), live while it is open. */
 function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
   const [more, setMore] = useState<Details | null>(null);
@@ -145,33 +182,18 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
         {row("Sunucu", host(url) + (ping === null ? "" : ` · yaklaşık ${ping} ms (${ping < 60 ? "yakın" : ping < 150 ? "orta" : "uzak"})`))}
         {row("Devam edilebilir", segs.length > 0 ? "Evet" : "")}
         {row("Adres", url)}
+        {row("Kalite", more?.label ?? "")}
         {row("Konum", more?.status?.dir?.replace(/\//g, "\\") ?? "")}
         {row("Bağlantı", more?.status?.connections && d.status === "active" ? `${more.status.connections} parça` : "")}
       </dl>
-      {d.status === "active" && !d.video && segs.length > 0 && whole > 0 && (
-        <div className="dl-parts">
-          <span>Bağlantılara göre ilerleme</span>
-          <div className="dl-bar">
-            {segs.map((g, i) => (
-              <i key={i} style={{ left: `${(g.start * 100) / whole}%`, width: `${((g.cursor - g.start) * 100) / whole}%` }} />
-            ))}
-            {segs.slice(1).map((g, i) => <b key={i} style={{ left: `${(g.start * 100) / whole}%` }} />)}
-          </div>
-          <table>
-            <thead><tr><th>#</th><th>İndirilen</th><th>Durum</th></tr></thead>
-            <tbody>
-              {segs.map((g, i) => (
-                <tr key={i}><td>{i + 1}</td><td>{size(g.cursor - g.start)}</td><td>{g.cursor >= g.end ? "Bitti" : "Veri alınıyor…"}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {d.status === "active" && !d.video && <Parts size={whole} list={segs} />}
+      {d.status === "active" && d.video && more?.streams?.map((s, i) => <Parts key={i} size={s.size} list={s.list} title={more.streams!.length > 1 ? `${i + 1}. akış` : undefined} />)}
       {d.status === "active" && !d.video && segs.length === 0 && conns.length > 1 && (
         <div className="dl-conns" title="Her çubuk bir bağlantı; yükseklik hızı gösterir">
           {conns.map((c, i) => <i key={i} style={{ height: `${Math.max(8, (Number(c.downloadSpeed) * 100) / peak)}%` }} />)}
         </div>
       )}
+      {!d.video && d.status !== "complete" && d.status !== "error" && <Rename d={d} onError={onError} />}
       {!d.video && d.status !== "complete" && d.status !== "error" && (
         <div className="dl-limit"><span>Bu indirmenin hızı</span>
           {LIMITS.map((m) => (
@@ -277,7 +299,7 @@ function Downloads() {
   };
   // A download that starts shows its details straight away, once; closing them keeps them closed.
   useEffect(() => {
-    const fresh = items?.find((d) => d.status === "active" && !d.video && !seen.current.has(d.gid));
+    const fresh = items?.find((d) => d.status === "active" && !seen.current.has(d.gid));
     if (fresh) { seen.current.add(fresh.gid); setOpen(fresh.gid); }
   }, [items]);
   const act = (gid: string, action: string) => invoke("downloads_action", { gid, action }).then(read).catch((e) => setError(String(e)));
@@ -326,8 +348,8 @@ function Downloads() {
                       <button onClick={() => invoke("open_download", { path: d.files[0].path.replace(/\//g, "\\"), reveal: true }).catch((e) => setError(String(e)))} title="Klasörde göster" aria-label="Klasörde göster"><Folder size={15} /></button>
                     )}
                     <button onClick={() => act(d.gid, "remove")} title={d.video ? "Durdur" : "Listeden kaldır (dosya silinmez)"} aria-label="Kaldır"><X size={15} /></button>
-                    <ChevronDown size={15} className="dl-chev" />
                   </div>
+                  <ChevronDown size={15} className="dl-chev" />
                 </div>
                 {shown && <More d={d} onError={setError} />}
               </div>

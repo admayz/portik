@@ -39,6 +39,13 @@
 .dl-parts th { text-align: left; font-weight: 500; opacity: 0.5; padding: 2px 8px 4px 0; }
 .dl-parts td { padding: 3px 8px 3px 0; }
 .dl-parts td:first-child, .dl-parts th:first-child { width: 28px; }
+.dl-rename { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.dl-rename em { font-style: normal; opacity: 0.55; white-space: nowrap; }
+.dl-rename span { opacity: 0.5; white-space: nowrap; }
+.dl-rename input { flex: 1; min-width: 0; border: 0; outline: 0; color: inherit; font: inherit; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+.dl-rename input::placeholder { color: inherit; opacity: 0.4; }
+.dl .dl-rename button { width: auto; height: auto; padding: 5px 14px; border-radius: 999px; font-size: 12px; opacity: 0.9; background: var(--nectar-accent, #0a84ff); color: #fff; }
+.dl .dl-rename button:disabled { opacity: 0.3; cursor: default; }
 .dl-conns { display: flex; align-items: flex-end; gap: 4px; height: 34px; }
 .dl-conns i { flex: 1; max-width: 26px; border-radius: 4px 4px 2px 2px; background: color-mix(in srgb, var(--nectar-accent, #0a84ff) 70%, transparent); transition: height 0.5s; }
 .dl-limit, .dl-seg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; }
