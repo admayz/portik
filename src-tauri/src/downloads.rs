@@ -927,7 +927,8 @@ pub async fn downloads_pair(app: AppHandle) -> Result<Pairing, String> {
             return Err("Tarayıcı bağlantısı kapalı".into());
         }
         ensure(&app)?;
-        let cli = engine_exe().ok_or("İndirme motoru kurulu değil")?.with_file_name("misterdownloadmanager-cli.exe");
+        // Next to the engine the tool may be blocked by antivirus, so the copy in the data folder comes first.
+        let cli = cli(&app).or_else(|| engine_exe().map(|e| e.with_file_name("misterdownloadmanager-cli.exe"))).ok_or("İndirme motoru kurulu değil")?;
         let out = Command::new(cli).arg("pair").env("MDM_DATA_DIR", data_dir(&app)?).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
         let text = String::from_utf8_lossy(&out.stdout);
         pairing_from(&text).ok_or_else(|| "Kod alınamadı".to_string())

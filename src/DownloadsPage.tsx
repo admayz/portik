@@ -220,16 +220,16 @@ function QueueSettings({ onError }: { onError: (e: string) => void }) {
   const run = (on: boolean) => invoke("downloads_queue_run", { on }).catch((e) => onError(String(e)));
   return (
     <>
-      <Pref name="Aynı anda" hint="En fazla kaç indirme birlikte sürer">
-        <Seg value={q.concurrent} options={[1, 2, 3, 4, 6, 8].map((n) => [n, String(n)])} onPick={(n) => save({ ...q, concurrent: n })} />
+      <Pref name="Aynı anda" hint="En fazla kaç indirme birlikte sürer (1–16)">
+        <Num value={q.concurrent} min={1} max={16} onPick={(n) => save({ ...q, concurrent: n })} />
       </Pref>
       <Pref name="Zamanlayıcı" hint="Belirli saatlerde indir">
         <Switch on={q.enabled} onClick={() => save({ ...q, enabled: !q.enabled })} label="Zamanlayıcı" />
       </Pref>
       {q.enabled && (
         <div className="dl-sub">
-          <label>Başlangıç <input type="time" value={q.start} onChange={(e) => e.target.value && save({ ...q, start: e.target.value })} /></label>
-          <label>Bitiş <input type="time" value={q.stop} onChange={(e) => save({ ...q, stop: e.target.value })} /></label>
+          <label>Başlangıç <TimeField value={q.start} onPick={(v) => v && save({ ...q, start: v })} /></label>
+          <label>Bitiş <TimeField value={q.stop} clearable onPick={(v) => save({ ...q, stop: v })} /></label>
           <label>Uyandır <Switch on={q.wake} onClick={() => save({ ...q, wake: !q.wake })} label="Bilgisayarı uyandır" /></label>
         </div>
       )}
@@ -251,7 +251,54 @@ function Seg<T extends string | number>({ value, options, onPick }: { value: T; 
   return <div className="dl-seg">{options.map(([v, label]) => <button key={String(v)} className={value === v ? "on" : ""} onClick={() => onPick(v)}>{label}</button>)}</div>;
 }
 function Switch({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
-  return <button className={`dl-switch${on ? " on" : ""}`} onClick={onClick} role="switch" aria-checked={on} aria-label={label}><i /></button>;
+  return (
+    <span className="dl-sw">
+      <em>{on ? "Açık" : "Kapalı"}</em>
+      <button className={`dl-switch${on ? " on" : ""}`} onClick={onClick} role="switch" aria-checked={on} aria-label={label}><i /></button>
+    </span>
+  );
+}
+/** A time of day, "HH:MM" ("" for none): two typed boxes, changed with the arrow keys or the wheel too. */
+function TimeField({ value, onPick, clearable }: { value: string; onPick: (v: string) => void; clearable?: boolean }) {
+  const [h, m] = value ? value.split(":") : ["", ""];
+  const put = (nh: string, nm: string) => onPick(nh === "" && nm === "" ? "" : `${(nh || "0").padStart(2, "0")}:${(nm || "0").padStart(2, "0")}`);
+  const part = (v: string, max: number, set: (n: string) => void, label: string) => {
+    const step = (d: number) => set(String((((parseInt(v || "0", 10) + d) % (max + 1)) + max + 1) % (max + 1)));
+    return (
+      <input
+        value={v} placeholder="--" maxLength={2} inputMode="numeric" aria-label={label}
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => { const d = e.target.value.replace(/\D/g, "").slice(0, 2); if (d === "" || Number(d) <= max) set(d); }}
+        onBlur={() => v.length === 1 && set(v)}
+        onKeyDown={(e) => { if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); step(e.key === "ArrowUp" ? 1 : -1); } if (e.key === "Enter") e.currentTarget.blur(); }}
+        onWheel={(e) => e.currentTarget === document.activeElement && step(e.deltaY < 0 ? 1 : -1)}
+      />
+    );
+  };
+  return (
+    <div className="dl-time">
+      {part(h, 23, (n) => put(n, m), "Saat")}<b>:</b>{part(m, 59, (n) => put(h, n), "Dakika")}
+      {clearable && value && <button onClick={() => onPick("")} aria-label="Temizle" title="Temizle"><X size={12} /></button>}
+    </div>
+  );
+}
+/** A number typed by hand or stepped with − and +, always kept between min and max. */
+function Num({ value, min, max, unit, onPick }: { value: number; min: number; max: number; unit?: string; onPick: (n: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const commit = (raw: number) => {
+    const n = Number.isFinite(raw) ? Math.min(max, Math.max(min, Math.round(raw))) : value;
+    setText(String(n));
+    if (n !== value) onPick(n);
+  };
+  return (
+    <div className="dl-num">
+      <button onClick={() => commit(value - 1)} disabled={value <= min} aria-label="Azalt">−</button>
+      <input value={text} inputMode="numeric" onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 4))} onBlur={() => commit(parseInt(text, 10))} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+      {unit && <span>{unit}</span>}
+      <button onClick={() => commit(value + 1)} disabled={value >= max} aria-label="Artır">+</button>
+    </div>
+  );
 }
 
 function Settings() {
@@ -261,11 +308,11 @@ function Settings() {
   if (!s) return null;
   return (
     <>
-      <Pref name="Parça sayısı" hint="Bir dosya aynı anda bu kadar parçadan iner">
-        <Seg value={s.split} options={[1, 2, 4, 8, 16].map((n) => [n, String(n)])} onPick={(n) => save({ ...s, split: n })} />
+      <Pref name="Parça sayısı" hint="Bir dosya aynı anda bu kadar parçadan iner (1–16)">
+        <Num value={s.split} min={1} max={16} onPick={(n) => save({ ...s, split: n })} />
       </Pref>
-      <Pref name="Hız sınırı" hint="Tüm indirmeler için">
-        <Seg value={s.limitKb} options={LIMITS.map((m) => [m * 1024, m === 0 ? "Sınırsız" : `${m} MB`])} onPick={(kb) => save({ ...s, limitKb: kb })} />
+      <Pref name="Hız sınırı" hint="Tüm indirmeler için, 0 sınırsız (en fazla 1000)">
+        <Num value={Math.round(s.limitKb / 1024)} min={0} max={1000} unit="MB/sn" onPick={(m) => save({ ...s, limitKb: m * 1024 })} />
       </Pref>
     </>
   );
@@ -286,17 +333,21 @@ function Browser({ onBack }: { onBack: () => void }) {
   return (
     <div className="dl-browser">
       <button className="dl-back" onClick={onBack}>← Listeye dön</button>
-      <label className="dl-switch"><input type="checkbox" checked={!!on} onChange={toggle} /><span>Tarayıcıdan indirmeleri yakala</span></label>
-      <p>Açıkken indirme motoru sürekli çalışır (yaklaşık 30 MB). Yalnız bu bilgisayardan erişilir.</p>
+      <div className="dl-prefs">
+        <Pref name="Tarayıcıdan indirmeleri yakala" hint="Açıkken indirme motoru sürekli çalışır (yaklaşık 30 MB). Yalnız bu bilgisayardan erişilir.">
+          <Switch on={!!on} onClick={toggle} label="Tarayıcıdan indirmeleri yakala" />
+        </Pref>
+      </div>
       {error && <p className="dl-error">{error}</p>}
       {on && pairing && (
-        <ol>
-          <li>Tarayıcıda eklentinin menüsünü aç, <b>Gönderilecek yer</b> altında <b>Başka bir Mister Download Manager</b>'ı seç.</li>
-          <li>Adres: <code>{pairing.address}</code> Tarayıcı bir kez sertifika uyarısı verir; devam et.</li>
-          <li>Kod: <code className="dl-code">{pairing.code}</code> <button className="dl-link" onClick={code}>Yeni kod</button></li>
-        </ol>
+        <div className="dl-steps">
+          <div><i>1</i><p>Tarayıcıda eklentinin menüsünü aç, <b>Gönderilecek yer</b> altında <b>Başka bir Mister Download Manager</b>'ı seç.</p></div>
+          <div><i>2</i><p>Adres olarak <code>{pairing.address}</code> yaz. Tarayıcı bir kez sertifika uyarısı verir, devam et.</p></div>
+          <div><i>3</i><p>Bu kodu gir:</p></div>
+          <div className="dl-codebox"><code className="dl-code">{pairing.code}</code><button onClick={code}>Yeni kod</button></div>
+        </div>
       )}
-      {on && !pairing && !error && <p>Hazırlanıyor…</p>}
+      {on && !pairing && !error && <p className="dl-note">Hazırlanıyor…</p>}
       <p className="dl-note">Giriş gerektiren indirmeler tarayıcıda kalır (çerezler gönderilmez).</p>
     </div>
   );
