@@ -462,7 +462,7 @@ pub async fn downloads_details(app: AppHandle, gid: String) -> Result<Value, Str
             return Ok(json!({ "video": true, "url": x.url, "label": x.label, "streams": streams }));
         }
         let secret = ensure(&app)?;
-        let status = call(&secret, "aria2.tellStatus", vec![json!(gid), json!(["status", "connections", "dir", "errorMessage", "numPieces", "pieceLength", "files"])])?;
+        let status = call(&secret, "aria2.tellStatus", vec![json!(gid), json!(["status", "connections", "dir", "errorMessage", "numPieces", "pieceLength", "files", "infoHash", "numSeeders"])])?;
         let servers = call(&secret, "aria2.getServers", vec![json!(gid)]).unwrap_or(json!([]));
         let option = call(&secret, "aria2.getOption", vec![json!(gid)]).unwrap_or(json!({}));
         // The engine writes where each connection started, got to and ends beside the file while it downloads.
@@ -471,7 +471,20 @@ pub async fn downloads_details(app: AppHandle, gid: String) -> Result<Value, Str
             .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
             .map(|v| json!({ "size": v["size"], "list": v["segments"] }))
             .unwrap_or(Value::Null);
-        Ok(json!({ "status": status, "servers": servers, "option": option, "segments": segments }))
+        // A torrent has peers instead of servers: where each is, how fast it sends and how much of the torrent it has.
+        let pieces = status["numPieces"].as_str().and_then(|n| n.parse::<f64>().ok()).unwrap_or(0.0);
+        let peers = if status["infoHash"].is_string() {
+            let mut list: Vec<Value> = call(&secret, "aria2.getPeers", vec![json!(gid)]).ok().and_then(|p| p.as_array().cloned()).unwrap_or_default().iter().map(|p| {
+                let have: u32 = p["bitfield"].as_str().unwrap_or("").chars().filter_map(|c| c.to_digit(16)).map(|d| d.count_ones()).sum();
+                json!({ "ip": p["ip"], "down": number(&p["downloadSpeed"]), "up": number(&p["uploadSpeed"]), "pct": if pieces > 0.0 { (have as f64 * 100.0 / pieces).min(100.0) } else { 0.0 }, "seeder": p["seeder"] == "true" })
+            }).collect();
+            list.sort_by_key(|p| std::cmp::Reverse(p["down"].as_u64().unwrap_or(0)));
+            list.truncate(40);
+            list
+        } else {
+            vec![]
+        };
+        Ok(json!({ "status": status, "servers": servers, "option": option, "segments": segments, "peers": peers }))
     })
     .await
 }
@@ -830,7 +843,7 @@ fn is_address(url: &str) -> bool {
 
 /// Adds a link or magnet, or (with `torrent`) the Base64 of a .torrent file. Files land in Downloads.
 #[tauri::command]
-pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>) -> Result<(), String> {
+pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>, select: Option<String>) -> Result<(), String> {
     blocking(move || {
         let url = url.trim().to_string();
         if torrent.is_none() && !is_address(&url) {
@@ -846,6 +859,10 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>)
         // Held in our own order (so it can be changed) when the scheduler says not now, or all the places are taken.
         let running = call(&secret, "aria2.tellActive", vec![json!(["gid"])]).ok().and_then(|a| a.as_array().map(|a| a.len())).unwrap_or(0);
         let crowded = running >= queue(&app).concurrent.clamp(1, 16) as usize || HELD.lock().is_ok_and(|h| !h.is_empty());
+        // For a torrent: the files to take, as "1,3,4" (the engine accepts this only as the torrent is added).
+        if let Some(sel) = select.filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit() || b == b',' || b == b'-')) {
+            options["select-file"] = json!(sel);
+        }
         if waiting_for_start(&app) || crowded {
             options["pause"] = json!("true");
         }
@@ -860,6 +877,94 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>)
         Ok(())
     })
     .await
+}
+
+/// A piece of bencode, the format of .torrent files.
+enum Ben {
+    Int(i64),
+    Str(Vec<u8>),
+    List(Vec<Ben>),
+    Dict(Vec<(Vec<u8>, Ben)>),
+}
+
+fn bencode(d: &[u8], i: &mut usize) -> Option<Ben> {
+    match *d.get(*i)? {
+        b'i' => {
+            let end = d[*i..].iter().position(|&c| c == b'e')? + *i;
+            let n = std::str::from_utf8(&d[*i + 1..end]).ok()?.parse().ok()?;
+            *i = end + 1;
+            Some(Ben::Int(n))
+        }
+        b'l' | b'd' => {
+            let dict = d[*i] == b'd';
+            *i += 1;
+            let mut items = Vec::new();
+            while *d.get(*i)? != b'e' {
+                items.push(bencode(d, i)?);
+            }
+            *i += 1;
+            if !dict {
+                return Some(Ben::List(items));
+            }
+            let mut it = items.into_iter();
+            let mut pairs = Vec::new();
+            while let (Some(Ben::Str(k)), Some(v)) = (it.next(), it.next()) {
+                pairs.push((k, v));
+            }
+            Some(Ben::Dict(pairs))
+        }
+        b'0'..=b'9' => {
+            let colon = d[*i..].iter().position(|&c| c == b':')? + *i;
+            let n: usize = std::str::from_utf8(&d[*i..colon]).ok()?.parse().ok()?;
+            let s = d.get(colon + 1..colon + 1 + n)?.to_vec();
+            *i = colon + 1 + n;
+            Some(Ben::Str(s))
+        }
+        _ => None,
+    }
+}
+
+impl Ben {
+    fn get(&self, key: &str) -> Option<&Ben> {
+        match self {
+            Ben::Dict(p) => p.iter().find(|(k, _)| k == key.as_bytes()).map(|(_, v)| v),
+            _ => None,
+        }
+    }
+    fn text(&self) -> Option<String> {
+        match self {
+            Ben::Str(s) => Some(String::from_utf8_lossy(s).into_owned()),
+            _ => None,
+        }
+    }
+}
+
+/// The name and files (path, size) a .torrent holds, in the order the engine numbers them from 1.
+fn torrent_files(data: &[u8]) -> Option<(String, Vec<(String, u64)>)> {
+    let root = bencode(data, &mut 0)?;
+    let info = root.get("info")?;
+    let name = info.get("name.utf-8").or_else(|| info.get("name"))?.text()?;
+    let files = match info.get("files") {
+        Some(Ben::List(list)) => list
+            .iter()
+            .filter_map(|f| {
+                let len = match f.get("length")? { Ben::Int(n) => *n as u64, _ => return None };
+                let path = match f.get("path.utf-8").or_else(|| f.get("path"))? { Ben::List(p) => p.iter().filter_map(Ben::text).collect::<Vec<_>>().join("/"), _ => return None };
+                Some((path, len))
+            })
+            .collect(),
+        _ => vec![(name.clone(), match info.get("length")? { Ben::Int(n) => *n as u64, _ => return None })],
+    };
+    Some((name, files))
+}
+
+/// What is inside a .torrent (base64), to choose from before it is added.
+#[tauri::command]
+pub fn downloads_torrent_info(data: String) -> Result<Value, String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data.trim()).map_err(|_| "Torrent dosyası okunamadı".to_string())?;
+    let (name, files) = torrent_files(&bytes).ok_or("Bu geçerli bir .torrent dosyası değil")?;
+    Ok(json!({ "name": name, "files": files.iter().enumerate().map(|(i, (p, l))| json!({ "index": i + 1, "path": p, "length": l })).collect::<Vec<_>>() }))
 }
 
 /// What kind of file an address points to, by its ending (None: not a file worth offering).
@@ -1103,6 +1208,15 @@ fn pairing_from(text: &str) -> Option<Pairing> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn reads_torrent_files() {
+        let t = b"d8:announce3:x:y4:infod5:filesld6:lengthi5e4:pathl1:aeed6:lengthi7e4:pathl3:sub1:beee4:name4:Test12:piece lengthi16384e6:pieces0:ee";
+        let (name, files) = super::torrent_files(t).unwrap();
+        assert_eq!(name, "Test");
+        assert_eq!(files, [("a".to_string(), 5), ("sub/b".to_string(), 7)]);
+        assert!(super::torrent_files(b"not a torrent").is_none());
+    }
+
     #[test]
     fn finds_links() {
         let base = reqwest::Url::parse("https://example.com/dir/page.html").unwrap();

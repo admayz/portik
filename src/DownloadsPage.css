@@ -147,3 +147,6 @@
 .dl .dl-found .dl-ext { width: 100%; height: auto; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; text-align: left; background: transparent; opacity: 0.9; }
 .dl .dl-found .dl-ext:hover { background: rgba(255, 255, 255, 0.06); }
 .dl-found .dl-ext > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dl-tname { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px; }
+.dl-tname b { font-size: 14px; }
+.dl-tname small { font-size: 11.5px; opacity: 0.55; }

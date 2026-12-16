@@ -29,13 +29,15 @@ type Item = {
 type Details = {
   video?: boolean;
   url?: string;
-  status?: { connections?: string; dir?: string; files?: { path: string; uris?: { uri: string }[] }[] };
+  status?: { connections?: string; dir?: string; infoHash?: string; numSeeders?: string; files?: { path: string; length?: string; completedLength?: string; selected?: string; uris?: { uri: string }[] }[] };
+  peers?: { ip: string; down: number; up: number; pct: number; seeder: boolean }[];
   servers?: { servers: { uri: string; currentUri: string; downloadSpeed: string }[] }[];
   option?: Record<string, string>;
   segments?: { size: number; list: Seg[] } | null;
   label?: string;
   streams?: { size: number; list: Seg[] }[];
 };
+type TorrentFile = { index: number; path: string; length: number };
 type Seg = { start: number; cursor: number; end: number };
 type Choice = { format: string; label: string; size: number | null; approx: boolean; height: number | null };
 type Info = { title: string; choices: Choice[] };
@@ -174,6 +176,7 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
   const whole = more?.segments?.size || total;
   const peak = Math.max(1, ...conns.map((c) => Number(c.downloadSpeed)));
   const limit = Math.round(Number(more?.option?.["max-download-limit"] ?? 0) / 1048576);
+  const torrent = !!more?.status?.infoHash;
   const row = (k: string, v: string) => v ? <><dt>{k}</dt><dd title={v}>{v}</dd></> : null;
   return (
     <div className="dl-more">
@@ -188,11 +191,12 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
         {row("Adres", url)}
         {row("Kalite", more?.label ?? "")}
         {row("Konum", more?.status?.dir?.replace(/\//g, "\\") ?? "")}
-        {row("Bağlantı", more?.status?.connections && d.status === "active" ? `${more.status.connections} parça` : "")}
+        {row(torrent ? "Eşler" : "Bağlantı", more?.status?.connections && d.status === "active" ? (torrent ? `${more.status.connections} bağlantı · ${more.status.numSeeders ?? 0} tohumlayıcı` : `${more.status.connections} parça`) : "")}
       </dl>
-      {d.status === "active" && !d.video && <Parts size={whole} list={segs} />}
+      {torrent && <TorrentView more={more!} active={d.status === "active"} />}
+      {d.status === "active" && !d.video && !torrent && <Parts size={whole} list={segs} />}
       {d.status === "active" && d.video && more?.streams?.map((s, i) => <Parts key={i} size={s.size} list={s.list} title={more.streams!.length > 1 ? `${i + 1}. akış` : undefined} />)}
-      {d.status === "active" && !d.video && segs.length === 0 && conns.length > 1 && (
+      {d.status === "active" && !d.video && !torrent && segs.length === 0 && conns.length > 1 && (
         <div className="dl-conns" title="Her çubuk bir bağlantı; yükseklik hızı gösterir">
           {conns.map((c, i) => <i key={i} style={{ height: `${Math.max(8, (Number(c.downloadSpeed) * 100) / peak)}%` }} />)}
         </div>
@@ -207,6 +211,67 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** What a torrent is made of: its files with their progress, and the peers it is coming from. */
+function TorrentView({ more, active }: { more: Details; active: boolean }) {
+  const files = (more.status?.files ?? []).filter((f) => f.selected !== "false");
+  const peers = more.peers ?? [];
+  return (
+    <>
+      {files.length > 1 && (
+        <div className="dl-parts">
+          <span>Dosyalar</span>
+          <table>
+            <thead><tr><th>Dosya</th><th>Boyut</th><th>İlerleme</th></tr></thead>
+            <tbody>{files.slice(0, 50).map((f, i) => {
+              const len = Number(f.length), done = Number(f.completedLength);
+              return <tr key={i}><td title={f.path}>{f.path.split(/[\\/]/).pop()}</td><td>{size(len)}</td><td>{len ? `%${Math.floor((done * 100) / len)}` : "-"}</td></tr>;
+            })}</tbody>
+          </table>
+        </div>
+      )}
+      {active && peers.length > 0 && (
+        <div className="dl-parts">
+          <span>Bağlı eşler (parçalar bunlardan gelir)</span>
+          <table>
+            <thead><tr><th>Adres</th><th>İndirme</th><th>Sahip olduğu</th></tr></thead>
+            <tbody>{peers.map((p, i) => <tr key={i}><td>{p.ip}{p.seeder ? " ·  tohum" : ""}</td><td>{p.down ? `${size(p.down)}/sn` : "-"}</td><td>%{Math.floor(p.pct)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Chooses which files of a .torrent to take before it starts. */
+function TorrentPicker({ data, onBack, onAdded }: { data: { name: string; files: TorrentFile[]; base64: string }; onBack: () => void; onAdded: () => void }) {
+  const [picked, setPicked] = useState<Set<number>>(new Set(data.files.map((f) => f.index)));
+  const [error, setError] = useState("");
+  const chosen = data.files.filter((f) => picked.has(f.index));
+  const flip = (ids: number[], on: boolean) => setPicked((p) => { const n = new Set(p); ids.forEach((i) => (on ? n.add(i) : n.delete(i))); return n; });
+  const start = () => invoke("downloads_add", { url: "", torrent: data.base64, select: chosen.length === data.files.length ? null : chosen.map((f) => f.index).join(",") }).then(() => { onAdded(); onBack(); }).catch((e) => setError(String(e)));
+  return (
+    <div className="dl-browser dl-grab">
+      <button className="dl-back" onClick={onBack}>← Listeye dön</button>
+      <div className="dl-tname"><b>{data.name}</b><small>{data.files.length} dosya · {size(data.files.reduce((s, f) => s + f.length, 0))}</small></div>
+      {error && <p className="dl-error">{error}</p>}
+      <div className="dl-found">
+        {data.files.map((f) => (
+          <label key={f.index} className={picked.has(f.index) ? "on" : ""}>
+            <input type="checkbox" checked={picked.has(f.index)} onChange={(e) => flip([f.index], e.target.checked)} />
+            <span className="dl-tick" />
+            <div><b title={f.path}>{f.path}</b></div>
+            <em>{size(f.length)}</em>
+          </label>
+        ))}
+      </div>
+      <div className="dl-grabbar">
+        <button onClick={() => flip(data.files.map((f) => f.index), chosen.length !== data.files.length)}>{chosen.length === data.files.length ? "Seçimi kaldır" : "Hepsini seç"}</button>
+        <button className="go" disabled={!chosen.length} onClick={start}><Download size={14} />{chosen.length} dosya · {size(chosen.reduce((s, f) => s + f.length, 0))} indir</button>
+      </div>
     </div>
   );
 }
@@ -425,7 +490,8 @@ function Browser({ onBack }: { onBack: () => void }) {
 }
 
 function Downloads() {
-  const [view, setView] = useState<"list" | "browser" | "grab">("list");
+  const [view, setView] = useState<"list" | "browser" | "grab" | "torrent">("list")
+  const [tor, setTor] = useState<{ name: string; files: TorrentFile[]; base64: string } | null>(null);
   const [prefs, setPrefs] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const seen = useRef(new Set<string>());
@@ -461,7 +527,12 @@ function Downloads() {
   };
   const addTorrent = (f: File) => {
     const reader = new FileReader();
-    reader.onload = () => add("", String(reader.result).split(",")[1]);
+    reader.onload = () => {
+      const base64 = String(reader.result).split(",")[1];
+      invoke<{ name: string; files: TorrentFile[] }>("downloads_torrent_info", { data: base64 })
+        .then((i) => { setTor({ ...i, base64 }); setView("torrent"); })
+        .catch(() => add("", base64)); // not readable here: the engine gets it as it is
+    };
     reader.readAsDataURL(f);
   };
   // A download that starts shows its details straight away, once; closing them keeps them closed.
@@ -482,7 +553,7 @@ function Downloads() {
         <button onClick={() => setView((v) => (v === "list" ? "browser" : "list"))} title="Tarayıcı eklentisi" aria-label="Tarayıcı eklentisi"><Plug size={15} /></button>
         <button onClick={() => invoke("popup_hide")} title="Kapat (Esc)" aria-label="Kapat"><X size={15} /></button>
       </div>
-      {view === "browser" ? <Browser onBack={() => setView("list")} /> : view === "grab" ? <Grabber onBack={() => setView("list")} onAdded={read} /> : <>
+      {view === "browser" ? <Browser onBack={() => setView("list")} /> : view === "torrent" && tor ? <TorrentPicker data={tor} onBack={() => setView("list")} onAdded={read} /> : view === "grab" ? <Grabber onBack={() => setView("list")} onAdded={read} /> : <>
         <form className="dl-add" onSubmit={(e) => { e.preventDefault(); if (url.trim()) add(url); }}>
           <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Bağlantı, video veya magnet yapıştır…" spellCheck={false} />
           <button type="submit" title="İndir" aria-label="İndir"><Plus size={16} /></button>
