@@ -46,7 +46,7 @@ function EventsView() {
   }, []);
   return (
     <div className="cu-view">
-      <div className="as-note">Nectar arka planda CPU, GPU, RAM, disk, ağ, sıcaklık ve saat hızını izler (grafikler son 6 saat; olaylar diske kaydedilir). Dikkat çeken bir şey olunca nedenini buraya yazar.</div>
+      <div className="as-note">Portik arka planda CPU, GPU, RAM, disk, ağ, sıcaklık ve saat hızını izler (grafikler son 6 saat; olaylar diske kaydedilir). Dikkat çeken bir şey olunca nedenini buraya yazar.</div>
       {events === null && <div className="cu-muted">Okunuyor…</div>}
       {events?.length === 0 && <div className="as-empty">Henüz dikkat çeken bir şey olmadı.</div>}
       <div className="as-events">

@@ -89,7 +89,7 @@ const CLAUDE_USAGE_SPEC: Spec = Spec {
 const ASSISTANT_SPEC: Spec = Spec {
     label: ASSISTANT,
     url: "assistant.html",
-    title: "Nectar system assistant",
+    title: "Portik system assistant",
     width: 920.0,
     height: 700.0,
     min_width: 700.0,
@@ -99,7 +99,7 @@ const ASSISTANT_SPEC: Spec = Spec {
 const CLIPBOARD_SPEC: Spec = Spec {
     label: CLIPBOARD,
     url: "clipboard.html",
-    title: "Nectar clipboard",
+    title: "Portik clipboard",
     width: 390.0,
     height: 500.0,
     min_width: 340.0,
@@ -109,7 +109,7 @@ const CLIPBOARD_SPEC: Spec = Spec {
 const SEARCH_SPEC: Spec = Spec {
     label: SEARCH,
     url: "search.html",
-    title: "Nectar search",
+    title: "Portik search",
     width: 640.0,
     height: 440.0,
     min_width: 520.0,
@@ -119,7 +119,7 @@ const SEARCH_SPEC: Spec = Spec {
 const SHOT_SPEC: Spec = Spec {
     label: SHOT,
     url: "shot.html",
-    title: "Nectar screenshot",
+    title: "Portik screenshot",
     width: 800.0,
     height: 600.0,
     min_width: 200.0,
@@ -129,7 +129,7 @@ const SHOT_SPEC: Spec = Spec {
 const TRANSLATE_SPEC: Spec = Spec {
     label: TRANSLATE,
     url: "translate.html",
-    title: "Nectar translation",
+    title: "Portik translation",
     width: 420.0,
     height: 280.0,
     min_width: 320.0,
@@ -139,7 +139,7 @@ const TRANSLATE_SPEC: Spec = Spec {
 const DOWNLOADS_SPEC: Spec = Spec {
     label: DOWNLOADS,
     url: "downloads.html",
-    title: "Nectar downloads",
+    title: "Portik downloads",
     width: 640.0,
     height: 640.0,
     min_width: 420.0,

@@ -2912,7 +2912,7 @@ pub async fn uninstall_nectar(handle: AppHandle) -> Result<(), String> {
 
     if !uninstaller.exists() {
         uninstaller = registered_uninstaller().ok_or_else(|| {
-            "This copy of Nectar isn't an installed one (it's a portable or development build), so there's nothing to uninstall. Run it from its install folder, or use Windows Settings > Apps.".to_string()
+            "This copy of Portik isn't an installed one (it's a portable or development build), so there's nothing to uninstall. Run it from its install folder, or use Windows Settings > Apps.".to_string()
         })?;
     }
 
@@ -3973,7 +3973,7 @@ pub async fn export_settings_dialog(app: AppHandle) -> Result<bool, String> {
     let file_path = app
         .dialog()
         .file()
-        .set_title("Export Nectar Settings")
+        .set_title("Export Portik Settings")
         .set_file_name("nectar-settings.json")
         .add_filter("JSON", &["json"])
         .blocking_save_file();
@@ -3995,7 +3995,7 @@ pub async fn import_settings_dialog(app: AppHandle) -> Result<bool, String> {
     let file_path = app
         .dialog()
         .file()
-        .set_title("Import Nectar Settings")
+        .set_title("Import Portik Settings")
         .add_filter("JSON", &["json"])
         .blocking_pick_file();
 

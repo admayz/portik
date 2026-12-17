@@ -20,7 +20,7 @@ import { ShortcutField } from "./ShortcutField";
 const SEARCH_PROVIDERS = ["windows", "cmdpal", "ptrun", "raycast", "shortcut"];
 
 const START_ICON_PRESETS = [
-  { key: "default", src: "/nectar.png", label: "Nectar" },
+  { key: "default", src: "/nectar.png", label: "Portik" },
   { key: "windows", src: "/windows.svg", label: "Windows" },
 ];
 

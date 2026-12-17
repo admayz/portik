@@ -144,7 +144,7 @@ function QuickSearch() {
       : [...apps].filter((a) => habit(a) > 0).sort((a, b) => habit(b) - habit(a));
     for (const a of found.slice(0, 6)) out.push({ key: `app:${a.path}:${a.args ?? ""}`, title: a.name, hint: "Uygulama", icon: <AppIcon path={a.path} name={a.name} size={24} />, run: () => invoke("open_app", { appName: a.path, args: a.args ?? null }) });
 
-    for (const [name, words, icon, run] of TOOLS) if (q && score(`${name} ${words}`, q) !== null) out.push({ key: name, title: name, hint: "Nectar", icon, run });
+    for (const [name, words, icon, run] of TOOLS) if (q && score(`${name} ${words}`, q) !== null) out.push({ key: name, title: name, hint: "Portik", icon, run });
     for (const c of clips) out.push({ key: `clip:${c.id}`, title: c.kind === "image" ? "Resim" : c.text.replace(/\s+/g, " ").slice(0, 90), hint: "Panodan yapıştır", icon: <ClipboardList size={18} />, run: () => invoke("clip_paste", { id: c.id, plain: false }) });
 
     // Waiting timers: at the bottom of an empty search, or when asked for by name.

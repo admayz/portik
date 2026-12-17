@@ -1,18 +1,18 @@
 <div align="center">
 
-<img src="docs/logo.png" width="112" alt="Nectar" />
+<img src="docs/logo.png" width="112" alt="Portik" />
 
-# Nectar · personal edition
+# Portik · personal edition
 
 **A notch and a dock for Windows, with clipboard history, quick search, screenshots with drawing, widgets and a system assistant.**
 
 [Türkçe](README.md) · **English**
 
-<img src="docs/screenshots/desktop-150.webp" width="860" alt="Nectar's notch and dock on a Windows desktop" />
+<img src="docs/screenshots/desktop-150.webp" width="860" alt="Portik's notch and dock on a Windows desktop" />
 
 </div>
 
-A personal fork of [kua8/Nectar](https://github.com/kua8/Nectar) (1.12.1). Everything under "Added in this fork" is specific to it. The interface of these additions is in Turkish.
+Portik is a personal build on top of [kua8/Nectar](https://github.com/kua8/Nectar) (1.14.0). Everything under "Added in Portik" is specific to it. The interface of these additions is in Turkish.
 
 ## Shortcuts
 
@@ -72,7 +72,7 @@ Select a region, mark it up, copy or save.
 ### ⬇️ Downloads
 `Alt` + `Shift` + `I` (or "indirmeler" in search): paste a link or magnet, or add a `.torrent` file. The list shows progress and speed; pause, resume, show in folder, remove from the list. A thin line under the notch shows progress and a card appears when it finishes. Files go to the Downloads folder.
 
-The engine is [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) (GPL-3.0) running without a window (an `mdm` folder next to Nectar). It listens on this computer only and exits by itself when idle.
+The engine is [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) (GPL-3.0) running without a window (an `mdm` folder next to Portik). It listens on this computer only and exits by itself when idle.
 
 ### 🎨 Colour picker
 `Alt` + `Shift` + `C`: click a point on the screen and its colour code goes to the clipboard.
@@ -158,5 +158,5 @@ bun scripts/clip-actions.check.ts
 
 [GPLv3](LICENSE).
 - [Nectar](https://github.com/kua8/Nectar) by kua8 and contributors
-- [Bloom](https://github.com/SehajveerSingh2005/bloom) by Sehajveer Singh, where Nectar began
+- [Bloom](https://github.com/SehajveerSingh2005/bloom) by Sehajveer Singh, where Portik began
 - [SongRec](https://github.com/marin-m/SongRec) for the song recognition algorithm (GPL-3.0)

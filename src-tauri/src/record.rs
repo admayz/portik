@@ -128,7 +128,7 @@ fn show_controls(app: &AppHandle, screen: windows::Win32::Foundation::RECT) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_millis(100)).await; // let an old one go
         let built = tauri::WebviewWindowBuilder::new(&app, LABEL, tauri::WebviewUrl::App("shot.html".into()))
-            .title("Nectar recording")
+            .title("Portik recording")
             .decorations(false)
             .transparent(true)
             .resizable(false)

@@ -19,7 +19,7 @@ use crate::uninstall_registry::{
 };
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-const TITLE: &str = "Nectar";
+const TITLE: &str = "Portik";
 
 pub fn requested() -> bool {
     let by_arg = std::env::args().skip(1).any(|a| a == "--uninstall");
@@ -115,6 +115,7 @@ fn restore_taskbar_if_left_hidden() {
 fn remove_shortcuts(all_users: bool) {
     let mut lnks = Vec::new();
     if let Some(d) = start_menu_programs_dir(all_users) { lnks.push(d.join("Nectar.lnk")); }
+    if let Some(d) = start_menu_programs_dir(all_users) { lnks.push(d.join("Portik.lnk")); }
     if let Some(d) = legacy_start_menu_dir(all_users) { lnks.push(d.join("Nectar.lnk")); }
     if let Some(d) = desktop_dir(all_users) { lnks.push(d.join("Nectar.lnk")); }
     for lnk in lnks {
@@ -216,13 +217,13 @@ pub fn run() {
 
     if all_users && !is_elevated() {
         if !relaunch_elevated(&exe) {
-            message("Nectar was installed for all users, so uninstalling it needs administrator permission.", MB_OK | MB_ICONINFORMATION);
+            message("Portik was installed for all users, so uninstalling it needs administrator permission.", MB_OK | MB_ICONINFORMATION);
         }
         return;
     }
 
     if message(
-        "Uninstall Nectar?\n\nThis removes the app and its shortcuts. Your settings are kept in case you reinstall.",
+        "Uninstall Portik?\n\nThis removes the app and its shortcuts. Your settings are kept in case you reinstall.",
         MB_YESNO | MB_ICONQUESTION,
     ) != IDYES
     {
@@ -258,14 +259,14 @@ pub fn run() {
 
     if spawned.is_err() {
         let text = if dedicated {
-            format!("Nectar was unregistered, but its folder couldn't be removed automatically. You can delete it yourself:\n\n{}", install_dir.display())
+            format!("Portik was unregistered, but its folder couldn't be removed automatically. You can delete it yourself:\n\n{}", install_dir.display())
         } else {
-            format!("Nectar was unregistered, but its files couldn't be removed automatically. You can delete {} yourself from:\n\n{}", APP_FILES.join(", "), install_dir.display())
+            format!("Portik was unregistered, but its files couldn't be removed automatically. You can delete {} yourself from:\n\n{}", APP_FILES.join(", "), install_dir.display())
         };
         message(&text, MB_OK | MB_ICONINFORMATION);
         return;
     }
-    message("Nectar has been uninstalled.", MB_OK | MB_ICONINFORMATION);
+    message("Portik has been uninstalled.", MB_OK | MB_ICONINFORMATION);
 }
 
 #[cfg(test)]

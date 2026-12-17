@@ -504,7 +504,7 @@ fn fps_dip_event(ema: f32, fps: u32, card: Option<crate::nvml::NvidiaLive>, seen
         ctx += &format!(" · Ekran kartı kısıtı: {}", held.join(", "));
     }
     let nectar = top.cpu.iter().filter(|r| r.name.eq_ignore_ascii_case("nectar") || r.name.eq_ignore_ascii_case("msedgewebview2")).map(|r| r.cpu).sum::<f32>() + 0.0; // an empty sum is -0.0, which prints as "%-0"
-    push_event("fps", format!("FPS {:.0} → {}", ema, fps), format!("{ctx}. En yoğun: {}. Nectar ve WebView: %{:.0} CPU.", names(&top.cpu, 3, true), nectar), 0);
+    push_event("fps", format!("FPS {:.0} → {}", ema, fps), format!("{ctx}. En yoğun: {}. Portik ve WebView: %{:.0} CPU.", names(&top.cpu, 3, true), nectar), 0);
 }
 
 // ── Commands ────────────────────────────────────────────────────────────────────

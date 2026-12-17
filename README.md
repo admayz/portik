@@ -1,18 +1,18 @@
 <div align="center">
 
-<img src="docs/logo.png" width="112" alt="Nectar" />
+<img src="docs/logo.png" width="112" alt="Portik" />
 
-# Nectar · kişisel sürüm
+# Portik
 
 **Windows için çentik ve dock. Pano geçmişi, hızlı arama, çizimli ekran görüntüsü, widget'lar ve sistem asistanı.**
 
 **Türkçe** · [English](README.en.md)
 
-<img src="docs/screenshots/desktop-150.webp" width="860" alt="Windows masaüstünde Nectar çentiği ve dock'u" />
+<img src="docs/screenshots/desktop-150.webp" width="860" alt="Windows masaüstünde Portik çentiği ve dock'u" />
 
 </div>
 
-[kua8/Nectar](https://github.com/kua8/Nectar) projesinin (1.14.0) kişisel bir çatalıdır. Aşağıdaki "Bu sürümde eklenenler" bölümü bu çatala özeldir.
+Portik, [kua8/Nectar](https://github.com/kua8/Nectar) projesinin (1.14.0) üzerine kurulu kişisel bir sürümdür. Aşağıdaki "Bu sürümde eklenenler" bölümü Portik'e özeldir.
 
 ## Kısayollar
 
@@ -72,7 +72,7 @@ Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
 ### ⬇️ İndirmeler
 `Alt` + `Shift` + `I` (ya da aramada "indirmeler"): bağlantı ya da magnet yapıştırın, `.torrent` dosyası ekleyin. Liste ilerlemeyi ve hızı gösterir; duraklat, devam et, klasörde göster, listeden kaldır. İndirme sürerken çentiğin altında ince bir çizgi görünür, bitince kart çıkar. Dosyalar İndirilenler klasörüne gelir.
 
-Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) pencere açmadan çalışır (`mdm` klasörü, Nectar'ın yanında). Yalnız bu bilgisayardan erişilir; iş bitince kendiliğinden kapanır.
+Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) pencere açmadan çalışır (`mdm` klasörü, Portik'in yanında). Yalnız bu bilgisayardan erişilir; iş bitince kendiliğinden kapanır.
 
 **Pencerede neler var**
 
@@ -80,7 +80,7 @@ Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anef
 - **Link yakala:** bir sayfayı ya da metni tarar, seçtiğin dosyaları indirir. Aynı ekrandan resim galerisi de indirilir (gallery-dl ilk seferde senin onayınla kurulur).
 - **Torrent:** `.torrent` ve magnet için inmeden önce dosya seçimi. Klasörde aynı adlı dosyalar varsa numaralı yeni klasöre iner. İnmeye başlamış torrent'in seçimi değiştirilemez.
 - **Video:** kalite, MP3, altyazı (videonun içine gömülür), bölümlere ayırma.
-- **Oynatma listesi:** liste adresini yapıştır, videoları ve kaliteyi seç; kendi klasörüne iner. Videolar da kuyruğa, zamanlayıcıya, hız sınırına (ortalama olarak) ve parça sayısına uyar. Nectar kapanırsa yarım video listeye döner ve baştan iner.
+- **Oynatma listesi:** liste adresini yapıştır, videoları ve kaliteyi seç; kendi klasörüne iner. Videolar da kuyruğa, zamanlayıcıya, hız sınırına (ortalama olarak) ve parça sayısına uyar. Portik kapanırsa yarım video listeye döner ve baştan iner.
 - **Kopyalanan bağlantı, arşiv, doğrulama:** (ayarlardan) kopyalanan dosya/video/magnet bağlantısı pencerede bekler, inen arşivler yanındaki klasöre açılır. Biten dosyada SHA-256 karşılaştırılır ve VirusTotal'da aranır (yalnızca kod gider, dosya yüklenmez).
 - **Şifreli site ve proxy:** ekleme kutusundaki kilit ile kullanıcı adı/şifre (tarayıcının kendi giriş kutusunu açan siteler için; motor bunu indirmeyle birlikte saklar). Proxy yalnızca HTTP.
 - **Liste:** bağlantı ya da `.torrent` sürükleyip bırak, ara, bitenleri temizle, çift tıkla aç. Disk yetmeyecekse indirme durur ve uyarır; aynı adres ikinci kez eklenirse sorar.

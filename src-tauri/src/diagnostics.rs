@@ -299,7 +299,7 @@ pub fn build_report(app: &AppHandle) -> String {
     let hook_age = if last == 0 { "never".to_string() } else { format!("{}ms ago", now - last) };
 
     let report = format!(
-        "Nectar diagnostics\n\
+        "Portik diagnostics\n\
          ==================\n\
          Nectar: {version}\n\
          Windows: {windows}\n\
