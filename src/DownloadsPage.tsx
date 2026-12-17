@@ -6,7 +6,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ChevronDown, ChevronUp, Download, ExternalLink, FileUp, Film, ScanSearch, Folder, Music, Pause, Play, Plug, Plus, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Download, ExternalLink, FileUp, Film, Lock, ScanSearch, Folder, Music, Pause, Play, Plug, Plus, SlidersHorizontal, X } from "lucide-react";
 import { initTheme } from "./theme";
 import "./Calendar.css";
 import "./DownloadsPage.css";
@@ -15,7 +15,7 @@ const appWindow = getCurrentWebviewWindow();
 
 type Item = {
   gid: string;
-  status: "active" | "waiting" | "paused" | "complete" | "error" | "removed" | "ask" | "after";
+  status: "active" | "waiting" | "paused" | "complete" | "error" | "removed" | "ask" | "found" | "after";
   video?: boolean;
   /** Place in the line of held downloads (1 starts first). */
   queued?: number;
@@ -265,6 +265,7 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
         {row(torrent ? "Eşler" : "Bağlantı", more?.status?.connections && d.status === "active" ? (torrent ? `${more.status.connections} bağlantı · ${more.status.numSeeders ?? 0} tohumlayıcı` : `${more.status.connections} parça`) : "")}
       </dl>
       {torrent && <TorrentView more={more!} active={d.status === "active"} />}
+      {d.status === "complete" && !torrent && d.files?.[0]?.path && <Check path={d.files[0].path} onError={onError} />}
       {d.status === "active" && !d.video && !torrent && <Parts size={whole} list={segs} />}
       {d.status === "active" && d.video && more?.streams?.map((s, i) => <Parts key={i} size={s.size} list={s.list} title={more.streams!.length > 1 ? `${i + 1}. akış` : undefined} />)}
       {d.status === "active" && !d.video && !torrent && segs.length === 0 && conns.length > 1 && (
@@ -282,6 +283,27 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** A finished file's SHA-256: to compare with the site's, or to look up on VirusTotal (only the code leaves the computer). */
+function Check({ path, onError }: { path: string; onError: (e: string) => void }) {
+  const [hash, setHash] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [want, setWant] = useState("");
+  const wanted = want.trim().toLowerCase();
+  if (!hash) {
+    return <div className="dl-gallery"><button disabled={busy} onClick={() => { setBusy(true); invoke<string>("downloads_hash", { path }).then(setHash).catch((e) => onError(String(e))).finally(() => setBusy(false)); }}>{busy ? "Hesaplanıyor…" : "Doğrula / VirusTotal"}</button></div>;
+  }
+  return (
+    <div className="dl-check">
+      <code title="SHA-256">{hash}</code>
+      <input value={want} onChange={(e) => setWant(e.target.value)} placeholder="Sitedeki SHA-256 kodunu yapıştır" spellCheck={false} />
+      {wanted && <b className={wanted === hash ? "ok" : "bad"}>{wanted === hash ? "Eşleşiyor" : "Eşleşmiyor"}</b>}
+      <div className="dl-gallery">
+        <button className="go" onClick={() => openUrl(`https://www.virustotal.com/gui/file/${hash}`).catch((e) => onError(String(e)))}>VirusTotal'da ara</button>
+      </div>
     </div>
   );
 }
@@ -469,7 +491,7 @@ function Grabber({ onBack, onAdded }: { onBack: () => void; onAdded: () => void 
   );
 }
 
-type Prefs = { categories: boolean; rules: { host: string; split: number; limit: number }[] };
+type Prefs = { categories: boolean; rules: { host: string; split: number; limit: number }[]; clipboard: boolean; extract: boolean; proxy: string };
 /** Folders by type, rules per site, statistics and the engine's own window. */
 function Extras({ onError }: { onError: (e: string) => void }) {
   const [p, setP] = useState<Prefs | null>(null);
@@ -481,6 +503,17 @@ function Extras({ onError }: { onError: (e: string) => void }) {
   const rule = (i: number, change: Partial<Prefs["rules"][number]>) => save({ ...p, rules: p.rules.map((r, k) => (k === i ? { ...r, ...change } : r)) });
   return (
     <>
+      <Pref name="Kopyalanan bağlantıyı yakala" hint="Dosya, video ya da magnet kopyalayınca pencerede bekler (pano geçmişi açıkken)">
+        <Switch on={p.clipboard} onClick={() => save({ ...p, clipboard: !p.clipboard })} label="Kopyalanan bağlantıyı yakala" />
+      </Pref>
+      <Pref name="Arşivleri otomatik aç" hint="İnen ZIP, RAR, 7z yanındaki yeni klasöre açılır; arşiv durur">
+        <Switch on={p.extract} onClick={() => save({ ...p, extract: !p.extract })} label="Arşivleri otomatik aç" />
+      </Pref>
+      <Pref name="Proxy" hint="HTTP proxy, host:port. Boşsa doğrudan. Torrent'e uygulanmaz">
+        <form className="dl-rule-add" onSubmit={(e) => { e.preventDefault(); save(p); }}>
+          <input value={p.proxy ?? ""} onChange={(e) => setP({ ...p, proxy: e.target.value })} onBlur={() => save(p)} placeholder="yok" spellCheck={false} />
+        </form>
+      </Pref>
       <Pref name="Türüne göre klasörle" hint="Video, Müzik, Resimler, Arşivler, Belgeler, Programlar">
         <Switch on={p.categories} onClick={() => save({ ...p, categories: !p.categories })} label="Türüne göre klasörle" />
       </Pref>
@@ -639,6 +672,7 @@ function Downloads() {
   const [view, setView] = useState<"list" | "browser" | "grab" | "torrent">("list")
   const [tor, setTor] = useState<TorrentData | null>(null);
   const [looking, setLooking] = useState("");
+  const [login, setLogin] = useState<{ user: string; password: string } | null>(null);
   const [prefs, setPrefs] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const seen = useRef(new Set<string>());
@@ -679,7 +713,7 @@ function Downloads() {
         .then((i) => setLooking((now) => { if (now !== magnet) return now; setTor({ ...i, magnet }); setView("torrent"); return ""; }))
         .catch((e) => setLooking((now) => { if (now === magnet) { setError(String(e)); return ""; } return now; }));
     }
-    return invoke("downloads_add", { url: address, torrent }).then(() => { setUrl(""); read(); }).catch((e) => setError(String(e)));
+    return invoke("downloads_add", { url: address, torrent, user: login?.user, password: login?.password }).then(() => { setUrl(""); setLogin(null); read(); }).catch((e) => setError(String(e)));
   };
   const addTorrent = (f: File) => {
     const reader = new FileReader();
@@ -715,8 +749,15 @@ function Downloads() {
           <button type="submit" title="İndir" aria-label="İndir"><Plus size={16} /></button>
           <button type="button" onClick={() => setView("grab")} title="Sayfadan link yakala" aria-label="Sayfadan link yakala"><ScanSearch size={16} /></button>
           <button type="button" onClick={() => file.current?.click()} title=".torrent dosyası ekle" aria-label=".torrent dosyası ekle"><FileUp size={16} /></button>
+          <button type="button" onClick={() => setLogin(login ? null : { user: "", password: "" })} title="Kullanıcı adı ve şifre isteyen site" aria-label="Kullanıcı adı ve şifre" aria-pressed={!!login}><Lock size={16} /></button>
           <input ref={file} type="file" accept=".torrent" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) addTorrent(f); e.target.value = ""; }} />
         </form>
+        {login && (
+          <div className="dl-login">
+            <input value={login.user} onChange={(e) => setLogin({ ...login, user: e.target.value })} placeholder="Kullanıcı adı" autoComplete="off" spellCheck={false} />
+            <input type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} placeholder="Şifre" autoComplete="off" />
+          </div>
+        )}
         {prefs && <div className="dl-prefs"><Settings /><hr /><QueueSettings onError={setError} /><hr /><Extras onError={setError} /></div>}
         {error && <p className="dl-error">{error}</p>}
         {looking && (
@@ -739,6 +780,17 @@ function Downloads() {
               );
             }
             if (d.status === "ask") return <VideoPicker key={d.gid} url={address(d)} onDone={read} />;
+            if (d.status === "found") {
+              const link = address(d);
+              const drop = () => invoke("downloads_video_cancel", { url: link }).then(read);
+              return (
+                <div key={d.gid} className="dl-after">
+                  <span title={link}>Kopyalanan: {link}</span>
+                  <button onClick={() => { drop(); add(link); }}>İndir</button>
+                  <button onClick={drop}>Yok say</button>
+                </div>
+              );
+            }
             const total = Number(d.totalLength);
             const pct = d.status === "complete" ? 100 : total ? (Number(d.completedLength) * 100) / total : 0;
             const running = d.status === "active" || d.status === "waiting";

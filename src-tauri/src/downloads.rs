@@ -700,6 +700,13 @@ fn video_get(app: AppHandle, spec: Spec) {
         }
         let parts = rule_for(&prefs(&app).rules, &url).map(|r| r.split).filter(|s| *s > 0).unwrap_or_else(|| limits(&app).0).clamp(1, 16);
         cmd.args(["--connections", &parts.to_string()]);
+        let own = proxy_address(&prefs(&app).proxy);
+        let limit = video_limit(&app, &url);
+        // Kept until the tool is done.
+        let paced = if limit > 0 { relay(limit, own.clone()) } else { None };
+        if let Some(proxy) = paced.as_ref().map(|r| format!("127.0.0.1:{}", r.port)).or(own) {
+            cmd.args(["--proxy", &format!("http://{proxy}")]);
+        }
         let child = cmd.arg("-o").arg(&tmp).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(NO_WINDOW).spawn();
         let Ok(mut child) = child else { return finish(&app, Some(&tmp), Some("Komut satırı aracı başlamadı"), None) };
         if let Ok(mut j) = JOBS.lock() {
@@ -711,7 +718,6 @@ fn video_get(app: AppHandle, spec: Spec) {
                 }
             }
         }
-        let (mut debt, mut before, mut at) = (0.0, 0u64, std::time::Instant::now());
         let (mut saved, mut error) = (None::<PathBuf>, None::<String>);
         for line in std::io::BufRead::lines(std::io::BufReader::new(child.stdout.take().expect("piped"))).map_while(Result::ok) {
             let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
@@ -722,16 +728,6 @@ fn video_get(app: AppHandle, spec: Spec) {
                             (x.downloaded, x.size, x.speed) = (v["downloaded"].as_u64().unwrap_or(0), v["size"].as_u64().unwrap_or(0), v["speed"].as_u64().unwrap_or(0))
                         });
                     }
-                    let got = v["downloaded"].as_u64().unwrap_or(0);
-                    let wait = freeze_for(&mut debt, got.saturating_sub(before), at.elapsed().as_secs_f64(), video_limit(&app, &url));
-                    before = got;
-                    if wait > 0.0 {
-                        // Windows counts freezes, so this never undoes the person's own pause.
-                        suspend_tree(child.id(), true);
-                        std::thread::sleep(Duration::from_secs_f64(wait));
-                        suspend_tree(child.id(), false);
-                    }
-                    at = std::time::Instant::now();
                 }
                 Some("done") => saved = v["path"].as_str().map(PathBuf::from),
                 _ => {}
@@ -813,7 +809,7 @@ fn ask_video(app: &AppHandle, url: String) {
 }
 
 fn asking_entries() -> Vec<Value> {
-    ASKING.lock().map(|a| a.iter().map(|(id, url)| json!({ "gid": format!("ask-{id}"), "status": "ask", "totalLength": "0", "completedLength": "0", "downloadSpeed": "0", "files": [{ "path": "", "uris": [{ "uri": url }] }] })).collect()).unwrap_or_default()
+    ASKING.lock().map(|a| a.iter().map(|(id, url)| json!({ "gid": format!("ask-{id}"), "status": if is_video_page(url) { "ask" } else { "found" }, "totalLength": "0", "completedLength": "0", "downloadSpeed": "0", "files": [{ "path": "", "uris": [{ "uri": url }] }] })).collect()).unwrap_or_default()
 }
 
 /// What a video page holds: its title and the choices (quality, codec, size, audio only, MP3...).
@@ -934,22 +930,6 @@ fn video_limit(app: &AppHandle, url: &str) -> u64 {
     let overall = limits(app).1 as u64 * 1024 / videos_running().max(1) as u64;
     let site = rule_for(&prefs(app).rules, url).map_or(0, |r| r.limit as u64 * 1_048_576);
     [overall, site].into_iter().filter(|l| *l > 0).min().unwrap_or(0)
-}
-
-/// How long to freeze the video tool so its average stays at the limit: it has no limit of its own.
-/// ponytail: bursts then pauses, so the average holds but not each instant.
-fn freeze_for(debt: &mut f64, got: u64, seconds: f64, limit: u64) -> f64 {
-    if limit == 0 {
-        *debt = 0.0;
-        return 0.0;
-    }
-    *debt = (*debt + got as f64 - limit as f64 * seconds.min(1.0)).max(0.0);
-    let wait = *debt / limit as f64;
-    if wait < 0.2 {
-        return 0.0;
-    }
-    *debt = 0.0;
-    wait.min(30.0)
 }
 
 /// A playlist's name as a folder name.
@@ -1289,7 +1269,7 @@ fn is_address(url: &str) -> bool {
 
 /// Adds a link or magnet, or (with `torrent`) the Base64 of a .torrent file. Files land in Downloads.
 #[tauri::command]
-pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>, select: Option<String>) -> Result<(), String> {
+pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>, select: Option<String>, user: Option<String>, password: Option<String>) -> Result<(), String> {
     blocking(move || {
         // "address | mirror | mirror": the same file from several places, parts coming from all of them.
         let mut addresses: Vec<String> = url.split(" | ").map(|u| u.trim().to_string()).filter(|u| !u.is_empty()).collect();
@@ -1312,6 +1292,17 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>,
             }
             if rule.limit > 0 {
                 options["max-download-limit"] = json!((rule.limit as u64 * 1_048_576).to_string());
+            }
+        }
+        if torrent.is_none() && url.starts_with("http") {
+            if let Some(proxy) = proxy_address(&prefs(&app).proxy) {
+                options["all-proxy"] = json!(format!("http://{proxy}"));
+            }
+            // For sites that ask with the browser's own sign-in box. The engine keeps it with the download.
+            if let Some(user) = user.filter(|u| !u.is_empty()) {
+                use base64::Engine;
+                let pair = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{}", password.unwrap_or_default()));
+                options["header"] = json!([format!("Authorization: Basic {pair}")]);
             }
         }
         options["split"] = json!(parts.to_string());
@@ -1448,6 +1439,10 @@ pub fn downloads_torrent_info(data: String) -> Result<Value, String> {
 pub struct Prefs {
     categories: bool,
     rules: Vec<SiteRule>,
+    /// Watch the clipboard for links; unpack finished archives; an HTTP proxy ("host:port").
+    clipboard: bool,
+    extract: bool,
+    proxy: String,
 }
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -1468,6 +1463,9 @@ pub fn downloads_prefs(app: AppHandle) -> Prefs {
 
 #[tauri::command]
 pub fn downloads_prefs_set(app: AppHandle, prefs: Prefs) -> Result<(), String> {
+    if !prefs.proxy.trim().is_empty() && proxy_address(&prefs.proxy).is_none() {
+        return Err("Proxy adresi host:port biçiminde olmalı (HTTP, şifresiz)".into());
+    }
     std::fs::write(data_dir(&app)?.join("prefs.json"), serde_json::to_vec(&prefs).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }
 
@@ -1516,17 +1514,17 @@ fn magnet_name(url: &str) -> String {
 
 // ---------- statistics ----------
 /// Finished downloads, one line each: "unix-seconds bytes id". The id keeps one from being counted twice.
-fn record_finished(app: &AppHandle, id: &str, bytes: u64) {
+fn record_finished(app: &AppHandle, id: &str, bytes: u64) -> bool {
     static DONE: Mutex<()> = Mutex::new(());
     let _one = DONE.lock();
-    let Ok(path) = data_dir(app).map(|d| d.join("history.txt")) else { return };
+    let Ok(path) = data_dir(app).map(|d| d.join("history.txt")) else { return false };
     let mut text = std::fs::read_to_string(&path).unwrap_or_default();
     if bytes == 0 || text.lines().any(|l| l.ends_with(&format!(" {id}"))) {
-        return;
+        return false;
     }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     text.push_str(&format!("{now} {bytes} {id}\n"));
-    let _ = std::fs::write(path, text);
+    std::fs::write(path, text).is_ok()
 }
 
 /// Count and bytes finished in the last day, 7 days, 30 days, and ever.
@@ -1554,11 +1552,14 @@ pub fn downloads_stats(app: AppHandle) -> Value {
 
 /// Once a second while the engine runs: count what finished.
 fn record_engine(app: &AppHandle, secret: &str, seen: &mut std::collections::HashSet<String>) {
-    let Ok(list) = call(secret, "aria2.tellStopped", vec![json!(0), json!(30), json!(["gid", "status", "totalLength"])]) else { return };
+    let Ok(list) = call(secret, "aria2.tellStopped", vec![json!(0), json!(30), json!(["gid", "status", "totalLength", "files", "bittorrent"])]) else { return };
     for d in list.as_array().into_iter().flatten().filter(|d| d["status"] == "complete") {
         let gid = d["gid"].as_str().unwrap_or("");
-        if seen.insert(gid.to_string()) {
-            record_finished(app, gid, number(&d["totalLength"]));
+        if seen.insert(gid.to_string()) && record_finished(app, gid, number(&d["totalLength"])) && d["bittorrent"].is_null() && prefs(app).extract {
+            let moved = RENAMED.lock().ok().and_then(|r| r.iter().find(|(g, _)| g == gid).map(|(_, p)| p.clone()));
+            if let Some(path) = moved.or_else(|| d["files"][0]["path"].as_str().map(str::to_string)) {
+                extract(app, PathBuf::from(path));
+            }
         }
     }
 }
@@ -1588,6 +1589,181 @@ fn hold_new(app: &AppHandle, secret: &str, active: &[Value], first: bool) {
             toast(app, "Zamanlayıcı", "İndirme başlangıç saatini bekliyor");
         }
     }
+}
+
+// ---------- speed limit for videos, a proxy, clipboard, archives, checksums ----------
+
+/// The video tool has no speed limit of its own, so it is sent through this relay on this computer, which paces what
+/// comes back. `upstream` is the person's proxy (bytes are relayed to it as they are); without one, the relay is the proxy.
+struct Relay {
+    port: u16,
+    closed: std::sync::Arc<AtomicBool>,
+}
+
+impl Drop for Relay {
+    fn drop(&mut self) {
+        self.closed.store(true, Ordering::SeqCst);
+        let _ = std::net::TcpStream::connect(("127.0.0.1", self.port)); // wakes the listener so it can leave
+    }
+}
+
+fn relay(limit: u64, upstream: Option<String>) -> Option<Relay> {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").ok()?;
+    let port = listener.local_addr().ok()?.port();
+    let closed = std::sync::Arc::new(AtomicBool::new(false));
+    let stop = closed.clone();
+    // When the next bytes may go out; one for all connections, so together they keep to the limit.
+    let next = std::sync::Arc::new(Mutex::new(std::time::Instant::now()));
+    std::thread::spawn(move || {
+        for client in listener.incoming().flatten() {
+            if stop.load(Ordering::SeqCst) {
+                break;
+            }
+            let (next, upstream) = (next.clone(), upstream.clone());
+            std::thread::spawn(move || relay_one(client, upstream, limit.max(1), &next));
+        }
+    });
+    Some(Relay { port, closed })
+}
+
+fn relay_one(mut client: std::net::TcpStream, upstream: Option<String>, limit: u64, next: &Mutex<std::time::Instant>) -> Option<()> {
+    use std::io::{Read, Write};
+    let mut server = match &upstream {
+        Some(address) => std::net::TcpStream::connect(address).ok()?,
+        None => {
+            // The request's head says where to go.
+            let (mut head, mut byte) = (Vec::new(), [0u8]);
+            while !head.ends_with(b"\r\n\r\n") {
+                if head.len() > 16_384 || client.read(&mut byte).ok()? == 0 {
+                    return None;
+                }
+                head.push(byte[0]);
+            }
+            let text = String::from_utf8_lossy(&head);
+            let mut first = text.lines().next()?.split(' ');
+            let (method, target) = (first.next()?, first.next()?);
+            if method == "CONNECT" {
+                let server = std::net::TcpStream::connect(target).ok()?;
+                client.write_all(b"HTTP/1.1 200 Connection established\r\n\r\n").ok()?;
+                server
+            } else {
+                let url = reqwest::Url::parse(target).ok()?;
+                let mut server = std::net::TcpStream::connect((url.host_str()?, url.port_or_known_default()?)).ok()?;
+                server.write_all(&head).ok()?;
+                server
+            }
+        }
+    };
+    let (mut up_from, mut up_to) = (client.try_clone().ok()?, server.try_clone().ok()?);
+    std::thread::spawn(move || {
+        let _ = std::io::copy(&mut up_from, &mut up_to);
+        let _ = up_to.shutdown(std::net::Shutdown::Write);
+    });
+    let mut chunk = [0u8; 16_384];
+    loop {
+        let n = server.read(&mut chunk).ok()?;
+        if n == 0 || client.write_all(&chunk[..n]).is_err() {
+            let _ = client.shutdown(std::net::Shutdown::Write);
+            return Some(());
+        }
+        let now = std::time::Instant::now();
+        let until = {
+            let mut at = next.lock().ok()?;
+            *at = (*at).max(now) + Duration::from_secs_f64(n as f64 / limit as f64);
+            *at
+        };
+        std::thread::sleep(until.saturating_duration_since(now));
+    }
+}
+
+/// An HTTP proxy as "host:port", from what was typed. None when empty or not usable (no sign-ins: they would be on a command line).
+fn proxy_address(text: &str) -> Option<String> {
+    let t = text.trim().trim_end_matches('/');
+    let t = t.strip_prefix("http://").unwrap_or(t);
+    let (host, port) = t.rsplit_once(':')?;
+    let ok = !host.is_empty() && host.chars().all(|c| c.is_ascii_alphanumeric() || ".-[]:".contains(c)) && port.parse::<u16>().is_ok();
+    ok.then(|| t.to_string())
+}
+
+/// A copied address that names a file, a torrent or a video.
+fn downloadable(text: &str) -> Option<&str> {
+    let t = text.trim();
+    if t.len() > 4000 || t.contains(char::is_whitespace) {
+        return None;
+    }
+    if t.starts_with("magnet:?") {
+        return Some(t);
+    }
+    if !is_address(t) || !t.starts_with("http") {
+        return None;
+    }
+    let path = reqwest::Url::parse(t).ok()?.path().to_string();
+    (is_video_page(t) || kind_of(&path).is_some_and(|k| k != "resim")).then_some(t)
+}
+
+/// Called by the clipboard history on every copied text: with the setting on, a link waits in the window as a card.
+pub fn clipboard_saw(app: &AppHandle, text: &str) {
+    let Some(link) = downloadable(text) else { return };
+    if !prefs(app).clipboard {
+        return;
+    }
+    let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
+    let added = ASKING.lock().is_ok_and(|mut a| {
+        let new = !a.iter().any(|(_, u)| u == link);
+        if new {
+            a.push((id, link.to_string()));
+            if a.len() > 5 {
+                a.remove(0);
+            }
+        }
+        new
+    });
+    if added {
+        toast(app, "Bağlantı kopyalandı", "İndirmeler penceresinde bekliyor (Alt+Shift+I)");
+    }
+}
+
+/// Unpacks a finished archive into a new folder beside it, with Windows' own tar (which refuses paths that climb out).
+fn extract(app: &AppHandle, path: PathBuf) {
+    let name = path.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    let archive = [".zip", ".rar", ".7z", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".tar.bz2"].iter().find(|e| name.ends_with(**e));
+    // Of a split RAR only the first part is opened; it brings the others with it.
+    let later_part = name.strip_suffix(".rar").and_then(|n| n.rsplit_once(".part")).is_some_and(|(_, k)| k.parse::<u32>().is_ok_and(|k| k > 1));
+    let (Some(ext), false, Some(parent)) = (archive, later_part, path.parent().map(PathBuf::from)) else { return };
+    if !path.is_file() {
+        return;
+    }
+    let full = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let stem: String = full.chars().take(full.chars().count() - ext.chars().count()).collect();
+    let Some(dest) = (1..100).map(|n| parent.join(if n == 1 { stem.clone() } else { format!("{stem} ({n})") })).find(|d| !d.exists()) else { return };
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if std::fs::create_dir(&dest).is_err() {
+            return;
+        }
+        let tar = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join(r"System32\tar.exe");
+        let done = Command::new(tar).arg("-xf").arg(&path).arg("-C").arg(&dest).creation_flags(NO_WINDOW).status().is_ok_and(|s| s.success());
+        if done {
+            toast(&app, "Arşiv açıldı", &stem);
+        } else {
+            let _ = std::fs::remove_dir_all(&dest); // the folder made just now
+            toast(&app, "Arşiv açılamadı", "Şifreli ya da eksik parçalı olabilir");
+        }
+    });
+}
+
+/// The SHA-256 of a finished file, by Windows' certutil.
+#[tauri::command]
+pub async fn downloads_hash(path: String) -> Result<String, String> {
+    blocking(move || {
+        let file = PathBuf::from(path.replace('/', "\\"));
+        if !file.is_file() {
+            return Err("Dosya bulunamadı".into());
+        }
+        let out = Command::new("certutil").arg("-hashfile").arg(&file).arg("SHA256").creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
+        String::from_utf8_lossy(&out.stdout).lines().map(|l| l.replace(' ', "")).find(|l| l.len() == 64 && l.bytes().all(|b| b.is_ascii_hexdigit())).map(|l| l.to_ascii_lowercase()).ok_or_else(|| "Kod hesaplanamadı".into())
+    })
+    .await
 }
 
 // ---------- torrents, galleries, accounts ----------
@@ -1644,7 +1820,8 @@ pub async fn downloads_gallery(app: AppHandle, url: String) -> Result<(), String
     let title = url.split("://").nth(1).unwrap_or(&url).trim_end_matches('/').to_string();
     JOBS.lock().map_err(|e| e.to_string())?.push(Job { id, url: url.clone(), title, label: "Galeri".into(), pid: 0, downloaded: 0, size: 0, speed: 0, state: "active", path: String::new(), message: String::new(), spec: None, go: false });
     std::thread::spawn(move || {
-        let child = Command::new(exe).args(["--json", "gallery-get"]).arg("-o").arg(&dest).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::piped()).creation_flags(NO_WINDOW).spawn();
+        let proxy = proxy_address(&prefs(&app).proxy).map(|p| vec!["--proxy".to_string(), format!("http://{p}")]).unwrap_or_default();
+        let child = Command::new(exe).args(["--json", "gallery-get"]).args(proxy).arg("-o").arg(&dest).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::piped()).creation_flags(NO_WINDOW).spawn();
         let result = child.map_err(|e| e.to_string()).and_then(|child| {
             if let Ok(mut j) = JOBS.lock() {
                 j.iter_mut().filter(|x| x.id == id).for_each(|x| x.pid = child.id());
@@ -2004,14 +2181,39 @@ mod tests {
     }
 
     #[test]
-    fn video_speed_limit_and_folder_names() {
-        let mut debt = 0.0;
-        // 10 MB in half a second against 1 MB/s: freeze long enough to even it out.
-        assert!((super::freeze_for(&mut debt, 10_000_000, 0.5, 1_000_000) - 9.5).abs() < 0.01);
-        assert_eq!(super::freeze_for(&mut debt, 500_000, 0.5, 1_000_000), 0.0);
-        assert_eq!(super::freeze_for(&mut debt, 10_000_000, 0.5, 0), 0.0);
+    fn folder_names_proxies_and_copied_links() {
         assert_eq!(super::folder_name(" ..\\a:b? "), Some("ab".into()));
         assert_eq!(super::folder_name(".."), None);
+        assert_eq!(super::proxy_address("http://10.0.0.2:8080/"), Some("10.0.0.2:8080".into()));
+        assert_eq!(super::proxy_address("socks5://x:1"), None);
+        assert_eq!(super::proxy_address("u:p@host:1"), None);
+        assert!(super::downloadable("https://a.com/x.zip").is_some());
+        assert!(super::downloadable("https://a.com/page").is_none());
+        assert!(super::downloadable("see https://a.com/x.zip").is_none());
+    }
+
+    #[test]
+    fn the_relay_keeps_to_the_speed() {
+        use std::io::{Read, Write};
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = server.local_addr().unwrap().to_string();
+        std::thread::spawn(move || {
+            let (mut c, _) = server.accept().unwrap();
+            let mut b = [0; 4];
+            c.read_exact(&mut b).unwrap();
+            c.write_all(&vec![7; 400_000]).unwrap();
+        });
+        let relay = super::relay(200_000, None).unwrap();
+        let mut c = std::net::TcpStream::connect(("127.0.0.1", relay.port)).unwrap();
+        c.write_all(format!("CONNECT {address} HTTP/1.1\r\n\r\n").as_bytes()).unwrap();
+        let mut head = vec![0; "HTTP/1.1 200 Connection established\r\n\r\n".len()];
+        c.read_exact(&mut head).unwrap();
+        let start = std::time::Instant::now();
+        c.write_all(b"send").unwrap();
+        let mut got = Vec::new();
+        c.read_to_end(&mut got).unwrap();
+        assert_eq!(got.len(), 400_000);
+        assert!(start.elapsed().as_secs_f64() > 1.5, "too fast: {:?}", start.elapsed());
     }
 
     #[test]

@@ -81,6 +81,8 @@ Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anef
 - **Torrent:** `.torrent` ve magnet için inmeden önce dosya seçimi. Klasörde aynı adlı dosyalar varsa numaralı yeni klasöre iner. İnmeye başlamış torrent'in seçimi değiştirilemez.
 - **Video:** kalite, MP3, altyazı (videonun içine gömülür), bölümlere ayırma.
 - **Oynatma listesi:** liste adresini yapıştır, videoları ve kaliteyi seç; kendi klasörüne iner. Videolar da kuyruğa, zamanlayıcıya, hız sınırına (ortalama olarak) ve parça sayısına uyar. Nectar kapanırsa yarım video listeye döner ve baştan iner.
+- **Kopyalanan bağlantı, arşiv, doğrulama:** (ayarlardan) kopyalanan dosya/video/magnet bağlantısı pencerede bekler, inen arşivler yanındaki klasöre açılır. Biten dosyada SHA-256 karşılaştırılır ve VirusTotal'da aranır (yalnızca kod gider, dosya yüklenmez).
+- **Şifreli site ve proxy:** ekleme kutusundaki kilit ile kullanıcı adı/şifre (tarayıcının kendi giriş kutusunu açan siteler için; motor bunu indirmeyle birlikte saklar). Proxy yalnızca HTTP.
 - **Kuyruk:** aynı anda inen sayısı, sıra değiştirme, zamanlayıcı (uyandırma dahil), bitince uyku ya da kapatma. Zamanlayıcı tarayıcı eklentisinden gelenleri de bekletir.
 - **Telefondan erişim:** fiş düğmesinin altındaki anahtar motoru ev ağına açar; telefon eşleştirme koduyla bağlanır. Ev dışından erişim için Tailscale gibi bir VPN kullan, modemde port açma.
 - **Ayarlar:** parça sayısı, hız sınırı, türüne göre klasörleme, siteye özel kurallar, istatistik. Debrid hesapları motorun kendi penceresinde (Options → Accounts) eklenir.

@@ -176,3 +176,11 @@
 .dl-list-pick label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .dl-list-pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dl-list-pick input { accent-color: var(--nectar-accent, #0a84ff); flex: none; }
+.dl-check { display: flex; flex-direction: column; gap: 6px; font-size: 12px; margin-top: 8px; }
+.dl-check code { overflow-wrap: anywhere; opacity: 0.7; user-select: text; }
+.dl-check input, .dl-login input { border: 0; outline: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255, 255, 255, 0.07); color: inherit; font: inherit; min-width: 0; }
+.dl-check b.ok { color: #30d158; }
+.dl-check b.bad { color: #ff6961; }
+.dl-login { display: flex; gap: 8px; font-size: 12px; }
+.dl-login input { flex: 1; }
+.dl-after span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

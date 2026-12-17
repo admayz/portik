@@ -319,6 +319,7 @@ fn main() {
             crate::downloads::downloads_open_engine,
             crate::downloads::downloads_phone_on,
             crate::downloads::downloads_playlist,
+            crate::downloads::downloads_hash,
             crate::downloads::downloads_phone_set,
             crate::downloads::downloads_video_info,
             crate::downloads::downloads_video_start,

@@ -384,6 +384,9 @@ fn record() {
     let picture = match copied {
         Copied::Text(text, html) => {
             let text: String = text.chars().take(MAX_CHARS).collect();
+            if let Some(handle) = APP.get() {
+                crate::downloads::clipboard_saw(handle, &text);
+            }
             return plain(kind_of(&text), text.as_bytes(), html.as_deref());
         }
         Copied::Files(list) => return plain("file", list.join("\n").as_bytes(), None),
