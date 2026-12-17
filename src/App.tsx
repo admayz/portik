@@ -49,7 +49,7 @@ import {
   type NotchDateFormat,
   type NotchDatePosition,
 } from "./notchDate";
-import {
+import { BellRing, Headphones,
   ChevronRight,
   Cpu,
   MemoryStick,
@@ -454,6 +454,24 @@ function App() {
     }
   }, [batteryLevel, isCharging, lowBatteryThreshold, isReady, notchMode, triggerEventPeek, hasBattery]);
 
+  // A short line in the closed notch: the new track, or a device that came or went.
+  const [notchToast, setNotchToast] = useState<{ device: boolean; text: string } | null>(null);
+  const toastTimeoutRef = useRef<any>(null);
+  const showNotchToast = useCallback((device: boolean, text: string) => {
+    setNotchToast({ device, text });
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    toastTimeoutRef.current = setTimeout(() => setNotchToast(null), 3500);
+    triggerEventPeek(3500);
+  }, [triggerEventPeek]);
+
+  useEffect(() => {
+    const unlisten = listen<{ name: string; connected: boolean }>("device-changed", ({ payload }) => {
+      if (localStorage.getItem("nectar-notch-device-alerts") !== "true") return;
+      showNotchToast(true, t(payload.connected ? "device.connected" : "device.disconnected", { name: payload.name }));
+    });
+    return () => { unlisten.then(f => f()); };
+  }, [showNotchToast, t]);
+
   // Weather state (managed by useWeather hook)
 
   // Media state
@@ -802,7 +820,8 @@ function App() {
   const [settingsStopwatchEnabled, setSettingsStopwatchEnabled] = useState(
     () => (localStorage.getItem("nectar-stopwatch-enabled") ?? localStorage.getItem("nectar-calendar-enabled")) !== "false",
   );
-  const showClockColumn = settingsTimerEnabled || settingsStopwatchEnabled;
+  const [settingsPomodoroEnabled, setSettingsPomodoroEnabled] = useState(() => localStorage.getItem("nectar-notch-pomodoro") === "true");
+  const showClockColumn = settingsTimerEnabled || settingsStopwatchEnabled || settingsPomodoroEnabled;
   const [settingsDualClockEnabled, setSettingsDualClockEnabled] = useState(() => localStorage.getItem("nectar-dual-clock-enabled") === "true");
   const [dualClockZone, setDualClockZone] = useState(() => localStorage.getItem("nectar-dual-clock-zone") || DEFAULT_DUAL_CLOCK_ZONE);
   const [dualClockLabel, setDualClockLabel] = useState(() => localStorage.getItem("nectar-dual-clock-label") || DEFAULT_DUAL_CLOCK_ZONE);
@@ -893,6 +912,7 @@ function App() {
       setSettingsTimerEnabled((getVal("nectar-timer-enabled") ?? getVal("nectar-calendar-enabled", "true")) !== "false");
       setSettingsTimerSoundEnabled(getVal("nectar-timer-sound-enabled", "true") !== "false");
       setSettingsStopwatchEnabled((getVal("nectar-stopwatch-enabled") ?? getVal("nectar-calendar-enabled", "true")) !== "false");
+      setSettingsPomodoroEnabled(getVal("nectar-notch-pomodoro", "false") === "true");
       setSettingsDualClockEnabled(getVal("nectar-dual-clock-enabled", "false") === "true");
       setDualClockZone(getVal("nectar-dual-clock-zone") || DEFAULT_DUAL_CLOCK_ZONE);
       setDualClockLabel(getVal("nectar-dual-clock-label") || DEFAULT_DUAL_CLOCK_ZONE);
@@ -1059,6 +1079,7 @@ function App() {
       "nectar-timer-sound-enabled": setSettingsTimerSoundEnabled,
       "nectar-notch-timer-progress": setSettingsTimerProgressEnabled,
       "nectar-stopwatch-enabled": setSettingsStopwatchEnabled,
+      "nectar-notch-pomodoro": setSettingsPomodoroEnabled,
       "nectar-dual-clock-enabled": setSettingsDualClockEnabled,
       "nectar-dual-clock-zone": (value) => setDualClockZone(String(value)),
       "nectar-dual-clock-label": (value) => setDualClockLabel(String(value)),
@@ -1366,13 +1387,26 @@ function App() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const startTimerSeconds = (seconds: number) => {
+  // A running Pomodoro swaps between focus and break until it is reset.
+  const [pomodoro, setPomodoro] = useState<{ work: number; rest: number; onBreak: boolean } | null>(null);
+
+  const runCountdown = (seconds: number) => {
     // Unlock audio on this click so the chime can play later.
     getTimerChimeCtx();
     setTimerTotalSeconds(seconds);
     setTimerSeconds(seconds);
     setIsTimerRunning(true);
     setIsTimerFinished(false);
+  };
+
+  const startTimerSeconds = (seconds: number) => {
+    setPomodoro(null);
+    runCountdown(seconds);
+  };
+
+  const startFocus = (work: number, rest: number) => {
+    setPomodoro({ work, rest, onBreak: false });
+    runCountdown(work);
   };
 
   const toggleTimer = () => {
@@ -1385,6 +1419,7 @@ function App() {
     setIsTimerRunning(!isTimerRunning);
   };
   const resetTimer = () => {
+    setPomodoro(null);
     setIsTimerRunning(false);
     setTimerSeconds(0);
     setTimerTotalSeconds(0);
@@ -1395,15 +1430,15 @@ function App() {
     ? Math.min(1, Math.max(0, (timerTotalSeconds - timerSeconds) / timerTotalSeconds))
     : (isTimerFinished ? 1 : 0);
   const timerProgressPercent = Math.round(timerProgressRatio * 1000) / 10;
-  const showTimerProgressBar = settingsTimerProgressEnabled && settingsTimerEnabled && (
+  const showTimerProgressBar = settingsTimerProgressEnabled && (settingsTimerEnabled || settingsPomodoroEnabled) && (
     (timerTotalSeconds > 0 && (isTimerRunning || timerSeconds > 0)) || isTimerFinished
   );
 
   const stopwatch = useStopwatch();
 
   useEffect(() => {
-    if (!settingsTimerEnabled) resetTimer();
-  }, [settingsTimerEnabled]);
+    if (pomodoro ? !settingsPomodoroEnabled : !settingsTimerEnabled) resetTimer();
+  }, [settingsTimerEnabled, settingsPomodoroEnabled]);
 
   useEffect(() => {
     if (!settingsStopwatchEnabled) stopwatch.reset();
@@ -1435,7 +1470,12 @@ function App() {
 
   useEffect(() => {
     if (!isTimerFinished) return;
-    const dismiss = setTimeout(resetTimer, 6000);
+    const dismiss = setTimeout(() => {
+      if (!pomodoro) return resetTimer();
+      const onBreak = !pomodoro.onBreak;
+      setPomodoro({ ...pomodoro, onBreak });
+      runCountdown(onBreak ? pomodoro.rest : pomodoro.work);
+    }, 6000);
     return () => clearTimeout(dismiss);
   }, [isTimerFinished]);
 
@@ -1458,6 +1498,11 @@ function App() {
         && nectarMode === 'status' && !isHovered && (isNewTrackWhilePlaying || justStartedPlaying)) {
       manualMusicRef.current = false;
       setNectarMode('music');
+    }
+
+    if (isNewTrackWhilePlaying && lastTrackRef.current !== null && mediaInfo.title && !isHovered
+        && localStorage.getItem("nectar-notch-track-popup") === "true") {
+      showNotchToast(false, [mediaInfo.title, mediaInfo.artist].filter(Boolean).join(" • "));
     }
 
     lastTrackRef.current = mediaInfo.title;
@@ -2277,6 +2322,7 @@ function App() {
       return Math.min(200 + totalWidgets * 65, 530) + dualClockExtra;
     }
     if (isMusicMode && isHovered) return mediaLayout === 'compact' ? 400 : 340;
+    if (notchToast && !isHovered) return 360;
     if (toastOpen) return 360;
     if (agentLive || timerLive) return 340;
     if (hud && !isHovered) return 280;
@@ -2544,7 +2590,7 @@ function App() {
 
                       <div className="metadata-controls-section-middle">
                         <div className="track-header-row">
-                          <div className="track-info-middle">
+                          <div className="track-info-middle" style={{ cursor: "pointer" }} {...tip(t("media.openApp"))} onClick={(e) => { e.stopPropagation(); invoke("open_media_source_app").catch(() => { }); }}>
                             <TitleMarquee title={mediaInfo.title} />
                             <span className="premium-artist">{mediaInfo.artist}</span>
                           </div>
@@ -2664,6 +2710,17 @@ function App() {
                           >
                             <NotchHud hud={hud} />
                           </motion.div>
+                        ) : notchToast && !isHovered ? (
+                          <motion.div
+                            key="toast-view"
+                            initial={{ opacity: 0, scale: 0.95, filter: "blur(4px)" }}
+                            animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+                            exit={{ opacity: 0, scale: 1.05, filter: "blur(4px)" }}
+                            className="power-pulse-content notch-toast"
+                          >
+                            {notchToast.device ? <Headphones size={16} /> : <MusicNoteIcon className="music-placeholder-svg-small" />}
+                            <span className="label">{notchToast.text}</span>
+                          </motion.div>
                         ) : (showPowerPulse || showLowBatteryPulse || showUpdatePulse) && !isHovered && !toast ? (
                           showUpdatePulse ? (
                             <motion.div
@@ -2751,7 +2808,7 @@ function App() {
                               <div
                                 className="time-flip-container"
                                 onClick={cycleNotchMode}
-                                style={batteryLow ? { minWidth: Math.max(96, Math.ceil(t("battery.low").length * 10), dualClockSize?.main ?? 0) } : dualClockSize ? { minWidth: dualClockSize.main } : undefined}
+                                style={batteryLow || isTimerFinished ? { minWidth: Math.max(96, Math.ceil(t(batteryLow ? "battery.low" : "clock.done").length * 10), dualClockSize?.main ?? 0) } : dualClockSize ? { minWidth: dualClockSize.main } : undefined}
                               >
                                 <AnimatePresence initial={false}>
                                   {isCompactTimerVisible || isTimerFinished ? (
@@ -2763,7 +2820,9 @@ function App() {
                                       exit={{ rotateX: 90, opacity: 0 }}
                                       transition={{ type: "spring", stiffness: 600, damping: 30 }}
                                     >
-                                      {isTimerRunning || isTimerFinished
+                                      {isTimerFinished ? (
+                                        <><BellRing size={13} />{t(!pomodoro ? "clock.done" : pomodoro.onBreak ? "clock.focusPhase" : "clock.breakPhase")}</>
+                                      ) : isTimerRunning
                                         ? formatTimerTime(timerSeconds)
                                         : <StopwatchReadout base={stopwatch.base} startedAt={stopwatch.startedAt} precise={false} />}
                                     </motion.span>
@@ -3323,11 +3382,14 @@ function App() {
                       <NotchClock
                         timerEnabled={settingsTimerEnabled}
                         stopwatchEnabled={settingsStopwatchEnabled}
+                        pomodoroEnabled={settingsPomodoroEnabled}
+                        pomodoro={pomodoro}
                         solo={!settingsCalendarEnabled}
                         timerSeconds={timerSeconds}
                         isTimerRunning={isTimerRunning}
                         formatTimerTime={formatTimerTime}
                         onStartTimer={startTimerSeconds}
+                        onStartFocus={startFocus}
                         onToggleTimer={toggleTimer}
                         onResetTimer={resetTimer}
                         stopwatch={stopwatch}
@@ -3367,6 +3429,7 @@ function App() {
               )}
             </AnimatePresence>
         </SurfaceShape>
+        <span className="winter-icicles" aria-hidden="true" />
 
         {showTimerProgressBar && (
           <NotchProgressBorder

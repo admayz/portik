@@ -86,7 +86,7 @@ function CalendarWindow() {
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [editing, setEditing] = useState<EventDraft | null>(null);
-  const hasRemote = !!state.account || state.links.length > 0;
+  const hasRemote = state.accounts.length > 0 || state.links.length > 0;
   const hour12 = localStorage.getItem("nectar-time-format-24h") !== "true";
 
   useEffect(() => initTheme(), []);
@@ -133,6 +133,8 @@ function CalendarWindow() {
   };
 
   const manageSources = async () => {
+    // A Settings window that is only now being created misses the event.
+    localStorage.setItem("settings-goto", "calendar-sync");
     await invoke("open_settings_window");
     await emit("settings-navigate", "calendar-sync");
   };

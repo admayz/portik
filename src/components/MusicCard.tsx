@@ -18,6 +18,8 @@ export interface MusicCardProps {
   onNext: () => void;
   onToggle: () => void;
   onArt?: () => void;
+  /** Click on the song's name: brings up the player. */
+  onTitle?: () => void;
   /** Small controls pinned to the top right (source switcher, next panel). */
   top?: ReactNode;
   /** Replaces the plain previous/next icons, e.g. with the notch's slide animation. */
@@ -73,7 +75,7 @@ export function MusicCard(p: MusicCardProps) {
         </div>
         <div className="mc-meta">
           {p.source && <span className="mc-src">{p.source}</span>}
-          <b className="mc-title" title={p.title}>{p.title}</b>
+          <b className="mc-title" title={p.title} style={p.onTitle ? { cursor: "pointer" } : undefined} onClick={p.onTitle ? (e) => { e.stopPropagation(); p.onTitle!(); } : undefined}>{p.title}</b>
           <span className="mc-artist">{p.artist}</span>
         </div>
         {p.top && <div className="mc-topright" onClick={(e) => e.stopPropagation()}>{p.top}</div>}

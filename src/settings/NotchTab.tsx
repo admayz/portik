@@ -1,3 +1,4 @@
+import { NotchAlerts, NotchPomodoro } from "./NotchAlerts";
 import { AgentSounds } from "./AgentSounds";
 import { AgentIntro } from "./AgentIntro";
 import { NotchEdgeDelay } from "./NotchEdgeDelay";
@@ -247,7 +248,7 @@ export function NotchTab({
 }: NotchTabProps) {
   const t = useT();
   const caldav = useCaldav();
-  const sources = (caldav.account ? 1 : 0) + caldav.links.length;
+  const sources = caldav.accounts.length + caldav.links.length;
   const perMonitor = usePerMonitor(notchMode, notchModeByMonitor, replaceNotchModes, monitors);
   const multiMonitor = notchMonitorMode === "all" && monitors.length > 1;
   const showPerMonitor = multiMonitor && perMonitor.enabled;
@@ -376,6 +377,7 @@ export function NotchTab({
           </SettingRow>
         )}
 
+        <NotchPomodoro />
         <SettingRow icon={Timer} label={t("notch.stopwatch")} desc={t("notch.stopwatch.desc")}>
           <label className="toggle-switch">
             <input type="checkbox" checked={stopwatchEnabled} onChange={toggleStopwatchEnabled} />
@@ -445,6 +447,7 @@ export function NotchTab({
       </SettingSection>
 
       <SettingSection id="notch-music" title={t("notch.section.music")}>
+        <NotchAlerts />
         <SettingRow icon={Music} label={t("notch.musicMode")} desc={t("notch.musicMode.desc")}>
           <label className="toggle-switch">
             <input type="checkbox" checked={musicModeEnabled} onChange={toggleMusicMode} />

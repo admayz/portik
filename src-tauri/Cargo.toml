@@ -1,6 +1,6 @@
 [package]
 name = "nectar"
-version = "1.12.1"
+version = "1.14.0"
 description = ""
 authors = ["kua8"]
 edition = "2021"
@@ -55,6 +55,7 @@ windows = { version = "0.61", features = [
   "Win32_UI_Accessibility",
   "Win32_System_Variant",
   "Media_Control",
+  "Media_Devices",
   "Win32_Media_Audio",
   "Win32_Media_Audio_Endpoints",
   "Win32_System_Threading",

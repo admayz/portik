@@ -5,10 +5,11 @@ import { formatStopwatch, parseDuration } from "../clockFormat";
 import { useT } from "../i18n";
 import { setVisibleInterval } from "../hooks/visibleInterval";
 
-type Tab = "timer" | "stopwatch";
+type Tab = "timer" | "stopwatch" | "pomodoro";
 
 const TAB_KEY = "nectar-clock-tab";
 const PRESETS = [5, 15, 25, 50];
+const FOCUS = [[25, 5], [50, 10]];
 
 export function StopwatchReadout({ base, startedAt, precise }: { base: number; startedAt: number | null; precise: boolean }) {
   const [now, setNow] = useState(() => Date.now());
@@ -33,7 +34,8 @@ function remember(key: string, value: string) {
 
 function readTab(): Tab {
   try {
-    return localStorage.getItem(TAB_KEY) === "stopwatch" ? "stopwatch" : "timer";
+    const saved = localStorage.getItem(TAB_KEY);
+    return saved === "stopwatch" || saved === "pomodoro" ? saved : "timer";
   } catch {
     return "timer";
   }
@@ -42,11 +44,14 @@ function readTab(): Tab {
 interface Props {
   timerEnabled: boolean;
   stopwatchEnabled: boolean;
+  pomodoroEnabled: boolean;
+  pomodoro: { work: number; rest: number; onBreak: boolean } | null;
   solo: boolean;
   timerSeconds: number;
   isTimerRunning: boolean;
   formatTimerTime: (seconds: number) => string;
   onStartTimer: (seconds: number) => void;
+  onStartFocus: (work: number, rest: number) => void;
   onToggleTimer: () => void;
   onResetTimer: () => void;
   stopwatch: Stopwatch;
@@ -55,11 +60,14 @@ interface Props {
 export function NotchClock({
   timerEnabled,
   stopwatchEnabled,
+  pomodoroEnabled,
+  pomodoro,
   solo,
   timerSeconds,
   isTimerRunning,
   formatTimerTime,
   onStartTimer,
+  onStartFocus,
   onToggleTimer,
   onResetTimer,
   stopwatch,
@@ -73,7 +81,10 @@ export function NotchClock({
   const setKeyboardFocus = (enabled: boolean) => invoke("set_window_keyboard_focus", { enabled }).catch(() => {});
   useEffect(() => () => void setKeyboardFocus(false), []);
 
-  const tab: Tab = savedTab === "stopwatch" && stopwatchEnabled ? "stopwatch" : timerEnabled ? "timer" : "stopwatch";
+  const tabs = ([["timer", timerEnabled], ["stopwatch", stopwatchEnabled], ["pomodoro", pomodoroEnabled]] as const)
+    .filter(([, on]) => on)
+    .map(([name]) => name);
+  const tab: Tab = tabs.includes(savedTab) ? savedTab : tabs[0];
 
   const pickTab = (next: Tab) => {
     setSavedTab(next);
@@ -101,23 +112,41 @@ export function NotchClock({
   return (
     <div className={`timer-column${solo ? " solo" : ""}`}>
       <div className="timer-section-new">
-        {timerEnabled && stopwatchEnabled && (
+        {tabs.length > 1 && (
           <div className="clock-tabs" role="tablist">
-            <button role="tab" aria-selected={tab === "timer"} className={tab === "timer" ? "active" : ""} onClick={() => pickTab("timer")}>
-              {t("clock.timer")}
-            </button>
-            <button
-              role="tab"
-              aria-selected={tab === "stopwatch"}
-              className={tab === "stopwatch" ? "active" : ""}
-              onClick={() => pickTab("stopwatch")}
-            >
-              {t("clock.stopwatch")}
-            </button>
+            {tabs.map((name) => (
+              <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? "active" : ""} onClick={() => pickTab(name)}>
+                {t(`clock.${name}`)}
+              </button>
+            ))}
           </div>
         )}
 
-        {tab === "timer" ? (
+        {tab === "pomodoro" ? (
+          <>
+            <div className="timer-display-large">
+              <span className="timer-time-large">{formatTimerTime(pomodoro ? timerSeconds : FOCUS[0][0] * 60)}</span>
+            </div>
+            <span className="sw-hint">{t(pomodoro?.onBreak ? "clock.breakPhase" : "clock.focusPhase")}</span>
+
+            <div className="timer-controls-new">
+              <button onClick={pomodoro ? onToggleTimer : () => onStartFocus(FOCUS[0][0] * 60, FOCUS[0][1] * 60)} className="timer-btn primary">
+                {pomodoro && isTimerRunning ? t("clock.pause") : t("clock.start")}
+              </button>
+              <button onClick={onResetTimer} className="timer-btn secondary">
+                {t("clock.reset")}
+              </button>
+            </div>
+
+            <div className="timer-presets-new">
+              {FOCUS.map(([work, rest]) => (
+                <button key={work} onClick={() => onStartFocus(work * 60, rest * 60)} className="preset-btn-small" title={t("clock.focus", { work, rest })}>
+                  {work}/{rest}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : tab === "timer" ? (
           <>
             <div className="timer-display-large">
               <span className="timer-time-large">{formatTimerTime(timerSeconds)}</span>

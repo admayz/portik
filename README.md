@@ -12,7 +12,7 @@
 
 </div>
 
-[kua8/Nectar](https://github.com/kua8/Nectar) projesinin (1.12.1) kişisel bir çatalıdır. Aşağıdaki "Bu sürümde eklenenler" bölümü bu çatala özeldir.
+[kua8/Nectar](https://github.com/kua8/Nectar) projesinin (1.14.0) kişisel bir çatalıdır. Aşağıdaki "Bu sürümde eklenenler" bölümü bu çatala özeldir.
 
 ## Kısayollar
 

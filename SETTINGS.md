@@ -22,6 +22,9 @@ Edit `settings.json` with any text editor while Nectar is running. Changes are a
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `nectar-dock-enabled` | `"true"` / `"false"` | `"true"` | Show or hide the Nectar Dock (taskbar replacement). |
+| `nectar-notch-pomodoro` | `"true"` / `"false"` | `"false"` | A Pomodoro tab next to the countdown timer. |
+| `nectar-notch-track-popup` | `"true"` / `"false"` | `"false"` | Show the song and artist in the closed notch when the track changes. |
+| `nectar-notch-device-alerts` | `"true"` / `"false"` | `"false"` | Show in the notch when headphones or speakers connect or disconnect. |
 | `nectar-notch-enabled` | `"true"` / `"false"` | `"true"` | Show or hide the notch. The dock and the hotkeys keep working. |
 | `nectar-dock-mode` | `"fixed"` / `"smart"` / `"peek"` | `"smart"` | Dock visibility behavior. **fixed** = always visible as AppBar. **smart** = auto-hide when overlapped by another window or a fullscreen app. **peek** = hidden until cursor approaches bottom edge. Smart/peek still reveal on hover and are clickable even over a fullscreen app — only a thin pre-emptive strip right at the screen edge stays click-through, so other apps' own edge-hugging UI (e.g. a Snipping Tool selection) is never intercepted. |
 | `nectar-dock-preview-enabled` | `"true"` / `"false"` | `"true"` | Show window thumbnail previews when hovering dock icons. |
@@ -34,8 +37,10 @@ Edit `settings.json` with any text editor while Nectar is running. Changes are a
 | `nectar-dock-calendar-enabled` | `"true"` / `"false"` | `"true"` | Show a calendar icon next to the search icon that opens the Calendar window. The Calendar window is also in the dock's Nectar Options menu, the tray menu, and the notch calendar's open button. |
 | `nectar-dock-tray-enabled` | `"true"` / `"false"` | `"true"` | Show a ^ button in the dock that opens the hidden tray icons popup. Hidden in Legacy Mode. |
 | `nectar-dock-taskview-enabled` | `"true"` / `"false"` | `"false"` | Show a Task View button next to the calendar icon (Win+Tab). Hidden in Legacy Mode. |
-| `nectar-dock-show-desktop-corner` | `"true"` / `"false"` | `"false"` | Show a thin bar at the right end of the dock that shows the desktop (Win+D) when clicked, and do the same for a click in the very bottom-right corner of the screen (a 6 px square on the dock's monitor, not while a fullscreen app is in front). |
+| `nectar-dock-show-desktop-corner` | `"true"` / `"false"` | `"false"` | Show a small handle at the right end of the dock that shows the desktop (Win+D) when clicked, and do the same for a click in the very bottom-right corner of the screen (a 6 px square on the dock's monitor, not while a fullscreen app is in front). |
 | `nectar-dock-recycle-enabled` | `"true"` / `"false"` | `"false"` | Show the Recycle Bin in the dock. Hidden in Legacy Mode. |
+| `nectar-dock-per-monitor-apps` | `"true"` / `"false"` | `"false"` | With the dock on all monitors, each dock lists only the running apps with a window on its monitor. |
+| `nectar-dock-follow-taskbar` | `"true"` / `"false"` | `"false"` | The dock shows the apps pinned to the Windows taskbar and updates with it, plus anything pinned in the dock (kept in `nectar_pins.json`). The dock's own pin list is kept. |
 | `nectar-dock-split-profiles` | `"true"` / `"false"` | `"false"` | Gives each Chrome, Edge or Brave profile its own dock icon, with the profile's badge. |
 | `nectar-dock-reserve-space` | `"true"` / `"false"` | `"true"` | Fixed dock only. `true` keeps a strip free so maximized windows stop above the dock. `false` shows the dock over them. |
 | `nectar-dock-console-windows` | `"true"` / `"false"` | `"false"` | Show Command Prompt, batch script and PowerShell console windows (hosted by conhost) as running apps in the dock. Windows Terminal windows always show. |
@@ -139,9 +144,9 @@ Read-only sync of your calendars into the notch calendar. Open Settings › Notc
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `nectar-caldav-enabled` | `"true"` / `"false"` | `"false"` | Whether calendar sync is active. Set to `"true"` when you connect and `"false"` when you disconnect. |
-| `nectar-caldav-url` | string | `""` | Server address, for example `cloud.example.com`. A bare host is expanded to `/remote.php/dav/`; you can also give a full CalDAV URL. iCloud uses `https://caldav.icloud.com` (filled in for you) with an app-specific password. |
-| `nectar-caldav-username` | string | `""` | Account username. |
+| `nectar-caldav-enabled` | `"true"` / `"false"` | `"false"` | Whether calendar sync is active. Set to `"true"` when you connect and `"false"` when you disconnect. Read only to carry over an account from 1.13.0 or older; accounts are now kept in `calendar_accounts.json`, up to 6. |
+| `nectar-caldav-url` | string | `""` | Server address, for example `cloud.example.com`. A bare host is expanded to `/remote.php/dav/`; you can also give a full CalDAV URL. iCloud uses `https://caldav.icloud.com` (filled in for you) with an app-specific password. Read only to carry over an account from 1.13.0 or older; accounts are now kept in `calendar_accounts.json`, up to 6. |
+| `nectar-caldav-username` | string | `""` | Account username. Read only to carry over an account from 1.13.0 or older; accounts are now kept in `calendar_accounts.json`, up to 6. |
 | `nectar-caldav-interval` | number string | `"15"` | Minutes between background syncs. Minimum `5`. |
 
 `nectar-caldav-interval` applies to every source, links included. After Nectar restarts or crashes it syncs right away instead of waiting out the interval, and retries a few times if the network isn't back yet.
@@ -187,6 +192,8 @@ Removing a link or disconnecting the account deletes its stored secret and cache
 | `nectar-theme-opacity` | float string | `"0.80"` | Background opacity (0.1 to 1.0). |
 | `nectar-theme-saturation` | float string | `"0.50"` | Color saturation for custom/adaptive themes (0.0 to 1.0). |
 | `nectar-theme-brightness` | float string | `"0.15"` | Background brightness for custom/adaptive themes (0.0 to 1.0). |
+| `nectar-theme-winter` | `"true"` / `"false"` | `"false"` | Winter theme: an icy look over your chosen colors, which are kept. |
+| `nectar-winter-snow` | `"true"` / `"false"` | `"true"` | Falling snow in the notch and dock while the winter theme is on. |
 | `nectar-theme-style` | `"solid"` / `"frosted"` / `"liquid"` / `"material"` | `"solid"` | How the notch, dock and volume/brightness overlays are drawn. **solid** = plain fill. **frosted** = milky haze with fine grain. **liquid** = clear glass with bright rims and a sheen. **material** = Material You tonal palette built from the accent color (the Windows accent when the accent is `mono`). Picking a style in Settings also sets `nectar-theme-opacity` to the value it is tuned for (0.8, 0.6, 0.45, 0.96). The notch and dock windows are transparent, so the glass styles show a blurred copy of the wallpaper on their monitor behind them, lined up with the screen (a solid color desktop shows that color). When an app window is behind them, they switch to a see-through tint so that window shows through instead. The volume/brightness overlays always use the tint. The notch uses a denser fill (at least 82%) while the calendar, command center or shelf is open, so the text stays readable. Legacy Mode always uses Solid with monochrome highlights. |
 | `nectar-glass-wallpaper` | `"true"` / `"false"` | `"false"` | Frosted and Liquid only. Show a blurred copy of the desktop wallpaper behind the notch and dock, and the window behind them when there is one. Off keeps the plain tint. Animated wallpapers (Wallpaper Engine) are not shown. |
 | `nectar-sync-windows-accent` | `"true"` / `"false"` | `"false"` | Only with a custom accent (`nectar-theme-accent` = `custom`). Also sets the Windows system accent to `nectar-theme-accent-color`: the DWM `AccentColor`, `ColorizationColor` and `ColorizationAfterglow` values and the Explorer `AccentColorMenu`, `StartColorMenu` and `AccentPalette` values under `HKCU`. The first time it is turned on Nectar saves the previous values to `windows-accent-backup.json` in the settings folder, and turning it off writes them back and deletes the file. |

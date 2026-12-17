@@ -348,9 +348,14 @@ pub fn setup_window_change_hook(app_handle: AppHandle) {
         use windows::Win32::UI::Accessibility::SetWinEventHook;
         use windows::Win32::UI::WindowsAndMessaging::{
             WINEVENT_OUTOFCONTEXT, EVENT_OBJECT_CREATE, EVENT_OBJECT_DESTROY,
-            EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE,
+            EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE, EVENT_SYSTEM_MOVESIZEEND,
         };
 
+        // A window dragged to another monitor moves between docks.
+        let _move_hook = SetWinEventHook(
+            EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZEEND,
+            None, Some(window_change_event_proc), 0, 0, WINEVENT_OUTOFCONTEXT,
+        );
         // Hook create and destroy events for top-level windows
         let _create_hook = SetWinEventHook(
             EVENT_OBJECT_CREATE, EVENT_OBJECT_CREATE,
@@ -3734,6 +3739,14 @@ pub unsafe extern "system" fn enum_windows_proc(hwnd: HWND, lparam: LPARAM) -> B
                     let is_browser_pwa = is_browser_host
                         && window_aumid.as_deref().map_or(false, crate::commands::is_browser_pwa_aumid);
 
+                    let web_app_args = if is_browser_pwa {
+                        window_aumid.as_deref()
+                            .and_then(crate::commands::browser_web_app_id_from_aumid)
+                            .map(|id| format!("--app-id={id}"))
+                    } else {
+                        None
+                    };
+
                     let final_name = if name.eq_ignore_ascii_case("conhost") && !title.is_empty() {
                         title.clone()
                     } else if ((is_browser_host && (is_browser_pwa || window_aumid.is_none()))
@@ -3791,7 +3804,7 @@ pub unsafe extern "system" fn enum_windows_proc(hwnd: HWND, lparam: LPARAM) -> B
                             hwnd: Some(hwnd.0 as isize),
                             executable: exe_name,
                             all_hwnds: None,
-                            args: None,
+                            args: web_app_args,
                         });
                     }
                 }

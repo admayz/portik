@@ -3,6 +3,7 @@ import { SkipBack, SkipForward, ChevronRight, AudioLines } from 'lucide-react';
 import { identifySong, useSongs } from './components/songId';
 import { useT } from './i18n';
 import { MediaSourceButton, type MediaSession } from "./components/MediaSourceButton";
+import { invoke } from "@tauri-apps/api/core";
 import { MusicCard } from "./components/MusicCard";
 import { LyricLine, LyricsPanel, useLyrics } from "./components/ExtraPanels";
 
@@ -75,6 +76,7 @@ export function CompactMediaPlayer({
       onNext={onAnimateNext}
       onToggle={onTogglePlayPause}
       onArt={() => onLayoutChange('classic')}
+      onTitle={() => { invoke("open_media_source_app").catch(() => { }); }}
       prevNode={slide(prevFront, prevBack, <SkipBack size={22} fill="currentColor" strokeWidth={2.4} strokeLinejoin="round" />)}
       nextNode={slide(nextFront, nextBack, <SkipForward size={22} fill="currentColor" strokeWidth={2.4} strokeLinejoin="round" />)}
       top={

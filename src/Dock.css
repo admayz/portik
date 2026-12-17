@@ -295,6 +295,7 @@ body {
 }
 
 .preview-surface.has-live {
+  border-radius: 6px;
   background: transparent !important;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
@@ -958,7 +959,8 @@ body {
 }
 
 .popup-browse-row {
-  padding: 10px 14px;
+  /* The extra room at the bottom is the part tucked behind the dock */
+  padding: 10px 14px 24px;
   text-align: center;
   font-size: 12px;
   font-weight: 500;
@@ -1085,20 +1087,33 @@ body {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
+/* A short handle that grows on hover. The click area reaches the dock's edge. */
 .dock-show-desktop {
+  position: relative;
   align-self: stretch;
   flex-shrink: 0;
-  width: 7px;
-  margin: 6px 2px 6px 8px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.16);
+  width: 14px;
+  margin: -8px -8px -8px -4px;
   cursor: pointer;
-  transition: background 0.15s ease;
   -webkit-app-region: no-drag;
 }
 
-.dock-show-desktop:hover {
-  background: rgba(255, 255, 255, 0.45);
+.dock-show-desktop::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: 20px;
+  left: 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--nectar-text, #fff) 42%, transparent);
+  transition: top 0.15s ease, bottom 0.15s ease, background 0.15s ease;
+}
+
+.dock-show-desktop:hover::before {
+  top: 14px;
+  bottom: 14px;
+  background: var(--nectar-text, #fff);
 }
 
 .preview-fallback-glyph {

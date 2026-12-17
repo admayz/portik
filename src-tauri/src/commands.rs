@@ -12,7 +12,15 @@ use crate::services::{register_appbar, register_dock_appbar, sync_overlays, unre
 use std::collections::HashMap;
 
 #[tauri::command]
-pub async fn set_menu_open(open: bool, rect: Option<IntRect>) {
+pub async fn set_menu_open(window: Window, open: bool, rect: Option<IntRect>) {
+    // Each monitor has its own dock, and an idle one must not close another's menu.
+    static OWNER: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+    let Ok(mut owner) = OWNER.lock() else { return };
+    if open {
+        *owner = window.label().to_string();
+    } else if *owner != window.label() && window.app_handle().get_webview_window(&owner).is_some() {
+        return;
+    }
     MENU_IS_OPEN.store(open, Ordering::Relaxed);
     if let Ok(mut r) = MENU_RECT.lock() {
         *r = rect;
@@ -607,6 +615,11 @@ pub async fn open_app(app: AppHandle, window: Window, app_name: String, args: Op
         return;
     }
 
+    if app_name == "quicklinks" {
+        tauri::async_runtime::spawn_blocking(|| send_win_chord(windows::Win32::UI::Input::KeyboardAndMouse::VK_X));
+        return;
+    }
+
     if app_name == "taskmgr" {
         tauri::async_runtime::spawn_blocking(|| {
             let root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".to_string());
@@ -635,18 +648,34 @@ pub async fn open_app(app: AppHandle, window: Window, app_name: String, args: Op
         return;
     }
 
-    tauri::async_runtime::spawn_blocking(move || launch_path(&app_name, args.as_deref()));
+    tauri::async_runtime::spawn_blocking(move || {
+        take_foreground(&window);
+        launch_path(&app_name, args.as_deref())
+    });
+}
+
+// The dock never activates, and an elevation prompt asked for by a background process
+// opens minimised on the taskbar, which Nectar hides.
+fn take_foreground(window: &Window) {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT};
+    let Ok(hwnd) = window.hwnd() else { return };
+    // An empty mouse event makes this process the last to send input, which lets it take the foreground.
+    unsafe { SendInput(&[INPUT::default()], std::mem::size_of::<INPUT>() as i32) };
+    if !crate::tray_icons::restore_foreground(hwnd) {
+        crate::diagnostics::log("launch: could not take the foreground first");
+    }
 }
 
 /// Starts another instance of an app. Running PWAs go through their Start Menu
 /// shortcut so the new window belongs to the web app.
 #[tauri::command]
-pub async fn launch_new_instance(app_path: String, app_name: Option<String>, args: Option<String>) {
+pub async fn launch_new_instance(window: Window, app_path: String, app_name: Option<String>, args: Option<String>) {
     tauri::async_runtime::spawn_blocking(move || {
         if app_path == "start" {
             return;
         }
         let target = pwa_launch_target(&app_path, app_name.as_deref()).unwrap_or(app_path);
+        take_foreground(&window);
         launch_path(&target, args.as_deref());
     });
 }
@@ -741,7 +770,7 @@ fn launch_path(path: &str, args: Option<&str>) {
                 SW_SHOWNORMAL,
             );
             if res.0 as usize <= 32 {
-                eprintln!("Failed to open {}: error code {}", target, res.0 as usize);
+                crate::diagnostics::log(&format!("failed to open {}: error code {}", target, res.0 as usize));
                 if target.starts_with("shell:AppsFolder\\") {
                     open_with_explorer(&target);
                 }
@@ -766,7 +795,7 @@ fn launch_path(path: &str, args: Option<&str>) {
             );
             
             if res.0 as usize <= 32 {
-                eprintln!("Failed to open UWP app {}: error code {}", uwp_cmd, res.0 as usize);
+                crate::diagnostics::log(&format!("failed to open UWP app {}: error code {}", uwp_cmd, res.0 as usize));
                 if exact.is_some() {
                     open_with_explorer(&uwp_cmd);
                 }
@@ -801,13 +830,28 @@ fn launch_path(path: &str, args: Option<&str>) {
         );
         
         if res.0 as usize <= 32 {
-            eprintln!("Failed to open app {}: error code {}", final_path, res.0 as usize);
+            crate::diagnostics::log(&format!("failed to open app {}: error code {}", final_path, res.0 as usize));
         }
     }
 }
 
+fn monitor_of(hwnd: isize) -> isize {
+    use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
+    unsafe { MonitorFromWindow(HWND(hwnd as *mut _), MONITOR_DEFAULTTONEAREST).0 as isize }
+}
+
+// The monitor whose windows this dock lists, when each dock only shows its own.
+fn only_this_monitor(app: &AppHandle, window: &Window) -> Option<isize> {
+    let on = |key: &str, value: &str| crate::utils::get_setting_str(app, key).as_deref() == Some(value);
+    if !on("nectar-dock-per-monitor-apps", "true") || !on("nectar-dock-monitor-mode", "all") {
+        return None;
+    }
+    Some(monitor_of(window.hwnd().ok()?.0 as isize))
+}
+
 #[tauri::command]
-pub async fn get_active_windows(app: AppHandle) -> Vec<AppInfo> {
+pub async fn get_active_windows(app: AppHandle, window: Window) -> Vec<AppInfo> {
+    let only_monitor = only_this_monitor(&app, &window);
     let split_profiles = crate::utils::get_setting_str(&app, "nectar-dock-split-profiles").as_deref() == Some("true");
     tauri::async_runtime::spawn_blocking(move || {
         use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
@@ -817,6 +861,10 @@ pub async fn get_active_windows(app: AppHandle) -> Vec<AppInfo> {
         let mut apps: Vec<AppInfo> = Vec::new();
         unsafe {
             let _ = EnumWindows(Some(enum_windows_proc), LPARAM(&mut apps as *mut Vec<AppInfo> as isize));
+        }
+
+        if let Some(monitor) = only_monitor {
+            apps.retain(|app| app.hwnd.is_none_or(|h| monitor_of(h) == monitor));
         }
 
         if split_profiles {
@@ -836,7 +884,9 @@ pub async fn get_active_windows(app: AppHandle) -> Vec<AppInfo> {
             
             // For host processes (Edge, Chrome, Brave, ApplicationFrameHost), use path + name 
             // so that different PWAs/UWP apps are separate dock items.
-            let key = if path.contains("msedge.exe") || path.contains("chrome.exe") || path.contains("brave.exe") || path.contains("applicationframehost.exe") {
+            let key = if let Some(id) = app.args.as_deref().filter(|a| a.starts_with("--app-id=")) {
+                format!("{}:{}", path, id)
+            } else if path.contains("msedge.exe") || path.contains("chrome.exe") || path.contains("brave.exe") || path.contains("applicationframehost.exe") {
                 format!("{}:{}", path, name)
             } else if let Some(ref exe) = app.executable {
                 format!("{}:{}", path, exe.to_lowercase())
@@ -1293,9 +1343,39 @@ pub(crate) fn browser_web_app_id_from_aumid(id: &str) -> Option<String> {
     if let Some(idx) = id.find("_crx_") {
         if let Some(segment) = id[idx + 5..].split('.').next() {
             if is_web_app_id(segment) { return Some(segment.to_string()); }
+            return full_web_app_id(segment);
         }
     }
     None
+}
+
+/// Chrome drops the middle of the id to fit the AUMID, so match both ends against the installed apps.
+fn full_web_app_id(short: &str) -> Option<String> {
+    static FOUND: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+    let mut found = FOUND.lock().ok()?;
+    if let Some(id) = found.iter().find(|id| is_shortened(short, id)) {
+        return Some(id.clone());
+    }
+    let local = std::env::var("LOCALAPPDATA").ok()?;
+    for browser in ["Google\\Chrome", "Microsoft\\Edge", "BraveSoftware\\Brave-Browser"] {
+        let Ok(profiles) = std::fs::read_dir(format!("{local}\\{browser}\\User Data")) else { continue };
+        for profile in profiles.flatten() {
+            let Ok(apps) = std::fs::read_dir(profile.path().join("Web Applications")) else { continue };
+            for app in apps.flatten() {
+                let name = app.file_name().to_string_lossy().to_string();
+                if let Some(id) = name.strip_prefix("_crx_").filter(|id| is_shortened(short, id)) {
+                    found.push(id.to_string());
+                    return Some(id.to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
+fn is_shortened(short: &str, full: &str) -> bool {
+    full.len() == 32 && (16..32).contains(&short.len()) && short.is_ascii()
+        && (4..short.len() - 4).any(|cut| full.starts_with(&short[..cut]) && full.ends_with(&short[cut..]))
 }
 
 /// True if an AUMID belongs to a browser-hosted app (PWA) and not the browser itself.
@@ -1629,7 +1709,9 @@ pub async fn get_app_icon(app: AppHandle, path: String, name: Option<String>, hw
                 .and_then(|h| window_profile(HWND(h as *mut _), &path_owned))
                 .and_then(|profile| profile.icon)
                 .and_then(|location| icon_from_resource(&location))
-                .or_else(|| name_owned.and_then(|n| crate::taskbar_pins::icon_for_named_pin(&path_owned, &n)));
+                .or_else(|| name_owned.and_then(|n| crate::taskbar_pins::icon_for_named_pin(&path_owned, &n)))
+                // Ahead of the cache, which may hold the browser's icon for this web app.
+                .or_else(|| hwnd.and_then(|h| pwa_icon_for_window(HWND(h as *mut _), &path_owned)));
             if com { windows::Win32::System::Com::CoUninitialize(); }
             icon
         }).await.unwrap_or(None);
@@ -1778,18 +1860,20 @@ pub async fn get_app_icon(app: AppHandle, path: String, name: Option<String>, hw
 
             let h_hwnd = HWND(h as *mut _);
             
+            // Qt apps such as VLC register their windows with the stock application icon.
+            let stock = windows::Win32::UI::WindowsAndMessaging::LoadIconW(None, windows::Win32::UI::WindowsAndMessaging::IDI_APPLICATION).unwrap_or_default();
             let mut h_icon = windows::Win32::UI::WindowsAndMessaging::HICON(GetClassLongPtrW(h_hwnd, GCLP_HICON) as *mut _);
             if h_icon.is_invalid() {
                 h_icon = windows::Win32::UI::WindowsAndMessaging::HICON(GetClassLongPtrW(h_hwnd, windows::Win32::UI::WindowsAndMessaging::GCL_HICON) as *mut _);
             }
 
-            if h_icon.is_invalid() {
+            if h_icon.is_invalid() || h_icon == stock {
                 let mut res = 0usize;
                 let _ = SendMessageTimeoutW(h_hwnd, WM_GETICON, windows::Win32::Foundation::WPARAM(ICON_BIG as usize), windows::Win32::Foundation::LPARAM(0), SMTO_ABORTIFHUNG, 250, Some(&mut res));
                 if res != 0 { h_icon = windows::Win32::UI::WindowsAndMessaging::HICON(res as *mut _); }
             }
             
-            let res = if !h_icon.is_invalid() { icon_to_base64(h_icon) } else { None };
+            let res = if h_icon.is_invalid() || h_icon == stock { None } else { icon_to_base64(h_icon).filter(|icon| !is_generic_icon(icon)) };
             
             CoUninitialize();
             res
@@ -1914,15 +1998,59 @@ pub async fn get_app_icon(app: AppHandle, path: String, name: Option<String>, hw
 
 #[tauri::command]
 pub fn save_pinned_apps(app: AppHandle, apps: Vec<AppInfo>) -> Result<(), String> {
-    let path = app.path().app_config_dir().map_err(|e| e.to_string())?.join("pinned_apps.json");
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    // While following the taskbar, only the pins added in the dock are kept, apart from its own list.
+    let (file, apps) = if follows_taskbar(&app) {
+        let taskbar = TASKBAR_PINS.lock().map_err(|e| e.to_string())?;
+        let Some(taskbar) = taskbar.as_ref() else { return Ok(()) };
+        (OWN_PINS, apps.into_iter().filter(|a| !taskbar.iter().any(|t| same_pin(t, a))).collect())
+    } else {
+        ("pinned_apps.json", apps)
+    };
+    let path = dir.join(file);
     if let Some(parent) = path.parent() { let _ = std::fs::create_dir_all(parent); }
     let content = serde_json::to_string(&apps).map_err(|e| e.to_string())?;
     std::fs::write(path, content).map_err(|e| e.to_string())?;
     Ok(())
 }
 
+const OWN_PINS: &str = "nectar_pins.json";
+static TASKBAR_PINS: std::sync::Mutex<Option<Vec<AppInfo>>> = std::sync::Mutex::new(None);
+
+fn same_pin(a: &AppInfo, b: &AppInfo) -> bool {
+    a.path.eq_ignore_ascii_case(&b.path) && a.args == b.args
+}
+
+/// What the Windows taskbar has pinned, as last shown in the dock.
+#[tauri::command]
+pub fn taskbar_pin_list() -> Vec<AppInfo> {
+    TASKBAR_PINS.lock().ok().and_then(|p| p.clone()).unwrap_or_default()
+}
+
+fn follows_taskbar(app: &AppHandle) -> bool {
+    crate::utils::get_setting_str(app, "nectar-dock-follow-taskbar").as_deref() == Some("true")
+}
+
 #[tauri::command]
 pub async fn load_pinned_apps(app: AppHandle) -> Vec<AppInfo> {
+    if follows_taskbar(&app) {
+        if let Some(mut pins) = tauri::async_runtime::spawn_blocking(import_taskbar_pins).await.ok().flatten() {
+            if let Ok(mut taskbar) = TASKBAR_PINS.lock() {
+                *taskbar = Some(pins.clone());
+            }
+            let own = app.path().app_config_dir().ok()
+                .and_then(|dir| std::fs::read_to_string(dir.join(OWN_PINS)).ok())
+                .and_then(|content| serde_json::from_str::<Vec<AppInfo>>(&content).ok())
+                .unwrap_or_default();
+            for app in own {
+                if !pins.iter().any(|p| same_pin(p, &app)) {
+                    pins.push(app);
+                }
+            }
+            return pins;
+        }
+    }
+
     let cfg_dir = app.path().app_config_dir().unwrap_or_default();
     let path = cfg_dir.join("pinned_apps.json");
     let synced_marker = cfg_dir.join("taskbar_pins_synced");
@@ -4050,6 +4178,8 @@ mod pwa_icon_tests {
 
     #[test]
     fn command_line_arg_parsing() {
+        assert!(is_shortened("agimnkijcamfeangaknmldooml", "agimnkijcaahngcdmfeangaknmldooml"));
+        assert!(!is_shortened("agimnkijcamfeangaknmldooml", "cinhimbnkkaeohfgghhklpknlkffjgod"));
         let args = "--profile-directory=\"Profile 1\" --app-id=abcdef --ip-aumid=Package_Pub!App";
         assert_eq!(extract_arg(args, "--app-id="), Some("abcdef".into()));
         assert_eq!(extract_arg(args, "--profile-directory="), Some("Profile 1".into()));

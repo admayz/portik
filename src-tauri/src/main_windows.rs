@@ -171,6 +171,7 @@ fn main() {
             get_installed_apps,
             save_pinned_apps,
             load_pinned_apps,
+            taskbar_pin_list,
             clear_icon_cache,
             set_custom_icon,
             remove_custom_icon,
@@ -464,6 +465,8 @@ fn main() {
             setup_display_change_monitor(app.handle().clone());
             setup_window_change_hook(app.handle().clone());
             attention::start(app.handle().clone());
+            taskbar_pins::watch(app.handle().clone());
+            devices::watch(app.handle().clone());
             {
                 let _ = crate::state::THUMBNAIL_CACHE.set(std::sync::Mutex::new(std::collections::HashMap::new()));
                 let _ = crate::state::FOCUS_TIMESTAMPS.set(std::sync::Mutex::new(std::collections::HashMap::new()));

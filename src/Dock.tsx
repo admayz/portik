@@ -51,6 +51,10 @@ export function appIdentity(p: string, executable?: string, name?: string) {
   return normalized;
 }
 
+export function webAppId(args?: string): string | undefined {
+  return args?.match(/--app-id=([a-p]{32})/)?.[1];
+}
+
 export function profileDirectory(args?: string): string | undefined {
   const m = args?.match(/--profile-directory=(?:"([^"]+)"|(\S+))/);
   return m ? (m[1] ?? m[2]) : undefined;
@@ -387,12 +391,14 @@ function DockPreviewTooltip({
         if (el) {
           const r = el.getBoundingClientRect();
           if (r.width > 0 && r.height > 0) {
+            // Windows draws these with sharp corners, so they sit just inside the rounded frame.
+            const inset = 2;
             targets.push({
               hwnd: p.hwnd,
-              x: Math.round(r.left * dpr),
-              y: Math.round(r.top * dpr),
-              width: Math.round(r.width * dpr),
-              height: Math.round(r.height * dpr),
+              x: Math.round((r.left + inset) * dpr),
+              y: Math.round((r.top + inset) * dpr),
+              width: Math.round((r.width - inset * 2) * dpr),
+              height: Math.round((r.height - inset * 2) * dpr),
             });
           }
         }
@@ -582,6 +588,8 @@ const Dock = memo(function Dock() {
   const [dockShowDesktop, setDockShowDesktop] = useState(() => localStorage.getItem("nectar-dock-show-desktop-corner") === "true");
   const [dockRecycle, setDockRecycle] = useState(() => localStorage.getItem("nectar-dock-recycle-enabled") === "true");
   const [dockDrives, setDockDrives] = useState<string[]>(() => parseDrives(localStorage.getItem("nectar-dock-drives")));
+  const [followTaskbar, setFollowTaskbar] = useState(() => localStorage.getItem("nectar-dock-follow-taskbar") === "true");
+  const [perMonitorApps, setPerMonitorApps] = useState(() => localStorage.getItem("nectar-dock-per-monitor-apps") === "true");
   const [hiddenApps, setHiddenApps] = useState<HiddenApp[]>(() => parseHiddenApps(localStorage.getItem("nectar-dock-hidden-apps")));
   const [menuItems, setMenuItems] = useState<string[]>(() => parseMenuItems(localStorage.getItem("nectar-dock-menu-items")));
   const [dockIconOnly, setDockIconOnly] = useState(() => localStorage.getItem("nectar-dock-icon-only") === "true");
@@ -670,8 +678,9 @@ const Dock = memo(function Dock() {
   // so the seam stays fused even if the measurement is slightly off.
   useEffect(() => {
     if (popupOpen) {
-      const h = dockRef.current?.getBoundingClientRect().height ?? 0;
-      if (h > 0) setPopupBottom(h / (scale || 1) - 14);
+      // From the dock's top edge, so a floating dock's gap counts too.
+      const rect = dockRef.current?.getBoundingClientRect();
+      if (rect && rect.height > 0) setPopupBottom((window.innerHeight - rect.top) / (scale || 1) - 14);
     }
   }, [popupOpen, scale]);
 
@@ -902,6 +911,8 @@ const Dock = memo(function Dock() {
       "nectar-dock-mode-by-monitor": refreshDockMode,
       "nectar-dock-monitor-mode": refreshDockMode,
       "nectar-dock-monitor-id": refreshDockMode,
+      "nectar-dock-per-monitor-apps": (v) => setPerMonitorApps(v === true || v === "true"),
+      "nectar-dock-follow-taskbar": (v) => setFollowTaskbar(v === true || v === "true"),
       "nectar-dock-hide-delay": (v) => setHideDelay(Number(v) || 100),
       "nectar-dock-preview-delay": (v) => setPreviewDelay(Number(v) || 0),
       "nectar-dock-preview-enabled": setDockPreviewEnabled,
@@ -984,7 +995,26 @@ const Dock = memo(function Dock() {
       unlistenSettingsReset.then(f => f());
       unlistenIconCache.then(f => f());
     };
-  }, [isDragging]);
+  }, [isDragging, perMonitorApps]);
+
+  const [taskbarKeys, setTaskbarKeys] = useState<Set<string>>(new Set());
+
+  // Reloads the pins when following is switched and whenever the taskbar's own list changes.
+  const followedOnce = useRef(followTaskbar);
+  useEffect(() => {
+    const reload = async () => {
+      const pinned = await invoke<AppInfo[]>('load_pinned_apps');
+      const taskbar = followTaskbar ? await invoke<AppInfo[]>('taskbar_pin_list') : [];
+      setTaskbarKeys(new Set(taskbar.map(itemKey)));
+      setPinnedApps(pinned.map(a => ({ ...a, is_pinned: true })));
+      pinned.forEach(app => fetchIcon(app.path, isBrowserHost(app.path) ? app.name : undefined));
+    };
+    if (followTaskbar || followedOnce.current) reload().catch(console.error);
+    followedOnce.current = followTaskbar;
+    if (!followTaskbar) return;
+    const unlisten = listen("taskbar-pins-changed", () => { reload().catch(console.error); });
+    return () => { unlisten.then(f => f()); };
+  }, [followTaskbar]);
 
   const fetchIcon = async (path: string, name?: string, hwnd?: number, retryCount = 0) => {
     const isHost = isBrowserHost(path);
@@ -1302,6 +1332,15 @@ const Dock = memo(function Dock() {
     const matchedRunningKeys = new Set<string>();
 
     const findRunningApp = (p: AppInfo) => {
+      const pinWebApp = webAppId(p.args);
+      if (pinWebApp) {
+        const found = activeApps.find(a => webAppId(a.args) === pinWebApp);
+        if (found) {
+          matchedRunningKeys.add(appIdentity(found.path, found.executable, found.name));
+          return found;
+        }
+      }
+
       // 1. Try exact match by identity
       const id = appIdentity(p.path, p.executable, p.name);
       let running = runningMap.get(id);
@@ -1320,7 +1359,7 @@ const Dock = memo(function Dock() {
 
       // Windows carry a profile only while profiles are split; then a pin takes its own profile's windows.
       const pinProfile = profileDirectory(p.args) ?? 'Default';
-      const sameProfile = (a: AppInfo) => !isBrowserHost(a.path) || (profileDirectory(a.args) ?? pinProfile) === pinProfile;
+      const sameProfile = (a: AppInfo) => !isBrowserHost(a.path) || (!pinWebApp && !webAppId(a.args) && (profileDirectory(a.args) ?? pinProfile) === pinProfile);
 
       // 3. Try fallback match by executable name if defined. File Explorer pinned from Start is stored by
       const pinExe = p.executable
@@ -1779,6 +1818,7 @@ const Dock = memo(function Dock() {
           radius={(isImpacted || isExpanded) && keepShape ? 18 : 17}
           edgeRadius={(isImpacted || isExpanded) && keepShape ? (floating ? 18 : 0) : 17}
         />
+        {!isHidden && <span className="winter-cap" aria-hidden="true"><i /></span>}
         <AnimatePresence>
           {isExpanded && (
             <motion.div
@@ -2222,6 +2262,13 @@ const Dock = memo(function Dock() {
         >
           {contextMenu.app ? (
             <>
+              {contextMenu.app.path === 'start' && (
+                <>
+                  <div className="menu-item" onClick={() => { closeMenu(); invoke('open_app', { appName: 'quicklinks' }); }}>
+                    {t("dockmenu.quickActions")}
+                  </div>
+                </>
+              )}
               {contextMenu.app.is_running && contextMenu.app.path !== 'start' && (
                 <>
                   <div className="menu-item" onClick={() => { handleNewInstance(contextMenu.app!); closeMenu(); }}>
@@ -2230,9 +2277,9 @@ const Dock = memo(function Dock() {
                   <div className="menu-divider" />
                 </>
               )}
-              <div className="menu-item" onClick={() => togglePin(contextMenu.app!)}>
+              {contextMenu.app.path !== 'start' && !(contextMenu.app.is_pinned && taskbarKeys.has(itemKey(contextMenu.app))) && <div className="menu-item" onClick={() => togglePin(contextMenu.app!)}>
                 {contextMenu.app.is_pinned ? t("dockmenu.unpin") : t("dockmenu.pin")}
-              </div>
+              </div>}
               {(contextMenu.app.is_pinned || contextMenu.app.is_running) && contextMenu.app.path !== 'start' && (
                 <div className="menu-item" onClick={() => hideFromDock(contextMenu.app!)}>
                   {t("dockmenu.hide")}
@@ -2628,7 +2675,8 @@ function AddAppPopup({
   // shifting. Boxes are fixed size and images fade in.
   useEffect(() => {
     let active = true;
-    const targets = flat.slice(0, 25).filter((a) => !listIcons[a.path]);
+    // A batch at a time until every row has one. Failures are kept as "" so they aren't retried.
+    const targets = flat.filter((a) => listIcons[a.path] === undefined).slice(0, 25);
     if (targets.length === 0) return;
     Promise.all(
       targets.map(async (app) => {
@@ -2643,8 +2691,8 @@ function AddAppPopup({
     ).then((pairs) => {
       if (!active) return;
       const batch: Record<string, string> = {};
-      for (const [path, icon] of pairs) if (icon) batch[path] = icon;
-      if (Object.keys(batch).length > 0) setListIcons((prev) => ({ ...prev, ...batch }));
+      for (const [path, icon] of pairs) batch[path] = icon ?? "";
+      setListIcons((prev) => ({ ...prev, ...batch }));
     });
     return () => {
       active = false;
