@@ -14,6 +14,7 @@ import "./DownloadsPage.css";
 const appWindow = getCurrentWebviewWindow();
 
 type Item = {
+  startAt?: string;
   gid: string;
   status: "active" | "waiting" | "paused" | "complete" | "error" | "removed" | "ask" | "found" | "after";
   video?: boolean;
@@ -265,6 +266,7 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
         {row(torrent ? "Eşler" : "Bağlantı", more?.status?.connections && d.status === "active" ? (torrent ? `${more.status.connections} bağlantı · ${more.status.numSeeders ?? 0} tohumlayıcı` : `${more.status.connections} parça`) : "")}
       </dl>
       {torrent && <TorrentView more={more!} active={d.status === "active"} />}
+      {!d.video && d.status !== "complete" && d.status !== "error" && <Later d={d} onError={onError} />}
       {d.status === "complete" && !torrent && d.files?.[0]?.path && <Check path={d.files[0].path} onError={onError} />}
       {d.status === "active" && !d.video && !torrent && <Parts size={whole} list={segs} />}
       {d.status === "active" && d.video && more?.streams?.map((s, i) => <Parts key={i} size={s.size} list={s.list} title={more.streams!.length > 1 ? `${i + 1}. akış` : undefined} />)}
@@ -287,12 +289,28 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
   );
 }
 
+/** For one download not yet finished: watch what has arrived, or start it at a time of its own. */
+function Later({ d, onError }: { d: Item; onError: (e: string) => void }) {
+  const [at, setAt] = useState(d.startAt ?? "");
+  const video = /\.(mp4|mkv|webm|avi|mov|m4v|ts)$/i.test(d.files?.[0]?.path ?? "");
+  // Applied with the button: each key press in the box would otherwise pause and re-time it.
+  const apply = () => invoke("downloads_start_at", { gid: d.gid, at }).catch((e) => onError(String(e)));
+  return (
+    <div className="dl-later">
+      {video && d.status === "active" && <div className="dl-gallery"><button onClick={() => invoke("downloads_preview", { gid: d.gid }).catch((e) => onError(String(e)))}>İnerken izle (baş kısmı)</button></div>}
+      <div><span>Saatinde başlat</span><TimeField value={at} onPick={setAt} clearable />{at !== (d.startAt ?? "") && <span className="dl-gallery"><button className="go" onClick={apply}>{at ? "Kur" : "Saati kaldır"}</button></span>}</div>
+    </div>
+  );
+}
+
 /** A finished file's SHA-256: to compare with the site's, or to look up on VirusTotal (only the code leaves the computer). */
 function Check({ path, onError }: { path: string; onError: (e: string) => void }) {
   const [hash, setHash] = useState("");
   const [busy, setBusy] = useState(false);
   const [want, setWant] = useState("");
   const wanted = want.trim().toLowerCase();
+  const [verdict, setVerdict] = useState("");
+  useEffect(() => { if (hash) invoke<boolean>("downloads_vt_has_key").then(async (k) => { if (k) setVerdict(await invoke<string>("downloads_vt", { hash })); }).catch((e) => setVerdict(String(e))); }, [hash]);
   if (!hash) {
     return <div className="dl-gallery"><button disabled={busy} onClick={() => { setBusy(true); invoke<string>("downloads_hash", { path }).then(setHash).catch((e) => onError(String(e))).finally(() => setBusy(false)); }}>{busy ? "Hesaplanıyor…" : "Doğrula / VirusTotal"}</button></div>;
   }
@@ -301,6 +319,7 @@ function Check({ path, onError }: { path: string; onError: (e: string) => void }
       <code title="SHA-256">{hash}</code>
       <input value={want} onChange={(e) => setWant(e.target.value)} placeholder="Sitedeki SHA-256 kodunu yapıştır" spellCheck={false} />
       {wanted && <b className={wanted === hash ? "ok" : "bad"}>{wanted === hash ? "Eşleşiyor" : "Eşleşmiyor"}</b>}
+      {verdict && <b className={verdict.startsWith("Temiz") ? "ok" : "bad"}>{verdict}</b>}
       <div className="dl-gallery">
         <button className="go" onClick={() => openUrl(`https://www.virustotal.com/gui/file/${hash}`).catch((e) => onError(String(e)))}>VirusTotal'da ara</button>
       </div>
@@ -531,11 +550,30 @@ function Extras({ onError }: { onError: (e: string) => void }) {
           <button onClick={() => save({ ...p, rules: p.rules.filter((_, k) => k !== i) })} aria-label="Kuralı sil"><X size={13} /></button>
         </div>
       ))}
+      <VirusKey onError={onError} />
       <div className="dl-stats">
         {["Bugün", "7 gün", "30 gün", "Toplam"].map((l, i) => <div key={l}><span>{l}</span><b>{size(stats[i]?.bytes ?? 0)}</b><small>{stats[i]?.count ?? 0} dosya</small></div>)}
       </div>
       <div className="dl-runall"><button onClick={() => invoke("downloads_open_engine").catch((e) => onError(String(e)))}>Debrid hesapları ve gelişmiş ayarlar (MDM penceresi)</button></div>
     </>
+  );
+}
+
+/** The person's own VirusTotal key: saved in Windows' credential store, never shown again. */
+function VirusKey({ onError }: { onError: (e: string) => void }) {
+  const [has, setHas] = useState(false);
+  const [key, setKey] = useState("");
+  useEffect(() => { invoke<boolean>("downloads_vt_has_key").then(setHas); }, []);
+  const save = (value: string) => invoke("downloads_vt_key", { key: value }).then(() => { setHas(!!value); setKey(""); }).catch((e) => onError(String(e)));
+  return (
+    <Pref name="Otomatik VirusTotal" hint="Kendi API anahtarın. Biten dosyanın yalnızca kodu sorulur (resim, ses, video hariç)">
+      {has ? <div className="dl-gallery"><button onClick={() => save("")}>Anahtarı sil</button></div> : (
+        <form className="dl-rule-add" onSubmit={(e) => { e.preventDefault(); if (key.trim()) save(key.trim()); }}>
+          <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="API anahtarı" autoComplete="off" />
+          <button type="submit" aria-label="Kaydet"><Plus size={14} /></button>
+        </form>
+      )}
+    </Pref>
   );
 }
 
@@ -672,6 +710,8 @@ function Downloads() {
   const [view, setView] = useState<"list" | "browser" | "grab" | "torrent">("list")
   const [tor, setTor] = useState<TorrentData | null>(null);
   const [looking, setLooking] = useState("");
+  const [again, setAgain] = useState("");
+  const [find, setFind] = useState("");
   const [login, setLogin] = useState<{ user: string; password: string } | null>(null);
   const [prefs, setPrefs] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -702,8 +742,9 @@ function Downloads() {
     return () => window.removeEventListener("keydown", key);
   }, []);
 
-  const add = (address: string, torrent?: string) => {
+  const add = (address: string, torrent?: string, force?: boolean) => {
     setError("");
+    setAgain("");
     // A magnet link's files are looked up first, so they can be chosen.
     if (!torrent && address.trim().startsWith("magnet:?")) {
       const magnet = address.trim();
@@ -713,7 +754,8 @@ function Downloads() {
         .then((i) => setLooking((now) => { if (now !== magnet) return now; setTor({ ...i, magnet }); setView("torrent"); return ""; }))
         .catch((e) => setLooking((now) => { if (now === magnet) { setError(String(e)); return ""; } return now; }));
     }
-    return invoke("downloads_add", { url: address, torrent, user: login?.user, password: login?.password }).then(() => { setUrl(""); setLogin(null); read(); }).catch((e) => setError(String(e)));
+    return invoke("downloads_add", { url: address, torrent, user: login?.user, password: login?.password, force }).then(() => { setUrl(""); setLogin(null); setAgain(""); read(); })
+      .catch((e) => { const why = String(e); if (why.startsWith("AYNI:")) { setAgain(address); setError(why.slice(6)); } else setError(why); });
   };
   const addTorrent = (f: File) => {
     const reader = new FileReader();
@@ -734,7 +776,14 @@ function Downloads() {
   const speed = items?.filter((d) => d.status === "active").reduce((s, d) => s + Number(d.downloadSpeed), 0) ?? 0;
 
   return (
-    <div className="dl">
+    <div className="dl" onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
+      e.preventDefault();
+      const f = Array.from(e.dataTransfer.files).find((f) => /\.torrent$/i.test(f.name));
+      if (f) return addTorrent(f);
+      const link = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain")).split(/\r?\n/).find((l) => /^(https?:|magnet:|ftp:)/i.test(l.trim()));
+      if (link) add(link.trim());
+      else setError("Buraya bir bağlantı ya da .torrent dosyası bırak");
+    }}>
       <div className="dl-head" data-tauri-drag-region>
         <Download size={16} />
         <b data-tauri-drag-region>İndirmeler</b>
@@ -760,6 +809,13 @@ function Downloads() {
         )}
         {prefs && <div className="dl-prefs"><Settings /><hr /><QueueSettings onError={setError} /><hr /><Extras onError={setError} /></div>}
         {error && <p className="dl-error">{error}</p>}
+        {again && <div className="dl-gallery"><button className="go" onClick={() => add(again, undefined, true)}>Yine de indir</button></div>}
+        {((items?.length ?? 0) > 5 || find || items?.some((d) => d.status === "complete" || d.status === "error")) && (
+          <div className="dl-tools">
+            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Listede ara" spellCheck={false} />
+            <button onClick={() => invoke("downloads_clear").then(read).catch((e) => setError(String(e)))} title="Biten ve hatalıları listeden kaldırır, dosyalar kalır">Bitenleri temizle</button>
+          </div>
+        )}
         {looking && (
           <div className="dl-after">
             <span>Magnet'in dosyaları aranıyor… (en çok 3 dakika)</span>
@@ -769,7 +825,7 @@ function Downloads() {
         <div className="dl-list">
           {items?.length === 0 && <p className="dl-empty">Henüz indirme yok</p>}
           {items === null && !error && <p className="dl-empty">Motor açılıyor…</p>}
-          {items?.map((d) => {
+          {items?.filter((d) => !find || d.status === "after" || name(d).toLocaleLowerCase("tr").includes(find.toLocaleLowerCase("tr"))).map((d) => {
             if (d.status === "after") {
               const kind = d.files[0].path === "shutdown" ? "kapanacak" : "uykuya geçecek";
               return (
@@ -797,11 +853,11 @@ function Downloads() {
             const shown = open === d.gid;
             return (
               <div key={d.gid} className={`dl-item ${d.status}${shown ? " open" : ""}`}>
-                <div className="dl-row" onClick={() => setOpen(shown ? null : d.gid)}>
+                <div className="dl-row" onClick={() => setOpen(shown ? null : d.gid)} onDoubleClick={() => { if (d.status === "complete" && d.files?.[0]?.path) invoke("open_download", { path: d.files[0].path.replace(/\//g, "\\"), reveal: false }).catch((e) => setError(String(e))); }} title={d.status === "complete" ? "Açmak için çift tıkla" : undefined}>
                   <div className="dl-main">
                     <b title={name(d)}>{name(d)}</b>
                     <div className="dl-track"><i style={{ width: `${pct}%` }} /></div>
-                    <span>{summary(d)}</span>
+                    <span>{d.startAt ? `${d.startAt} saatinde başlayacak · ` : ""}{summary(d)}</span>
                   </div>
                   <div className="dl-act" onClick={(e) => e.stopPropagation()}>
                     {d.queued && (

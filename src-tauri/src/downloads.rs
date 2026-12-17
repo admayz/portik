@@ -343,6 +343,7 @@ fn scheduler(app: AppHandle) {
         let mut busy_since: Option<u64> = None; // finished downloads counted when work began
         loop {
             std::thread::sleep(Duration::from_secs(15));
+            start_timed(&app);
             let q = queue(&app);
             let Ok(secret) = secret(&app) else { continue };
             if q.enabled {
@@ -361,7 +362,7 @@ fn scheduler(app: AppHandle) {
                                     held_edit(&app, |held| {
                                         for d in list.as_array().into_iter().flatten().filter(|d| d["status"] == "paused") {
                                             let gid = d["gid"].as_str().unwrap_or("").to_string();
-                                            if !held.contains(&gid) {
+                                            if !held.contains(&gid) && !is_timed(&gid) {
                                                 held.push(gid);
                                             }
                                         }
@@ -719,10 +720,17 @@ fn video_get(app: AppHandle, spec: Spec) {
             }
         }
         let (mut saved, mut error) = (None::<PathBuf>, None::<String>);
+        let mut told_full = false;
         for line in std::io::BufRead::lines(std::io::BufReader::new(child.stdout.take().expect("piped"))).map_while(Result::ok) {
             let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
             match v["event"].as_str() {
                 Some("progress") => {
+                    let need = v["size"].as_u64().unwrap_or(0).saturating_sub(v["downloaded"].as_u64().unwrap_or(0));
+                    if !told_full && free_space(&dest).is_some_and(|free| need > free) {
+                        told_full = true;
+                        let _ = video_pause(&app, id, true);
+                        toast(&app, "Diskte yer yok", "Video duraklatıldı");
+                    }
                     if let Ok(mut j) = JOBS.lock() {
                         j.iter_mut().filter(|x| x.id == id).for_each(|x| {
                             (x.downloaded, x.size, x.speed) = (v["downloaded"].as_u64().unwrap_or(0), v["size"].as_u64().unwrap_or(0), v["speed"].as_u64().unwrap_or(0))
@@ -1164,6 +1172,7 @@ fn watch(app: AppHandle, secret: String) {
         let mut idle = 0;
         let mut first = true;
         let mut recorded = std::collections::HashSet::new();
+        let mut warned = std::collections::HashSet::new();
         loop {
             std::thread::sleep(Duration::from_secs(1));
             let Ok(active) = call(&secret, "aria2.tellActive", vec![json!(["gid", "completedLength", "totalLength", "downloadSpeed", "seeder", "files"])]) else { break };
@@ -1178,6 +1187,7 @@ fn watch(app: AppHandle, secret: String) {
             sort_outside(&app, &secret);
             hold_new(&app, &secret, active.as_array().map_or(&[][..], |a| a), first);
             first = false;
+            check_space(&app, &secret, active.as_array().map_or(&[][..], |a| a), &mut warned);
             record_engine(&app, &secret, &mut recorded);
             release_held(&app, &secret, active.as_array().map_or(0, |a| a.len()));
             let queued = call(&secret, "aria2.tellWaiting", vec![json!(0), json!(100), json!(["status"])])
@@ -1201,6 +1211,7 @@ fn watch(app: AppHandle, secret: String) {
 /// An engine left running by the Nectar before this one is picked up again, so it still gets stopped.
 pub fn start(app: AppHandle) {
     held_load(&app);
+    timed_load(&app);
     sync_wake(&app);
     scheduler(app.clone());
     std::thread::spawn(move || {
@@ -1247,6 +1258,9 @@ pub async fn downloads_list(app: AppHandle) -> Result<Vec<Value>, String> {
         }
         let held = HELD.lock().map(|h| h.clone()).unwrap_or_default();
         for d in out.iter_mut() {
+            if let Some(at) = TIMED.lock().ok().and_then(|t| t.iter().find(|(g, _)| d["gid"] == g.as_str()).map(|(_, at)| *at)) {
+                d["startAt"] = json!(chrono::DateTime::from_timestamp(at as i64, 0).map(|t| t.with_timezone(&chrono::Local).format("%H:%M").to_string()));
+            }
             if let Some(n) = held.iter().position(|g| d["gid"] == g.as_str()) {
                 d["queued"] = json!(n + 1);
             }
@@ -1268,8 +1282,16 @@ fn is_address(url: &str) -> bool {
 }
 
 /// Adds a link or magnet, or (with `torrent`) the Base64 of a .torrent file. Files land in Downloads.
+fn listed(secret: &str, url: &str) -> bool {
+    let keys = json!(["files"]);
+    [("aria2.tellActive", vec![]), ("aria2.tellWaiting", vec![json!(0), json!(200)]), ("aria2.tellStopped", vec![json!(0), json!(200)])].into_iter().any(|(method, mut params)| {
+        params.push(keys.clone());
+        call(secret, method, params).ok().and_then(|l| l.as_array().map(|l| l.iter().any(|d| d["files"][0]["uris"].as_array().is_some_and(|u| u.iter().any(|u| u["uri"] == url))))).unwrap_or(false)
+    })
+}
+
 #[tauri::command]
-pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>, select: Option<String>, user: Option<String>, password: Option<String>) -> Result<(), String> {
+pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>, select: Option<String>, user: Option<String>, password: Option<String>, force: Option<bool>) -> Result<(), String> {
     blocking(move || {
         // "address | mirror | mirror": the same file from several places, parts coming from all of them.
         let mut addresses: Vec<String> = url.split(" | ").map(|u| u.trim().to_string()).filter(|u| !u.is_empty()).collect();
@@ -1282,6 +1304,9 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>,
             return Ok(());
         }
         let secret = ensure(&app)?;
+        if torrent.is_none() && url.starts_with("http") && force != Some(true) && listed(&secret, &url) {
+            return Err("AYNI: bu adres listede zaten var".into());
+        }
         let downloads = PathBuf::from(crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?);
         let mut parts = limits(&app).0;
         let mut options = json!({});
@@ -1318,6 +1343,10 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>,
             None => folder_for(&app, &downloads, &reqwest::Url::parse(&url).map(|u| u.path().to_string()).unwrap_or_default()),
         };
         options["dir"] = json!(dir.to_string_lossy());
+        let named = reqwest::Url::parse(&url).ok().and_then(|u| u.path_segments().and_then(|mut s| s.next_back().map(str::to_string))).filter(|n| !n.is_empty());
+        if torrent.is_none() && url.starts_with("http") && force != Some(true) && named.is_some_and(|n| kind_of(&format!("/{n}")).is_some() && dir.join(&n).is_file()) {
+            return Err("AYNI: bu adda bir dosya zaten inmiş".into());
+        }
         // Held in our own order (so it can be changed) when the scheduler says not now, or all the places are taken.
         let running = call(&secret, "aria2.tellActive", vec![json!(["gid"])]).ok().and_then(|a| a.as_array().map(|a| a.len())).unwrap_or(0);
         let crowded = running + videos_running() >= queue(&app).concurrent.clamp(1, 16) as usize || HELD.lock().is_ok_and(|h| !h.is_empty());
@@ -1555,10 +1584,13 @@ fn record_engine(app: &AppHandle, secret: &str, seen: &mut std::collections::Has
     let Ok(list) = call(secret, "aria2.tellStopped", vec![json!(0), json!(30), json!(["gid", "status", "totalLength", "files", "bittorrent"])]) else { return };
     for d in list.as_array().into_iter().flatten().filter(|d| d["status"] == "complete") {
         let gid = d["gid"].as_str().unwrap_or("");
-        if seen.insert(gid.to_string()) && record_finished(app, gid, number(&d["totalLength"])) && d["bittorrent"].is_null() && prefs(app).extract {
+        if seen.insert(gid.to_string()) && record_finished(app, gid, number(&d["totalLength"])) && d["bittorrent"].is_null() {
             let moved = RENAMED.lock().ok().and_then(|r| r.iter().find(|(g, _)| g == gid).map(|(_, p)| p.clone()));
             if let Some(path) = moved.or_else(|| d["files"][0]["path"].as_str().map(str::to_string)) {
-                extract(app, PathBuf::from(path));
+                vt_check(app, PathBuf::from(&path));
+                if prefs(app).extract {
+                    extract(app, PathBuf::from(path));
+                }
             }
         }
     }
@@ -1752,18 +1784,231 @@ fn extract(app: &AppHandle, path: PathBuf) {
     });
 }
 
-/// The SHA-256 of a finished file, by Windows' certutil.
+/// The SHA-256 of a file, by Windows' certutil.
+fn sha256(file: &std::path::Path) -> Result<String, String> {
+    if !file.is_file() {
+        return Err("Dosya bulunamadı".into());
+    }
+    let out = Command::new("certutil").arg("-hashfile").arg(file).arg("SHA256").creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
+    String::from_utf8_lossy(&out.stdout).lines().map(|l| l.replace(' ', "")).find(|l| l.len() == 64 && l.bytes().all(|b| b.is_ascii_hexdigit())).map(|l| l.to_ascii_lowercase()).ok_or_else(|| "Kod hesaplanamadı".into())
+}
+
 #[tauri::command]
 pub async fn downloads_hash(path: String) -> Result<String, String> {
+    blocking(move || sha256(std::path::Path::new(&path.replace('/', "\\")))).await
+}
+
+// ---------- list upkeep, disk space, preview, a start time per download, VirusTotal ----------
+
+/// Takes the finished and failed ones off the list; their files stay.
+#[tauri::command]
+pub async fn downloads_clear(app: AppHandle) -> Result<(), String> {
     blocking(move || {
-        let file = PathBuf::from(path.replace('/', "\\"));
-        if !file.is_file() {
-            return Err("Dosya bulunamadı".into());
+        if let Ok(mut j) = JOBS.lock() {
+            j.retain(|x| unfinished(x.state));
         }
-        let out = Command::new("certutil").arg("-hashfile").arg(&file).arg("SHA256").creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
-        String::from_utf8_lossy(&out.stdout).lines().map(|l| l.replace(' ', "")).find(|l| l.len() == 64 && l.bytes().all(|b| b.is_ascii_hexdigit())).map(|l| l.to_ascii_lowercase()).ok_or_else(|| "Kod hesaplanamadı".into())
+        call(&ensure(&app)?, "aria2.purgeDownloadResult", vec![]).map(|_| ())
     })
     .await
+}
+
+/// Free bytes on the disk holding `dir` (or its closest existing parent).
+fn free_space(dir: &std::path::Path) -> Option<u64> {
+    use windows::core::HSTRING;
+    let existing = dir.ancestors().find(|d| d.is_dir())?;
+    let mut free = 0u64;
+    unsafe { windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW(&HSTRING::from(existing.as_os_str()), Some(&mut free), None, None).ok()? };
+    Some(free)
+}
+
+/// A download that will not fit is paused (once) and said so.
+fn check_space(app: &AppHandle, secret: &str, active: &[Value], warned: &mut std::collections::HashSet<String>) {
+    for d in active {
+        let Some(gid) = d["gid"].as_str() else { continue };
+        let need = number(&d["totalLength"]).saturating_sub(number(&d["completedLength"]));
+        if need == 0 || d["seeder"] == "true" || warned.contains(gid) {
+            continue;
+        }
+        let Some(free) = d["files"][0]["path"].as_str().and_then(|p| free_space(std::path::Path::new(p))) else { continue };
+        if need > free {
+            warned.insert(gid.to_string());
+            let _ = call(secret, "aria2.forcePause", vec![json!(gid)]);
+            toast(app, "Diskte yer yok", &format!("İndirme duraklatıldı: {} MB gerekiyor, {} MB boş", need / 1_048_576, free / 1_048_576));
+        }
+    }
+}
+
+/// Plays what has arrived of a video still downloading: its first part begins at the start of the file.
+/// The player is given a second name (a hard link) for the half file, with a video extension.
+#[tauri::command]
+pub async fn downloads_preview(app: AppHandle, gid: String) -> Result<(), String> {
+    blocking(move || {
+        let status = call(&secret(&app)?, "aria2.tellStatus", vec![json!(gid), json!(["files", "bittorrent"])])?;
+        if status["bittorrent"].is_object() {
+            return Err("Torrent parça sırasıyla inmediği için önizlenemiyor".into());
+        }
+        let path = status["files"][0]["path"].as_str().unwrap_or("").replace('/', "\\");
+        if kind_of(&format!("/{}", path.rsplit('\\').next().unwrap_or(""))) != Some("video") {
+            return Err("Önizleme yalnızca video dosyalarında".into());
+        }
+        let part = PathBuf::from(format!("{path}.mdm.part"));
+        if !part.is_file() {
+            return Err("Henüz oynatılacak bir şey yok".into());
+        }
+        let dir = data_dir(&app)?.join("preview");
+        let _ = std::fs::remove_dir_all(&dir); // old second names; the files themselves stay
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let link = dir.join(std::path::Path::new(&path).file_name().unwrap_or_default());
+        std::fs::hard_link(&part, &link).map_err(|_| "Önizleme yalnızca C: diskindeki indirmelerde".to_string())?;
+        Command::new("explorer.exe").arg(&link).spawn().map(|_| ()).map_err(|e| e.to_string())
+    })
+    .await
+}
+
+/// Downloads with a start time of their own: (gid, unix seconds).
+static TIMED: Mutex<Vec<(String, u64)>> = Mutex::new(Vec::new());
+
+fn now_seconds() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+fn timed_edit<T>(app: &AppHandle, f: impl FnOnce(&mut Vec<(String, u64)>) -> T) -> Option<T> {
+    let mut list = TIMED.lock().ok()?;
+    let out = f(&mut list);
+    if let Ok(dir) = data_dir(app) {
+        let _ = std::fs::write(dir.join("timed.json"), serde_json::to_vec(&*list).unwrap_or_default());
+    }
+    Some(out)
+}
+
+fn timed_load(app: &AppHandle) {
+    let list = data_dir(app).ok().and_then(|d| std::fs::read(d.join("timed.json")).ok()).and_then(|b| serde_json::from_slice(&b).ok());
+    if let (Some(list), Ok(mut t)) = (list, TIMED.lock()) {
+        *t = list;
+    }
+}
+
+fn is_timed(gid: &str) -> bool {
+    TIMED.lock().is_ok_and(|t| t.iter().any(|(g, _)| g == gid))
+}
+
+/// Seconds from now to the next time the clock shows `minute` of the day.
+fn seconds_until(minute: u32, now_minute: u32, now_second: u32) -> u64 {
+    let ahead = (minute + 1440 - now_minute) % 1440;
+    let ahead = if ahead == 0 { 1440 } else { ahead };
+    (ahead as u64 * 60).saturating_sub(now_second as u64)
+}
+
+/// Pauses a download and starts it at "HH:MM"; an empty time takes the appointment away.
+#[tauri::command]
+pub async fn downloads_start_at(app: AppHandle, gid: String, at: String) -> Result<(), String> {
+    blocking(move || {
+        let secret = ensure(&app)?;
+        timed_edit(&app, |t| t.retain(|(g, _)| *g != gid));
+        if at.is_empty() {
+            return Ok(());
+        }
+        let minute = minutes(&at).ok_or("Saat SS:DD biçiminde olmalı")?;
+        let clock = chrono::Local::now().format("%H:%M:%S").to_string();
+        let now = minutes(&clock[..5]).unwrap_or(0);
+        let when = now_seconds() + seconds_until(minute, now, clock[6..].parse().unwrap_or(0));
+        let _ = call(&secret, "aria2.pause", vec![json!(gid)]); // one already paused says no, which is fine
+        held_edit(&app, |h| h.retain(|g| *g != gid));
+        timed_edit(&app, |t| t.push((gid.clone(), when)));
+        Ok(())
+    })
+    .await
+}
+
+/// Starts those whose time has come.
+fn start_timed(app: &AppHandle) {
+    let now = now_seconds();
+    let due: Vec<String> = TIMED.lock().map(|t| t.iter().filter(|(_, at)| *at <= now).map(|(g, _)| g.clone()).collect()).unwrap_or_default();
+    if due.is_empty() {
+        return;
+    }
+    let Ok(secret) = ensure(app) else { return };
+    for gid in due {
+        known(&gid);
+        let _ = call(&secret, "aria2.unpause", vec![json!(gid)]);
+        timed_edit(app, |t| t.retain(|(g, _)| *g != gid));
+    }
+}
+
+// VirusTotal: only a file's SHA-256 is ever sent, with the person's own key, kept in Windows' credential store.
+const VT: &str = "https://www.virustotal.com/api/v3/files/";
+
+fn vt_entry() -> Result<keyring::Entry, String> {
+    keyring::Entry::new("com.kua8.nectar", "virustotal").map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn downloads_vt_has_key() -> bool {
+    vt_entry().is_ok_and(|e| e.get_password().is_ok())
+}
+
+/// Saves the key; an empty one removes it.
+#[tauri::command]
+pub fn downloads_vt_key(key: String) -> Result<(), String> {
+    let key = key.trim();
+    let entry = vt_entry()?;
+    if key.is_empty() {
+        let _ = entry.delete_credential();
+        return Ok(());
+    }
+    if key.len() != 64 || !key.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("VirusTotal API anahtarı 64 karakter olur".into());
+    }
+    entry.set_password(key).map_err(|e| e.to_string())
+}
+
+/// What VirusTotal's answer says, in a sentence.
+fn vt_verdict(v: &Value) -> String {
+    let stats = &v["data"]["attributes"]["last_analysis_stats"];
+    let count = |k: &str| stats[k].as_u64().unwrap_or(0);
+    let (bad, odd) = (count("malicious"), count("suspicious"));
+    let all = bad + odd + count("harmless") + count("undetected");
+    match (bad, odd) {
+        _ if all == 0 => "VirusTotal'da sonuç yok".into(),
+        (0, 0) => format!("Temiz: {all} motorun hiçbiri bir şey bulmadı"),
+        _ => format!("DİKKAT: {all} motordan {bad} zararlı, {odd} şüpheli diyor"),
+    }
+}
+
+fn vt_ask(hash: &str) -> Result<String, String> {
+    if hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("Geçersiz kod".into());
+    }
+    let key = vt_entry()?.get_password().map_err(|_| "VirusTotal anahtarı girilmemiş")?;
+    let client = reqwest::blocking::Client::builder().timeout(Duration::from_secs(20)).redirect(reqwest::redirect::Policy::none()).build().map_err(|e| e.to_string())?;
+    let response = client.get(format!("{VT}{hash}")).header("x-apikey", key).send().map_err(|e| e.to_string())?;
+    match response.status().as_u16() {
+        200 => serde_json::from_str::<Value>(&response.text().map_err(|e| e.to_string())?).map(|v| vt_verdict(&v)).map_err(|e| e.to_string()),
+        404 => Ok("VirusTotal bu dosyayı hiç görmemiş".into()),
+        401 => Err("VirusTotal anahtarı kabul etmedi".into()),
+        429 => Err("VirusTotal sorgu sınırı doldu, biraz sonra dene".into()),
+        other => Err(format!("VirusTotal yanıtı: {other}")),
+    }
+}
+
+#[tauri::command]
+pub async fn downloads_vt(hash: String) -> Result<String, String> {
+    blocking(move || vt_ask(&hash)).await
+}
+
+/// With a key saved, every finished file that isn't a picture, a sound or a video is looked up.
+fn vt_check(app: &AppHandle, path: PathBuf) {
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let media = matches!(kind_of(&format!("/{name}")), Some("video" | "ses" | "resim"));
+    if media || !path.is_file() || !downloads_vt_has_key() {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Ok(result) = sha256(&path).and_then(|h| vt_ask(&h)) {
+            toast(&app, &name, &result);
+        }
+    });
 }
 
 // ---------- torrents, galleries, accounts ----------
@@ -2050,6 +2295,9 @@ pub async fn downloads_action(app: AppHandle, gid: String, action: String) -> Re
         if action == "resume" {
             known(&gid);
         }
+        if action != "pause" {
+            timed_edit(&app, |t| t.retain(|(g, _)| *g != gid));
+        }
         let id = vec![json!(gid)];
         match action.as_str() {
             "pause" => call(&secret, "aria2.pause", id)?,
@@ -2214,6 +2462,16 @@ mod tests {
         c.read_to_end(&mut got).unwrap();
         assert_eq!(got.len(), 400_000);
         assert!(start.elapsed().as_secs_f64() > 1.5, "too fast: {:?}", start.elapsed());
+    }
+
+    #[test]
+    fn start_times_and_virus_verdicts() {
+        assert_eq!(super::seconds_until(601, 600, 30), 30);
+        assert_eq!(super::seconds_until(600, 600, 0), 86_400);
+        assert_eq!(super::seconds_until(0, 1439, 0), 60);
+        let v = serde_json::json!({ "data": { "attributes": { "last_analysis_stats": { "malicious": 2, "undetected": 60 } } } });
+        assert!(super::vt_verdict(&v).contains("62 motordan 2"));
+        assert!(super::free_space(std::path::Path::new("C:\\olmayan\\klasor")).is_some_and(|f| f > 0));
     }
 
     #[test]

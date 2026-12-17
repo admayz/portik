@@ -177,7 +177,7 @@ fn building_flag(label: &str) -> Option<&'static AtomicBool> {
 }
 
 fn build(app: &AppHandle, spec: &Spec) -> Option<WebviewWindow> {
-    let window = WebviewWindowBuilder::new(app, spec.label, WebviewUrl::App(spec.url.into()))
+    let mut builder = WebviewWindowBuilder::new(app, spec.label, WebviewUrl::App(spec.url.into()))
         .title(spec.title)
         .inner_size(spec.width, spec.height)
         .min_inner_size(spec.min_width, spec.min_height)
@@ -193,7 +193,12 @@ fn build(app: &AppHandle, spec: &Spec) -> Option<WebviewWindow> {
         .skip_taskbar(is_popup(spec.label) || spec.label == SHOT)
         .shadow(spec.label != SHOT)
         .visible(false)
-        .center()
+        .center();
+    // The downloads window takes links and .torrent files dropped on the page itself.
+    if spec.label == DOWNLOADS {
+        builder = builder.disable_drag_drop_handler();
+    }
+    let window = builder
         .build()
         .ok()?;
 

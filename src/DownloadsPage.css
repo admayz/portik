@@ -184,3 +184,8 @@
 .dl-login { display: flex; gap: 8px; font-size: 12px; }
 .dl-login input { flex: 1; }
 .dl-after span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-tools { display: flex; gap: 8px; font-size: 12px; }
+.dl-tools input { flex: 1; min-width: 0; border: 0; outline: 0; border-radius: 999px; padding: 5px 12px; background: rgba(255, 255, 255, 0.07); color: inherit; font: inherit; }
+.dl .dl-tools button { width: auto; height: auto; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); font-size: 12px; }
+.dl-later { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; font-size: 12px; }
+.dl-later > div:last-child { display: flex; justify-content: space-between; align-items: center; }

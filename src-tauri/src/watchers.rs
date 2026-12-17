@@ -144,7 +144,7 @@ pub fn open_download(path: String, reveal: bool) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     let dir = crate::dock_extras::downloads_dir().ok_or("no Downloads folder")?;
     let p = PathBuf::from(&path);
-    if p.parent() != Some(std::path::Path::new(&dir)) || !p.is_file() {
+    if !p.starts_with(&dir) || p.components().any(|c| c == std::path::Component::ParentDir) || !p.is_file() {
         return Err("not a downloaded file".into());
     }
     let mut cmd = std::process::Command::new("explorer.exe");
