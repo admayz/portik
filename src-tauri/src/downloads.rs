@@ -894,6 +894,15 @@ fn videos_running() -> usize {
 
 /// May this waiting video start? None when it was taken off the list.
 fn take_turn(app: &AppHandle, id: u32) -> Option<bool> {
+    // Only the one next in line asks further: a long playlist must not poll the engine once per video.
+    {
+        let jobs = JOBS.lock().ok()?;
+        let job = jobs.iter().find(|x| x.id == id)?;
+        let ahead = jobs.iter().any(|x| x.spec.is_some() && x.state == "waiting" && x.pid == 0 && x.id < id);
+        if job.state == "paused" || (!job.go && ahead) {
+            return Some(false);
+        }
+    }
     let engine = secret(app).ok().and_then(|s| call(&s, "aria2.tellActive", vec![json!(["seeder"])]).ok()).and_then(|a| a.as_array().map(|a| a.iter().filter(|d| d["seeder"] != "true").count())).unwrap_or(0);
     let closed = waiting_for_start(app);
     let places = queue(app).concurrent.clamp(1, 16) as usize;
