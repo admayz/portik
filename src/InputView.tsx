@@ -1,3 +1,4 @@
+import { uiLocale } from "./i18n";
 /** Heat map of key and mouse presses. Data comes from input_stats.rs: counts only, never text. */
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -38,7 +39,7 @@ const MOUSE: [string, string][] = [["left", "Sol tık"], ["right", "Sağ tık"],
 const NAMES = new Map<string, string>([...MAIN, ...NAV, ...PAD].flat().filter(([c]) => c).map(([c, l]) => [String(c), c === E + 29 ? "Sağ Ctrl" : c === E + 28 ? "Sayısal Enter" : c === E + 53 ? "Sayısal /" : l]));
 [[E + 91, "Win"], [E + 82, "Ins"], [E + 83, "Del"], [E + 71, "Home"], [E + 79, "End"], [E + 73, "PgUp"], [E + 81, "PgDn"], [E + 72, "↑"], [E + 80, "↓"], [E + 75, "←"], [E + 77, "→"], [E + 55, "PrtSc"], [57, "Boşluk"]].forEach(([c, l]) => NAMES.set(String(c), String(l)));
 
-const nice = (n: number) => n.toLocaleString("tr-TR");
+const nice = (n: number) => n.toLocaleString(uiLocale());
 const short = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}b` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(".", ",")}b` : String(n));
 const isMouse = (id: string) => MOUSE.some(([m]) => m === id);
 const keys = (day: Record<string, number>) => Object.entries(day).reduce((n, [id, c]) => (isMouse(id) ? n : n + c), 0);

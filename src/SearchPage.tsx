@@ -1,3 +1,5 @@
+import { uiLocale } from "./i18n";
+import "./uiEnglish";
 /** Quick search (Alt+Space): apps, sums, conversions, clipboard entries, Nectar's own tools and the web. */
 import './platform';
 import { StrictMode, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -122,7 +124,7 @@ function QuickSearch() {
     if (money && money.q === query) copy("money", `${plain(Math.round(money.value * 100) / 100)} ${money.to}`, "Güncel kur · Enter: kopyala", <ArrowRightLeft size={18} />);
 
     const timer = parseTimer(query, Date.now());
-    if (timer) out.push({ key: "timer", title: timer.label || "Zamanlayıcı", hint: `${new Date(timer.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}'de uyar · Enter: kur`, icon: <AlarmClock size={18} />, run: () => invoke("timer_add", timer) });
+    if (timer) out.push({ key: "timer", title: timer.label || "Zamanlayıcı", hint: `${new Date(timer.at).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}'de uyar · Enter: kur`, icon: <AlarmClock size={18} />, run: () => invoke("timer_add", timer) });
 
     // "+adres" keeps the copied text under that name, "-adres" forgets it.
     const keep = (list: Snippet[]) => { localStorage.setItem("nectar-snippets", JSON.stringify(list)); setReady(list); };

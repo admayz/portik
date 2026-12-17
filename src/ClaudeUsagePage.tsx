@@ -1,3 +1,5 @@
+import { uiLocale } from "./i18n";
+import "./uiEnglish";
 import './platform';
 import { StrictMode, useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -110,7 +112,7 @@ function AreaChart({ buckets, hourly }: { buckets: Bucket[]; hourly: boolean }) 
   }
   const area = pts.length ? `${d} L${pts[pts.length - 1][0]},${H - B} L${pts[0][0]},${H - B} Z` : "";
   const ticks = [0, 1, 2, 3, 4].map((i) => i * step);
-  const lab = (b: Bucket) => (hourly ? b.label : new Date(b.label + "T00:00:00").toLocaleDateString("tr-TR", { month: "short", day: "numeric" }).toUpperCase());
+  const lab = (b: Bucket) => (hourly ? b.label : new Date(b.label + "T00:00:00").toLocaleDateString(uiLocale(), { month: "short", day: "numeric" }).toUpperCase());
   const idx = buckets.length > 2 ? [0, Math.floor((buckets.length - 1) / 2), buckets.length - 1] : buckets.map((_, i) => i);
   return (
     <svg className="cu-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
@@ -147,7 +149,7 @@ function TokensView() {
   const all = sum(tot);
   const rows = by === "model"
     ? (stats?.models ?? []).map((m) => ({ name: m.name, tokens: sum(m) }))
-    : [...(stats?.buckets ?? [])].reverse().map((b) => ({ name: stats?.hourly ? b.label : new Date(b.label + "T00:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" }), tokens: sum(b) })).filter((r) => r.tokens > 0);
+    : [...(stats?.buckets ?? [])].reverse().map((b) => ({ name: stats?.hourly ? b.label : new Date(b.label + "T00:00:00").toLocaleDateString(uiLocale(), { day: "numeric", month: "long", weekday: "short" }), tokens: sum(b) })).filter((r) => r.tokens > 0);
   const maxRow = Math.max(1, ...rows.map((r) => r.tokens));
   return (
     <div className="cu-view">

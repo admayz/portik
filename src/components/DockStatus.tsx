@@ -1,3 +1,4 @@
+import { uiLocale } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { motion } from "framer-motion";
@@ -106,8 +107,8 @@ export function DockStatus({ status, open, onToggle, focus, toolsOpen, onTools, 
         )}
       </button>
       <button className={`ds-btn ds-clock${calOpen ? " on" : ""}`} onClick={(e) => onCalendar(e.currentTarget.getBoundingClientRect())}>
-        <b>{now.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</b>
-        <span>{now.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" })} {now.toLocaleDateString("tr-TR", { weekday: "short" })}</span>
+        <b>{now.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}</b>
+        <span>{now.toLocaleDateString(uiLocale(), { day: "2-digit", month: "short" })} {now.toLocaleDateString(uiLocale(), { weekday: "short" })}</span>
       </button>
       <button className={`ds-btn ds-bell${notesOpen ? " on" : ""}`} onClick={(e) => onNotes(e.currentTarget.getBoundingClientRect())} aria-label="Bildirimler">
         <Bell size={16} strokeWidth={2} />

@@ -8,13 +8,42 @@
 
 **Türkçe** · [English](README.en.md)
 
-<img src="docs/screenshots/desktop.jpg" width="860" alt="Windows masaüstünde Portik dock'u" />
-
-<img src="docs/screenshots/settings.png" width="700" alt="Portik ayarlarında Araçlar sayfası" />
+<img src="docs/screenshots/desktop.jpg" width="860" alt="Portik: açık çentik ve dock" />
 
 </div>
 
 Portik, [kua8/Nectar](https://github.com/kua8/Nectar) projesinin (1.14.0) üzerine kurulu kişisel bir sürümdür. Aşağıdaki "Bu sürümde eklenenler" bölümü Portik'e özeldir.
+
+## Ekranlar
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/screenshots/settings.png" alt="Araçlar ve ayarlar" /><br /><sub>Araçlar ve ayarlar</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/downloads.png" alt="İndirmeler" /><br /><sub>İndirmeler</sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screenshots/clipboard.png" alt="Pano geçmişi" /><br /><sub>Pano geçmişi</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/search.png" alt="Hızlı arama" /><br /><sub>Hızlı arama</sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screenshots/assistant.png" alt="Sistem asistanı" /><br /><sub>Sistem asistanı</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/graphs.png" alt="Sistem grafikleri" /><br /><sub>Sistem grafikleri</sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screenshots/calendar.png" alt="Takvim" /><br /><sub>Takvim</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/translate.png" alt="Çeviri" /><br /><sub>Çeviri</sub></td>
+</tr>
+</table>
+
+### Widget'lar
+
+<p>
+<img src="docs/screenshots/widget-weather.png" width="270" alt="Widget'lar weather" />
+<img src="docs/screenshots/widget-system.png" width="270" alt="Widget'lar system" />
+<img src="docs/screenshots/widget-music.png" width="270" alt="Widget'lar music" />
+<img src="docs/screenshots/widget-calendar.png" width="270" alt="Widget'lar calendar" />
+<img src="docs/screenshots/widget-todo.png" width="270" alt="Widget'lar todo" />
+</p>
 
 ## Kısayollar
 

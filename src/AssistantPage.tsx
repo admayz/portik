@@ -1,3 +1,5 @@
+import { uiLocale } from "./i18n";
+import "./uiEnglish";
 import './platform';
 import { StrictMode, useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -34,7 +36,7 @@ const KIND: Record<string, { label: string; color: string }> = {
 };
 
 const gb = (b: number) => (b >= 1073741824 ? `${(b / 1073741824).toFixed(2)} GB` : `${Math.round(b / 1048576)} MB`);
-const clock = (t: number) => new Date(t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const clock = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 function EventsView() {
   const [events, setEvents] = useState<Event[] | null>(null);

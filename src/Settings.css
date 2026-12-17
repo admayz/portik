@@ -2036,6 +2036,3 @@ input:checked + .slider:before {
 .tool-desc { font-size: 11px; color: var(--text-muted); }
 .tool-keys { display: inline-flex; gap: 3px; margin-top: 2px; }
 .tool-keys kbd { font: 500 10px/1 "Segoe UI", sans-serif; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--nectar-border, rgba(128, 128, 128, 0.3)); color: var(--text-muted); }
-.tool-list { margin-top: 12px; border-top: 1px solid var(--nectar-border, rgba(128, 128, 128, 0.18)); padding-top: 6px; }
-.tool-line { display: flex; align-items: center; gap: 10px; padding: 7px 12px; font-size: 13px; }
-.tool-line .tool-keys { margin: 0 0 0 auto; }

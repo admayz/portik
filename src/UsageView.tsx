@@ -1,3 +1,4 @@
+import { uiLocale } from "./i18n";
 /** How long each app was in front, today or over the past. Data comes from usage.rs (app-usage.json). */
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -12,7 +13,7 @@ export const dayKey = (back: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 export const span = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} sa ${Math.floor((s % 3600) / 60)} dk` : s >= 60 ? `${Math.floor(s / 60)} dk` : `${s} sn`);
-export const label = (day: string) => new Date(`${day}T12:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
+export const label = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(uiLocale(), { day: "numeric", month: "long", weekday: "short" });
 const total = (apps: Record<string, App>) => Object.values(apps).reduce((n, a) => n + a.secs, 0);
 
 /** Adds up the chosen days; most used first. */

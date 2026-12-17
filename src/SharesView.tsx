@@ -1,3 +1,4 @@
+import { uiLocale } from "./i18n";
 /** The pictures uploaded to the user's own server: copy the link, open or delete. */
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -6,7 +7,7 @@ import { Copy, ExternalLink, File, QrCode, Trash2 } from "lucide-react";
 
 type Share = { url: string; size: number; uploaded: number; expires: number };
 
-const when = (ms: number) => new Date(ms).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const when = (ms: number) => new Date(ms).toLocaleString(uiLocale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 function left(expires: number) {
   if (!expires) return "Silene kadar";
   const hours = Math.max(0, Math.round((expires - Date.now()) / 3600_000));

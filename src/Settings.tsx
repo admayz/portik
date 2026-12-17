@@ -1,3 +1,4 @@
+import "./uiEnglish";
 import './platform';
 import { StrictMode, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";

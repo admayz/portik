@@ -1,3 +1,4 @@
+import "./uiEnglish";
 /** Clipboard history window (Alt + the key left of 1). Each kind looks like itself; Enter pastes into the app you came from. */
 import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";

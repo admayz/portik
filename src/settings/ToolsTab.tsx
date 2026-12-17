@@ -1,6 +1,10 @@
-import { Activity, Camera, ClipboardList, Download, Languages, Pipette, Search, TextSelect, Video } from "lucide-react";
+import { useState } from "react";
+import { Activity, Camera, ClipboardList, Download, Keyboard, Languages, Pipette, Search, TextSelect, Video } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { SettingRow } from "./SettingRow";
+import { SettingSection } from "./SettingSection";
+import { ShortcutRecorder } from "./ShortcutRecorder";
 
 // The overlay would capture this window too, so it gets out of the way first.
 const shot = async (mode?: string) => {
@@ -8,50 +12,55 @@ const shot = async (mode?: string) => {
   return invoke("shot_start", { mode });
 };
 
-const TOOLS = [
-  { name: "İndirmeler", desc: "Dosya, video, torrent", keys: ["Alt", "Shift", "I"], icon: Download, color: "#5b8cff", run: () => invoke("downloads_open") },
-  { name: "Pano geçmişi", desc: "Kopyaladıkların", keys: ["Alt", "\""], icon: ClipboardList, color: "#a78bfa", run: () => invoke("clip_open") },
-  { name: "Ekran görüntüsü", desc: "Seç, çiz, paylaş", keys: ["Alt", "Shift", "S"], icon: Camera, color: "#34d399", run: () => shot() },
-  { name: "Ekran kaydı", desc: "Seçili alanı MP4 yap", keys: ["Alt", "Shift", "V"], icon: Video, color: "#f87171", run: () => shot("record") },
-  { name: "Renk seçici", desc: "Ekrandan renk kodu al", keys: ["Alt", "Shift", "C"], icon: Pipette, color: "#f472b6", run: () => shot("color") },
-  { name: "Ekrandan çeviri", desc: "Yazıyı seç, çevir", keys: ["Alt", "Shift", "T"], icon: Languages, color: "#fbbf24", run: () => shot("translate") },
-  { name: "Sistem asistanı", desc: "Kullanım, bellek, paylaşımlar", keys: [], icon: Activity, color: "#22d3ee", run: () => invoke("open_assistant_window") },
-];
+type Tool = { name: string; desc: string; key?: string; keys?: string; icon: typeof Search; color?: string; run?: () => unknown };
 
-// Work only from their shortcut: they act on whatever is in front.
-const KEYS_ONLY = [
-  { name: "Hızlı arama", keys: ["Shift", "Alt", "Boşluk"], icon: Search },
-  { name: "Seçili yazıyı çevir", keys: ["Alt", "Shift", "D"], icon: TextSelect },
+// `key` is the setting that overrides the built-in shortcut in `keys` (see hotkeys.rs).
+const TOOLS: Tool[] = [
+  { name: "İndirmeler", desc: "Dosya, video, torrent", key: "nectar-downloads-hotkey", keys: "Alt+Shift+I", icon: Download, color: "#5b8cff", run: () => invoke("downloads_open") },
+  { name: "Pano geçmişi", desc: "Kopyaladıkların", key: "nectar-clipboard-hotkey", keys: "Alt+\"", icon: ClipboardList, color: "#a78bfa", run: () => invoke("clip_open") },
+  { name: "Ekran görüntüsü", desc: "Seç, çiz, paylaş", key: "nectar-shot-hotkey", keys: "Alt+Shift+S", icon: Camera, color: "#34d399", run: () => shot() },
+  { name: "Ekran kaydı", desc: "Seçili alanı MP4 yap", key: "nectar-record-hotkey", keys: "Alt+Shift+V", icon: Video, color: "#f87171", run: () => shot("record") },
+  { name: "Renk seçici", desc: "Ekrandan renk kodu al", key: "nectar-color-hotkey", keys: "Alt+Shift+C", icon: Pipette, color: "#f472b6", run: () => shot("color") },
+  { name: "Ekrandan çeviri", desc: "Yazıyı seç, çevir", key: "nectar-translate-hotkey", keys: "Alt+Shift+T", icon: Languages, color: "#fbbf24", run: () => shot("translate") },
+  { name: "Sistem asistanı", desc: "Kullanım, bellek, paylaşımlar", icon: Activity, color: "#22d3ee", run: () => invoke("open_assistant_window") },
+  { name: "Hızlı arama", desc: "", key: "nectar-search-hotkey", keys: "Shift+Alt+Space", icon: Search },
+  { name: "Seçili yazıyı çevir", desc: "", key: "nectar-selection-hotkey", keys: "Alt+Shift+D", icon: TextSelect },
 ];
-
-const Keys = ({ keys }: { keys: string[] }) => (
-  <span className="tool-keys">{keys.map((k) => <kbd key={k}>{k}</kbd>)}</span>
-);
 
 export function ToolsTab() {
+  const [custom, setCustom] = useState<Record<string, string>>(() =>
+    Object.fromEntries(TOOLS.flatMap((tool) => (tool.key ? [[tool.key, localStorage.getItem(tool.key) || ""]] : []))),
+  );
+
+  const commit = (key: string, value: string) => {
+    setCustom((c) => ({ ...c, [key]: value }));
+    localStorage.setItem(key, value);
+    invoke("save_setting", { key, value }).catch(() => {});
+  };
+
   return (
     <>
       <div className="tool-grid">
-        {TOOLS.map(({ name, desc, keys, icon: Icon, color, run }) => (
-          <button key={name} className="tool-tile" onClick={() => void run()} style={{ ["--tool" as string]: color }}>
+        {TOOLS.filter((tool) => tool.run).map(({ name, desc, key, keys, icon: Icon, color, run }) => (
+          <button key={name} className="tool-tile" onClick={() => void run?.()} style={{ ["--tool" as string]: color }}>
             <span className="tool-icon"><Icon size={18} strokeWidth={1.75} /></span>
             <span className="tool-text">
               <span className="tool-name">{name}</span>
               <span className="tool-desc">{desc}</span>
-              {keys.length > 0 && <Keys keys={keys} />}
+              {keys && (
+                <span className="tool-keys">{(custom[key!] || keys).split("+").map((k) => <kbd key={k}>{k}</kbd>)}</span>
+              )}
             </span>
           </button>
         ))}
       </div>
-      <div className="tool-list">
-        {KEYS_ONLY.map(({ name, keys, icon: Icon }) => (
-          <div key={name} className="tool-line">
-            <Icon size={15} strokeWidth={1.5} />
-            <span>{name}</span>
-            <Keys keys={keys} />
-          </div>
+      <SettingSection id="tools-shortcuts" title="Kısayolları değiştir">
+        {TOOLS.filter((tool) => tool.key).map(({ name, key, keys }, i, all) => (
+          <SettingRow key={key} icon={Keyboard} label={name} divider={i < all.length - 1}>
+            <ShortcutRecorder value={custom[key!]} fallback={keys} onCommit={(v) => commit(key!, v)} />
+          </SettingRow>
         ))}
-      </div>
+      </SettingSection>
     </>
   );
 }

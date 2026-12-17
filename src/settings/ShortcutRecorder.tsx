@@ -24,7 +24,7 @@ function modifiersOf(e: KeyboardEvent): string[] {
   return [e.metaKey && "Win", e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean) as string[];
 }
 
-export function ShortcutRecorder({ value, onCommit }: { value: string; onCommit: (shortcut: string) => void }) {
+export function ShortcutRecorder({ value, onCommit, fallback }: { value: string; onCommit: (shortcut: string) => void; fallback?: string }) {
   const t = useT();
   const [recording, setRecording] = useState(false);
   const [held, setHeld] = useState<string[]>([]);
@@ -64,7 +64,7 @@ export function ShortcutRecorder({ value, onCommit }: { value: string; onCommit:
         onKeyUp={(e) => recording && setHeld(modifiersOf(e))}
         onBlur={stop}
       >
-        {recording ? (held.length ? `${held.join("+")}+…` : t("shortcut.recording")) : value || t("shortcut.none")}
+        {recording ? (held.length ? `${held.join("+")}+…` : t("shortcut.recording")) : value || fallback || t("shortcut.none")}
       </button>
       {value && !recording && (
         <button type="button" className="shortcut-clear" onClick={() => onCommit("")} aria-label={t("shortcut.clear")}>

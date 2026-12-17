@@ -1,3 +1,4 @@
+import "./uiEnglish";
 import './platform';
 import React from 'react'
 import ReactDOM from 'react-dom/client'

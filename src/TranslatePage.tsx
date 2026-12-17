@@ -1,3 +1,4 @@
+import "./uiEnglish";
 /** The translation window for selected or clipboard text: copy it, or paste it over the selection. */
 import './platform';
 import { StrictMode, useEffect, useRef, useState } from "react";

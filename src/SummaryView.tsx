@@ -1,10 +1,11 @@
+import { uiLocale } from "./i18n";
 /** The weekly summary tab. */
 import { useEffect, useState } from "react";
 import { AppIcon } from "./components/AppIcon";
 import { label, span } from "./UsageView";
 import { readWeeks, week, type InputHistory, type UsageHistory } from "./weekly";
 
-const nice = (n: number) => n.toLocaleString("tr-TR");
+const nice = (n: number) => n.toLocaleString(uiLocale());
 
 /** "▲ %12" against the week before; nothing when there is no week before. */
 function Change({ now, before }: { now: number; before: number }) {
@@ -44,7 +45,7 @@ export function SummaryView() {
             {now.days.map((d) => (
               <div key={d.day} title={`${label(d.day)}: ${span(d.secs)}`} className={d.day === busiest?.day ? "top" : ""}>
                 <i style={{ height: `${Math.max(3, (d.secs / tallest) * 100)}%` }} />
-                <span>{new Date(`${d.day}T12:00`).toLocaleDateString("tr-TR", { weekday: "short" })}</span>
+                <span>{new Date(`${d.day}T12:00`).toLocaleDateString(uiLocale(), { weekday: "short" })}</span>
               </div>
             ))}
           </div>

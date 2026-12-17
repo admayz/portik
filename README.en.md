@@ -8,13 +8,42 @@
 
 [Türkçe](README.md) · **English**
 
-<img src="docs/screenshots/desktop.jpg" width="860" alt="Portik's dock on a Windows desktop" />
-
-<img src="docs/screenshots/settings.png" width="700" alt="The Tools page in Portik's settings" />
+<img src="docs/screenshots/desktop.jpg" width="860" alt="Portik: the open notch and the dock" />
 
 </div>
 
 Portik is a personal build on top of [kua8/Nectar](https://github.com/kua8/Nectar) (1.14.0). Everything under "Added in Portik" is specific to it. The interface of these additions is in Turkish.
+
+## Screens
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/screenshots/en-settings.png" alt="Tools and settings" /><br /><sub>Tools and settings</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/en-downloads.png" alt="Downloads" /><br /><sub>Downloads</sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screenshots/en-clipboard.png" alt="Clipboard history" /><br /><sub>Clipboard history</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/search.png" alt="Quick search" /><br /><sub>Quick search</sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screenshots/assistant.png" alt="System assistant" /><br /><sub>System assistant</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/graphs.png" alt="System graphs" /><br /><sub>System graphs</sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screenshots/calendar.png" alt="Calendar" /><br /><sub>Calendar</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/translate.png" alt="Translation" /><br /><sub>Translation</sub></td>
+</tr>
+</table>
+
+### Widgets
+
+<p>
+<img src="docs/screenshots/widget-weather.png" width="270" alt="Widgets weather" />
+<img src="docs/screenshots/widget-system.png" width="270" alt="Widgets system" />
+<img src="docs/screenshots/widget-music.png" width="270" alt="Widgets music" />
+<img src="docs/screenshots/widget-calendar.png" width="270" alt="Widgets calendar" />
+<img src="docs/screenshots/widget-todo.png" width="270" alt="Widgets todo" />
+</p>
 
 ## Shortcuts
 

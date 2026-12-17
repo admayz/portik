@@ -1,3 +1,4 @@
+import { uiLocale } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Activity, Bot, Container, TrendingUp, Calendar, Camera, Gauge, ListChecks, Timer, Clock, CloudSun, Cpu, Music, NotebookPen, Trash2, ClipboardList, Droplets, Moon, Plus, Headphones, Gamepad2, AudioLines } from "lucide-react";
@@ -41,7 +42,7 @@ export function WeatherPopover({ f, anchor, containerRef, onClose }: { f: Foreca
               const I = iconFor(d.code);
               return (
                 <div key={d.d} className="wx-day">
-                  <span className="wx-dn">{i === 0 ? "Bugün" : new Date(d.d).toLocaleDateString("tr-TR", { weekday: "long" })}</span>
+                  <span className="wx-dn">{i === 0 ? "Bugün" : new Date(d.d).toLocaleDateString(uiLocale(), { weekday: "long" })}</span>
                   <span className={`wx-rain${d.rain >= 30 ? " on" : ""}`}>{d.rain >= 30 ? `%${d.rain}` : ""}</span>
                   <I size={17} />
                   <span className="wx-mm"><i>{d.min}°</i> <b>{d.max}°</b></span>

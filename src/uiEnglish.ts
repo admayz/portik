@@ -1,0 +1,828 @@
+/**
+ * The screens added to Portik are written in Turkish. In any other language this swaps what reaches the screen
+ * for English, whether it came from React or from a Rust message. `{}` stands for a part that changes.
+ * ponytail: matches whole text nodes; a new Turkish string needs a line here.
+ */
+import { uiLanguage } from "./i18n";
+
+const PAIRS = `
+Yanıt okunamadı ~ Could not read the response
+Kullanıcı klasörü bulunamadı ~ User folder not found
+Claude Code girişi bulunamadı (Claude Code ile bir kez giriş yap) ~ Claude Code sign-in not found (sign in once with Claude Code)
+Giriş dosyası okunamadı ~ Could not read the sign-in file
+Claude Code girişi bulunamadı ~ Claude Code sign-in not found
+Oturum süresi dolmuş: Claude Code'u bir kez aç, kendiliğinden yenilenir ~ Session expired: open Claude Code once and it renews itself
+Oturum geçersiz: Claude Code'u bir kez aç ~ Session invalid: open Claude Code once
+Çok sık istendi, biraz sonra tekrar denenecek ~ Asked too often, will retry shortly
+Anthropic yanıtı: {} ~ Anthropic replied: {}
+Anthropic'e ulaşılamadı ~ Could not reach Anthropic
+Geçici dosyalar ~ Temporary files
+Temp klasöründeki 2 günden eski dosyalar. ~ Files in the Temp folder older than 2 days.
+Visual Studio yükleyici artıkları ~ Visual Studio installer leftovers
+Kurulum ve güncellemenin Temp'te bıraktığı paketler. ~ Packages that setup and updates left in Temp.
+Çökme dökümleri ~ Crash dumps
+Uygulama çökmelerinin kayıt dosyaları (.dmp). ~ Records of app crashes (.dmp).
+Tarayıcı önbellekleri ~ Browser caches
+Chrome, Edge ve Brave'in önbelleği. Açıkken bir kısmı silinemez; siteler ilk açılışta biraz yavaş yüklenir. ~ Cache of Chrome, Edge and Brave. Some of it can't be removed while they run; sites load a bit slower the first time.
+Paket önbellekleri ~ Package caches
+Bun ve npm'in indirdiği paketlerin kopyaları; gerektiğinde yeniden iner. ~ Copies of packages Bun and npm downloaded; fetched again when needed.
+Rust derleme artıkları (target/debug) ~ Rust build leftovers (target/debug)
+Projelerindeki 'cargo check' ara dosyaları. Release derlemeleri kalır. ~ 'cargo check' files in your projects. Release builds are kept.
+Tarayıcı ~ Browser
+Ev ağı bağlantısı bulunamadı ~ No home network connection found
+Ağ kapısı açılamadı: {} ~ Could not open the network port: {}
+İndirme motoru kurulu değil ~ Download engine is not installed
+İndirilenler klasörü bulunamadı ~ Downloads folder not found
+İndirme motoru açılmadı ~ Download engine did not start
+İndirmeler bitti ~ Downloads finished
+Bilgisayar 60 saniye içinde kapanacak ~ The computer shuts down in 60 seconds
+Bilgisayar 60 saniye içinde uykuya geçecek ~ The computer sleeps in 60 seconds
+Zamanlayıcı ~ Timer
+Kuyruk durduruldu ~ Queue stopped
+Geçersiz dosya adı ~ Invalid file name
+Video bitti ~ Video finished
+İndirmeler ~ Downloads
+Video indirilemedi ~ Video download failed
+Komut satırı aracı kurulu değil ~ Command line tool is not installed
+Klasörler bulunamadı ~ Folders not found
+Geçici klasör açılamadı ~ Could not create a temporary folder
+Komut satırı aracı başlamadı ~ Command line tool did not start
+Diskte yer yok ~ Disk is full
+Video duraklatıldı ~ Video paused
+Bilinmeyen hata ~ Unknown error
+Dosya İndirilenler klasörüne taşınamadı ~ Could not move the file to Downloads
+Video bilgisi alınamadı ~ Could not get video details
+Oynatma listesi adresi gerekli ~ A playlist address is needed
+Listede video bulunamadı ~ No videos in the list
+Bu bir indirme bağlantısı değil ~ This is not a download link
+AYNI: bu adres listede zaten var ~ SAME: this address is already in the list
+AYNI: bu adda bir dosya zaten inmiş ~ SAME: a file with this name was already downloaded
+Torrent dosyası okunamadı ~ Could not read the torrent file
+Bu geçerli bir .torrent dosyası değil ~ This is not a valid .torrent file
+Proxy adresi host:port biçiminde olmalı (HTTP, şifresiz) ~ Proxy must be host:port (HTTP, no password)
+Video ~ Video
+Müzik ~ Music
+arşiv ~ archive
+Arşivler ~ Archives
+İndirme başlangıç saatini bekliyor ~ Waiting for its start time
+Bağlantı kopyalandı ~ Link copied
+İndirmeler penceresinde bekliyor (Alt+Shift+I) ~ Waiting in the Downloads window (Alt+Shift+I)
+Arşiv açıldı ~ Archive unpacked
+Arşiv açılamadı ~ Could not unpack the archive
+Şifreli ya da eksik parçalı olabilir ~ It may be encrypted or missing a part
+Dosya bulunamadı ~ File not found
+Kod hesaplanamadı ~ Could not compute the hash
+İndirme duraklatıldı: {} MB gerekiyor, {} MB boş ~ Download paused: {} MB needed, {} MB free
+Torrent parça sırasıyla inmediği için önizlenemiyor ~ Torrents don't arrive in order, so there is no preview
+Önizleme yalnızca video dosyalarında ~ Preview works for video files only
+Henüz oynatılacak bir şey yok ~ Nothing to play yet
+Önizleme yalnızca C: diskindeki indirmelerde ~ Preview works only for downloads on drive C:
+Saat SS:DD biçiminde olmalı ~ Time must be HH:MM
+VirusTotal API anahtarı 64 karakter olur ~ A VirusTotal API key has 64 characters
+VirusTotal'da sonuç yok ~ No result on VirusTotal
+DİKKAT: {} ~ WARNING: {}
+Geçersiz kod ~ Invalid hash
+VirusTotal anahtarı girilmemiş ~ No VirusTotal key entered
+VirusTotal bu dosyayı hiç görmemiş ~ VirusTotal has never seen this file
+VirusTotal anahtarı kabul etmedi ~ VirusTotal rejected the key
+VirusTotal sorgu sınırı doldu, biraz sonra dene ~ VirusTotal limit reached, try again later
+VirusTotal yanıtı: {} ~ VirusTotal replied: {}
+Bu bir magnet bağlantısı değil ~ This is not a magnet link
+Torrent'in dosyaları bulunamadı ~ Could not find the torrent's files
+gallery-dl kurulamadı ~ Could not install gallery-dl
+Galeri için sayfa adresi gerekli ~ A page address is needed for a gallery
+gallery-dl kurulu değil ~ gallery-dl is not installed
+video ~ video
+ses ~ audio
+resim ~ image
+Sayfa açılamadı: {} ~ Could not open the page: {}
+Sayfa açılamadı ({}) ~ Could not open the page ({})
+dış bağlantı ~ external link
+bağlantı ~ connection
+Bu sayfada indirilebilecek dosya bulunamadı ~ No downloadable files on this page
+Metinde bağlantı bulunamadı ~ No links in the text
+Bağlantı kapalı ~ Link is closed
+Kod alınamadı ~ Could not get a code
+güç freni ~ power brake
+donanım ısı kısması ~ hardware thermal throttling
+ısı kısması ~ thermal throttling
+donanım yavaşlatması ~ hardware slowdown
+Ekran kartı kısıldı: {} ~ Graphics card throttled: {}
+GPU {} · yük %{} · FPS {} ~ GPU {} · load {}% · FPS {}
+FPS {} ({} sn sürdü) ~ FPS {} (lasted {} s)
+En çok büyüyen: {} ~ Grew the most: {}
+RAM şimdi %{} ~ RAM now {}%
+RAM bir dakikada {} GB arttı ~ RAM grew by {} GB in a minute
+En çok kullananlar: {}. Bellek dolunca Windows diske yazmaya başlar ve her şey yavaşlar. ~ Top users: {}. When memory fills up, Windows writes to disk and everything slows down.
+İşlemci 20 saniyedir %{} üstünde ~ CPU above {}% for 20 seconds
+En yoğun: {}. ~ Busiest: {}.
+İşlemci ısındığı için yavaşlıyor olabilir ~ The CPU may be slowing down from heat
+Hız {} GHz (temel {} GHz), sıcaklık {}°C, yük %{}. Fan temizliği ya da daha serin bir yer yardımcı olur. ~ Speed {} GHz (base {} GHz), temperature {}°C, load {}%. Cleaning the fan or a cooler spot helps.
+C: sürücüsünde {} GB kaldı ~ {} GB left on drive C:
+Temizlik sekmesinden güvenle silinebilecekleri görebilirsin. ~ The Cleanup tab shows what can safely be removed.
+· Ekran kartı kısıtı: {} ~ · Graphics card limit: {}
+{}. En yoğun: {}. Portik ve WebView: %{} CPU. ~ {}. Busiest: {}. Portik and WebView: {}% CPU.
+Monitör ~ Monitor
+Ekran {} ~ Display {}
+{} · Dizüstü ekranı ~ {} · Laptop screen
+QR kod ~ QR code
+QR kopyalandı ~ QR copied
+QR okunamadı ~ Could not read the QR code
+Seçilen alanda QR kod bulunamadı ~ No QR code in the selected area
+QR yapılamadı ~ Could not make a QR code
+Yazı QR koda sığmayacak kadar uzun ~ The text is too long for a QR code
+Caps Lock açık ~ Caps Lock on
+Caps Lock kapalı ~ Caps Lock off
+Paylaşım ~ Share
+Sunucu {} döndürdü ~ The server returned {}
+Paylaşım kurulu değil ~ Sharing is not set up
+share/setup.ps1 betiğini çalıştır ~ Run the share/setup.ps1 script
+Yükleniyor… ~ Uploading…
+Bağlantı gelmedi ~ No link came back
+Yüklendi, panoya yazılamadı ~ Uploaded, but could not copy to the clipboard
+Yüklenemedi ~ Upload failed
+Görüntü yok ~ No image
+Seçilen alanda yazı bulunamadı ~ No text in the selected area
+Çeviri kurulu değil: share/setup.ps1 betiğini çalıştır ~ Translation is not set up: run share/setup.ps1
+Çevrilecek yazı boş ya da 4000 harften uzun ~ Text is empty or longer than 4000 characters
+Çeviri gelmedi ~ No translation came back
+Paylaşılamadı ~ Could not share
+{}: klasör, boş ya da 100 MB'tan büyük ~ {}: a folder, empty, or over 100 MB
+Paylaşılacak dosya ({} gün, en fazla 100 MB) ~ File to share ({} days, 100 MB at most)
+Paylaşım kurulu değil: share/setup.ps1 betiğini çalıştır ~ Sharing is not set up: run share/setup.ps1
+Bu paylaşım sunucuna ait değil ~ This share is not on your server
+Paylaşım silindi ~ Share deleted
+Shazam'a ulaşılamadı ~ Could not reach Shazam
+Shazam yanıt vermedi ({}) ~ Shazam did not answer ({})
+Shazam yanıtı okunamadı ~ Could not read Shazam's answer
+Ses yakalanamadı ~ Could not capture sound
+Bilgisayardan ses gelmiyor ~ The computer is not playing anything
+Ekran görüntüsü ~ Screenshot
+Renk kopyalandı ~ Colour copied
+Yazı okunamadı ~ Could not read the text
+Panoya kopyalanamadı ~ Could not copy to the clipboard
+Süre doldu ~ Time is up
+Çeviri ~ Translation
+Seçili yazı yok ~ No text selected
+Önce yazıyı seç, sonra Alt+Shift+D ~ Select text first, then press Alt+Shift+D
+Portik elle güncellenir ~ Portik is updated by hand
+{} yayında ~ {} is live
+Canlı yayın başladı ~ A live stream started
+Mikrofon kullanılıyor ~ Microphone in use
+{} ve {} dosya daha ~ {} and {} more files
+İndirme ~ Download
+İndirme bitti ~ Download finished
+İşlemci yükü yüksek ~ High CPU load
+Bellek dolmak üzere ~ Memory almost full
+RAM kullanımı %{} ~ RAM usage {}%
+GPU çok ısındı ~ GPU is very hot
+Ağ ~ Network
+İnternet bağlantısı koptu ~ Internet connection lost
+Bağlantı geri gelince haber vereceğim ~ I'll tell you when it is back
+İnternet geri geldi ~ Internet is back
+Aç ~ Open
+Klasörde göster ~ Show in folder
+DİSK ~ DISK
+Portik arka planda CPU, GPU, RAM, disk, ağ, sıcaklık ve saat hızını izler (grafikler son 6 saat; olaylar diske kaydedilir). Dikkat çeken bir şey olunca nedenini buraya yazar. ~ Portik watches CPU, GPU, RAM, disk, network, temperature and clock speed in the background (graphs cover 6 hours; events are saved to disk). When something stands out, the reason appears here.
+Henüz dikkat çeken bir şey olmadı. ~ Nothing has stood out yet.
+Veri toplanıyor, birkaç dakika sonra grafikler dolar. ~ Collecting data; the graphs fill in after a few minutes.
+Ekran kartı çalışırken ölçülür ~ Measured while the graphics card is working
+CPU sıcaklığı ~ CPU temperature
+CPU hızı ~ CPU speed
+Boş disk (C:) ~ Free disk (C:)
+Tüm uygulamalar: {} MB boşaldı ~ All apps: {} MB freed
+{}: {} MB boşaldı ~ {}: {} MB freed
+Bir uygulamanın kullanılmayan belleğini Windows'a geri verir. Uygulama ihtiyaç duyunca yeniden alır, yani RAM'i şimdi açar ama kalıcı bir sınır koymaz. Çalışan uygulamalara zarar vermez. ~ Hands an app's unused memory back to Windows. The app takes it again when needed, so this frees RAM now but sets no lasting limit. Running apps are not harmed.
+Küçült ~ Trim
+Liste henüz hazır değil (ilk okuma 15 saniye sürer). ~ The list is not ready yet (the first reading takes 15 seconds).
+Tüm uygulamaların belleğini küçült ~ Trim memory of all apps
+{} açıldı ~ {} freed
+Yalnızca güvenle silinebilen, programların yeniden oluşturduğu dosyalar listelenir. Silinenler geri dönüşüm kutusuna gitmez. İndirilenler ve belgelerine dokunulmaz. ~ Only files that are safe to remove and that programs recreate are listed. They don't go to the recycle bin. Downloads and documents are not touched.
+Taranıyor… (birkaç saniye sürebilir) ~ Scanning… (may take a few seconds)
+Silinebilir toplam: ~ Can be removed:
+Sil ~ Delete
+Geri dönüşüm kutusunu boşalt (Windows onay sorar) ~ Empty the recycle bin (Windows asks first)
+Kullanım ~ Usage
+Özet ~ Summary
+Klavye ve fare ~ Keyboard and mouse
+Bellek ~ Memory
+Paylaşımlar ~ Shares
+Sistem asistanı ~ System assistant
+kaldı ~ left
+Yenile ~ Refresh
+Oturum (5 saat) ~ Session (5 hours)
+Haftalık ~ Weekly
+Haftalık · Opus ~ Weekly · Opus
+Haftalık · Sonnet ~ Weekly · Sonnet
+Beyaz çizgi, kullanımı pencereye eşit yaymak istersen kalan yüzdenin olması gereken yeri gösterir. Çubuğun sağındaki süre, yenilenmeye kalan süredir. ~ The white line shows where the remaining share should be if you spread use evenly. The time beside the bar is what is left until it resets.
+7 gün ~ 7 days
+30 gün ~ 30 days
+90 gün ~ 90 days
+Önbellek okuma ~ Cache read
+Önbellek yazma ~ Cache write
+Çıktı ~ Output
+Okunuyor… (ilk seferde kayıtlar taranır, birkaç saniye sürebilir) ~ Reading… (the first time scans the logs, which takes a few seconds)
+Günlük işlenen token ~ Tokens processed per day
+İşlenen token ~ Tokens processed
+Önbellekten girdi ~ Cached input
+Önbelleksiz girdi ~ Uncached input
+Türe göre token ~ Tokens by type
+Döküm ~ Breakdown
+Saat ~ Clock
+Gün ~ Day
+Bu aralıkta kayıt yok ~ No records in this range
+Claude kullanımı ~ Claude usage
+Tümü ~ All
+Yazı ~ Text
+Resim ~ Image
+Renk ~ Colour
+Bağlantı ~ Link
+Dosya ~ File
+şimdi ~ now
+{} olarak yapıştır ~ Paste as {}
+Resimdeki yazıyı yapıştır ~ Paste the text in the image
+Klasöre taşı: {} ~ Move to folder: {}
+Çevir ~ Translate
+Bağlantı al ({} gün) ~ Get a link ({} days)
+internete yükler ~ uploads to the internet
+QR kod göster ~ Show QR code
+Yeni klasör… ~ New folder…
+Klasörden çıkar ~ Remove from folder
+Klasör adı, sonra Enter ~ Folder name, then Enter
+Ara (resimlerdeki yazıda da) ~ Search (text in images too)
+Kapat (Esc) ~ Close (Esc)
+Kapat ~ Close
+Eşleşen kayıt yok. ~ No matches.
+Bir şey kopyaladığında burada görünür. ~ Things you copy show up here.
+Sabitle (Ctrl+P) ~ Pin (Ctrl+P)
+Sabitle ~ Pin
+Diğer işlemler (sağ tık, Ctrl+K) ~ More actions (right click, Ctrl+K)
+Diğer işlemler ~ More actions
+Sil (Ctrl+Delete) ~ Delete (Ctrl+Delete)
+Sabitlenmeyenler {} gün saklanır ~ Unpinned items are kept {} days
+Kayıt duraklatıldı ~ Recording paused
+{} seçili · Enter birlikte yapıştır ~ {} selected · Enter pastes them together
+{} kayıt · Enter yapıştır ~ {} items · Enter pastes
+Kaydı sürdür ~ Resume recording
+Kaydı duraklat ~ Pause recording
+Sabitler hariç hepsi silinsin mi? ~ Delete everything except pinned items?
+Temizle ~ Clear
+Şarkıyı tanı ~ Identify song
+Sözleri kapat ~ Close lyrics
+Yeni klasöre taşı ~ Move to a new folder
+Şarkı tanı ~ Identify song
+İndiriliyor ~ Downloading
+Sırada ~ Queued
+Duraklatıldı ~ Paused
+Tamamlandı ~ Done
+Hata ~ Error
+Kaldırıldı ~ Removed
+Bitti · {} ~ Done · {}
+İndirilemedi ~ Failed
+Sırada {}. · {} ~ No. {} in queue · {}
+Duraklatıldı · {} ~ Paused · {}
+Sırada · {} ~ Queued · {}
+Yalnız ses {} ~ Audio only {}
+En uyumlu {} ~ Most compatible {}
+Video aranıyor… ~ Looking for video…
+Vazgeç ~ Cancel
+Ses (MP3…) ~ Audio (MP3…)
+Altyazı ~ Subtitles
+(otomatik) ~ (automatic)
+Bölümlere ayır (her bölüm ayrı dosya) ~ Split into chapters (one file each)
+Bölümlere ayır ~ Split into chapters
+Bu sayfada seçenek yok ~ No options on this page
+Ses (MP3) ~ Audio (MP3)
+Yalnız ses MP3 ~ Audio only MP3
+Liste okunuyor… ~ Reading the list…
+Hepsini seç ~ Select all
+Hiçbirini seçme ~ Select none
+videoyu indir ~ download videos
+Bağlantılara göre ilerleme ~ Progress by connection
+İndirilen ~ Downloaded
+Bitti ~ Done
+Veri alınıyor… ~ Receiving data…
+Yeniden adlandır ~ Rename
+Tamam ~ OK
+İndirme bitince bu adla kaydedilir ~ Saved under this name when it finishes
+Dosya boyutu ~ File size
+Hız ~ Speed
+Kalan süre ~ Time left
+Sunucu ~ Server
+· yaklaşık {} ms ({}) ~ · about {} ms ({})
+yakın ~ near
+orta ~ medium
+uzak ~ far
+Ülke ~ Country
+Devam edilebilir ~ Resumable
+Kalite ~ Quality
+Eşler ~ Peers
+{} bağlantı · {} tohumlayıcı ~ {} connections · {} seeders
+{} bağlantı ~ {} connections
+{} parça ~ {} parts
+Her çubuk bir bağlantı; yükseklik hızı gösterir ~ Each bar is a connection; height shows speed
+Bu indirmenin hızı ~ Speed of this download
+Sınırsız ~ Unlimited
+İnerken izle (baş kısmı) ~ Watch while downloading (the start)
+Saatinde başlat ~ Start at a time
+Kur ~ Set
+Saati kaldır ~ Remove time
+Hesaplanıyor… ~ Computing…
+Doğrula / VirusTotal ~ Verify / VirusTotal
+Sitedeki SHA-256 kodunu yapıştır ~ Paste the SHA-256 from the site
+Eşleşiyor ~ Matches
+Eşleşmiyor ~ Does not match
+VirusTotal'da ara ~ Search on VirusTotal
+Dosyalar ~ Files
+Boyut ~ Size
+İlerleme ~ Progress
+Bağlı eşler (parçalar bunlardan gelir) ~ Connected peers (parts come from them)
+Sahip olduğu ~ Has
+← Listeye dön ~ ← Back to the list
+dosya · ~ files ·
+{} dosya · {} ~ {} files · {}
+Seçimi kaldır ~ Clear selection
+Aynı anda ~ At the same time
+En fazla kaç indirme birlikte sürer (1–16) ~ How many downloads run together (1–16)
+Belirli saatlerde indir ~ Download during set hours
+Başlangıç ~ Start
+Bitiş ~ End
+Uyandır ~ Wake
+Bilgisayarı uyandır ~ Wake the computer
+Hepsi bitince ~ When all finish
+Bir şey yapma ~ Do nothing
+Hepsini başlat ~ Start all
+Hepsini durdur ~ Stop all
+Açık ~ On
+Kapalı ~ Off
+{} bağlantı eklenemedi ~ {} links could not be added
+Sayfa adresi yapıştır ya da bağlantıları içeren metin ~ Paste a page address or text containing links
+Resim galerisi olarak indir ~ Download as image gallery
+gallery-dl'i indir ve kur ~ Download and install gallery-dl
+Çalışıyor… ~ Working…
+Hepsi ~ All
+magnet bağlantısı ~ magnet link
+dosyayı indir ~ download files
+Kopyalanan bağlantıyı yakala ~ Catch copied links
+Dosya, video ya da magnet kopyalayınca pencerede bekler (pano geçmişi açıkken) ~ A copied file, video or magnet link waits in the window (with clipboard history on)
+Arşivleri otomatik aç ~ Unpack archives automatically
+İnen ZIP, RAR, 7z yanındaki yeni klasöre açılır; arşiv durur ~ ZIP, RAR and 7z unpack into a new folder beside them; the archive stays
+HTTP proxy, host:port. Boşsa doğrudan. Torrent'e uygulanmaz ~ HTTP proxy, host:port. Empty means direct. Not used for torrents
+Türüne göre klasörle ~ Sort into folders by type
+Video, Müzik, Resimler, Arşivler, Belgeler, Programlar ~ Video, Music, Pictures, Archives, Documents, Programs
+Siteye özel kurallar ~ Per-site rules
+Parça sayısı ve hız sınırı (MB/sn, 0 sınırsız) ~ Parts and speed limit (MB/s, 0 unlimited)
+Kural ekle ~ Add rule
+parça ~ parts
+Kuralı sil ~ Delete rule
+Bugün ~ Today
+Toplam ~ Total
+Debrid hesapları ve gelişmiş ayarlar (MDM penceresi) ~ Debrid accounts and advanced settings (MDM window)
+Otomatik VirusTotal ~ Automatic VirusTotal
+Kendi API anahtarın. Biten dosyanın yalnızca kodu sorulur (resim, ses, video hariç) ~ Your own API key. Only a finished file's hash is sent (not images, audio or video)
+Anahtarı sil ~ Delete key
+API anahtarı ~ API key
+Kaydet ~ Save
+Dakika ~ Minute
+Artır ~ Increase
+Parça sayısı ~ Parts
+Bir dosya aynı anda bu kadar parçadan iner (1–16) ~ A file downloads in this many parts at once (1–16)
+Hız sınırı ~ Speed limit
+Tüm indirmeler için, 0 sınırsız (en fazla 1000) ~ For all downloads, 0 is unlimited (1000 at most)
+Telefondan erişim ~ Phone access
+Aynı Wi-Fi'daki telefonun tarayıcısından yönet. Eşleştirme kodu olmadan girilemez. ~ Manage from a phone's browser on the same Wi-Fi. A pairing code is required.
+Adresi ve kodu göster ~ Show address and code
+adresini aç. Sertifika uyarısı bir kez çıkar, devam et. Windows güvenlik duvarı sorarsa özel ağlara izin ver. ~ (open this address). A certificate warning appears once; continue. If Windows Firewall asks, allow private networks.
+Bu kodu gir: ~ Enter this code:
+Yeni kod ~ New code
+Tarayıcıdan indirmeleri yakala ~ Catch downloads from the browser
+Açıkken indirme motoru sürekli çalışır (yaklaşık 30 MB). Yalnız bu bilgisayardan erişilir. ~ While on, the download engine keeps running (about 30 MB). Reachable from this computer only.
+Tarayıcıda eklentinin menüsünü aç, ~ Open the extension's menu in the browser,
+Gönderilecek yer ~ Send to
+altında ~ under it
+Başka bir Mister Download Manager ~ Another Mister Download Manager
+'ı seç. ~ (choose it).
+yaz. Tarayıcı bir kez sertifika uyarısı verir, devam et. ~ (type it). The browser warns about the certificate once; continue.
+Hazırlanıyor… ~ Preparing…
+Giriş gerektiren indirmeler tarayıcıda kalır (çerezler gönderilmez). ~ Downloads that need a sign-in stay in the browser (cookies are not sent).
+Buraya bir bağlantı ya da .torrent dosyası bırak ~ Drop a link or a .torrent file here
+Parça sayısı ve hız sınırı ~ Parts and speed limit
+Ayarlar ~ Settings
+Tarayıcı eklentisi ve telefon ~ Browser extension and phone
+Bağlantı, video veya magnet yapıştır… ~ Paste a link, video or magnet…
+Aynı dosyanın yedek adresleri için: adres | yedek | yedek ~ For mirrors of one file: address | mirror | mirror
+İndir ~ Download
+.torrent dosyası ekle ~ Add .torrent file
+Kullanıcı adı ve şifre isteyen site ~ Site that asks for a username and password
+Kullanıcı adı ve şifre ~ Username and password
+Kullanıcı adı ~ Username
+Şifre ~ Password
+Yine de indir ~ Download anyway
+Listede ara ~ Search the list
+Biten ve hatalıları listeden kaldırır, dosyalar kalır ~ Removes finished and failed ones from the list; files stay
+Bitenleri temizle ~ Clear finished
+Magnet'in dosyaları aranıyor… (en çok 3 dakika) ~ Looking for the magnet's files… (3 minutes at most)
+Beklemeden hepsini indir ~ Download all without waiting
+Henüz indirme yok ~ No downloads yet
+Motor açılıyor… ~ Starting the engine…
+uykuya geçecek ~ will sleep
+kapanacak ~ will shut down
+İndirmeler bitti. Bilgisayar ~ Downloads finished. The computer
+sn içinde ~ seconds:
+İptal ~ Cancel
+Yok say ~ Ignore
+Açmak için çift tıkla ~ Double-click to open
+{} saatinde başlayacak · {} ~ Starts at {} · {}
+Yukarı al ~ Move up
+Aşağı al ~ Move down
+Devam et ~ Resume
+Şimdi başlat ~ Start now
+Durdur ~ Stop
+Listeden kaldır (dosya silinmez) ~ Remove from list (the file stays)
+Kaldır ~ Remove
+Boşluk ~ Space
+Menü ~ Menu
+Sol tık ~ Left click
+Sağ tık ~ Right click
+Orta tık ~ Middle click
+Geri ~ Back
+İleri ~ Forward
+Sağ Ctrl ~ Right Ctrl
+Sayısal Enter ~ Numpad Enter
+Sayısal / ~ Numpad /
+Saymayı durdur ~ Stop counting
+Saymayı başlat ~ Start counting
+Sayım kapalı: tuşlar dinlenmiyor. ~ Counting is off: keys are not observed.
+Toplam: ~ Total:
+tuş, ~ keys,
+tık ~ clicks
+En çok bastıkların ~ Most pressed
+Ekran kaydı ~ Screen recording
+Renk seçici ~ Colour picker
+Ekrandan çeviri ~ Translate from screen
+Pano geçmişi ~ Clipboard history
+Dosya paylaş (1 gün) ~ Share a file (1 day)
+Dosya paylaş (7 gün) ~ Share a file (7 days)
+Paylaşımlarım ~ My shares
+Bu paylaşımı sil ~ Delete this share
+Sunucudan kaldırır ~ Removes it from the server
+Enter: kopyala ~ Enter: copy
+Güncel kur · Enter: kopyala ~ Current rate · Enter: copy
+{}'de uyar · Enter: kur ~ Alert at {} · Enter: set
+“{}” adıyla kaydet ~ Save as “{}”
+Önce kaydedilecek yazıyı kopyala ~ Copy the text to save first
+Sonra +ad yaz ~ Then type +name
+“{}” metnini sil ~ Delete the text “{}”
+{} hazır metin ~ {} snippet
+Hazır metin · Enter: yapıştır ~ Snippet · Enter: paste
+Uygulama ~ App
+Panodan yapıştır ~ Paste from clipboard
+Enter: iptal et ~ Enter: cancel
+Siteyi aç ~ Open site
+Google'da ara ~ Search Google
+Uygulama, hesap, “100 dolar”, “10 km mil”… ~ App, sum, “100 usd”, “10 km mi”…
+Silene kadar ~ Until deleted
+1 saatten az kaldı ~ Less than 1 hour left
+Paylaşım yok. Ekran görüntüsündeki zincir simgesi ya da hızlı aramada "dosya paylaş" ile eklenir. ~ No shares. Add one with the chain icon on a screenshot, or "share a file" in quick search.
+Bağlantıyı kopyala ~ Copy link
+QR kodunu göster (telefondan açmak için) ~ Show QR code (to open on a phone)
+QR kodu göster ~ Show QR code
+Tarayıcıda aç ~ Open in browser
+Sil? ~ Delete?
+İğne: ucu tıkladığın noktayı gösterir ~ Pin: its tip points where you click
+Alanı sürükleyerek seç ~ Drag to select an area
+Tüm ekran ~ Full screen
+Tüm ekranı seçip numaralandır ~ Select the full screen and number
+Kaydedilecek alanı seç ~ Select the area to record
+Kaydı durdurur ~ Stops recording
+Çevirmek istediğin yazıyı seç ~ Select the text to translate
+Rengini almak istediğin noktaya tıkla ~ Click the point whose colour you want
+Çeviriyi kapat ~ Close translation
+Çevriliyor… ~ Translating…
+Çeviriyi kopyala ~ Copy translation
+Sürükleyip taşı ~ Drag to move
+Renk {} ~ Colour {}
+Kalınlık ~ Thickness
+Yazıyı kopyala ~ Copy text
+Bu alanı video kaydet (ses yok) ~ Record this area as video (no sound)
+Video kaydet ~ Record video
+Ekrana iğnele ~ Pin to screen
+Bağlantı al (internete yükler) ~ Get a link (uploads to the internet)
+Bağlantı al ~ Get link
+Tıkla: 1, 2, 3… Renk ve boyut yukarıdan ~ Click: 1, 2, 3… Colour and size above
+Görüntü internete yüklenir. Bağlantıyı bilen görebilir. ~ The image is uploaded. Anyone with the link can see it.
+1 gün ~ 1 day
+Geri al (Ctrl+Z) ~ Undo (Ctrl+Z)
+Geri al ~ Undo
+Kaydet (Ctrl+S) ~ Save (Ctrl+S)
+Kopyala (Enter) ~ Copy (Enter)
+Kopyala ~ Copy
+Sürükle · çift tıkla kapat ~ Drag · double-click to close
+İğnelenen ekran görüntüsü ~ Pinned screenshot
+Kayıt yapılamadı ~ Recording failed
+Videoyu yükler, bağlantıyı kopyalar (1 gün) ~ Uploads the video and copies the link (1 day)
+Videoyu yükler, bağlantıyı kopyalar (7 gün) ~ Uploads the video and copies the link (7 days)
+Klasör ~ Folder
+aynı ~ same
+‹ Önceki ~ ‹ Previous
+Son 7 gün ~ Last 7 days
+Bu haftada kayıt yok. ~ No records this week.
+Toplam süre ~ Total time
+Günlük ortalama ~ Daily average
+günde ~ a day
+Tuş basışı ~ Key presses
+Fare tıklaması ~ Mouse clicks
+En yoğun gün: ~ Busiest day:
+Yerine yapıştır ~ Replace selection
+Öndeki uygulamanın süresi sayılır; 5 dakika klavye ve fareye dokunulmazsa (tam ekran hariç) sayaç durur. Yalnızca uygulama adı ve süre, bu bilgisayarda saklanır. ~ Time of the app in front is counted; after 5 minutes without keyboard or mouse (full screen aside) it stops. Only app name and time are kept, on this computer.
+Bu aralıkta kayıt yok. ~ No records in this range.
+Az bulutlu ~ Mostly clear
+Parçalı bulutlu ~ Partly cloudy
+Çisenti ~ Drizzle
+Buzlu çisenti ~ Freezing drizzle
+Yağmurlu ~ Rain
+Donan yağmur ~ Freezing rain
+Sağanak ~ Showers
+Karlı ~ Snow
+Kar sağanağı ~ Snow showers
+Fırtınalı ~ Thunderstorm
+Hava durumu ~ Weather
+En yüksek ~ High
+° · en düşük ~ ° · low
+Şimdi ~ Now
+Boşta ~ Idle
+Windows izni gerekli ~ Needs Windows permission
+Okunamadı ~ Unreadable
+Oyun yok ~ No game
+Hesabını 'Performans Günlüğü Kullanıcıları' grubuna ekleyip oturumu yeniden aç ~ Add your account to 'Performance Log Users' and sign in again
+boş alan ~ free space
+Ça ~ We
+Çalan bir şey yok ~ Nothing playing
+Not ~ Note
+Not al… ~ Take a note…
+{} dakika tamamlandı ~ {} minutes completed
+Yapılacaklar ~ To-do
+Henüz görev yok ~ No tasks yet
+Görev ekle… ~ Add a task…
+Ayrıntılar ~ Details
+Bu bilgisayarda: 5 sa {} · 24 sa {} token ~ On this computer: 5 h {} · 24 h {} tokens
+Bilgi amaçlıdır, gecikmeli olabilir ~ For information, may lag
+İşlemler ~ Processes
+CPU · bellek ~ CPU · memory
+Docker çalışmıyor ya da kurulu değil ~ Docker is not running or not installed
+Konteyner yok ~ No containers
+Ses ~ Sound
+Sesi aç veya kapat ~ Mute or unmute
+Ses düzeyi ~ Volume
+Oyun özeti ~ Game summary
+Kayıt yok ~ No records
+2 dakikadan uzun oynayınca burada görünür. ~ Appears after playing for more than 2 minutes.
+Olay kayıtlarını aç ~ Open event logs
+takılma ~ stutters
+· en düşük {} ~ · lowest {}
+CPU en yüksek ~ CPU peak
+GPU en yüksek ~ GPU peak
+Ekran kartı kısıldı: ~ Graphics card throttled:
+Boyutlandır ~ Resize
+Hafta ~ Week
+Ay ~ Month
+Tüm gün ~ All day
+Tam takvimi aç ~ Open full calendar
+Önceki ay ~ Previous month
+Sonraki ay ~ Next month
+Yaklaşan etkinlik yok ~ No upcoming events
+Etkinlik yok ~ No events
+Tahmin yükleniyor… ~ Loading forecast…
+Önümüzdeki saatlerde yağmur bekleniyor (%{}) ~ Rain expected in the coming hours ({}%)
+Masaüstü {} ~ Desktop {}
+Yeni masaüstü ~ New desktop
+Çıkarmak için sağ tıkla ~ Right-click to eject
+Yeni bildirim yok ~ No new notifications
+Zaman ve hava ~ Time and weather
+Büyük saat ve tarih ~ Large clock and date
+Anlık ve 5 günlük ~ Now and 5 days
+Takvim ~ Calendar
+Aylık takvim ~ Month calendar
+CPU, GPU, RAM, ağ, FPS ~ CPU, GPU, RAM, network, FPS
+FPS, takılma, sıcaklık ~ FPS, stutters, temperature
+En çok kaynak kullananlar ~ Top resource users
+Şarkı, kontroller, sözler ~ Song, controls, lyrics
+Çalan şarkıyı bulur ~ Finds the playing song
+Seviye ve çıkış cihazı ~ Level and output device
+Üretkenlik ~ Productivity
+Yapışkan not ~ Sticky note
+Görev listesi ~ Task list
+Geri sayım ~ Countdown
+Yapay zeka ve piyasa ~ AI and markets
+Yapay zeka ajanı ~ AI agent
+Ne yaptığı, süresi ~ What it is doing, for how long
+Limitler ve token ~ Limits and tokens
+Şeffaf ~ Clear
+Buğulu ~ Frosted
+Sıvı cam ~ Liquid glass
+Düz ~ Flat
+Görünüm ~ Appearance
+Bu sayfada ({}) ~ On this page ({})
+Widget'ı fareyle sürükle, sağ alt köşesinden tutup boyutunu değiştir. ~ Drag a widget with the mouse; resize it from the bottom right corner.
+Araçlar ~ Tools
+Geri dönüşüm kutusu ~ Recycle bin
+Masaüstüne ekle ~ Add to desktop
+Kayıt, neden, temizlik ~ Records, causes, cleanup
+Alt+Shift+S · seç, çiz, kopyala ~ Alt+Shift+S · select, draw, copy
+Alt+Shift+T · seç, çevir ~ Alt+Shift+T · select, translate
+İndirilenler ~ Downloads
+Son dosyalar ~ Recent files
+Çöp kutusu ~ Recycle bin
+Dolu · sağ tık boşaltır ~ Has items · right-click empties
+Boş ~ Empty
+Bilgisayarı kapat ~ Shut down
+Yeniden başlat ~ Restart
+Emin misin? Tekrar tıkla ~ Sure? Click again
+Klasör boş ~ Folder is empty
+Klasörü aç ~ Open folder
+Bağlı değil ~ Not connected
+Bağlı ~ Connected
+Ses çıkışı ~ Sound output
+· şarj oluyor ~ · charging
+Ses ayarları ~ Sound settings
+Pano ~ Clipboard
+Sözler ~ Lyrics
+Henüz bildirim yok ~ No notifications yet
+Sabitlenmiş uygulama yok ~ No pinned apps
+Kopyaladığın metinler burada görünecek ~ Text you copy appears here
+Tıkla ve tekrar kopyala ~ Click to copy again
+Kopyalandı ~ Copied
+şu an ~ just now
+yarın ~ tomorrow
+bugün ~ today
+Hızlı not… ~ Quick note…
+Tüm sözler ~ All lyrics
+Sözleri göster ~ Show lyrics
+Sözler aranıyor… ~ Searching for lyrics…
+Bu şarkı için söz bulunamadı ~ No lyrics for this song
+Önceki ~ Previous
+Spotify'da ara ~ Search on Spotify
+YouTube Music'te ara ~ Search on YouTube Music
+Listeden kaldır ~ Remove from list
+BÜYÜK HARF ~ UPPERCASE
+küçük harf ~ lowercase
+Boşlukları temizle ~ Trim spaces
+Tek satır yap ~ Make one line
+JSON düzenle ~ Format JSON
+Yaklaşık 10 saniye sürer ~ Takes about 10 seconds
+Şarkı tanınamadı ~ Could not identify the song
+Sözlerin ya da nakaratın çaldığı bir yerde tekrar dene ~ Try again where the vocals or chorus play
+Düşünüyor ~ Thinking
+Komut çalıştırıyor ~ Running a command
+Düzenliyor ~ Editing
+Yazıyor ~ Writing
+Arıyor ~ Searching
+Web'de arıyor ~ Searching the web
+Planlıyor ~ Planning
+Dosya, video, torrent ~ Files, video, torrents
+Kopyaladıkların ~ What you copied
+Seç, çiz, paylaş ~ Select, draw, share
+Seçili alanı MP4 yap ~ Record an area as MP4
+Ekrandan renk kodu al ~ Pick a colour code
+Yazıyı seç, çevir ~ Select text, translate
+Kullanım, bellek, paylaşımlar ~ Usage, memory, shares
+Hızlı arama ~ Quick search
+Seçili yazıyı çevir ~ Translate selected text
+Haftalık özet ~ Weekly summary
+Geçen hafta {} ~ Last week {}
+En çok: {} ({}). Ayrıntı: Sistem asistanı → Özet ~ Most used: {} ({}). Details: System assistant → Summary
+Kısayolları değiştir ~ Change shortcuts
+Sistem ~ System
+Tüm uygulamalar ~ All apps
+Siliniyor… ~ Deleting…
+Emin misin? ~ Are you sure?
+Olaylar ~ Events
+Grafik ~ Graphs
+Temizlik ~ Cleanup
+Son 24 sa ~ Last 24 h
+Girdi ~ Input
+Toplamlar ~ Totals
+Pay ~ Share
+Limitler ~ Limits
+Sabit ~ Pinned
+telefondan okut ~ scan with a phone
+Durum ~ Status
+Onayla ~ Confirm
+Evet ~ Yes
+Adres ~ Address
+Uyku ~ Sleep
+Tara ~ Scan
+Kuruluyor… ~ Installing…
+yok ~ none
+ornek.com ~ example.com
+Azalt ~ Decrease
+Telefonda ~ On the phone
+Adres olarak ~ As address
+Sayfadan link yakala ~ Grab links from a page
+Kopyalanan: ~ Copied:
+Duraklat ~ Pause
+Tekerlek ~ Wheel
+Seç / taşı ~ Select / move
+Kalem ~ Pen
+Çizgi ~ Line
+Kutu ~ Box
+Vurgula ~ Highlight
+Numaralı adım: tıkladıkça 1, 2, 3 koyar ~ Numbered steps: each click puts 1, 2, 3
+Bulanıklaştır ~ Blur
+Daire ~ Circle
+Kare ~ Square
+Baklava ~ Diamond
+Numara ~ Number
+QR kodu oku ~ Read QR code
+Kaydediliyor ~ Recording
+Sonraki › ~ Next ›
+Sisli ~ Foggy
+Tamamla ~ Complete
+Ajan ~ Agent
+5 saatlik ~ 5 hours
+Piyasa ~ Markets
+Sessiz ~ Muted
+Ajanda ~ Agenda
+Bildirimler ~ Notifications
+Konteynerler ~ Containers
+Medya ~ Media
+Kripto, dolar, euro ~ Crypto, dollar, euro
+Mat cam ~ Matte glass
+Widget'lar ~ Widgets
+Odak modu ~ Focus mode
+Bildirimleri sustur ~ Silence notifications
+Kilitle ~ Lock
+Uygulamalar ~ Apps
+Denetim Merkezi ~ Control Center
+Raf ~ Shelf
+Oynat ~ Play
+Sonraki ~ Next
+Dinliyorum… ~ Listening…
+Dinle ~ Listen
+{} dk ~ {} min
+{} sn ~ {} s
+{}/sn ~ {}/s
+{} sa {} dk ~ {} h {} min
+{} sa ~ {} h
+{} g ~ {} d
+`;
+
+const exact = new Map<string, string>();
+const patterns: [RegExp, string[]][] = [];
+for (const line of PAIRS.split("\n")) {
+  const at = line.indexOf(" ~ ");
+  if (at < 0) continue;
+  const from = line.slice(0, at);
+  const to = line.slice(at + 3);
+  if (!from.includes("{}")) exact.set(from, to);
+  else {
+    const source = from.split("{}").map((part) => part.replace(/[.*+?^$()|[\]{}\\]/g, "\\$&")).join("(.+?)");
+    patterns.push([new RegExp(`^${source}$`, "s"), to.split("{}")]);
+  }
+}
+// The most specific pattern wins.
+patterns.sort((a, b) => b[0].source.length - a[0].source.length);
+
+export function english(text: string, depth = 0): string {
+  const trimmed = text.trim();
+  if (!trimmed) return text;
+  let out = exact.get(trimmed);
+  if (out === undefined && depth < 2) {
+    for (const [regex, parts] of patterns) {
+      const m = regex.exec(trimmed);
+      if (!m) continue;
+      out = parts.reduce((all, part, i) => all + english(m[i], depth + 1) + part);
+      break;
+    }
+  }
+  // Speeds sit inside longer lines.
+  return (out === undefined ? text : text.replace(trimmed, () => out)).replace(/([KMG]?B)\/sn\b/g, "$1/s");
+}
+
+const ATTRIBUTES = ["title", "placeholder", "aria-label", "alt"];
+
+function translate(node: Node) {
+  if (node.nodeType === Node.TEXT_NODE) {
+    // What the user typed or copied is theirs.
+    if (node.parentElement?.closest("textarea, [contenteditable], [data-user-text]")) return;
+    const next = english(node.nodeValue ?? "");
+    if (next !== node.nodeValue) node.nodeValue = next;
+    return;
+  }
+  if (!(node instanceof Element)) return;
+  for (const name of ATTRIBUTES) {
+    const value = node.getAttribute(name);
+    if (value === null) continue;
+    const next = english(value);
+    if (next !== value) node.setAttribute(name, next);
+  }
+  node.childNodes.forEach(translate);
+}
+
+new MutationObserver((changes) => {
+  if (uiLanguage() === "tr") return;
+  for (const change of changes) {
+    if (change.type === "childList") change.addedNodes.forEach(translate);
+    else translate(change.target);
+  }
+}).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES });

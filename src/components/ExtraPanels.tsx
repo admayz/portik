@@ -1,3 +1,4 @@
+import { uiLocale } from "../i18n";
 import { ToastIcon } from "./AppIcon";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -173,7 +174,7 @@ export function SummaryPanel({ hour12, weather, battery, events }: {
       <div className="sum-top">
         <div className="sum-clock">
           <b>{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12 })}</b>
-          <span>{now.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</span>
+          <span>{now.toLocaleDateString(uiLocale(), { weekday: "long", day: "numeric", month: "long" })}</span>
         </div>
         {weather && (
           <div className="sum-weather">

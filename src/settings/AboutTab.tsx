@@ -199,7 +199,6 @@ export function AboutTab({
       </div>
 
       <div className="about-footer">
-        <p>{t("about.footer")}</p>
       </div>
     </div>
   );

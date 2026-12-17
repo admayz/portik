@@ -1,3 +1,4 @@
+import "./uiEnglish";
 /** The screen overlay, opened for one of three jobs: a screenshot (drag a region, mark it up, copy, save, read its
  *  text, pin or share it), picking a colour, or translating the text in a region. The same page shows a pinned piece
  *  in its own window. Coordinates are screen pixels. */

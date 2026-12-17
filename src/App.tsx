@@ -547,6 +547,7 @@ function App() {
     let clear: ReturnType<typeof setTimeout> | undefined;
     const last: Record<string, string | undefined> = {};
     const show = (h: Hud) => {
+      if (localStorage.getItem(`nectar-${h.kind}-overlay-enabled`) === "false") return;
       const key = `${h.value}:${h.muted}`;
       const seen = last[h.kind];
       last[h.kind] = key;

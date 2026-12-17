@@ -1,3 +1,4 @@
+import "./uiEnglish";
 /** Downloads window (Alt+Shift+I). The engine does the work; this lists it, shows its details and adds to it. */
 import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";

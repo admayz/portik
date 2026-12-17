@@ -134,3 +134,13 @@ export function useT() {
 }
 
 export type TFunction = typeof t;
+
+/** The language on screen. */
+export function uiLanguage(): string {
+  return resolve(readPreference());
+}
+
+/** For dates and numbers in the screens that don't go through t(). */
+export function uiLocale(): string {
+  return uiLanguage() === "tr" ? "tr-TR" : "en-GB";
+}

@@ -32,7 +32,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     "dock.hidden.title", "dock.menu.title",
   ]),
   ...group("overlays", [
-    "overlays.volume", "overlays.brightness", "overlays.edgeHover", "overlays.edgeDelay", "overlays.volumeSide", "overlays.brightnessSide",
+    "overlays.volume", "overlays.brightness",
   ]),
   ...group("about", [
     "about.autoUpdate", "about.prerelease", "about.update.check", "about.tour", "about.export", "about.import", "about.reset", "about.uninstall",

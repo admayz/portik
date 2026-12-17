@@ -1,3 +1,4 @@
+import { uiLocale } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -60,12 +61,12 @@ function Clock() {
     const t = setInterval(() => setNow((p) => (new Date().getMinutes() === p.getMinutes() ? p : new Date())), 1000);
     return () => clearInterval(t);
   }, []);
-  const [h, m] = now.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }).split(":");
+  const [h, m] = now.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" }).split(":");
   return (
     <div className="w-clock">
       <div className="w-cin">
         <b><span>{h}</span><i>:</i><span>{m}</span></b>
-        <em>{now.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</em>
+        <em>{now.toLocaleDateString(uiLocale(), { weekday: "long", day: "numeric", month: "long" })}</em>
         {/* The day in 24 hours: how much of it is gone. */}
         <div className="w-cday">{Array.from({ length: 24 }, (_, i) => <u key={i} className={i < now.getHours() ? "past" : i === now.getHours() ? "now" : ""} />)}</div>
       </div>
@@ -73,7 +74,7 @@ function Clock() {
   );
 }
 
-const day = (d: string) => new Date(d).toLocaleDateString("tr-TR", { weekday: "short" });
+const day = (d: string) => new Date(d).toLocaleDateString(uiLocale(), { weekday: "short" });
 
 /** Open-Meteo weather code -> the sky the card is painted with. */
 const sky = (code: number, isDay: boolean) =>
@@ -208,8 +209,8 @@ function Calendar() {
       <div className="w-chead">
         <b>{now.getDate()}</b>
         <div>
-          <span>{now.toLocaleDateString("tr-TR", { weekday: "long" })}</span>
-          <em>{now.toLocaleDateString("tr-TR", { month: "long", year: "numeric" })}</em>
+          <span>{now.toLocaleDateString(uiLocale(), { weekday: "long" })}</span>
+          <em>{now.toLocaleDateString(uiLocale(), { month: "long", year: "numeric" })}</em>
         </div>
       </div>
       <div className="w-cgrid">
@@ -405,7 +406,7 @@ function LimitRow({ label, lim, now, weekly }: { label: string; lim: Lim; now: n
       {lim.resets_at_ms && (
         <em>
           {until(lim.resets_at_ms, now)} sonra yenilenir
-          {weekly && ` · ${new Date(lim.resets_at_ms).toLocaleString("tr-TR", { weekday: "short", hour: "2-digit", minute: "2-digit" })}`}
+          {weekly && ` · ${new Date(lim.resets_at_ms).toLocaleString(uiLocale(), { weekday: "short", hour: "2-digit", minute: "2-digit" })}`}
         </em>
       )}
     </div>
@@ -446,7 +447,7 @@ function Markets() {
       try {
         const c = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true").then((r) => r.json());
         for (const [k, label] of [["bitcoin", "Bitcoin"], ["ethereum", "Ethereum"]] as const) {
-          if (c[k]) out.push({ label, price: `$${Math.round(c[k].usd).toLocaleString("tr-TR")}`, change: c[k].usd_24h_change ?? null });
+          if (c[k]) out.push({ label, price: `$${Math.round(c[k].usd).toLocaleString(uiLocale())}`, change: c[k].usd_24h_change ?? null });
         }
       } catch { /* keep the other rows */ }
       try {
@@ -568,10 +569,10 @@ function Game() {
   );
   const mins = Math.max(1, Math.round(g.secs / 60));
   const when = new Date(g.start);
-  const day = when.toDateString() === new Date().toDateString() ? "Bugün" : when.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+  const day = when.toDateString() === new Date().toDateString() ? "Bugün" : when.toLocaleDateString(uiLocale(), { day: "numeric", month: "short" });
   return (
     <div className="w-game" onClick={open} title="Olay kayıtlarını aç">
-      <Head title="Oyun özeti" color="#f472b6" right={g.live ? "Şimdi" : `${day} ${when.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}`} />
+      <Head title="Oyun özeti" color="#f472b6" right={g.live ? "Şimdi" : `${day} ${when.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}`} />
       <div className="w-gname">{g.name}<em>{mins >= 60 ? `${Math.floor(mins / 60)} sa ${mins % 60} dk` : `${mins} dk`}</em></div>
       <div className="w-gstats">
         <div><b>{Math.round(g.fps_sum / Math.max(1, g.secs))}</b><em>ortalama FPS</em></div>

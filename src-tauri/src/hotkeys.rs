@@ -63,14 +63,23 @@ fn register_search(app: &AppHandle) {
     register_first(SEARCH.0, "quick search", &[(MOD_ALT, space), (MOD_ALT | MOD_SHIFT, space)]);
 }
 
-fn register_shot() {
+/// The shortcut named in the settings file, else the built-in one.
+fn register_or(app: &AppHandle, id: i32, setting: &str, what: &str, default: (HOT_KEY_MODIFIERS, u32)) {
+    if crate::utils::get_setting_str(app, setting).is_some_and(|s| !s.trim().is_empty()) {
+        return register(app, id, setting);
+    }
+    register_first(id, what, &[default]);
+}
+
+fn register_shot(app: &AppHandle) {
     register_first(SHOT, "screenshot (Print Screen)", &[(HOT_KEY_MODIFIERS(0), VK_SNAPSHOT.0 as u32)]);
-    register_first(SHOT_ALT, "screenshot (Alt+Shift+S)", &[(MOD_ALT | MOD_SHIFT, 'S' as u32)]);
-    register_first(COLOR, "colour picker (Alt+Shift+C)", &[(MOD_ALT | MOD_SHIFT, 'C' as u32)]);
-    register_first(TRANSLATE, "screen translation (Alt+Shift+T)", &[(MOD_ALT | MOD_SHIFT, 'T' as u32)]);
-    register_first(TRANSLATE_SELECTION, "selection translation (Alt+Shift+D)", &[(MOD_ALT | MOD_SHIFT, 'D' as u32)]);
-    register_first(RECORD, "screen recording (Alt+Shift+V)", &[(MOD_ALT | MOD_SHIFT, 'V' as u32)]);
-    register_first(DOWNLOADS, "downloads (Alt+Shift+I)", &[(MOD_ALT | MOD_SHIFT, 'I' as u32)]);
+    let alt_shift = |c: char| (MOD_ALT | MOD_SHIFT, c as u32);
+    register_or(app, SHOT_ALT, "nectar-shot-hotkey", "screenshot (Alt+Shift+S)", alt_shift('S'));
+    register_or(app, COLOR, "nectar-color-hotkey", "colour picker (Alt+Shift+C)", alt_shift('C'));
+    register_or(app, TRANSLATE, "nectar-translate-hotkey", "screen translation (Alt+Shift+T)", alt_shift('T'));
+    register_or(app, TRANSLATE_SELECTION, "nectar-selection-hotkey", "selection translation (Alt+Shift+D)", alt_shift('D'));
+    register_or(app, RECORD, "nectar-record-hotkey", "screen recording (Alt+Shift+V)", alt_shift('V'));
+    register_or(app, DOWNLOADS, "nectar-downloads-hotkey", "downloads (Alt+Shift+I)", alt_shift('I'));
 }
 
 fn register(app: &AppHandle, id: i32, setting: &str) {
@@ -110,7 +119,7 @@ fn apply(app: &AppHandle) {
     let _ = unsafe { UnregisterHotKey(None, TRANSLATE_SELECTION) };
     let _ = unsafe { UnregisterHotKey(None, RECORD) };
     let _ = unsafe { UnregisterHotKey(None, DOWNLOADS) };
-    register_shot();
+    register_shot(app);
 }
 
 pub fn start(app: AppHandle) {
