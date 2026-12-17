@@ -634,7 +634,7 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
     let Some(exe) = cli(&app) else { return toast(&app, "Video indirilemedi", "Komut satırı aracı kurulu değil") };
     // The extension may hand over the same page more than once; one run per page at a time.
     let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
-    if !JOBS.lock().is_ok_and(|mut j| !j.iter().any(|x| x.url == url && x.state == "active") && { j.push(Job { id, url: url.clone(), title: title.clone().unwrap_or_default(), label: label.clone().unwrap_or_default(), pid: 0, downloaded: 0, size: 0, speed: 0, state: "active", path: String::new(), message: String::new() }); true }) {
+    if !JOBS.lock().is_ok_and(|mut j| !j.iter().any(|x| x.url == url && matches!(x.state, "active" | "paused")) && { j.push(Job { id, url: url.clone(), title: title.clone().unwrap_or_default(), label: label.clone().unwrap_or_default(), pid: 0, downloaded: 0, size: 0, speed: 0, state: "active", path: String::new(), message: String::new() }); true }) {
         return;
     }
     std::thread::spawn(move || {
@@ -758,7 +758,7 @@ fn video_entries() -> Vec<Value> {
 
 /// Asks which quality to download: the window opens with the page's choices.
 fn ask_video(app: &AppHandle, url: String) {
-    let known = JOBS.lock().is_ok_and(|j| j.iter().any(|x| x.url == url && x.state == "active"));
+    let known = JOBS.lock().is_ok_and(|j| j.iter().any(|x| x.url == url && matches!(x.state, "active" | "paused")));
     let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
     let added = ASKING.lock().is_ok_and(|mut a| !known && !a.iter().any(|(_, u)| *u == url) && { a.push((id, url)); true });
     if added {
@@ -803,9 +803,59 @@ pub fn downloads_video_cancel(url: String) {
     }
 }
 
+/// Freezes or thaws a process and everything it started. Ending the tool would start the video over; this keeps its place.
+/// ponytail: kept only while Nectar runs, like the video job itself.
+fn suspend_tree(root: u32, on: bool) {
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
+    use windows::Win32::System::Threading::{OpenProcess, PROCESS_SUSPEND_RESUME};
+    #[link(name = "ntdll")]
+    extern "system" {
+        fn NtSuspendProcess(process: HANDLE) -> i32;
+        fn NtResumeProcess(process: HANDLE) -> i32;
+    }
+    let mut all = Vec::new(); // (pid, parent)
+    unsafe {
+        let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return };
+        let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut more = Process32FirstW(snapshot, &mut e).is_ok();
+        while more {
+            all.push((e.th32ProcessID, e.th32ParentProcessID));
+            more = Process32NextW(snapshot, &mut e).is_ok();
+        }
+        let _ = CloseHandle(snapshot);
+    }
+    let mut tree = vec![root];
+    let mut i = 0;
+    while i < tree.len() {
+        let parent = tree[i];
+        tree.extend(all.iter().filter(|(pid, p)| *p == parent && !tree.contains(pid)).map(|(pid, _)| *pid).collect::<Vec<_>>());
+        i += 1;
+    }
+    for pid in tree {
+        unsafe {
+            let Ok(h) = OpenProcess(PROCESS_SUSPEND_RESUME, false, pid) else { continue };
+            if on { NtSuspendProcess(h) } else { NtResumeProcess(h) };
+            let _ = CloseHandle(h);
+        }
+    }
+}
+
+fn video_pause(id: u32, on: bool) -> Result<(), String> {
+    let mut jobs = JOBS.lock().map_err(|e| e.to_string())?;
+    let (from, to) = if on { ("active", "paused") } else { ("paused", "active") };
+    let Some(job) = jobs.iter_mut().find(|x| x.id == id && x.state == from) else { return Ok(()) };
+    if job.pid == 0 {
+        return Err("Video henüz başlıyor, birazdan tekrar dene".into());
+    }
+    suspend_tree(job.pid, on);
+    (job.state, job.speed) = (to, 0);
+    Ok(())
+}
+
 /// Stops a video download: its tool (and yt-dlp under it) is ended, and the job leaves the list.
 fn video_stop(id: u32) {
-    let Some((pid, running)) = JOBS.lock().ok().and_then(|mut j| { let r = j.iter().find(|x| x.id == id).map(|x| (x.pid, x.state == "active")); j.retain(|x| x.id != id); r }) else { return };
+    let Some((pid, running)) = JOBS.lock().ok().and_then(|mut j| { let r = j.iter().find(|x| x.id == id).map(|x| (x.pid, matches!(x.state, "active" | "paused"))); j.retain(|x| x.id != id); r }) else { return };
     if pid != 0 && running {
         let _ = Command::new("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).creation_flags(NO_WINDOW).status();
     }
@@ -1556,7 +1606,12 @@ pub async fn downloads_action(app: AppHandle, gid: String, action: String) -> Re
             return Ok(());
         }
         if let Some(id) = gid.strip_prefix("video-").and_then(|i| i.parse().ok()) {
-            return if action == "remove" { video_stop(id); Ok(()) } else { Err("Video duraklatılamaz".into()) };
+            return match action.as_str() {
+                "remove" => { video_stop(id); Ok(()) }
+                "pause" => video_pause(id, true),
+                "resume" => video_pause(id, false),
+                _ => Err("bilinmeyen işlem".into()),
+            };
         }
         let secret = ensure(&app)?;
         if action != "pause" {
@@ -1682,6 +1737,17 @@ mod tests {
         let mut got = Vec::new();
         c.read_to_end(&mut got).unwrap();
         assert_eq!(got, b"ping");
+    }
+
+    #[test]
+    fn a_frozen_tool_waits_then_finishes() {
+        let mut child = std::process::Command::new("cmd").args(["/c", "ping -n 3 127.0.0.1 >nul"]).spawn().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        super::suspend_tree(child.id(), true);
+        std::thread::sleep(std::time::Duration::from_secs(4));
+        assert!(child.try_wait().unwrap().is_none(), "it kept running while frozen");
+        super::suspend_tree(child.id(), false);
+        assert!(child.wait().unwrap().success());
     }
 
     #[test]
