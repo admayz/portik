@@ -153,3 +153,22 @@
 .dl-parts td:first-child { white-space: nowrap; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
 .dl-cc { display: inline-block; min-width: 22px; margin-right: 6px; padding: 1px 4px; border-radius: 4px; font-style: normal; font-size: 10px; font-weight: 700; text-align: center; background: rgba(255, 255, 255, 0.14); }
 .dl-flag { width: 18px; height: 13.5px; margin-right: 6px; border-radius: 2px; vertical-align: -2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15); }
+/* Settings can be taller than the window. */
+.dl-prefs { overflow-y: auto; min-height: 0; flex: 0 1 auto; }
+.dl-extra { display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+.dl-extra > div > span { display: block; opacity: 0.55; margin-bottom: 5px; }
+.dl-extra label { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dl-extra .dl-kinds { max-height: 76px; overflow-y: auto; }
+.dl-gallery { display: flex; gap: 8px; flex-wrap: wrap; }
+.dl .dl-gallery button { width: auto; height: auto; padding: 5px 14px; border-radius: 999px; font-size: 12px; background: rgba(255, 255, 255, 0.07); opacity: 0.85; }
+.dl .dl-gallery button.go { background: var(--nectar-accent, #0a84ff); color: #fff; opacity: 1; }
+.dl .dl-gallery button:disabled { opacity: 0.35; }
+.dl-rule-add { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); }
+.dl-rule-add input { width: 130px; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
+.dl .dl-rule-add button, .dl .dl-rule > button { width: 24px; height: 24px; border-radius: 50%; }
+.dl-rule { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.dl-rule b { flex: 1; min-width: 0; font-weight: 500; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px 0; text-align: center; }
+.dl-stats div { display: flex; flex-direction: column; gap: 1px; }
+.dl-stats span, .dl-stats small { font-size: 11px; opacity: 0.5; }
+.dl-stats b { font-size: 15px; font-variant-numeric: tabular-nums; }

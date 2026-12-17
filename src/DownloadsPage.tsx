@@ -38,9 +38,10 @@ type Details = {
   streams?: { size: number; list: Seg[] }[];
 };
 type TorrentFile = { index: number; path: string; length: number };
+type TorrentData = { name: string; files: TorrentFile[]; base64?: string; magnet?: string };
 type Seg = { start: number; cursor: number; end: number };
 type Choice = { format: string; label: string; size: number | null; approx: boolean; height: number | null };
-type Info = { title: string; choices: Choice[] };
+type Info = { title: string; choices: Choice[]; subtitles?: { code: string; name: string; automatic: boolean }[] };
 
 const regions = new Intl.DisplayNames(["tr"], { type: "region" });
 const country = (cc: string) => regions.of(cc) ?? cc;
@@ -84,6 +85,8 @@ function VideoPicker({ url, onDone }: { url: string; onDone: () => void }) {
   const [error, setError] = useState("");
   const [audio, setAudio] = useState(false);
   const [container, setContainer] = useState<"mp4" | "mkv">("mp4");
+  const [subs, setSubs] = useState<string[]>([]);
+  const [chapters, setChapters] = useState(false);
   useEffect(() => {
     let live = true;
     invoke<Info>("downloads_video_info", { url }).then((i) => live && setInfo(i)).catch((e) => live && setError(String(e)));
@@ -93,7 +96,7 @@ function VideoPicker({ url, onDone }: { url: string; onDone: () => void }) {
   const shown = info?.choices.filter((c) => isAudio(c) === audio) ?? [];
   const label = (c: Choice) => c.label.replace(/^Audio only/i, "Yalnız ses").replace(/^Most compatible/i, "En uyumlu").replace(/ · /g, " · ");
   const start = (format: string, quality: string) => {
-    invoke("downloads_video_start", { url, format, container: audio ? null : container, title: info?.title, label: quality });
+    invoke("downloads_video_start", { url, format, container: audio ? null : container, title: info?.title, label: quality, subs: audio ? null : subs.join(","), chapters });
     onDone();
   };
   const cancel = () => { invoke("downloads_video_cancel", { url }); onDone(); };
@@ -116,6 +119,14 @@ function VideoPicker({ url, onDone }: { url: string; onDone: () => void }) {
                 <button className={container === "mkv" ? "on" : ""} onClick={() => setContainer("mkv")}>MKV</button>
               </span>
             )}
+          </div>
+          <div className="dl-extra">
+            {!audio && !!info.subtitles?.length && (
+              <div><span>Altyazı</span>
+                <div className="dl-kinds">{info.subtitles.slice(0, 24).map((x) => <button key={x.code} className={subs.includes(x.code) ? "on" : ""} onClick={() => setSubs((v) => (v.includes(x.code) ? v.filter((c) => c !== x.code) : [...v, x.code]))}>{x.name}{x.automatic ? " (otomatik)" : ""}</button>)}</div>
+              </div>
+            )}
+            <label><span>Bölümlere ayır (her bölüm ayrı dosya)</span><Switch on={chapters} onClick={() => setChapters((v) => !v)} label="Bölümlere ayır" /></label>
           </div>
           <div className="dl-choices">
             {shown.map((c, i) => (
@@ -260,12 +271,12 @@ function TorrentView({ more, active }: { more: Details; active: boolean }) {
 }
 
 /** Chooses which files of a .torrent to take before it starts. */
-function TorrentPicker({ data, onBack, onAdded }: { data: { name: string; files: TorrentFile[]; base64: string }; onBack: () => void; onAdded: () => void }) {
+function TorrentPicker({ data, onBack, onAdded }: { data: TorrentData; onBack: () => void; onAdded: () => void }) {
   const [picked, setPicked] = useState<Set<number>>(new Set(data.files.map((f) => f.index)));
   const [error, setError] = useState("");
   const chosen = data.files.filter((f) => picked.has(f.index));
   const flip = (ids: number[], on: boolean) => setPicked((p) => { const n = new Set(p); ids.forEach((i) => (on ? n.add(i) : n.delete(i))); return n; });
-  const start = () => invoke("downloads_add", { url: "", torrent: data.base64, select: chosen.length === data.files.length ? null : chosen.map((f) => f.index).join(",") }).then(() => { onAdded(); onBack(); }).catch((e) => setError(String(e)));
+  const start = () => invoke("downloads_add", { url: data.magnet ?? "", torrent: data.base64, select: chosen.length === data.files.length ? null : chosen.map((f) => f.index).join(",") }).then(() => { onAdded(); onBack(); }).catch((e) => setError(String(e)));
   return (
     <div className="dl-browser dl-grab">
       <button className="dl-back" onClick={onBack}>← Listeye dön</button>
@@ -376,7 +387,11 @@ function Grabber({ onBack, onAdded }: { onBack: () => void; onAdded: () => void 
         <input autoFocus value={input} onChange={(e) => setInput(e.target.value)} placeholder="Sayfa adresi yapıştır ya da bağlantıları içeren metin" spellCheck={false} />
         <button type="submit" disabled={busy} title="Tara" aria-label="Tara"><ScanSearch size={16} /></button>
       </form>
-      {busy && !found && <p className="dl-note">Taranıyor…</p>}
+      <div className="dl-gallery">
+        <button disabled={!input.trim().startsWith("http")} onClick={() => invoke("downloads_gallery", { url: input.trim() }).then(() => { onAdded(); onBack(); }).catch((e) => setError(String(e)))}>Resim galerisi olarak indir</button>
+        {error === "gallery-dl kurulu değil" && <button className="go" disabled={busy} onClick={() => { setBusy(true); invoke("downloads_gallery_install").then(() => setError("")).catch((e) => setError(String(e))).finally(() => setBusy(false)); }}>{busy ? "Kuruluyor…" : "gallery-dl'i indir ve kur"}</button>}
+      </div>
+      {busy && !found && <p className="dl-note">Çalışıyor…</p>}
       {error && <p className="dl-error">{error}</p>}
       {found && (
         <>
@@ -404,6 +419,43 @@ function Grabber({ onBack, onAdded }: { onBack: () => void; onAdded: () => void 
         </>
       )}
     </div>
+  );
+}
+
+type Prefs = { categories: boolean; rules: { host: string; split: number; limit: number }[] };
+/** Folders by type, rules per site, statistics and the engine's own window. */
+function Extras({ onError }: { onError: (e: string) => void }) {
+  const [p, setP] = useState<Prefs | null>(null);
+  const [stats, setStats] = useState<{ count: number; bytes: number }[]>([]);
+  const [host, setHost] = useState("");
+  useEffect(() => { invoke<Prefs>("downloads_prefs").then(setP); invoke<{ count: number; bytes: number }[]>("downloads_stats").then(setStats); }, []);
+  if (!p) return null;
+  const save = (next: Prefs) => { setP(next); invoke("downloads_prefs_set", { prefs: next }).catch((e) => onError(String(e))); };
+  const rule = (i: number, change: Partial<Prefs["rules"][number]>) => save({ ...p, rules: p.rules.map((r, k) => (k === i ? { ...r, ...change } : r)) });
+  return (
+    <>
+      <Pref name="Türüne göre klasörle" hint="Video, Müzik, Resimler, Arşivler, Belgeler, Programlar">
+        <Switch on={p.categories} onClick={() => save({ ...p, categories: !p.categories })} label="Türüne göre klasörle" />
+      </Pref>
+      <Pref name="Siteye özel kurallar" hint="Parça sayısı ve hız sınırı (MB/sn, 0 sınırsız)">
+        <form className="dl-rule-add" onSubmit={(e) => { e.preventDefault(); const h = host.trim().replace(/^https?:\/\//, "").split("/")[0]; if (h) save({ ...p, rules: [...p.rules, { host: h, split: 4, limit: 0 }] }); setHost(""); }}>
+          <input value={host} onChange={(e) => setHost(e.target.value)} placeholder="ornek.com" spellCheck={false} />
+          <button type="submit" aria-label="Kural ekle"><Plus size={14} /></button>
+        </form>
+      </Pref>
+      {p.rules.map((r, i) => (
+        <div className="dl-rule" key={r.host + i}>
+          <b title={r.host}>{r.host}</b>
+          <Num value={r.split} min={1} max={16} unit="parça" onPick={(n) => rule(i, { split: n })} />
+          <Num value={r.limit} min={0} max={1000} unit="MB/sn" onPick={(n) => rule(i, { limit: n })} />
+          <button onClick={() => save({ ...p, rules: p.rules.filter((_, k) => k !== i) })} aria-label="Kuralı sil"><X size={13} /></button>
+        </div>
+      ))}
+      <div className="dl-stats">
+        {["Bugün", "7 gün", "30 gün", "Toplam"].map((l, i) => <div key={l}><span>{l}</span><b>{size(stats[i]?.bytes ?? 0)}</b><small>{stats[i]?.count ?? 0} dosya</small></div>)}
+      </div>
+      <div className="dl-runall"><button onClick={() => invoke("downloads_open_engine").catch((e) => onError(String(e)))}>Debrid hesapları ve gelişmiş ayarlar (MDM penceresi)</button></div>
+    </>
   );
 }
 
@@ -504,7 +556,8 @@ function Browser({ onBack }: { onBack: () => void }) {
 
 function Downloads() {
   const [view, setView] = useState<"list" | "browser" | "grab" | "torrent">("list")
-  const [tor, setTor] = useState<{ name: string; files: TorrentFile[]; base64: string } | null>(null);
+  const [tor, setTor] = useState<TorrentData | null>(null);
+  const [looking, setLooking] = useState("");
   const [prefs, setPrefs] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const seen = useRef(new Set<string>());
@@ -536,6 +589,15 @@ function Downloads() {
 
   const add = (address: string, torrent?: string) => {
     setError("");
+    // A magnet link's files are looked up first, so they can be chosen.
+    if (!torrent && address.trim().startsWith("magnet:?")) {
+      const magnet = address.trim();
+      setLooking(magnet);
+      setUrl("");
+      return invoke<{ name: string; files: TorrentFile[] }>("downloads_magnet_info", { url: magnet })
+        .then((i) => setLooking((now) => { if (now !== magnet) return now; setTor({ ...i, magnet }); setView("torrent"); return ""; }))
+        .catch((e) => setLooking((now) => { if (now === magnet) { setError(String(e)); return ""; } return now; }));
+    }
     return invoke("downloads_add", { url: address, torrent }).then(() => { setUrl(""); read(); }).catch((e) => setError(String(e)));
   };
   const addTorrent = (f: File) => {
@@ -568,14 +630,20 @@ function Downloads() {
       </div>
       {view === "browser" ? <Browser onBack={() => setView("list")} /> : view === "torrent" && tor ? <TorrentPicker data={tor} onBack={() => setView("list")} onAdded={read} /> : view === "grab" ? <Grabber onBack={() => setView("list")} onAdded={read} /> : <>
         <form className="dl-add" onSubmit={(e) => { e.preventDefault(); if (url.trim()) add(url); }}>
-          <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Bağlantı, video veya magnet yapıştır…" spellCheck={false} />
+          <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Bağlantı, video veya magnet yapıştır…" title="Aynı dosyanın yedek adresleri için: adres | yedek | yedek" spellCheck={false} />
           <button type="submit" title="İndir" aria-label="İndir"><Plus size={16} /></button>
           <button type="button" onClick={() => setView("grab")} title="Sayfadan link yakala" aria-label="Sayfadan link yakala"><ScanSearch size={16} /></button>
           <button type="button" onClick={() => file.current?.click()} title=".torrent dosyası ekle" aria-label=".torrent dosyası ekle"><FileUp size={16} /></button>
           <input ref={file} type="file" accept=".torrent" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) addTorrent(f); e.target.value = ""; }} />
         </form>
-        {prefs && <div className="dl-prefs"><Settings /><hr /><QueueSettings onError={setError} /></div>}
+        {prefs && <div className="dl-prefs"><Settings /><hr /><QueueSettings onError={setError} /><hr /><Extras onError={setError} /></div>}
         {error && <p className="dl-error">{error}</p>}
+        {looking && (
+          <div className="dl-after">
+            <span>Magnet'in dosyaları aranıyor… (en çok 3 dakika)</span>
+            <button onClick={() => { const m = looking; setLooking(""); invoke("downloads_add", { url: m, select: "" }).then(read).catch((e) => setError(String(e))); }}>Beklemeden hepsini indir</button>
+          </div>
+        )}
         <div className="dl-list">
           {items?.length === 0 && <p className="dl-empty">Henüz indirme yok</p>}
           {items === null && !error && <p className="dl-empty">Motor açılıyor…</p>}

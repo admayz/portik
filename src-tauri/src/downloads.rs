@@ -227,6 +227,7 @@ fn release_held(app: &AppHandle, secret: &str, active: usize) {
     let room = (queue(app).concurrent.clamp(1, 16) as usize).saturating_sub(active);
     for _ in 0..room {
         let Some(gid) = held_edit(app, |h| if h.is_empty() { None } else { Some(h.remove(0)) }).flatten() else { break };
+        known(&gid);
         let _ = call(secret, "aria2.unpause", vec![json!(gid)]);
     }
 }
@@ -346,7 +347,15 @@ pub async fn downloads_queue_set(app: AppHandle, queue: Queue) -> Result<(), Str
 /// Starts or stops the whole queue by hand.
 #[tauri::command]
 pub async fn downloads_queue_run(app: AppHandle, on: bool) -> Result<(), String> {
-    blocking(move || call(&ensure(&app)?, if on { "aria2.unpauseAll" } else { "aria2.pauseAll" }, vec![]).map(|_| ())).await
+    blocking(move || {
+        let secret = ensure(&app)?;
+        if on {
+            let waiting = call(&secret, "aria2.tellWaiting", vec![json!(0), json!(200), json!(["gid"])]).ok();
+            waiting.iter().filter_map(Value::as_array).flatten().filter_map(|d| d["gid"].as_str()).for_each(known);
+        }
+        call(&secret, if on { "aria2.unpauseAll" } else { "aria2.pauseAll" }, vec![]).map(|_| ())
+    })
+    .await
 }
 
 /// Moves a held download earlier (-1) or later (+1) in the order they start, or to the front (-100).
@@ -554,7 +563,7 @@ fn toast(app: &AppHandle, title: &str, body: &str) {
 
 /// Downloads a video with yt-dlp (through the command-line tool) into a scratch folder, then moves the result to Downloads
 /// in one piece, so the half-made streams never look like finished downloads.
-fn video_get(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>, label: Option<String>) {
+fn video_get(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>, label: Option<String>, subs: Option<String>, chapters: bool) {
     let Some(exe) = cli(&app) else { return toast(&app, "Video indirilemedi", "Komut satırı aracı kurulu değil") };
     // The extension may hand over the same page more than once; one run per page at a time.
     let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
@@ -591,6 +600,13 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
         if let Some(c) = container.as_deref().filter(|c| ["mp4", "mkv"].contains(c)) {
             cmd.args(["--container", c]);
         }
+        // Subtitles: the chosen language codes, put inside the video. Chapters: one file each.
+        if let Some(s) = subs.as_deref().filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_,.".contains(c))) {
+            cmd.args(["--subs", s, "--auto-subs", "--embed-subs"]);
+        }
+        if chapters {
+            cmd.arg("--split-chapters");
+        }
         let child = cmd.arg("-o").arg(&tmp).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(NO_WINDOW).spawn();
         let Ok(mut child) = child else { return finish(&app, Some(&tmp), Some("Komut satırı aracı başlamadı"), None) };
         if let Ok(mut j) = JOBS.lock() {
@@ -620,17 +636,46 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
             let stopped = JOBS.lock().is_ok_and(|j| !j.iter().any(|x| x.id == id));
             return finish(&app, Some(&tmp), if stopped { None } else { Some(error.as_deref().unwrap_or("Bilinmeyen hata")) }, None);
         };
-        let mut target = dest.join(file.file_name().unwrap_or_default());
-        for n in 1.. {
-            if !target.exists() {
-                break;
+        // Everything the tool left in the scratch folder is the result: the video, subtitle files, chapter files.
+        let mut made: Vec<PathBuf> = Vec::new();
+        let mut folders = vec![tmp.clone()];
+        while let Some(f) = folders.pop() {
+            for e in std::fs::read_dir(f).into_iter().flatten().flatten() {
+                let p = e.path();
+                let name = p.to_string_lossy();
+                if p.is_dir() {
+                    folders.push(p);
+                } else if !name.contains(".mdm.") && !name.ends_with(".part") {
+                    made.push(p);
+                }
             }
-            let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-            let ext = file.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
-            target = dest.join(format!("{stem} ({n}){ext}"));
         }
-        let moved = std::fs::rename(&file, &target).is_ok();
-        finish(&app, Some(&tmp), if moved { None } else { Some("Dosya İndirilenler klasörüne taşınamadı") }, Some(&target));
+        let mut home = folder_for(&app, &dest, &file.to_string_lossy());
+        if made.len() > 1 {
+            home = home.join(file.file_stem().unwrap_or_default());
+        }
+        let _ = std::fs::create_dir_all(&home);
+        let (mut moved, mut shown, mut bytes) = (true, None, 0);
+        for f in made {
+            let mut target = home.join(f.file_name().unwrap_or_default());
+            for n in 1.. {
+                if !target.exists() {
+                    break;
+                }
+                let stem = f.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+                let ext = f.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+                target = home.join(format!("{stem} ({n}){ext}"));
+            }
+            bytes += std::fs::metadata(&f).map_or(0, |m| m.len());
+            moved &= std::fs::rename(&f, &target).is_ok();
+            if shown.is_none() || f == file {
+                shown = Some(target);
+            }
+        }
+        if moved {
+            record_finished(&app, &format!("video-{id}-{bytes}"), bytes);
+        }
+        finish(&app, Some(&tmp), if moved { None } else { Some("Dosya İndirilenler klasörüne taşınamadı") }, shown.as_ref());
     });
 }
 
@@ -677,11 +722,11 @@ pub async fn downloads_video_info(app: AppHandle, url: String) -> Result<Value, 
 
 /// Starts the chosen quality (`format` is a selector from the page's choices; empty: best up to 1080p).
 #[tauri::command]
-pub fn downloads_video_start(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>, label: Option<String>) {
+pub fn downloads_video_start(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>, label: Option<String>, subs: Option<String>, chapters: Option<bool>) {
     if let Ok(mut a) = ASKING.lock() {
         a.retain(|(_, u)| *u != url);
     }
-    video_get(app, url, format, container, title, label);
+    video_get(app, url, format, container, title, label, subs, chapters.unwrap_or(false));
 }
 
 #[tauri::command]
@@ -772,9 +817,11 @@ fn watch(app: AppHandle, secret: String) {
     }
     std::thread::spawn(move || {
         let mut idle = 0;
+        let mut first = true;
+        let mut recorded = std::collections::HashSet::new();
         loop {
             std::thread::sleep(Duration::from_secs(1));
-            let Ok(active) = call(&secret, "aria2.tellActive", vec![json!(["completedLength", "totalLength", "downloadSpeed", "seeder"])]) else { break };
+            let Ok(active) = call(&secret, "aria2.tellActive", vec![json!(["gid", "completedLength", "totalLength", "downloadSpeed", "seeder"])]) else { break };
             let downloading: Vec<&Value> = active.as_array().map(|a| a.iter().filter(|d| d["seeder"] != "true").collect()).unwrap_or_default();
             let sum = |key: &str| downloading.iter().map(|d| number(&d[key])).sum::<u64>();
             let (done, total) = (sum("completedLength"), sum("totalLength"));
@@ -783,6 +830,9 @@ fn watch(app: AppHandle, secret: String) {
 
             redirect_videos(&app, &secret);
             apply_renames(&secret);
+            hold_new(&app, &secret, active.as_array().map_or(&[][..], |a| a), first);
+            first = false;
+            record_engine(&app, &secret, &mut recorded);
             release_held(&app, &secret, active.as_array().map_or(0, |a| a.len()));
             let queued = call(&secret, "aria2.tellWaiting", vec![json!(0), json!(100), json!(["status"])])
                 .ok()
@@ -873,8 +923,10 @@ fn is_address(url: &str) -> bool {
 #[tauri::command]
 pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>, select: Option<String>) -> Result<(), String> {
     blocking(move || {
-        let url = url.trim().to_string();
-        if torrent.is_none() && !is_address(&url) {
+        // "address | mirror | mirror": the same file from several places, parts coming from all of them.
+        let mut addresses: Vec<String> = url.split(" | ").map(|u| u.trim().to_string()).filter(|u| !u.is_empty()).collect();
+        let url = addresses.first().cloned().unwrap_or_default();
+        if torrent.is_none() && !addresses.iter().all(|u| is_address(u)) {
             return Err("Bu bir indirme bağlantısı değil".into());
         }
         if torrent.is_none() && is_video_page(&url) {
@@ -882,8 +934,31 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>,
             return Ok(());
         }
         let secret = ensure(&app)?;
-        let parts = limits(&app).0.to_string();
-        let mut options = json!({ "dir": crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?, "split": parts, "max-connection-per-server": parts });
+        let downloads = PathBuf::from(crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?);
+        let mut parts = limits(&app).0;
+        let mut options = json!({});
+        let rules = prefs(&app).rules;
+        if let Some(rule) = rule_for(&rules, &url) {
+            if rule.split > 0 {
+                parts = rule.split.min(16);
+            }
+            if rule.limit > 0 {
+                options["max-download-limit"] = json!((rule.limit as u64 * 1_048_576).to_string());
+            }
+        }
+        options["split"] = json!(parts.to_string());
+        options["max-connection-per-server"] = json!(parts.to_string());
+        // A torrent whose files are already there gets a folder of its own; a plain file may be sorted by type.
+        let dir = match &torrent {
+            Some(data) => {
+                use base64::Engine;
+                let name = base64::engine::general_purpose::STANDARD.decode(data.trim()).ok().and_then(|b| torrent_files(&b)).map(|t| t.0).unwrap_or_default();
+                free_dir(&downloads, &name)
+            }
+            None if url.starts_with("magnet:") => free_dir(&downloads, &magnet_name(&url)),
+            None => folder_for(&app, &downloads, &reqwest::Url::parse(&url).map(|u| u.path().to_string()).unwrap_or_default()),
+        };
+        options["dir"] = json!(dir.to_string_lossy());
         // Held in our own order (so it can be changed) when the scheduler says not now, or all the places are taken.
         let running = call(&secret, "aria2.tellActive", vec![json!(["gid"])]).ok().and_then(|a| a.as_array().map(|a| a.len())).unwrap_or(0);
         let crowded = running >= queue(&app).concurrent.clamp(1, 16) as usize || HELD.lock().is_ok_and(|h| !h.is_empty());
@@ -897,10 +972,14 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>,
         let held = options["pause"] == "true";
         let gid = match torrent {
             Some(data) => call(&secret, "aria2.addTorrent", vec![json!(data), json!([]), options])?,
-            None => call(&secret, "aria2.addUri", vec![json!([url]), options])?,
+            None => call(&secret, "aria2.addUri", vec![json!(std::mem::take(&mut addresses)), options])?,
         };
-        if let (true, Some(gid)) = (held, gid.as_str()) {
-            held_edit(&app, |h| h.push(gid.to_string()));
+        if let Some(gid) = gid.as_str() {
+            if held {
+                held_edit(&app, |h| h.push(gid.to_string()));
+            } else {
+                known(gid);
+            }
         }
         Ok(())
     })
@@ -993,6 +1072,253 @@ pub fn downloads_torrent_info(data: String) -> Result<Value, String> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(data.trim()).map_err(|_| "Torrent dosyası okunamadı".to_string())?;
     let (name, files) = torrent_files(&bytes).ok_or("Bu geçerli bir .torrent dosyası değil")?;
     Ok(json!({ "name": name, "files": files.iter().enumerate().map(|(i, (p, l))| json!({ "index": i + 1, "path": p, "length": l })).collect::<Vec<_>>() }))
+}
+
+/// Extra preferences: sort finished files into folders by type, and rules per site.
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Prefs {
+    categories: bool,
+    rules: Vec<SiteRule>,
+}
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct SiteRule {
+    host: String,
+    split: u32,
+    limit: u32, // MB/s, 0 for none
+}
+
+fn prefs(app: &AppHandle) -> Prefs {
+    data_dir(app).ok().and_then(|d| std::fs::read(d.join("prefs.json")).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn downloads_prefs(app: AppHandle) -> Prefs {
+    prefs(&app)
+}
+
+#[tauri::command]
+pub fn downloads_prefs_set(app: AppHandle, prefs: Prefs) -> Result<(), String> {
+    std::fs::write(data_dir(&app)?.join("prefs.json"), serde_json::to_vec(&prefs).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+}
+
+/// The rule for an address: its host is the rule's, or under it.
+fn rule_for<'a>(rules: &'a [SiteRule], url: &str) -> Option<&'a SiteRule> {
+    let host = reqwest::Url::parse(url).ok()?.host_str()?.to_ascii_lowercase();
+    rules.iter().find(|r| {
+        let want = r.host.trim().to_ascii_lowercase();
+        !want.is_empty() && (host == want || host.ends_with(&format!(".{want}")))
+    })
+}
+
+/// The folder under Downloads for a file of this name, when sorting is on.
+fn category_of(name: &str) -> Option<&'static str> {
+    Some(match kind_of(&format!("/{name}"))? {
+        "video" => "Video",
+        "ses" => "Müzik",
+        "resim" => "Resimler",
+        "arşiv" => "Arşivler",
+        "belge" => "Belgeler",
+        "program" => "Programlar",
+        _ => return None,
+    })
+}
+
+/// Where a file called `name` goes.
+fn folder_for(app: &AppHandle, downloads: &std::path::Path, name: &str) -> PathBuf {
+    match category_of(name).filter(|_| prefs(app).categories) {
+        Some(c) => downloads.join(c),
+        None => downloads.to_path_buf(),
+    }
+}
+
+/// The engine never writes over a torrent's files that are already there, so such a torrent goes into a numbered folder.
+fn free_dir(downloads: &std::path::Path, name: &str) -> PathBuf {
+    if name.is_empty() || !downloads.join(name).exists() {
+        return downloads.to_path_buf();
+    }
+    (2..).map(|n| downloads.join(format!("{name} ({n})"))).find(|d| !d.join(name).exists()).unwrap_or_else(|| downloads.to_path_buf())
+}
+
+/// The name a magnet link carries (dn=).
+fn magnet_name(url: &str) -> String {
+    reqwest::Url::parse(url).ok().and_then(|u| u.query_pairs().find(|(k, _)| k == "dn").map(|(_, v)| v.into_owned())).unwrap_or_default()
+}
+
+// ---------- statistics ----------
+/// Finished downloads, one line each: "unix-seconds bytes id". The id keeps one from being counted twice.
+fn record_finished(app: &AppHandle, id: &str, bytes: u64) {
+    static DONE: Mutex<()> = Mutex::new(());
+    let _one = DONE.lock();
+    let Ok(path) = data_dir(app).map(|d| d.join("history.txt")) else { return };
+    let mut text = std::fs::read_to_string(&path).unwrap_or_default();
+    if bytes == 0 || text.lines().any(|l| l.ends_with(&format!(" {id}"))) {
+        return;
+    }
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    text.push_str(&format!("{now} {bytes} {id}\n"));
+    let _ = std::fs::write(path, text);
+}
+
+/// Count and bytes finished in the last day, 7 days, 30 days, and ever.
+fn totals(history: &str, now: u64) -> [(u64, u64); 4] {
+    let mut out = [(0, 0); 4];
+    for line in history.lines() {
+        let mut f = line.split(' ');
+        let (Some(at), Some(bytes)) = (f.next().and_then(|x| x.parse::<u64>().ok()), f.next().and_then(|x| x.parse::<u64>().ok())) else { continue };
+        for (slot, days) in out.iter_mut().zip([1, 7, 30, u64::MAX / 86_400]) {
+            if now.saturating_sub(at) <= days * 86_400 {
+                slot.0 += 1;
+                slot.1 += bytes;
+            }
+        }
+    }
+    out
+}
+
+#[tauri::command]
+pub fn downloads_stats(app: AppHandle) -> Value {
+    let text = data_dir(&app).ok().and_then(|d| std::fs::read_to_string(d.join("history.txt")).ok()).unwrap_or_default();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    json!(totals(&text, now).map(|(n, b)| json!({ "count": n, "bytes": b })))
+}
+
+/// Once a second while the engine runs: count what finished.
+fn record_engine(app: &AppHandle, secret: &str, seen: &mut std::collections::HashSet<String>) {
+    let Ok(list) = call(secret, "aria2.tellStopped", vec![json!(0), json!(30), json!(["gid", "status", "totalLength"])]) else { return };
+    for d in list.as_array().into_iter().flatten().filter(|d| d["status"] == "complete") {
+        let gid = d["gid"].as_str().unwrap_or("");
+        if seen.insert(gid.to_string()) {
+            record_finished(app, gid, number(&d["totalLength"]));
+        }
+    }
+}
+
+// ---------- the scheduler also holds what the browser extension adds ----------
+/// Downloads already seen running (or started by the person), so they are not held again.
+static KNOWN: Mutex<Option<std::collections::HashSet<String>>> = Mutex::new(None);
+
+fn known(gid: &str) {
+    if let Ok(mut k) = KNOWN.lock() {
+        k.get_or_insert_with(Default::default).insert(gid.to_string());
+    }
+}
+
+/// A download that appears running outside the scheduler's window (the browser extension's) is paused and waits in line.
+fn hold_new(app: &AppHandle, secret: &str, active: &[Value], first: bool) {
+    let wait = !first && waiting_for_start(app);
+    for d in active {
+        let Some(gid) = d["gid"].as_str() else { continue };
+        let new = KNOWN.lock().is_ok_and(|mut k| k.get_or_insert_with(Default::default).insert(gid.to_string()));
+        if new && wait && call(secret, "aria2.forcePause", vec![json!(gid)]).is_ok() {
+            KNOWN.lock().ok().and_then(|mut k| k.as_mut().map(|k| k.remove(gid)));
+            held_edit(app, |h| h.push(gid.to_string()));
+            toast(app, "Zamanlayıcı", "İndirme başlangıç saatini bekliyor");
+        }
+    }
+}
+
+// ---------- torrents, galleries, accounts ----------
+/// The files behind a magnet link, numbered as the engine numbers them (from 1). Looks the torrent up, so it can take a while.
+#[tauri::command]
+pub async fn downloads_magnet_info(app: AppHandle, url: String) -> Result<Value, String> {
+    blocking(move || {
+        if !url.starts_with("magnet:?") {
+            return Err("Bu bir magnet bağlantısı değil".into());
+        }
+        let exe = cli(&app).ok_or("Komut satırı aracı kurulu değil")?;
+        let out = Command::new(exe).args(["--json", "torrent-info"]).arg(&url).env("MDM_DATA_DIR", data_dir(&app)?).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        let v: Value = text.lines().find_map(|l| serde_json::from_str(l).ok()).ok_or("Torrent'in dosyaları bulunamadı")?;
+        let files: Vec<Value> = v["files"].as_array().ok_or_else(|| v["error"].as_str().unwrap_or("Torrent'in dosyaları bulunamadı").to_string())?
+            .iter().map(|f| json!({ "index": f["index"].as_u64().unwrap_or(0) + 1, "path": f["path"], "length": f["size"] })).collect();
+        Ok(json!({ "name": v["name"], "files": files }))
+    })
+    .await
+}
+
+fn gallery_installed(app: &AppHandle) -> bool {
+    data_dir(app).is_ok_and(|d| d.join("tools").join("gallery-dl").join("current.json").exists() || d.join("tools").join("gallery-dl.exe").exists())
+}
+
+/// Installs gallery-dl through the engine's own tool (which checks its signature). Only on the person's click.
+#[tauri::command]
+pub async fn downloads_gallery_install(app: AppHandle) -> Result<(), String> {
+    blocking(move || {
+        let exe = cli(&app).ok_or("Komut satırı aracı kurulu değil")?;
+        let out = Command::new(exe).args(["--json", "install-gallery-dl"]).env("MDM_DATA_DIR", data_dir(&app)?).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
+        if out.status.success() {
+            Ok(())
+        } else {
+            Err(String::from_utf8_lossy(&out.stderr).lines().last().unwrap_or("gallery-dl kurulamadı").to_string())
+        }
+    })
+    .await
+}
+
+/// Downloads an image gallery's page into Downloads\Galeri, shown in the list like a video.
+#[tauri::command]
+pub async fn downloads_gallery(app: AppHandle, url: String) -> Result<(), String> {
+    if !url.starts_with("http") {
+        return Err("Galeri için sayfa adresi gerekli".into());
+    }
+    if !gallery_installed(&app) {
+        return Err("gallery-dl kurulu değil".into());
+    }
+    let exe = cli(&app).ok_or("Komut satırı aracı kurulu değil")?;
+    let dest = PathBuf::from(crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?).join("Galeri");
+    let data = data_dir(&app)?;
+    let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
+    let title = url.split("://").nth(1).unwrap_or(&url).trim_end_matches('/').to_string();
+    JOBS.lock().map_err(|e| e.to_string())?.push(Job { id, url: url.clone(), title, label: "Galeri".into(), pid: 0, downloaded: 0, size: 0, speed: 0, state: "active", path: String::new(), message: String::new() });
+    std::thread::spawn(move || {
+        let child = Command::new(exe).args(["--json", "gallery-get"]).arg("-o").arg(&dest).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::piped()).creation_flags(NO_WINDOW).spawn();
+        let result = child.map_err(|e| e.to_string()).and_then(|child| {
+            if let Ok(mut j) = JOBS.lock() {
+                j.iter_mut().filter(|x| x.id == id).for_each(|x| x.pid = child.id());
+            }
+            let out = child.wait_with_output().map_err(|e| e.to_string())?;
+            let done = String::from_utf8_lossy(&out.stdout).lines().find_map(|l| serde_json::from_str::<Value>(l).ok().filter(|v| v["folder"].is_string()));
+            done.ok_or_else(|| String::from_utf8_lossy(&out.stderr).lines().last().unwrap_or("Galeri indirilemedi").to_string())
+        });
+        if let Ok(mut j) = JOBS.lock() {
+            for x in j.iter_mut().filter(|x| x.id == id) {
+                match &result {
+                    Ok(v) => {
+                        let bytes = v["bytes"].as_u64().unwrap_or(0);
+                        (x.state, x.path, x.downloaded, x.size) = ("complete", v["folder"].as_str().unwrap_or("").to_string(), bytes, bytes);
+                    }
+                    Err(e) => (x.state, x.message) = ("error", e.clone()),
+                }
+            }
+        }
+        if let Ok(v) = &result {
+            record_finished(&app, &format!("gallery-{id}-{}", std::process::id()), v["bytes"].as_u64().unwrap_or(0));
+        }
+    });
+    Ok(())
+}
+
+/// Opens the engine's own window (same data), where debrid accounts and other rarely needed settings live.
+#[tauri::command]
+pub async fn downloads_open_engine(app: AppHandle) -> Result<(), String> {
+    blocking(move || {
+        stop(&app);
+        let secret = secret(&app)?;
+        let downloads = crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?;
+        Command::new(engine_exe().ok_or("İndirme motoru kurulu değil")?)
+            .arg("--data").arg(data_dir(&app)?).arg("--downloads").arg(downloads)
+            .env("MDM_REMOTE", if browser_mode(&app) { "on" } else { "off" })
+            .env("MDM_REMOTE_LISTEN", "127.0.0.1")
+            .env("MDM_ARIA2", "on")
+            .env("MDM_ARIA2_PORT", PORT.to_string())
+            .env("MDM_ARIA2_SECRET", &secret)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    })
+    .await
 }
 
 /// What kind of file an address points to, by its ending (None: not a file worth offering).
@@ -1169,6 +1495,9 @@ pub async fn downloads_action(app: AppHandle, gid: String, action: String) -> Re
         if action != "pause" {
             held_edit(&app, |h| h.retain(|g| *g != gid));
         }
+        if action == "resume" {
+            known(&gid);
+        }
         let id = vec![json!(gid)];
         match action.as_str() {
             "pause" => call(&secret, "aria2.pause", id)?,
@@ -1236,6 +1565,18 @@ fn pairing_from(text: &str) -> Option<Pairing> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn sorts_rules_and_totals() {
+        assert_eq!(super::category_of("a.MKV"), Some("Video"));
+        assert_eq!(super::category_of("x.torrent"), None);
+        let rules = [super::SiteRule { host: "example.com".into(), split: 2, limit: 0 }];
+        assert!(super::rule_for(&rules, "https://dl.example.com/a").is_some());
+        assert!(super::rule_for(&rules, "https://notexample.com/a").is_none());
+        assert_eq!(super::magnet_name("magnet:?xt=urn:btih:A&dn=My+Game"), "My Game");
+        let day = 86_400;
+        assert_eq!(super::totals(&format!("{} 5 a\n{} 7 b\nbroken\n", 100 * day, 80 * day), 100 * day), [(1, 5), (1, 5), (2, 12), (2, 12)]);
+    }
+
     #[test]
     fn finds_countries() {
         let mut table = std::io::Cursor::new([&[0, 0, 0, 0][..], b"ZZ", &[1, 0, 0, 0], b"AU", &[5, 0, 0, 0], b"DE"].concat());
