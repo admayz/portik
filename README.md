@@ -8,7 +8,9 @@
 
 **Türkçe** · [English](README.en.md)
 
-<img src="docs/screenshots/desktop-150.webp" width="860" alt="Windows masaüstünde Portik çentiği ve dock'u" />
+<img src="docs/screenshots/desktop.jpg" width="860" alt="Windows masaüstünde Portik dock'u" />
+
+<img src="docs/screenshots/settings.png" width="700" alt="Portik ayarlarında Araçlar sayfası" />
 
 </div>
 

@@ -8,7 +8,9 @@
 
 [Türkçe](README.md) · **English**
 
-<img src="docs/screenshots/desktop-150.webp" width="860" alt="Portik's notch and dock on a Windows desktop" />
+<img src="docs/screenshots/desktop.jpg" width="860" alt="Portik's dock on a Windows desktop" />
+
+<img src="docs/screenshots/settings.png" width="700" alt="The Tools page in Portik's settings" />
 
 </div>
 

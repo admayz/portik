@@ -5,10 +5,11 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Settings, Palette, PanelTop, Monitor, Layers, Info, Bug } from "lucide-react";
+import { Settings, Palette, PanelTop, Monitor, Layers, Info, Bug, LayoutGrid } from "lucide-react";
 import { WindowControls } from "./components/WindowControls";
 import {
   useSettings,
+  ToolsTab,
   GeneralTab,
   AppearanceTab,
   NotchTab,
@@ -28,6 +29,7 @@ import "./Settings.css";
 const appWindow = getCurrentWebviewWindow();
 
 const TABS: { id: SettingsTab; labelKey: string; icon: typeof Settings }[] = [
+  { id: "tools", labelKey: "tabs.tools", icon: LayoutGrid },
   { id: "general", labelKey: "tabs.general", icon: Settings },
   { id: "appearance", labelKey: "tabs.appearance", icon: Palette },
   { id: "notch", labelKey: "tabs.notch", icon: PanelTop },
@@ -39,7 +41,7 @@ const TABS: { id: SettingsTab; labelKey: string; icon: typeof Settings }[] = [
 
 function SettingsApp() {
   const t = useT();
-  const [activeTab, setActiveTab] = useState<SettingsTab>(() => (localStorage.getItem("settings-goto") === "calendar-sync" ? "calendar-sync" : "general"));
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => (localStorage.getItem("settings-goto") === "calendar-sync" ? "calendar-sync" : "tools"));
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const settings = useSettings();
@@ -106,16 +108,19 @@ function SettingsApp() {
 
   useEffect(() => {
     invoke("resize_settings_window", {
-      width: 620 * settings.scale,
-      height: 480 * settings.scale,
+      width: 780 * settings.scale,
+      height: 580 * settings.scale,
     }).catch(console.error);
   }, [settings.scale]);
 
   return (
     <div className="settings-container" style={{ zoom: settings.scale }}>
       <div className="title-bar" data-tauri-drag-region>
-        <span className="title-text" data-tauri-drag-region>
-          {t("settings.title")}
+        <span className="title-brand" data-tauri-drag-region>
+          <img src="/nectar.png" alt="" />
+          <span className="title-text">Portik</span>
+          <span className="title-sub">{t("settings.title")}</span>
+          <span className="title-sub">{settings.appVersion}</span>
         </span>
         <WindowControls />
       </div>
@@ -139,6 +144,8 @@ function SettingsApp() {
 
         <div className="settings-content">
           {query.trim() && <SearchResults hits={hits} query={query} onPick={pick} />}
+          {!query.trim() && activeTab !== "calendar-sync" && <h1 className="page-title">{t(`tabs.${activeTab}`)}</h1>}
+          {!query.trim() && activeTab === "tools" && <ToolsTab />}
           {!query.trim() && activeTab === "general" && (
             <GeneralTab
               autostart={settings.autostart}

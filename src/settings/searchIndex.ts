@@ -43,6 +43,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
 ];
 
 export const TAB_KEYS: Record<string, string> = {
+  tools: "tabs.tools",
   general: "tabs.general",
   appearance: "tabs.appearance",
   notch: "tabs.notch",

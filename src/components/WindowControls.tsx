@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { Minus, X } from "lucide-react";
 import { useT } from "../i18n";
 import "./WindowControls.css";
 
@@ -18,8 +19,12 @@ export function WindowControls() {
 
   return (
     <div className={`wc${focused ? "" : " blurred"}`}>
-      <button className="wc-btn minimize" aria-label={t("window.minimize")} onClick={() => win.minimize().catch(() => {})} />
-      <button className="wc-btn close" aria-label={t("window.close")} onClick={() => win.hide().catch(() => {})} />
+      <button className="wc-btn minimize" aria-label={t("window.minimize")} onClick={() => win.minimize().catch(() => {})}>
+        <Minus size={15} strokeWidth={1.75} />
+      </button>
+      <button className="wc-btn close" aria-label={t("window.close")} onClick={() => win.hide().catch(() => {})}>
+        <X size={15} strokeWidth={1.75} />
+      </button>
     </div>
   );
 }
