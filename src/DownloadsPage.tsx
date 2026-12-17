@@ -44,8 +44,15 @@ type Info = { title: string; choices: Choice[] };
 
 const regions = new Intl.DisplayNames(["tr"], { type: "region" });
 const country = (cc: string) => regions.of(cc) ?? cc;
-/** A country as its two-letter badge (Windows draws no flag emoji), named on hover. */
-const Cc = ({ cc }: { cc?: string | null }) => (cc ? <i className="dl-cc" title={`${country(cc)} · IP Geolocation by DB-IP`}>{cc}</i> : null);
+// Flag pictures (flag-icons, MIT): Windows draws no flag emoji. Each stays its own file, fetched only when shown.
+const flags = import.meta.glob<string>("../node_modules/flag-icons/flags/4x3/*.svg", { eager: true, query: "?url&no-inline", import: "default" });
+/** A country's flag (its two letters if there is no picture), named on hover. */
+const Cc = ({ cc }: { cc?: string | null }) => {
+  if (!cc) return null;
+  const src = flags[`../node_modules/flag-icons/flags/4x3/${cc.toLowerCase()}.svg`];
+  const title = `${country(cc)} · IP Geolocation by DB-IP`;
+  return src ? <img className="dl-flag" src={src} alt={cc} title={title} /> : <i className="dl-cc" title={title}>{cc}</i>;
+};
 
 const size = (n: number) => {
   const units = ["B", "KB", "MB", "GB", "TB"];
