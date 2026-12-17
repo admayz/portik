@@ -74,6 +74,8 @@ Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
 
 Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) pencere açmadan çalışır (`mdm` klasörü, Nectar'ın yanında). Yalnız bu bilgisayardan erişilir; iş bitince kendiliğinden kapanır.
 
+Sunucunun ve torrent eşlerinin ülkesi, veri klasöründeki `mdm\countries.bin` tablosundan bulunur (yoksa ülke gösterilmez): [IP Geolocation by DB-IP](https://db-ip.com), CC BY 4.0.
+
 ### 🎨 Renk seçici
 `Alt` + `Shift` + `C`: ekranda bir noktaya tıklayın, renk kodu panoya gelir.
 

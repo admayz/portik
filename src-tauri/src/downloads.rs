@@ -407,18 +407,46 @@ pub async fn downloads_limit(app: AppHandle, gid: String, limit_kb: u32) -> Resu
     .await
 }
 
-/// How long a connection to the server takes, in milliseconds (a round trip's worth), or null.
+/// Binary search in the country table: 6 bytes a range (first IPv4 address, two-letter code), sorted. Read from disk each
+/// time, so it costs no memory. Data: IP Geolocation by DB-IP (https://db-ip.com), CC BY 4.0.
+fn country_in(table: &mut (impl std::io::Read + std::io::Seek), ip: std::net::Ipv4Addr) -> Option<String> {
+    use std::io::SeekFrom;
+    let want = u32::from(ip);
+    let (mut lo, mut hi) = (0u64, table.seek(SeekFrom::End(0)).ok()? / 6);
+    let mut found = None;
+    let mut row = [0u8; 6];
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        table.seek(SeekFrom::Start(mid * 6)).ok()?;
+        table.read_exact(&mut row).ok()?;
+        if u32::from_be_bytes([row[0], row[1], row[2], row[3]]) <= want {
+            found = Some([row[4], row[5]]);
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    found.filter(|c| c != b"ZZ").and_then(|c| String::from_utf8(c.to_vec()).ok())
+}
+
+fn country(app: &AppHandle, ip: std::net::IpAddr) -> Option<String> {
+    let std::net::IpAddr::V4(ip) = ip else { return None };
+    country_in(&mut std::fs::File::open(data_dir(app).ok()?.join("countries.bin")).ok()?, ip)
+}
+
+/// How long a connection to the server takes, in milliseconds (a round trip's worth), and the country it is in.
 #[tauri::command]
-pub async fn downloads_ping(url: String) -> Option<u64> {
+pub async fn downloads_ping(app: AppHandle, url: String) -> Option<Value> {
     blocking(move || {
         use std::net::ToSocketAddrs;
         let rest = url.split("://").nth(1).ok_or("")?;
         let host = rest.split(['/', '?']).next().unwrap_or("");
         let addr = if host.contains(':') { host.to_string() } else { format!("{host}:{}", if url.starts_with("https") { 443 } else { 80 }) };
-        let ip = addr.to_socket_addrs().map_err(|e| e.to_string())?.next().ok_or("")?;
+        let all: Vec<_> = addr.to_socket_addrs().map_err(|e| e.to_string())?.collect();
+        let ip = *all.iter().find(|a| a.is_ipv4()).or_else(|| all.first()).ok_or("")?;
         let start = std::time::Instant::now();
         std::net::TcpStream::connect_timeout(&ip, Duration::from_secs(3)).map_err(|e| e.to_string())?;
-        Ok(start.elapsed().as_millis() as u64)
+        Ok(json!({ "ms": start.elapsed().as_millis() as u64, "cc": country(&app, ip.ip()) }))
     })
     .await
     .ok()
@@ -476,7 +504,7 @@ pub async fn downloads_details(app: AppHandle, gid: String) -> Result<Value, Str
         let peers = if status["infoHash"].is_string() {
             let mut list: Vec<Value> = call(&secret, "aria2.getPeers", vec![json!(gid)]).ok().and_then(|p| p.as_array().cloned()).unwrap_or_default().iter().map(|p| {
                 let have: u32 = p["bitfield"].as_str().unwrap_or("").chars().filter_map(|c| c.to_digit(16)).map(|d| d.count_ones()).sum();
-                json!({ "ip": p["ip"], "down": number(&p["downloadSpeed"]), "up": number(&p["uploadSpeed"]), "pct": if pieces > 0.0 { (have as f64 * 100.0 / pieces).min(100.0) } else { 0.0 }, "seeder": p["seeder"] == "true" })
+                json!({ "ip": p["ip"], "cc": p["ip"].as_str().and_then(|i| i.parse().ok()).and_then(|i| country(&app, i)), "down": number(&p["downloadSpeed"]), "up": number(&p["uploadSpeed"]), "pct": if pieces > 0.0 { (have as f64 * 100.0 / pieces).min(100.0) } else { 0.0 }, "seeder": p["seeder"] == "true" })
             }).collect();
             list.sort_by_key(|p| std::cmp::Reverse(p["down"].as_u64().unwrap_or(0)));
             list.truncate(40);
@@ -1208,6 +1236,15 @@ fn pairing_from(text: &str) -> Option<Pairing> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn finds_countries() {
+        let mut table = std::io::Cursor::new([&[0, 0, 0, 0][..], b"ZZ", &[1, 0, 0, 0], b"AU", &[5, 0, 0, 0], b"DE"].concat());
+        let mut at = |a, b| super::country_in(&mut table, std::net::Ipv4Addr::new(a, b, 0, 1));
+        assert_eq!(at(0, 0), None);
+        assert_eq!(at(1, 9).as_deref(), Some("AU"));
+        assert_eq!(at(200, 0).as_deref(), Some("DE"));
+    }
+
     #[test]
     fn reads_torrent_files() {
         let t = b"d8:announce3:x:y4:infod5:filesld6:lengthi5e4:pathl1:aeed6:lengthi7e4:pathl3:sub1:beee4:name4:Test12:piece lengthi16384e6:pieces0:ee";

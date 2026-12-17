@@ -30,7 +30,7 @@ type Details = {
   video?: boolean;
   url?: string;
   status?: { connections?: string; dir?: string; infoHash?: string; numSeeders?: string; files?: { path: string; length?: string; completedLength?: string; selected?: string; uris?: { uri: string }[] }[] };
-  peers?: { ip: string; down: number; up: number; pct: number; seeder: boolean }[];
+  peers?: { cc?: string | null; ip: string; down: number; up: number; pct: number; seeder: boolean }[];
   servers?: { servers: { uri: string; currentUri: string; downloadSpeed: string }[] }[];
   option?: Record<string, string>;
   segments?: { size: number; list: Seg[] } | null;
@@ -41,6 +41,11 @@ type TorrentFile = { index: number; path: string; length: number };
 type Seg = { start: number; cursor: number; end: number };
 type Choice = { format: string; label: string; size: number | null; approx: boolean; height: number | null };
 type Info = { title: string; choices: Choice[] };
+
+const regions = new Intl.DisplayNames(["tr"], { type: "region" });
+const country = (cc: string) => regions.of(cc) ?? cc;
+/** A country as its two-letter badge (Windows draws no flag emoji), named on hover. */
+const Cc = ({ cc }: { cc?: string | null }) => (cc ? <i className="dl-cc" title={`${country(cc)} · IP Geolocation by DB-IP`}>{cc}</i> : null);
 
 const size = (n: number) => {
   const units = ["B", "KB", "MB", "GB", "TB"];
@@ -158,9 +163,9 @@ function Rename({ d, onError }: { d: Item; onError: (e: string) => void }) {
 /** The details of one download (like a download manager's properties box), live while it is open. */
 function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
   const [more, setMore] = useState<Details | null>(null);
-  const [ping, setPing] = useState<number | null>(null);
+  const [server, setServer] = useState<{ ms: number; cc: string | null } | null>(null);
   const target = more?.url || address(d);
-  useEffect(() => { if (target) invoke<number | null>("downloads_ping", { url: target }).then(setPing).catch(() => { }); }, [target]);
+  useEffect(() => { if (target) invoke<{ ms: number; cc: string | null } | null>("downloads_ping", { url: target }).then(setServer).catch(() => { }); }, [target]);
   useEffect(() => {
     if (d.status === "complete" || d.status === "error") { invoke<Details>("downloads_details", { gid: d.gid }).then(setMore).catch(() => { }); return; }
     let live = true;
@@ -186,7 +191,8 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
         {row("İndirilen", total ? `${size(done)} (%${((done * 100) / total).toFixed(1)})` : size(done))}
         {row("Hız", d.status === "active" ? `${size(speed)}/sn` : "")}
         {row("Kalan süre", d.status === "active" && speed && total ? left((total - done) / speed) : "")}
-        {row("Sunucu", host(url) + (ping === null ? "" : ` · yaklaşık ${ping} ms (${ping < 60 ? "yakın" : ping < 150 ? "orta" : "uzak"})`))}
+        {row("Sunucu", host(url) + (server ? ` · yaklaşık ${server.ms} ms (${server.ms < 60 ? "yakın" : server.ms < 150 ? "orta" : "uzak"})` : ""))}
+        {server?.cc && <><dt>Ülke</dt><dd title="IP Geolocation by DB-IP"><Cc cc={server.cc} /> {country(server.cc)}</dd></>}
         {row("Devam edilebilir", segs.length > 0 ? "Evet" : "")}
         {row("Adres", url)}
         {row("Kalite", more?.label ?? "")}
@@ -238,7 +244,7 @@ function TorrentView({ more, active }: { more: Details; active: boolean }) {
           <span>Bağlı eşler (parçalar bunlardan gelir)</span>
           <table>
             <thead><tr><th>Adres</th><th>İndirme</th><th>Sahip olduğu</th></tr></thead>
-            <tbody>{peers.map((p, i) => <tr key={i}><td>{p.ip}{p.seeder ? " ·  tohum" : ""}</td><td>{p.down ? `${size(p.down)}/sn` : "-"}</td><td>%{Math.floor(p.pct)}</td></tr>)}</tbody>
+            <tbody>{peers.map((p, i) => <tr key={i}><td><Cc cc={p.cc} />{p.ip}{p.seeder ? " ·  tohum" : ""}</td><td>{p.down ? `${size(p.down)}/sn` : "-"}</td><td>%{Math.floor(p.pct)}</td></tr>)}</tbody>
           </table>
         </div>
       )}
