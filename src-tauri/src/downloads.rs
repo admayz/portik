@@ -30,6 +30,10 @@ struct Job {
     state: &'static str,
     path: String,
     message: String,
+    /// What to run, kept so an unfinished video comes back after a restart (None for galleries).
+    spec: Option<Spec>,
+    /// Told to start now, whatever the queue says.
+    go: bool,
 }
 static JOBS: Mutex<Vec<Job>> = Mutex::new(Vec::new());
 /// Video pages waiting for the person to pick a quality: (id, address).
@@ -291,7 +295,7 @@ fn release_held(app: &AppHandle, secret: &str, active: usize) {
     if HELD.lock().map_or(true, |h| h.is_empty()) || waiting_for_start(app) {
         return;
     }
-    let room = (queue(app).concurrent.clamp(1, 16) as usize).saturating_sub(active);
+    let room = (queue(app).concurrent.clamp(1, 16) as usize).saturating_sub(active + videos_running());
     for _ in 0..room {
         let Some(gid) = held_edit(app, |h| if h.is_empty() { None } else { Some(h.remove(0)) }).flatten() else { break };
         known(&gid);
@@ -350,6 +354,7 @@ fn scheduler(app: AppHandle) {
                         inside = Some(inw);
                         // A Nectar that just started does not resume what the person paused by hand.
                         if inw {
+                            hold_videos(false);
                             if !first && ensure(&app).is_ok() {
                                 let paused = call(&secret, "aria2.tellWaiting", vec![json!(0), json!(200), json!(["gid", "status"])]).ok();
                                 if let Some(list) = paused {
@@ -363,8 +368,9 @@ fn scheduler(app: AppHandle) {
                                     });
                                 }
                             }
-                        } else if !first && call(&secret, "aria2.pauseAll", vec![]).is_ok() {
-
+                        } else if !first {
+                            hold_videos(true);
+                            let _ = call(&secret, "aria2.pauseAll", vec![]);
                             toast(&app, "Zamanlayıcı", "Kuyruk durduruldu");
                         }
                     }
@@ -373,8 +379,9 @@ fn scheduler(app: AppHandle) {
                 inside = None;
             }
             // "When done": work began (something running) and more downloads have finished since, with nothing left running or waiting.
-            let Ok(stat) = call(&secret, "aria2.getGlobalStat", vec![]) else { continue };
-            let (active, waiting, finished) = (number(&stat["numActive"]), number(&stat["numWaiting"]), number(&stat["numStoppedTotal"]));
+            let stat = call(&secret, "aria2.getGlobalStat", vec![]).unwrap_or_default();
+            let videos = JOBS.lock().map_or(0, |j| j.iter().filter(|x| x.spec.is_some() && matches!(x.state, "active" | "waiting")).count()) as u64;
+            let (active, waiting, finished) = (number(&stat["numActive"]) + videos, number(&stat["numWaiting"]), number(&stat["numStoppedTotal"]) + VIDEOS_DONE.load(Ordering::SeqCst) as u64);
             if active > 0 && busy_since.is_none() {
                 busy_since = Some(finished);
             }
@@ -616,7 +623,7 @@ fn is_video_page(url: &str) -> bool {
     let u = url.to_ascii_lowercase();
     let rest = u.split("://").nth(1).unwrap_or("");
     let rest = rest.strip_prefix("www.").or_else(|| rest.strip_prefix("m.")).unwrap_or(rest);
-    rest.starts_with("youtu.be/") || rest.starts_with("youtube.com/watch") || rest.starts_with("youtube.com/shorts/") || rest.starts_with("vimeo.com/")
+    rest.starts_with("youtu.be/") || rest.starts_with("youtube.com/watch") || rest.starts_with("youtube.com/shorts/") || rest.starts_with("youtube.com/playlist") || rest.starts_with("vimeo.com/")
 }
 
 /// The command-line tool lives in `mdm\cli` of the data folder, beside a hard link to the engine (it looks for it there).
@@ -630,13 +637,16 @@ fn toast(app: &AppHandle, title: &str, body: &str) {
 
 /// Downloads a video with yt-dlp (through the command-line tool) into a scratch folder, then moves the result to Downloads
 /// in one piece, so the half-made streams never look like finished downloads.
-fn video_get(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>, label: Option<String>, subs: Option<String>, chapters: bool) {
+fn video_get(app: AppHandle, spec: Spec) {
     let Some(exe) = cli(&app) else { return toast(&app, "Video indirilemedi", "Komut satırı aracı kurulu değil") };
+    let Spec { url, format, container, title, label, subs, chapters, folder, paused } = spec.clone();
     // The extension may hand over the same page more than once; one run per page at a time.
     let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
-    if !JOBS.lock().is_ok_and(|mut j| !j.iter().any(|x| x.url == url && matches!(x.state, "active" | "paused")) && { j.push(Job { id, url: url.clone(), title: title.clone().unwrap_or_default(), label: label.clone().unwrap_or_default(), pid: 0, downloaded: 0, size: 0, speed: 0, state: "active", path: String::new(), message: String::new() }); true }) {
+    let state = if paused { "paused" } else { "waiting" };
+    if !JOBS.lock().is_ok_and(|mut j| !j.iter().any(|x| x.url == url && unfinished(x.state)) && { j.push(Job { id, url: url.clone(), title: title.clone().unwrap_or_default(), label: label.clone().unwrap_or_default(), pid: 0, downloaded: 0, size: 0, speed: 0, state, path: String::new(), message: String::new(), spec: Some(spec), go: false }); true }) {
         return;
     }
+    save_videos(&app);
     std::thread::spawn(move || {
         let finish = |app: &AppHandle, tmp: Option<&PathBuf>, failed: Option<&str>, saved: Option<&PathBuf>| {
             if let Some(why) = failed {
@@ -652,9 +662,23 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
                     _ => j.retain(|x| x.id != id), // stopped on purpose
                 }
             }
+            if saved.is_some() && failed.is_none() {
+                VIDEOS_DONE.fetch_add(1, Ordering::SeqCst);
+            }
+            save_videos(app);
         };
         let (Ok(data), Some(dest)) = (data_dir(&app), crate::dock_extras::downloads_dir().map(PathBuf::from)) else { return finish(&app, None, Some("Klasörler bulunamadı"), None) };
-        let tmp = data.join("video").join(id.to_string());
+        // Its turn: the scheduler and "how many at once" hold for videos too.
+        loop {
+            match take_turn(&app, id) {
+                None => return,
+                Some(true) => break,
+                Some(false) => std::thread::sleep(Duration::from_secs(1)),
+            }
+        }
+        // A new name each run: a tool left over from before must not share the folder.
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
+        let tmp = data.join("video").join(format!("{id}-{stamp}"));
         if std::fs::create_dir_all(&tmp).is_err() {
             return finish(&app, None, Some("Geçici klasör açılamadı"), None);
         }
@@ -674,11 +698,20 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
         if chapters {
             cmd.arg("--split-chapters");
         }
+        let parts = rule_for(&prefs(&app).rules, &url).map(|r| r.split).filter(|s| *s > 0).unwrap_or_else(|| limits(&app).0).clamp(1, 16);
+        cmd.args(["--connections", &parts.to_string()]);
         let child = cmd.arg("-o").arg(&tmp).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(NO_WINDOW).spawn();
         let Ok(mut child) = child else { return finish(&app, Some(&tmp), Some("Komut satırı aracı başlamadı"), None) };
         if let Ok(mut j) = JOBS.lock() {
-            j.iter_mut().filter(|x| x.id == id).for_each(|x| x.pid = child.id());
+            for x in j.iter_mut().filter(|x| x.id == id) {
+                x.pid = child.id();
+                // Paused, or the scheduler closed, while it was starting.
+                if x.state != "active" {
+                    suspend_tree(x.pid, true);
+                }
+            }
         }
+        let (mut debt, mut before, mut at) = (0.0, 0u64, std::time::Instant::now());
         let (mut saved, mut error) = (None::<PathBuf>, None::<String>);
         for line in std::io::BufRead::lines(std::io::BufReader::new(child.stdout.take().expect("piped"))).map_while(Result::ok) {
             let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
@@ -689,6 +722,16 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
                             (x.downloaded, x.size, x.speed) = (v["downloaded"].as_u64().unwrap_or(0), v["size"].as_u64().unwrap_or(0), v["speed"].as_u64().unwrap_or(0))
                         });
                     }
+                    let got = v["downloaded"].as_u64().unwrap_or(0);
+                    let wait = freeze_for(&mut debt, got.saturating_sub(before), at.elapsed().as_secs_f64(), video_limit(&app, &url));
+                    before = got;
+                    if wait > 0.0 {
+                        // Windows counts freezes, so this never undoes the person's own pause.
+                        suspend_tree(child.id(), true);
+                        std::thread::sleep(Duration::from_secs_f64(wait));
+                        suspend_tree(child.id(), false);
+                    }
+                    at = std::time::Instant::now();
                 }
                 Some("done") => saved = v["path"].as_str().map(PathBuf::from),
                 _ => {}
@@ -717,7 +760,10 @@ fn video_get(app: AppHandle, url: String, format: Option<String>, container: Opt
                 }
             }
         }
-        let mut home = folder_for(&app, &dest, &file.to_string_lossy());
+        let mut home = match folder.as_deref().and_then(folder_name) {
+            Some(f) => dest.join(f),
+            None => folder_for(&app, &dest, &file.to_string_lossy()),
+        };
         if made.len() > 1 {
             home = home.join(file.file_stem().unwrap_or_default());
         }
@@ -758,7 +804,7 @@ fn video_entries() -> Vec<Value> {
 
 /// Asks which quality to download: the window opens with the page's choices.
 fn ask_video(app: &AppHandle, url: String) {
-    let known = JOBS.lock().is_ok_and(|j| j.iter().any(|x| x.url == url && matches!(x.state, "active" | "paused")));
+    let known = JOBS.lock().is_ok_and(|j| j.iter().any(|x| x.url == url && unfinished(x.state)));
     let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
     let added = ASKING.lock().is_ok_and(|mut a| !known && !a.iter().any(|(_, u)| *u == url) && { a.push((id, url)); true });
     if added {
@@ -789,17 +835,194 @@ pub async fn downloads_video_info(app: AppHandle, url: String) -> Result<Value, 
 
 /// Starts the chosen quality (`format` is a selector from the page's choices; empty: best up to 1080p).
 #[tauri::command]
-pub fn downloads_video_start(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>, label: Option<String>, subs: Option<String>, chapters: Option<bool>) {
+pub fn downloads_video_start(app: AppHandle, url: String, format: Option<String>, container: Option<String>, title: Option<String>, label: Option<String>, subs: Option<String>, chapters: Option<bool>, folder: Option<String>) {
+    // The page may have been waiting on the card for a quality.
     if let Ok(mut a) = ASKING.lock() {
         a.retain(|(_, u)| *u != url);
     }
-    video_get(app, url, format, container, title, label, subs, chapters.unwrap_or(false));
+    video_get(app, Spec { url, format, container, title, label, subs, chapters: chapters.unwrap_or(false), folder, paused: false });
 }
 
 #[tauri::command]
 pub fn downloads_video_cancel(url: String) {
     if let Ok(mut a) = ASKING.lock() {
         a.retain(|(_, u)| *u != url);
+    }
+}
+
+/// One video download as the person chose it.
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Spec {
+    url: String,
+    format: Option<String>,
+    container: Option<String>,
+    title: Option<String>,
+    label: Option<String>,
+    subs: Option<String>,
+    chapters: bool,
+    /// Folder under Downloads (a playlist's).
+    folder: Option<String>,
+    paused: bool,
+}
+static VIDEOS_DONE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// Not finished: waiting its turn, running or paused.
+fn unfinished(state: &str) -> bool {
+    matches!(state, "active" | "paused" | "waiting")
+}
+
+fn save_videos(app: &AppHandle) {
+    let Ok(dir) = data_dir(app) else { return };
+    let list: Vec<Spec> = JOBS.lock().map(|j| j.iter().filter(|x| unfinished(x.state)).filter_map(|x| x.spec.clone().map(|s| Spec { paused: x.state == "paused", ..s })).collect()).unwrap_or_default();
+    let _ = std::fs::write(dir.join("videos.json"), serde_json::to_vec(&list).unwrap_or_default());
+}
+
+/// Videos left unfinished when Nectar closed start over (their tool cannot pick a half file up).
+fn restore_videos(app: &AppHandle) {
+    let Ok(dir) = data_dir(app) else { return };
+    let list: Vec<Spec> = std::fs::read(dir.join("videos.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let _ = std::fs::remove_dir_all(dir.join("video"));
+    for spec in list {
+        video_get(app.clone(), spec);
+    }
+}
+
+fn videos_running() -> usize {
+    JOBS.lock().map_or(0, |j| j.iter().filter(|x| x.spec.is_some() && x.state == "active").count())
+}
+
+/// May this waiting video start? None when it was taken off the list.
+fn take_turn(app: &AppHandle, id: u32) -> Option<bool> {
+    let engine = secret(app).ok().and_then(|s| call(&s, "aria2.tellActive", vec![json!(["seeder"])]).ok()).and_then(|a| a.as_array().map(|a| a.iter().filter(|d| d["seeder"] != "true").count())).unwrap_or(0);
+    let closed = waiting_for_start(app);
+    let places = queue(app).concurrent.clamp(1, 16) as usize;
+    let mut jobs = JOBS.lock().ok()?;
+    let running = jobs.iter().filter(|x| x.spec.is_some() && x.state == "active").count();
+    let first = jobs.iter().filter(|x| x.spec.is_some() && x.state == "waiting" && x.pid == 0).map(|x| x.id).min();
+    let job = jobs.iter_mut().find(|x| x.id == id)?;
+    if job.state == "paused" || (!job.go && (closed || first != Some(id) || running + engine >= places)) {
+        return Some(false);
+    }
+    job.state = "active";
+    Some(true)
+}
+
+/// The scheduler's window closing or opening, for videos (the engine pauses its own).
+fn hold_videos(hold: bool) {
+    let Ok(mut jobs) = JOBS.lock() else { return };
+    let (from, to) = if hold { ("active", "waiting") } else { ("waiting", "active") };
+    for x in jobs.iter_mut().filter(|x| x.spec.is_some() && x.state == from && (hold || x.pid != 0)) {
+        if x.pid != 0 {
+            suspend_tree(x.pid, hold);
+        }
+        (x.state, x.speed) = (to, 0);
+    }
+}
+
+/// The speed a video may have, in bytes a second (0 for none): the site's rule, and its share of the overall limit.
+fn video_limit(app: &AppHandle, url: &str) -> u64 {
+    let overall = limits(app).1 as u64 * 1024 / videos_running().max(1) as u64;
+    let site = rule_for(&prefs(app).rules, url).map_or(0, |r| r.limit as u64 * 1_048_576);
+    [overall, site].into_iter().filter(|l| *l > 0).min().unwrap_or(0)
+}
+
+/// How long to freeze the video tool so its average stays at the limit: it has no limit of its own.
+/// ponytail: bursts then pauses, so the average holds but not each instant.
+fn freeze_for(debt: &mut f64, got: u64, seconds: f64, limit: u64) -> f64 {
+    if limit == 0 {
+        *debt = 0.0;
+        return 0.0;
+    }
+    *debt = (*debt + got as f64 - limit as f64 * seconds.min(1.0)).max(0.0);
+    let wait = *debt / limit as f64;
+    if wait < 0.2 {
+        return 0.0;
+    }
+    *debt = 0.0;
+    wait.min(30.0)
+}
+
+/// A playlist's name as a folder name.
+fn folder_name(name: &str) -> Option<String> {
+    let clean: String = name.chars().filter(|c| !c.is_control() && !r#"\/:*?"<>|"#.contains(*c)).take(80).collect();
+    let clean = clean.trim().trim_matches('.').trim();
+    (!clean.is_empty()).then(|| clean.to_string())
+}
+
+/// The videos in a playlist or channel (the first 200).
+#[tauri::command]
+pub async fn downloads_playlist(app: AppHandle, url: String) -> Result<Value, String> {
+    blocking(move || {
+        if !url.starts_with("http") {
+            return Err("Oynatma listesi adresi gerekli".into());
+        }
+        let exe = cli(&app).ok_or("Komut satırı aracı kurulu değil")?;
+        let out = Command::new(exe).args(["--json", "playlist-info", "--count", "200"]).arg(&url).env("MDM_DATA_DIR", data_dir(&app)?).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
+        let lines: Vec<Value> = String::from_utf8_lossy(&out.stdout).lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+        let entries: Vec<&Value> = lines.iter().filter(|v| v["url"].is_string() && v["unavailable"] != true).collect();
+        if entries.is_empty() {
+            return Err(lines.iter().find_map(|v| v["error"].as_str()).unwrap_or("Listede video bulunamadı").to_string());
+        }
+        let title = lines.iter().find(|v| v["listed"].is_number()).and_then(|v| v["title"].as_str()).unwrap_or("Oynatma listesi");
+        Ok(json!({ "title": title, "entries": entries }))
+    })
+    .await
+}
+
+/// Downloads that did not come through our window (phone, extension).
+static OUTSIDE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Gives one of those the site's rule now, and remembers to sort its file when it is done.
+fn adopt(app: &AppHandle, secret: &str, gid: &str, url: &str) {
+    OUTSIDE.lock().map(|mut o| o.push(gid.to_string())).ok();
+    let rules = prefs(app).rules;
+    let Some(rule) = rule_for(&rules, url) else { return };
+    let mut options = json!({});
+    if rule.limit > 0 {
+        options["max-download-limit"] = json!((rule.limit as u64 * 1_048_576).to_string());
+    }
+    if rule.split > 0 {
+        options["split"] = json!(rule.split.min(16).to_string()); // the engine uses this from its next start
+    }
+    let _ = call(secret, "aria2.changeOption", vec![json!(gid), options]);
+}
+
+/// The engine cannot change an added download's folder, so the finished file is moved.
+/// ponytail: the list forgets the new place at the next start, as with renames.
+fn sort_outside(app: &AppHandle, secret: &str) {
+    let wanted = OUTSIDE.lock().map(|o| o.clone()).unwrap_or_default();
+    if wanted.is_empty() || !prefs(app).categories {
+        return;
+    }
+    let Some(downloads) = crate::dock_extras::downloads_dir().map(PathBuf::from) else { return };
+    let Ok(list) = call(secret, "aria2.tellStopped", vec![json!(0), json!(50), json!(["gid", "status", "files", "bittorrent"])]) else { return };
+    for d in list.as_array().into_iter().flatten() {
+        let gid = d["gid"].as_str().unwrap_or("");
+        // A rename still to come goes first.
+        if !wanted.iter().any(|g| g == gid) || RENAMES.lock().is_ok_and(|r| r.iter().any(|(g, _)| g == gid)) {
+            continue;
+        }
+        let renamed = RENAMED.lock().ok().and_then(|r| r.iter().find(|(g, _)| g == gid).map(|(_, p)| p.clone()));
+        let Some(old) = renamed.or_else(|| d["files"][0]["path"].as_str().map(str::to_string)).map(PathBuf::from) else { continue };
+        if d["status"] != "complete" || !old.is_file() {
+            continue;
+        }
+        OUTSIDE.lock().map(|mut o| o.retain(|g| g != gid)).ok();
+        let Some(name) = old.file_name().map(|n| n.to_owned()) else { continue };
+        let folder = folder_for(app, &downloads, &name.to_string_lossy());
+        // Only what landed loose in Downloads, and never over another file.
+        let loose = old.parent().is_some_and(|p| p.components().eq(downloads.components()));
+        let target = folder.join(&name);
+        if d["bittorrent"].is_object() || !loose || folder == downloads || target.exists() || std::fs::create_dir_all(&folder).is_err() {
+            continue;
+        }
+        if std::fs::rename(&old, &target).is_ok() {
+            RENAMED.lock().map(|mut r| {
+                r.retain(|(g, _)| g != gid);
+                r.push((gid.to_string(), target.to_string_lossy().replace('\\', "/")));
+            }).ok();
+        }
     }
 }
 
@@ -841,24 +1064,40 @@ fn suspend_tree(root: u32, on: bool) {
     }
 }
 
-fn video_pause(id: u32, on: bool) -> Result<(), String> {
-    let mut jobs = JOBS.lock().map_err(|e| e.to_string())?;
-    let (from, to) = if on { ("active", "paused") } else { ("paused", "active") };
-    let Some(job) = jobs.iter_mut().find(|x| x.id == id && x.state == from) else { return Ok(()) };
-    if job.pid == 0 {
-        return Err("Video henüz başlıyor, birazdan tekrar dene".into());
+fn video_pause(app: &AppHandle, id: u32, on: bool) -> Result<(), String> {
+    {
+        let mut jobs = JOBS.lock().map_err(|e| e.to_string())?;
+        let Some(job) = jobs.iter_mut().find(|x| x.id == id && unfinished(x.state)) else { return Ok(()) };
+        let (state, pid) = (job.state, job.pid);
+        match (on, state) {
+            (true, "active") => {
+                if pid != 0 {
+                    suspend_tree(pid, true);
+                }
+                job.state = "paused";
+            }
+            (true, "waiting") => job.state = "paused", // already frozen, or not started
+            (false, "paused" | "waiting") if pid != 0 => {
+                suspend_tree(pid, false);
+                job.state = "active";
+            }
+            (false, "paused") => job.state = "waiting",
+            (false, "waiting") => job.go = true, // "start now"
+            _ => {}
+        }
+        job.speed = 0;
     }
-    suspend_tree(job.pid, on);
-    (job.state, job.speed) = (to, 0);
+    save_videos(app);
     Ok(())
 }
 
 /// Stops a video download: its tool (and yt-dlp under it) is ended, and the job leaves the list.
-fn video_stop(id: u32) {
-    let Some((pid, running)) = JOBS.lock().ok().and_then(|mut j| { let r = j.iter().find(|x| x.id == id).map(|x| (x.pid, matches!(x.state, "active" | "paused"))); j.retain(|x| x.id != id); r }) else { return };
+fn video_stop(app: &AppHandle, id: u32) {
+    let Some((pid, running)) = JOBS.lock().ok().and_then(|mut j| { let r = j.iter().find(|x| x.id == id).map(|x| (x.pid, unfinished(x.state))); j.retain(|x| x.id != id); r }) else { return };
     if pid != 0 && running {
         let _ = Command::new("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).creation_flags(NO_WINDOW).status();
     }
+    save_videos(app);
 }
 
 /// Finished downloads that were given a name: the file is renamed (never over another file) and the list shows the new place.
@@ -938,7 +1177,7 @@ fn watch(app: AppHandle, secret: String) {
         let mut recorded = std::collections::HashSet::new();
         loop {
             std::thread::sleep(Duration::from_secs(1));
-            let Ok(active) = call(&secret, "aria2.tellActive", vec![json!(["gid", "completedLength", "totalLength", "downloadSpeed", "seeder"])]) else { break };
+            let Ok(active) = call(&secret, "aria2.tellActive", vec![json!(["gid", "completedLength", "totalLength", "downloadSpeed", "seeder", "files"])]) else { break };
             let downloading: Vec<&Value> = active.as_array().map(|a| a.iter().filter(|d| d["seeder"] != "true").collect()).unwrap_or_default();
             let sum = |key: &str| downloading.iter().map(|d| number(&d[key])).sum::<u64>();
             let (done, total) = (sum("completedLength"), sum("totalLength"));
@@ -947,6 +1186,7 @@ fn watch(app: AppHandle, secret: String) {
 
             redirect_videos(&app, &secret);
             apply_renames(&secret);
+            sort_outside(&app, &secret);
             hold_new(&app, &secret, active.as_array().map_or(&[][..], |a| a), first);
             first = false;
             record_engine(&app, &secret, &mut recorded);
@@ -975,6 +1215,7 @@ pub fn start(app: AppHandle) {
     sync_wake(&app);
     scheduler(app.clone());
     std::thread::spawn(move || {
+        restore_videos(&app);
         if serving(&app) {
             let _ = sync_bridge(&app);
             let _ = ensure(&app);
@@ -1079,7 +1320,7 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>,
         options["dir"] = json!(dir.to_string_lossy());
         // Held in our own order (so it can be changed) when the scheduler says not now, or all the places are taken.
         let running = call(&secret, "aria2.tellActive", vec![json!(["gid"])]).ok().and_then(|a| a.as_array().map(|a| a.len())).unwrap_or(0);
-        let crowded = running >= queue(&app).concurrent.clamp(1, 16) as usize || HELD.lock().is_ok_and(|h| !h.is_empty());
+        let crowded = running + videos_running() >= queue(&app).concurrent.clamp(1, 16) as usize || HELD.lock().is_ok_and(|h| !h.is_empty());
         // For a torrent: the files to take, as "1,3,4" (the engine accepts this only as the torrent is added).
         if let Some(sel) = select.filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit() || b == b',' || b == b'-')) {
             options["select-file"] = json!(sel);
@@ -1329,6 +1570,9 @@ fn hold_new(app: &AppHandle, secret: &str, active: &[Value], first: bool) {
     for d in active {
         let Some(gid) = d["gid"].as_str() else { continue };
         let new = KNOWN.lock().is_ok_and(|mut k| k.get_or_insert_with(Default::default).insert(gid.to_string()));
+        if new && !first {
+            adopt(app, secret, gid, d["files"][0]["uris"][0]["uri"].as_str().unwrap_or(""));
+        }
         if new && wait && call(secret, "aria2.forcePause", vec![json!(gid)]).is_ok() {
             KNOWN.lock().ok().and_then(|mut k| k.as_mut().map(|k| k.remove(gid)));
             held_edit(app, |h| h.push(gid.to_string()));
@@ -1389,7 +1633,7 @@ pub async fn downloads_gallery(app: AppHandle, url: String) -> Result<(), String
     let data = data_dir(&app)?;
     let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
     let title = url.split("://").nth(1).unwrap_or(&url).trim_end_matches('/').to_string();
-    JOBS.lock().map_err(|e| e.to_string())?.push(Job { id, url: url.clone(), title, label: "Galeri".into(), pid: 0, downloaded: 0, size: 0, speed: 0, state: "active", path: String::new(), message: String::new() });
+    JOBS.lock().map_err(|e| e.to_string())?.push(Job { id, url: url.clone(), title, label: "Galeri".into(), pid: 0, downloaded: 0, size: 0, speed: 0, state: "active", path: String::new(), message: String::new(), spec: None, go: false });
     std::thread::spawn(move || {
         let child = Command::new(exe).args(["--json", "gallery-get"]).arg("-o").arg(&dest).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::piped()).creation_flags(NO_WINDOW).spawn();
         let result = child.map_err(|e| e.to_string()).and_then(|child| {
@@ -1607,9 +1851,9 @@ pub async fn downloads_action(app: AppHandle, gid: String, action: String) -> Re
         }
         if let Some(id) = gid.strip_prefix("video-").and_then(|i| i.parse().ok()) {
             return match action.as_str() {
-                "remove" => { video_stop(id); Ok(()) }
-                "pause" => video_pause(id, true),
-                "resume" => video_pause(id, false),
+                "remove" => { video_stop(&app, id); Ok(()) }
+                "pause" => video_pause(&app, id, true),
+                "resume" => video_pause(&app, id, false),
                 _ => Err("bilinmeyen işlem".into()),
             };
         }
@@ -1748,6 +1992,17 @@ mod tests {
         assert!(child.try_wait().unwrap().is_none(), "it kept running while frozen");
         super::suspend_tree(child.id(), false);
         assert!(child.wait().unwrap().success());
+    }
+
+    #[test]
+    fn video_speed_limit_and_folder_names() {
+        let mut debt = 0.0;
+        // 10 MB in half a second against 1 MB/s: freeze long enough to even it out.
+        assert!((super::freeze_for(&mut debt, 10_000_000, 0.5, 1_000_000) - 9.5).abs() < 0.01);
+        assert_eq!(super::freeze_for(&mut debt, 500_000, 0.5, 1_000_000), 0.0);
+        assert_eq!(super::freeze_for(&mut debt, 10_000_000, 0.5, 0), 0.0);
+        assert_eq!(super::folder_name(" ..\\a:b? "), Some("ab".into()));
+        assert_eq!(super::folder_name(".."), None);
     }
 
     #[test]

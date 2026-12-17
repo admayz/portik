@@ -41,7 +41,7 @@ type TorrentFile = { index: number; path: string; length: number };
 type TorrentData = { name: string; files: TorrentFile[]; base64?: string; magnet?: string };
 type Seg = { start: number; cursor: number; end: number };
 type Choice = { format: string; label: string; size: number | null; approx: boolean; height: number | null };
-type Info = { title: string; choices: Choice[]; subtitles?: { code: string; name: string; automatic: boolean }[] };
+type Info = { list?: string; title: string; choices: Choice[]; subtitles?: { code: string; name: string; automatic: boolean }[] };
 
 const regions = new Intl.DisplayNames(["tr"], { type: "region" });
 const country = (cc: string) => regions.of(cc) ?? cc;
@@ -92,6 +92,8 @@ function VideoPicker({ url, onDone }: { url: string; onDone: () => void }) {
     invoke<Info>("downloads_video_info", { url }).then((i) => live && setInfo(i)).catch((e) => live && setError(String(e)));
     return () => { live = false; };
   }, [url]);
+  // A list of videos gets its own card.
+  if (info?.list !== undefined) return <PlaylistPicker url={url} onDone={onDone} />;
   const isAudio = (c: Choice) => /^audio only/i.test(c.label);
   const shown = info?.choices.filter((c) => isAudio(c) === audio) ?? [];
   const label = (c: Choice) => c.label.replace(/^Audio only/i, "Yalnız ses").replace(/^Most compatible/i, "En uyumlu").replace(/ · /g, " · ");
@@ -145,6 +147,51 @@ function VideoPicker({ url, onDone }: { url: string; onDone: () => void }) {
 
 const LIMITS = [0, 1, 2, 5, 10, 20];
 /** Where each connection started and how far it has got: a bar of the whole file, and a row per connection. */
+const QUALITIES: [string, string][] = [["1080", "1080p"], ["720", "720p"], ["480", "480p"], ["mp3", "Ses (MP3)"]];
+function PlaylistPicker({ url, onDone }: { url: string; onDone: () => void }) {
+  const [list, setList] = useState<{ title: string; entries: { title: string | null; url: string }[] } | null>(null);
+  const [error, setError] = useState("");
+  const [quality, setQuality] = useState("1080");
+  const [off, setOff] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    invoke<NonNullable<typeof list>>("downloads_playlist", { url }).then((l) => live && setList(l)).catch((e) => live && setError(String(e)));
+    return () => { live = false; };
+  }, [url]);
+  const chosen = list?.entries.filter((e) => !off.includes(e.url)) ?? [];
+  const cancel = () => { invoke("downloads_video_cancel", { url }); onDone(); };
+  const start = async () => {
+    const audio = quality === "mp3";
+    const format = audio ? "mp3:0" : `bv*[height<=${quality}]+ba/b[height<=${quality}]`;
+    for (const e of chosen) {
+      await invoke("downloads_video_start", { url: e.url, format, container: audio ? null : "mp4", title: e.title, label: audio ? "Yalnız ses MP3" : `${quality}p MP4`, folder: list?.title });
+    }
+    cancel();
+  };
+  return (
+    <div className="dl-ask">
+      <div className="dl-ask-head">
+        <Film size={16} />
+        <div><b>{list?.title ?? "Liste okunuyor…"}</b><span>{list ? `${chosen.length} / ${list.entries.length} video` : host(url)}</span></div>
+        <button onClick={cancel} title="Vazgeç" aria-label="Vazgeç"><X size={15} /></button>
+      </div>
+      {error && <p className="dl-error">{error}</p>}
+      {list && (
+        <>
+          <div className="dl-seg">{QUALITIES.map(([v, l]) => <button key={v} className={quality === v ? "on" : ""} onClick={() => setQuality(v)}>{l}</button>)}</div>
+          <div className="dl-list-pick">
+            {list.entries.map((e) => <label key={e.url}><input type="checkbox" checked={!off.includes(e.url)} onChange={() => setOff((o) => (o.includes(e.url) ? o.filter((u) => u !== e.url) : [...o, e.url]))} /><span>{e.title ?? e.url}</span></label>)}
+          </div>
+          <div className="dl-gallery">
+            <button onClick={() => setOff(off.length ? [] : list.entries.map((e) => e.url))}>{off.length ? "Hepsini seç" : "Hiçbirini seçme"}</button>
+            <button className="go" disabled={!chosen.length} onClick={start}>{chosen.length} videoyu indir</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Parts({ size: whole, list, title }: { size: number; list: Seg[]; title?: string }) {
   if (!list?.length || !whole) return null;
   return (
@@ -712,7 +759,7 @@ function Downloads() {
                       </>
                     )}
                     {running && <button onClick={() => act(d.gid, "pause")} title="Duraklat" aria-label="Duraklat"><Pause size={15} /></button>}
-                    {d.status === "paused" && <button onClick={() => act(d.gid, "resume")} title="Devam et" aria-label="Devam et"><Play size={15} /></button>}
+                    {(d.status === "paused" || (d.video && d.status === "waiting")) && <button onClick={() => act(d.gid, "resume")} title={d.status === "paused" ? "Devam et" : "Şimdi başlat"} aria-label="Devam et"><Play size={15} /></button>}
                     {d.status === "complete" && d.files?.[0]?.path && (
                       <button onClick={() => invoke("open_download", { path: d.files[0].path.replace(/\//g, "\\"), reveal: true }).catch((e) => setError(String(e)))} title="Klasörde göster" aria-label="Klasörde göster"><Folder size={15} /></button>
                     )}

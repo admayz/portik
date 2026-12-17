@@ -172,3 +172,7 @@
 .dl-stats div { display: flex; flex-direction: column; gap: 1px; }
 .dl-stats span, .dl-stats small { font-size: 11px; opacity: 0.5; }
 .dl-stats b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.dl-list-pick { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; margin: 6px 0; font-size: 12px; }
+.dl-list-pick label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.dl-list-pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-list-pick input { accent-color: var(--nectar-accent, #0a84ff); flex: none; }
