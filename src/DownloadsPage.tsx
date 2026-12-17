@@ -201,7 +201,7 @@ function More({ d, onError }: { d: Item; onError: (e: string) => void }) {
           {conns.map((c, i) => <i key={i} style={{ height: `${Math.max(8, (Number(c.downloadSpeed) * 100) / peak)}%` }} />)}
         </div>
       )}
-      {!d.video && d.status !== "complete" && d.status !== "error" && <Rename d={d} onError={onError} />}
+      {!d.video && !torrent && d.status !== "complete" && d.status !== "error" && <Rename d={d} onError={onError} />}
       {!d.video && d.status !== "complete" && d.status !== "error" && (
         <div className="dl-limit"><span>Bu indirmenin hızı</span>
           {LIMITS.map((m) => (
