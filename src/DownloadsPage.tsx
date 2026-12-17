@@ -520,6 +520,39 @@ function Settings() {
 }
 
 /** Connects the browser extension: the engine serves a small remote control on this computer, and the extension pairs with it. */
+/** The engine's web page for phones on the same network. */
+function Phone() {
+  const [address, setAddress] = useState<string | null>(null);
+  const [on, setOn] = useState(false);
+  const [pairing, setPairing] = useState<{ address: string; code: string } | null>(null);
+  const [error, setError] = useState("");
+  const code = useCallback(() => invoke<{ address: string; code: string }>("downloads_pair").then(setPairing).catch((e) => setError(String(e))), []);
+  useEffect(() => { invoke<string | null>("downloads_phone_on").then((a) => { setAddress(a); setOn(!!a); }).catch((e) => setError(String(e))); }, []);
+  const toggle = () => {
+    const next = !on;
+    setError(""); setPairing(null); setOn(next);
+    invoke<string | null>("downloads_phone_set", { on: next }).then((a) => { setAddress(a); if (next) code(); }).catch((e) => { setError(String(e)); setOn(!next); });
+  };
+  return (
+    <>
+      <div className="dl-prefs">
+        <Pref name="Telefondan erişim" hint="Aynı Wi-Fi'daki telefonun tarayıcısından yönet. Eşleştirme kodu olmadan girilemez.">
+          <Switch on={!!on} onClick={toggle} label="Telefondan erişim" />
+        </Pref>
+      </div>
+      {error && <p className="dl-error">{error}</p>}
+      {on && !pairing && <div className="dl-gallery"><button onClick={code}>Adresi ve kodu göster</button></div>}
+      {on && pairing && (
+        <div className="dl-steps">
+          <div><i>1</i><p>Telefonda <code>{address}</code> adresini aç. Sertifika uyarısı bir kez çıkar, devam et. Windows güvenlik duvarı sorarsa özel ağlara izin ver.</p></div>
+          <div><i>2</i><p>Bu kodu gir:</p></div>
+          <div className="dl-codebox"><code className="dl-code">{pairing.code}</code><button onClick={code}>Yeni kod</button></div>
+        </div>
+      )}
+    </>
+  );
+}
+
 function Browser({ onBack }: { onBack: () => void }) {
   const [on, setOn] = useState<boolean | null>(null);
   const [pairing, setPairing] = useState<{ address: string; code: string } | null>(null);
@@ -550,6 +583,7 @@ function Browser({ onBack }: { onBack: () => void }) {
       )}
       {on && !pairing && !error && <p className="dl-note">Hazırlanıyor…</p>}
       <p className="dl-note">Giriş gerektiren indirmeler tarayıcıda kalır (çerezler gönderilmez).</p>
+      <Phone />
     </div>
   );
 }
@@ -625,7 +659,7 @@ function Downloads() {
         <b data-tauri-drag-region>İndirmeler</b>
         {speed > 0 && <span className="dl-speed">{size(speed)}/sn</span>}
         <button onClick={() => { setPrefs((v) => !v); setView("list"); }} className={prefs ? "on" : ""} title="Parça sayısı ve hız sınırı" aria-label="Ayarlar"><SlidersHorizontal size={15} /></button>
-        <button onClick={() => setView((v) => (v === "list" ? "browser" : "list"))} title="Tarayıcı eklentisi" aria-label="Tarayıcı eklentisi"><Plug size={15} /></button>
+        <button onClick={() => setView((v) => (v === "list" ? "browser" : "list"))} title="Tarayıcı eklentisi ve telefon" aria-label="Tarayıcı eklentisi ve telefon"><Plug size={15} /></button>
         <button onClick={() => invoke("popup_hide")} title="Kapat (Esc)" aria-label="Kapat"><X size={15} /></button>
       </div>
       {view === "browser" ? <Browser onBack={() => setView("list")} /> : view === "torrent" && tor ? <TorrentPicker data={tor} onBack={() => setView("list")} onAdded={read} /> : view === "grab" ? <Grabber onBack={() => setView("list")} onAdded={read} /> : <>

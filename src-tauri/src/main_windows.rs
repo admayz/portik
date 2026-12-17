@@ -317,6 +317,8 @@ fn main() {
             crate::downloads::downloads_gallery_install,
             crate::downloads::downloads_gallery,
             crate::downloads::downloads_open_engine,
+            crate::downloads::downloads_phone_on,
+            crate::downloads::downloads_phone_set,
             crate::downloads::downloads_video_info,
             crate::downloads::downloads_video_start,
             crate::downloads::downloads_video_cancel,

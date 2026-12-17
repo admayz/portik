@@ -81,6 +81,7 @@ Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anef
 - **Torrent:** `.torrent` ve magnet için inmeden önce dosya seçimi. Klasörde aynı adlı dosyalar varsa numaralı yeni klasöre iner. İnmeye başlamış torrent'in seçimi değiştirilemez.
 - **Video:** kalite, MP3, altyazı (videonun içine gömülür), bölümlere ayırma.
 - **Kuyruk:** aynı anda inen sayısı, sıra değiştirme, zamanlayıcı (uyandırma dahil), bitince uyku ya da kapatma. Zamanlayıcı tarayıcı eklentisinden gelenleri de bekletir.
+- **Telefondan erişim:** fiş düğmesinin altındaki anahtar motoru ev ağına açar; telefon eşleştirme koduyla bağlanır. Ev dışından erişim için Tailscale gibi bir VPN kullan, modemde port açma.
 - **Ayarlar:** parça sayısı, hız sınırı, türüne göre klasörleme, siteye özel kurallar, istatistik. Debrid hesapları motorun kendi penceresinde (Options → Accounts) eklenir.
 
 Sunucunun ve torrent eşlerinin ülkesi, veri klasöründeki `mdm\countries.bin` tablosundan bulunur (yoksa ülke gösterilmez): [IP Geolocation by DB-IP](https://db-ip.com), CC BY 4.0.

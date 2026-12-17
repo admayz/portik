@@ -51,6 +51,74 @@ fn browser_mode(app: &AppHandle) -> bool {
 }
 
 /// The engine lives in an `mdm` folder next to Nectar.
+/// Phone access: the engine's web page, open to the home network (devices still pair with a code).
+fn phone_mode(app: &AppHandle) -> bool {
+    data_dir(app).is_ok_and(|d| d.join("phone-on").exists())
+}
+
+/// The engine stays up while something outside Nectar may add downloads.
+fn serving(app: &AppHandle) -> bool {
+    browser_mode(app) || phone_mode(app)
+}
+
+/// The engine's web page: off, or for this computer. It never listens on the network itself (phones come through `bridge`).
+fn remote_env(app: &AppHandle) -> [(&'static str, &'static str); 2] {
+    [("MDM_REMOTE", if serving(app) { "on" } else { "off" }), ("MDM_REMOTE_LISTEN", "127.0.0.1")]
+}
+
+const WEB_PORT: u16 = 8463;
+/// Where the bridge listens, while it does.
+static BRIDGE: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
+
+/// This computer's address on the home network (never a public one).
+fn lan_ip() -> Option<std::net::Ipv4Addr> {
+    let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    socket.connect("192.0.2.1:9").ok()?; // nothing is sent: it only picks the outgoing adapter
+    match socket.local_addr().ok()?.ip() {
+        std::net::IpAddr::V4(ip) if ip.is_private() => Some(ip),
+        _ => None,
+    }
+}
+
+/// Passes each connection to the home network address on to the engine's page, byte for byte (its TLS and pairing stay).
+/// The engine itself can only listen on one of the two, and the browser extension needs this computer's.
+fn bridge(listener: std::net::TcpListener, target: std::net::SocketAddr, on: impl Fn(std::net::SocketAddr) -> bool + Send + 'static) {
+    std::thread::spawn(move || {
+        let Ok(here) = listener.local_addr() else { return };
+        for client in listener.incoming().flatten() {
+            if !on(here) {
+                break;
+            }
+            let Ok(server) = std::net::TcpStream::connect(target) else { continue };
+            for (from, to) in [(client.try_clone(), server.try_clone()), (server.try_clone(), client.try_clone())] {
+                let (Ok(mut from), Ok(mut to)) = (from, to) else { continue };
+                std::thread::spawn(move || {
+                    let _ = std::io::copy(&mut from, &mut to);
+                    let _ = to.shutdown(std::net::Shutdown::Write);
+                });
+            }
+        }
+    });
+}
+
+/// Opens or closes the bridge to match the switch; gives the address a phone should open.
+fn sync_bridge(app: &AppHandle) -> Result<Option<String>, String> {
+    let mut current = BRIDGE.lock().map_err(|e| e.to_string())?;
+    let want = if phone_mode(app) { Some(std::net::SocketAddr::from((lan_ip().ok_or("Ev ağı bağlantısı bulunamadı")?, WEB_PORT))) } else { None };
+    if *current != want {
+        // The old listener leaves on its next connection, so give it one.
+        if let Some(old) = current.take() {
+            let _ = std::net::TcpStream::connect_timeout(&old, Duration::from_millis(500));
+        }
+        if let Some(addr) = want {
+            let listener = std::net::TcpListener::bind(addr).map_err(|e| format!("Ağ kapısı açılamadı: {e}"))?;
+            *current = Some(addr);
+            bridge(listener, std::net::SocketAddr::from(([127, 0, 0, 1], WEB_PORT)), |here| BRIDGE.lock().is_ok_and(|b| *b == Some(here)));
+        }
+    }
+    Ok(want.map(|a| format!("https://{a}/")))
+}
+
 fn engine_exe() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?.parent()?.join("mdm").join("misterdownloadmanager.exe");
     exe.is_file().then_some(exe)
@@ -98,8 +166,7 @@ fn ensure(app: &AppHandle) -> Result<String, String> {
         let downloads = crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?;
         let child = Command::new(exe)
             .arg("--headless").arg("--data").arg(data_dir(app)?).arg("--downloads").arg(downloads)
-            .env("MDM_REMOTE", if browser_mode(app) { "on" } else { "off" })
-            .env("MDM_REMOTE_LISTEN", "127.0.0.1")
+            .envs(remote_env(app))
             .env("MDM_ARIA2", "on")
             .env("MDM_ARIA2_PORT", PORT.to_string())
             .env("MDM_ARIA2_SECRET", &secret)
@@ -842,7 +909,7 @@ fn watch(app: AppHandle, secret: String) {
             // Seeding torrents count as work, as do queued downloads; paused ones don't.
             let busy = shown || queued || active.as_array().is_some_and(|a| !a.is_empty());
             idle = if busy { 0 } else { idle + 1 };
-            if idle >= 30 && !browser_mode(&app) {
+            if idle >= 30 && !serving(&app) {
                 stop(&app);
                 break;
             }
@@ -858,7 +925,8 @@ pub fn start(app: AppHandle) {
     sync_wake(&app);
     scheduler(app.clone());
     std::thread::spawn(move || {
-        if browser_mode(&app) {
+        if serving(&app) {
+            let _ = sync_bridge(&app);
             let _ = ensure(&app);
             return;
         }
@@ -1309,8 +1377,7 @@ pub async fn downloads_open_engine(app: AppHandle) -> Result<(), String> {
         let downloads = crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?;
         Command::new(engine_exe().ok_or("İndirme motoru kurulu değil")?)
             .arg("--data").arg(data_dir(&app)?).arg("--downloads").arg(downloads)
-            .env("MDM_REMOTE", if browser_mode(&app) { "on" } else { "off" })
-            .env("MDM_REMOTE_LISTEN", "127.0.0.1")
+            .envs(remote_env(&app))
             .env("MDM_ARIA2", "on")
             .env("MDM_ARIA2_PORT", PORT.to_string())
             .env("MDM_ARIA2_SECRET", &secret)
@@ -1521,6 +1588,25 @@ pub struct Pairing {
 }
 
 /// Is browser mode on?
+/// The address a phone should open, while phone access is on.
+#[tauri::command]
+pub async fn downloads_phone_on(app: AppHandle) -> Result<Option<String>, String> {
+    blocking(move || sync_bridge(&app)).await
+}
+
+#[tauri::command]
+pub async fn downloads_phone_set(app: AppHandle, on: bool) -> Result<Option<String>, String> {
+    blocking(move || {
+        let flag = data_dir(&app)?.join("phone-on");
+        if on { std::fs::write(&flag, b"").map_err(|e| e.to_string())? } else { let _ = std::fs::remove_file(&flag); }
+        let address = sync_bridge(&app)?;
+        stop(&app);
+        ensure(&app)?;
+        Ok(address)
+    })
+    .await
+}
+
 #[tauri::command]
 pub fn downloads_browser_on(app: AppHandle) -> bool {
     browser_mode(&app)
@@ -1542,8 +1628,8 @@ pub async fn downloads_browser_set(app: AppHandle, on: bool) -> Result<(), Strin
 #[tauri::command]
 pub async fn downloads_pair(app: AppHandle) -> Result<Pairing, String> {
     blocking(move || {
-        if !browser_mode(&app) {
-            return Err("Tarayıcı bağlantısı kapalı".into());
+        if !serving(&app) {
+            return Err("Bağlantı kapalı".into());
         }
         ensure(&app)?;
         // Next to the engine the tool may be blocked by antivirus, so the copy in the data folder comes first.
@@ -1575,6 +1661,27 @@ mod tests {
         assert_eq!(super::magnet_name("magnet:?xt=urn:btih:A&dn=My+Game"), "My Game");
         let day = 86_400;
         assert_eq!(super::totals(&format!("{} 5 a\n{} 7 b\nbroken\n", 100 * day, 80 * day), 100 * day), [(1, 5), (1, 5), (2, 12), (2, 12)]);
+    }
+
+    #[test]
+    fn bridge_passes_bytes_both_ways() {
+        use std::io::{Read, Write};
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let target = server.local_addr().unwrap();
+        std::thread::spawn(move || {
+            let (mut c, _) = server.accept().unwrap();
+            let mut b = [0; 4];
+            c.read_exact(&mut b).unwrap();
+            c.write_all(&b).unwrap();
+        });
+        let front = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = front.local_addr().unwrap();
+        super::bridge(front, target, |_| true);
+        let mut c = std::net::TcpStream::connect(addr).unwrap();
+        c.write_all(b"ping").unwrap();
+        let mut got = Vec::new();
+        c.read_to_end(&mut got).unwrap();
+        assert_eq!(got, b"ping");
     }
 
     #[test]
