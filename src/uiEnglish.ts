@@ -801,11 +801,30 @@ export function english(text: string, depth = 0): string {
 
 const ATTRIBUTES = ["title", "placeholder", "aria-label", "alt"];
 
+const turkishNow = () => uiLanguage() === "tr";
+let turkish = turkishNow();
+/** What each swapped text or attribute was before and after, so switching back to Turkish can restore it. */
+const swapped = new WeakMap<Node, Map<string, [string, string]>>();
+
+function swap(node: Node, slot: string, value: string): string {
+  let slots = swapped.get(node);
+  if (turkish) {
+    const seen = slots?.get(slot);
+    return seen && seen[1] === value ? seen[0] : value;
+  }
+  const next = english(value);
+  if (next !== value) {
+    if (!slots) swapped.set(node, (slots = new Map()));
+    slots.set(slot, [value, next]);
+  }
+  return next;
+}
+
 function translate(node: Node) {
   if (node.nodeType === Node.TEXT_NODE) {
     // What the user typed or copied is theirs.
     if (node.parentElement?.closest("textarea, [contenteditable], [data-user-text]")) return;
-    const next = english(node.nodeValue ?? "");
+    const next = swap(node, "", node.nodeValue ?? "");
     if (next !== node.nodeValue) node.nodeValue = next;
     return;
   }
@@ -813,14 +832,24 @@ function translate(node: Node) {
   for (const name of ATTRIBUTES) {
     const value = node.getAttribute(name);
     if (value === null) continue;
-    const next = english(value);
+    const next = swap(node, name, value);
     if (next !== value) node.setAttribute(name, next);
   }
   node.childNodes.forEach(translate);
 }
 
+/** Windows are kept alive, so what is already on screen has to follow a change of language. */
+function followLanguage() {
+  if (turkish === turkishNow()) return;
+  turkish = !turkish;
+  translate(document.documentElement);
+}
+
+window.addEventListener("storage", followLanguage);
+
 new MutationObserver((changes) => {
-  if (uiLanguage() === "tr") return;
+  followLanguage();
+  if (turkish) return;
   for (const change of changes) {
     if (change.type === "childList") change.addedNodes.forEach(translate);
     else translate(change.target);
