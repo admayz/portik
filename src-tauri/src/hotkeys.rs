@@ -47,6 +47,9 @@ const TRANSLATE_SELECTION: i32 = 9;
 const RECORD: i32 = 10;
 /// Alt+Shift+I: the downloads window.
 const DOWNLOADS: i32 = 11;
+/// Alt+Shift+Y: translate what is typed. Alt+Shift+A: ask a question.
+const TYPED: i32 = 12;
+const ASK: i32 = 13;
 
 /// Registers the first of these that no other program holds.
 fn register_first(id: i32, what: &str, choices: &[(HOT_KEY_MODIFIERS, u32)]) {
@@ -80,6 +83,8 @@ fn register_shot(app: &AppHandle) {
     register_or(app, TRANSLATE_SELECTION, "nectar-selection-hotkey", "selection translation (Alt+Shift+D)", alt_shift('D'));
     register_or(app, RECORD, "nectar-record-hotkey", "screen recording (Alt+Shift+V)", alt_shift('V'));
     register_or(app, DOWNLOADS, "nectar-downloads-hotkey", "downloads (Alt+Shift+I)", alt_shift('I'));
+    register_or(app, TYPED, "nectar-typed-hotkey", "typed translation (Alt+Shift+Y)", alt_shift('Y'));
+    register_or(app, ASK, "nectar-ask-hotkey", "asking a question (Alt+Shift+A)", alt_shift('A'));
 }
 
 fn register(app: &AppHandle, id: i32, setting: &str) {
@@ -119,6 +124,8 @@ fn apply(app: &AppHandle) {
     let _ = unsafe { UnregisterHotKey(None, TRANSLATE_SELECTION) };
     let _ = unsafe { UnregisterHotKey(None, RECORD) };
     let _ = unsafe { UnregisterHotKey(None, DOWNLOADS) };
+    let _ = unsafe { UnregisterHotKey(None, TYPED) };
+    let _ = unsafe { UnregisterHotKey(None, ASK) };
     register_shot(app);
 }
 
@@ -149,6 +156,12 @@ pub fn start(app: AppHandle) {
                         } else {
                             crate::shot::start(&app, crate::shot::RECORD);
                         }
+                    }
+                    if msg.wParam.0 == TYPED as usize {
+                        crate::translate::open_typed(&app);
+                    }
+                    if msg.wParam.0 == ASK as usize {
+                        crate::translate::open_ask(&app);
                     }
                     if msg.wParam.0 == DOWNLOADS as usize {
                         crate::downloads::show(&app);

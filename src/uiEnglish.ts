@@ -765,6 +765,18 @@ Dinle ~ Listen
 {} sa {} dk ~ {} h {} min
 {} sa ~ {} h
 {} g ~ {} d
+Yazarak çeviri ~ Typed translation
+Yaz, anında çevrilsin ~ Type and it translates
+Sor ~ Ask
+OpenCode ile konuş ~ Talk to OpenCode
+Çevrilecek yazıyı yaz ~ Type the text to translate
+Bir şey sor. Cevabı OpenCode verir; dosyalarına dokunmaz. ~ Ask anything. OpenCode answers; it never touches your files.
+Düşünüyor… ~ Thinking…
+Sor ve Enter'a bas ~ Ask and press Enter
+Gönder ~ Send
+Son cevabı kopyala ~ Copy the last answer
+Çevrildi · panoya kopyalandı ~ Translated · copied to clipboard
+Ekran çevirisi ~ Screen translation
 `;
 
 const exact = new Map<string, string>();

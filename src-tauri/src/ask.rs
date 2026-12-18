@@ -1,0 +1,94 @@
+//! Asking questions from the notch's window: the user's own OpenCode answers, so no key lives in Portik.
+//! It runs read-only (the "plan" agent) in an empty folder, so a question can never change a file.
+use std::io::Read;
+use std::os::windows::process::CommandExt;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::sync::mpsc;
+use std::time::Duration;
+
+#[derive(serde::Serialize, Debug)]
+pub struct Answer {
+    text: String,
+    session: String,
+}
+
+/// opencode.exe from the PATH, from npm's shim folder, or from its own installer's folder.
+fn find() -> Option<PathBuf> {
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+    if let Some(home) = std::env::var_os("USERPROFILE") {
+        dirs.push(PathBuf::from(home).join(".opencode").join("bin"));
+    }
+    if let Some(roaming) = std::env::var_os("APPDATA") {
+        dirs.push(PathBuf::from(roaming).join("npm"));
+    }
+    dirs.iter()
+        .flat_map(|d| [d.join("opencode.exe"), d.join("node_modules").join("opencode-ai").join("bin").join("opencode.exe")])
+        .find(|p| p.is_file())
+}
+
+fn run(prompt: String, session: Option<String>) -> Result<Answer, String> {
+    let exe = find().ok_or("OpenCode kurulu değil (npm i -g opencode-ai) ya da PATH'te yok")?;
+    let dir = std::env::temp_dir().join("portik-ask");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let mut cmd = Command::new(exe);
+    cmd.args(["run", "--format", "json", "--agent", "plan", "--dir"]).arg(&dir);
+    if let Some(id) = session.filter(|s| s.starts_with("ses_")) {
+        cmd.args(["-s", &id]);
+    }
+    // After "--" so a question that starts with a dash is still a question.
+    let mut child = cmd.arg("--").arg(prompt).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(0x0800_0000).spawn().map_err(|e| e.to_string())?;
+    let mut out = child.stdout.take().ok_or("OpenCode açılmadı")?;
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let mut s = String::new();
+        let _ = out.read_to_string(&mut s);
+        let _ = tx.send(s);
+    });
+    let Ok(raw) = rx.recv_timeout(Duration::from_secs(180)) else {
+        let _ = child.kill();
+        return Err("OpenCode 3 dakikada cevap vermedi".into());
+    };
+    let _ = child.wait();
+    parse(&raw)
+}
+
+/// One JSON event per line: the answer is in the "text" ones, the conversation's id in all of them.
+fn parse(raw: &str) -> Result<Answer, String> {
+    let (mut text, mut session, mut problem) = (Vec::new(), String::new(), None);
+    for line in raw.lines() {
+        let Ok(event) = serde_json::from_str::<serde_json::Value>(line) else { continue };
+        if let Some(id) = event["sessionID"].as_str() {
+            session = id.to_string();
+        }
+        match event["type"].as_str() {
+            Some("text") => text.extend(event["part"]["text"].as_str().map(str::to_string)),
+            Some("error") => problem = event["error"]["data"]["message"].as_str().or(event["error"]["message"].as_str()).map(str::to_string),
+            _ => {}
+        }
+    }
+    let text = text.join("\n\n");
+    if text.trim().is_empty() {
+        return Err(problem.unwrap_or_else(|| "Cevap gelmedi: OpenCode'a bir model bağlı mı? (opencode auth login)".into()));
+    }
+    Ok(Answer { text, session })
+}
+
+#[tauri::command]
+pub async fn ask_opencode(prompt: String, session: Option<String>) -> Result<Answer, String> {
+    if prompt.trim().is_empty() || prompt.chars().count() > 8000 {
+        return Err("Soru boş ya da 8000 harften uzun".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || run(prompt, session)).await.map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn answer_and_session_come_out_of_the_events() {
+        let raw = "{\"type\":\"step_start\",\"sessionID\":\"ses_a\"}\nnot json\n{\"type\":\"text\",\"sessionID\":\"ses_a\",\"part\":{\"text\":\"pong\"}}\n";
+        let a = super::parse(raw).unwrap();
+        assert_eq!((a.text.as_str(), a.session.as_str()), ("pong", "ses_a"));
+        assert!(super::parse("{\"type\":\"error\",\"error\":{\"data\":{\"message\":\"no model\"}}}").unwrap_err().contains("no model"));
+    }
+}

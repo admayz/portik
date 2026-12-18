@@ -3774,3 +3774,6 @@ img {
 
 /* Notch music player: breathing room around the shared card */
 .cmp-notch { padding: 12px 16px 0; box-sizing: border-box; width: 100%; }
+
+/* A translation is read in full, so it gets more lines than a notification. */
+.toast-body.long { -webkit-line-clamp: 6; opacity: 1; }

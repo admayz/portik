@@ -584,7 +584,7 @@ function App() {
       clearTimeout(clear);
       const listening = song && event.payload.title === LISTENING;
       const key = event.payload.app === "Klavye"; // a blink, not a notification
-      const stay = listening ? 30_000 : song ? 10_000 : key ? 1500 : 6000;
+      const stay = listening ? 30_000 : song ? 10_000 : key ? 1500 : event.payload.app === "Ekran çevirisi" ? 12_000 : 6000;
       setToast(event.payload);
       if (!listening && !key) {
         setToastHistory((h) => [{ ...event.payload, at: Date.now() }, ...h].slice(0, 20));
@@ -2346,7 +2346,7 @@ function App() {
     if (!isExpanded || isHidden) {
       return isImpacted ? 28.9 : 44.2;
     }
-    if (toastOpen) return (toast?.body ? 128 : 104) + (toast?.path ? 32 : 0);
+    if (toastOpen) return (toast?.body ? (toast.app === "Ekran çevirisi" ? 190 : 128) : 104) + (toast?.path ? 32 : 0);
     if (agentLive || timerLive) return 62;
     if (nectarMode === 'agent') {
       const ask = agentActivity?.ask;
@@ -3322,7 +3322,7 @@ function App() {
                     <div className="toast-text">
                       <span className="toast-app">{toast.app}</span>
                       {toast.title && <b className="toast-title">{toast.title}</b>}
-                      {toast.body && <span className="toast-body">{toast.body}</span>}
+                      {toast.body && <span className={`toast-body${toast.app === "Ekran çevirisi" ? " long" : ""}`}>{toast.body}</span>}
                       {toast.path && (
                         <div className="toast-actions">
                           {([["Aç", false], ["Klasörde göster", true]] as const).map(([label, reveal]) => (

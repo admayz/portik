@@ -6,7 +6,7 @@ import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Copy, Download, Droplets, FolderOpen, GripVertical, Highlighter, Languages, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, QrCode, ScanText, Square, SquareDashedMousePointer, Type, Undo2, Video, X } from "lucide-react";
 import "./ShotPage.css";
@@ -16,6 +16,8 @@ type P = { x: number; y: number };
 type Shape = "circle" | "square" | "diamond" | "pin";
 type Mark = { tool: Tool; color: string; size: number; points: P[]; text?: string; shape?: Shape };
 type Box = { x: number; y: number; w: number; h: number };
+/** The notch gives this card more room (see App.tsx). */
+const TRANSLATED = "Ekran çevirisi";
 type Mode = "shot" | "color" | "translate" | "record";
 
 /** A "1" in a ring says what the tool does better than any list symbol. */
@@ -224,7 +226,14 @@ function Shot() {
     const made = await render();
     if (!made) return;
     const answer = await invoke<string>("shot_translate", made.bytes).then((text) => ({ text }), (e) => ({ error: String(e) }));
-    if (asked.current === mine) setTranslation(answer); // the selection may have changed while waiting
+    if (asked.current !== mine) return; // the selection may have changed while waiting
+    if ("text" in answer) {
+      // The answer belongs in the notch, and on the clipboard.
+      await invoke("copy_to_clipboard", { text: answer.text }).catch(() => { });
+      await emit("notification-toast", { app: TRANSLATED, title: "Çevrildi · panoya kopyalandı", body: answer.text });
+      return close();
+    }
+    setTranslation(answer);
   };
 
   const copyTranslation = useCallback(() => {

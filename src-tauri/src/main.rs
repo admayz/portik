@@ -44,6 +44,7 @@ mod i18n;
 #[cfg(windows)] mod shot;
 #[cfg(windows)] mod share;
 #[cfg(windows)] mod translate;
+#[cfg(windows)] mod ask;
 #[cfg(windows)] mod timers;
 #[cfg(windows)] mod qr;
 #[cfg(windows)] mod record;
