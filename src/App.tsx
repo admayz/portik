@@ -2353,7 +2353,7 @@ function App() {
       const totalWidgets = Math.max(statusWidgets.left.length, statusWidgets.right.length) * 2;
       return Math.min(200 + totalWidgets * 65, 530) + dualClockExtra;
     }
-    if (isMusicMode && isHovered) return mediaLayout === 'compact' ? (lyricsOpen && lyrics ? 720 : 400) : 340;
+    if (isMusicMode && isHovered) return mediaLayout === 'compact' ? (lyricsOpen && lyrics ? 780 : 400) : 340;
     if (notchToast && !isHovered) return 360;
     if (toastOpen) return 360;
     if (agentLive || timerLive) return 340;

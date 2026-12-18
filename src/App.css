@@ -3811,9 +3811,10 @@ img {
 
 /* Lyrics beside the player: the card keeps its width, the lines sit on its right. */
 .cmp-with-lyrics { display: flex; gap: 18px; }
-.cmp-with-lyrics .cmp-main { flex: 0 0 368px; min-width: 0; }
+.cmp-with-lyrics .cmp-main { flex: 0 0 340px; min-width: 0; }
 .lyr-side { flex: 1; min-width: 0; height: 168px; margin-top: 4px; padding-left: 18px; border-left: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); }
-.lyr-side .lyr { align-items: flex-start; text-align: left; gap: 10px; }
-.lyr-side .lyr-cur { font-size: 19px; }
-.lyr-side .lyr-dim { white-space: normal; font-size: 15px; font-weight: 600; opacity: 0.35; }
+.lyr-side .lyr { align-items: flex-start; text-align: left; gap: 10px; width: 100%; }
+.lyr-side .lyr > * { width: 100%; min-width: 0; overflow-wrap: anywhere; white-space: normal; text-overflow: clip; }
+.lyr-side .lyr-cur { font-size: 17px; }
+.lyr-side .lyr-dim { white-space: normal; font-size: 14px; font-weight: 600; opacity: 0.35; }
 .lyr-side .lyr-far { opacity: 0.2; }
