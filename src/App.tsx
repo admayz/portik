@@ -1373,14 +1373,15 @@ function App() {
     const availableModes = availableNotchModes();
 
     if (nectarMode === 'agent') { if (availableModes[0]) setNectarMode(availableModes[0]); return; }
-    if (nectarMode === 'ask') return; // not a tab: the panel closes itself
-    const currentIndex = availableModes.indexOf(nectarMode);
+    // Ask and Translate are the last two stops, after the panels.
+    const stops: string[] = [...availableModes, 'ask', 'translate'];
+    const currentIndex = stops.indexOf(nectarMode === 'ask' ? askTab : nectarMode);
     if (currentIndex === -1) return;
 
-    const nextIndex = (currentIndex + direction + availableModes.length) % availableModes.length;
-    const nextMode = availableModes[nextIndex];
+    const nextMode = stops[(currentIndex + direction + stops.length) % stops.length];
+    if (nextMode === 'ask' || nextMode === 'translate') { setAskTab(nextMode); setNectarMode('ask'); return; }
     manualMusicRef.current = nextMode === 'music';
-    setNectarMode(nextMode);
+    setNectarMode(nextMode as typeof nectarMode);
     tourSignal('panel');
   };
 
@@ -2078,13 +2079,13 @@ function App() {
       return;
     }
     if (nectarMode === 'agent') { const first = availableNotchModes()[0]; if (first) setNectarMode(first); return; }
-    if (nectarMode === 'ask') return;
-    const modes = availableNotchModes();
-    const index = modes.indexOf(nectarMode);
+    const modes: string[] = [...availableNotchModes(), 'ask', 'translate'];
+    const index = modes.indexOf(nectarMode === 'ask' ? askTab : nectarMode);
     if (index === -1 || modes.length < 2) return;
     const next = modes[(index + 1) % modes.length];
+    if (next === 'ask' || next === 'translate') { setAskTab(next); setNectarMode('ask'); return; }
     manualMusicRef.current = next === 'music';
-    setNectarMode(next);
+    setNectarMode(next as typeof nectarMode);
   };
 
   const conditionLabel = (condition: string) => {
@@ -2269,7 +2270,7 @@ function App() {
   // Music mode shows any time we have media info (playing or paused) and music mode setting is enabled
   const isMusicMode = mediaInfo.has_media && nectarMode === 'music' && settingsMusicModeEnabled;
   // Lyrics beside the player: on or off, and it stays that way.
-  const [lyricsOpen, setLyricsOpenState] = useState(() => localStorage.getItem("nectar-lyrics-open") === "true");
+  const [lyricsOpen, setLyricsOpenState] = useState(() => localStorage.getItem("nectar-lyrics-open") !== "false");
   const setLyricsOpen = (open: boolean) => { setLyricsOpenState(open); localStorage.setItem("nectar-lyrics-open", String(open)); };
   const lyrics = useLyrics(mediaInfo.title, mediaInfo.artist, mediaInfo.duration_ms ?? 0, isMusicMode && isHovered && mediaLayout === 'compact');
 

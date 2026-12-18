@@ -1,5 +1,5 @@
 import { useAnimation, motion } from 'framer-motion';
-import { SkipBack, SkipForward, ChevronRight, AudioLines } from 'lucide-react';
+import { SkipBack, SkipForward, ChevronRight, AudioLines, MicVocal } from 'lucide-react';
 import { identifySong, useSongs } from './components/songId';
 import { useT } from './i18n';
 import { MediaSourceButton, type MediaSession } from "./components/MediaSourceButton";
@@ -84,6 +84,11 @@ export function CompactMediaPlayer({
       top={
         <>
           <MediaSourceButton sessions={sessions} />
+          {lyrics && (
+            <button className={`music-calendar-btn${side ? " on" : ""}`} onClick={() => onLyricsOpen(!lyricsOpen)} title={side ? "Sözleri kapat" : "Sözleri aç"} aria-label="Sözler">
+              <MicVocal size={15} strokeWidth={1.9} />
+            </button>
+          )}
           <button className="music-calendar-btn" onClick={identifySong} title="Şarkıyı tanı" aria-label="Şarkıyı tanı">
             <AudioLines size={15} strokeWidth={1.9} />
           </button>
