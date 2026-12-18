@@ -12,6 +12,11 @@ type Turn = { role: "me" | "it"; text: string; failed?: boolean };
 let history: Turn[] = [];
 let session = "";
 let typed = "";
+const LANGS = ["Turkish", "English", "German", "French", "Spanish", "Italian", "Russian", "Arabic", "Japanese", "Korean", "Chinese"];
+const LANG_TR: Record<string, string> = { auto: "Algıla", Turkish: "Türkçe", English: "İngilizce", German: "Almanca", French: "Fransızca", Spanish: "İspanyolca", Italian: "İtalyanca", Russian: "Rusça", Arabic: "Arapça", Japanese: "Japonca", Korean: "Korece", Chinese: "Çince" };
+let fromLang = "auto";
+let toLang = "English";
+const LIMIT = 800;
 
 const copy = (text: string) => invoke("copy_to_clipboard", { text }).catch(() => { });
 
@@ -20,6 +25,8 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [source, setSource] = useState(typed);
+  const [from, setFrom] = useState(fromLang);
+  const [to, setTo] = useState(toLang);
   const [answer, setAnswer] = useState<{ text?: string; error?: string }>({});
   const asked = useRef(0);
   const end = useRef<HTMLDivElement>(null);
@@ -27,7 +34,7 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
   const translating = tab === "translate";
 
   useEffect(() => { history = turns; }, [turns]);
-  useEffect(() => { typed = source; }, [source]);
+  useEffect(() => { typed = source; fromLang = from; toLang = to; }, [source, from, to]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns, busy]);
   useEffect(() => { const t = setTimeout(() => box.current?.focus(), 120); return () => clearTimeout(t); }, [tab]);
 
@@ -54,11 +61,11 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
     const mine = ++asked.current;
     if (!source.trim()) { setAnswer({}); return; }
     const wait = setTimeout(async () => {
-      const next = await invoke<string>("translate_text", { text: source }).then((t) => ({ text: t }), (e) => ({ error: String(e) }));
+      const next = await invoke<string>("translate_to", { text: source, from, to }).then((t) => ({ text: t }), (e) => ({ error: String(e) }));
       if (asked.current === mine) setAnswer(next);
     }, 600);
     return () => clearTimeout(wait);
-  }, [source]);
+  }, [source, from, to]);
 
   const send = async () => {
     const question = draft.trim();
@@ -81,30 +88,57 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
     if (translating) { if (answer.text) copy(answer.text); } else send();
   };
 
+  const Pick = ({ value, set, auto }: { value: string; set: (v: string) => void; auto?: boolean }) => (
+    <select className="ap-lang" value={value} onChange={(e) => set(e.target.value)}>
+      {auto && <option value="auto">{LANG_TR.auto}</option>}
+      {LANGS.map((l) => <option key={l} value={l}>{LANG_TR[l]}</option>)}
+    </select>
+  );
+  const swap = () => { if (from === "auto") return; setFrom(to); setTo(from); if (answer.text) setSource(answer.text); };
+
+  if (translating) {
+    return (
+      <div className="ap">
+        <div className="ap-bar ap-top">
+          <span className="ap-eyes" aria-hidden="true"><i /><i /></span>
+          <b>Çeviri</b>
+          <button className="on" onClick={() => onTab("ask")} aria-label="Sor" title="Sor (Alt+Shift+A)"><Languages size={17} /></button>
+        </div>
+        <div className="ap-langs">
+          <Pick value={from} set={setFrom} auto />
+          <button className="ap-swap" onClick={swap} aria-label="Dilleri değiştir">⇄</button>
+          <Pick value={to} set={setTo} />
+        </div>
+        <div className="ap-pair">
+          <div className="ap-box">
+            <textarea ref={box} spellCheck={false} maxLength={LIMIT} value={source} placeholder="Çevrilecek yazıyı yaz" onChange={(e) => setSource(e.target.value)} onKeyDown={onKey} />
+            <span className="ap-count">{source.length} / {LIMIT}</span>
+          </div>
+          <div className="ap-box" data-user-text>
+            <div className={`ap-result${answer.text ? "" : " ap-quiet"}`}>{answer.text ?? answer.error ?? (source.trim() ? "Çevriliyor…" : "")}</div>
+            <button className="ap-copy" disabled={!answer.text} onClick={() => answer.text && copy(answer.text)}>Kopyala</button>
+          </div>
+        </div>
+        <div className="ap-hint">Enter çeviriyi kopyalar · Shift+Enter yeni satır · Esc kapat</div>
+      </div>
+    );
+  }
+
   return (
     <div className="ap">
       <div className="ap-bar">
         <span className={`ap-eyes${busy ? " on" : ""}`} aria-hidden="true"><i /><i /></span>
-        <textarea ref={box} rows={1} spellCheck={false} value={translating ? source : draft}
-          placeholder={translating ? "Çevrilecek yazıyı yaz" : "Bir şey sor"}
-          onChange={(e) => (translating ? setSource(e.target.value) : setDraft(e.target.value))}
-          onKeyDown={onKey} />
-        <button className={translating ? "on" : ""} onClick={() => onTab(translating ? "ask" : "translate")} aria-label="Çeviri" title="Çeviri (Alt+Shift+Y)"><Languages size={17} /></button>
+        <textarea ref={box} rows={1} spellCheck={false} value={draft} placeholder="Bir şey sor" onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} />
+        <button onClick={() => onTab("translate")} aria-label="Çeviri" title="Çeviri (Alt+Shift+Y)"><Languages size={17} /></button>
       </div>
-      {translating ? (
-        <div className={`ap-body ap-out${answer.text ? "" : " ap-quiet"}`} data-user-text>
-          {answer.text ?? answer.error ?? (source.trim() ? "Çevriliyor…" : "Enter çeviriyi kopyalar")}
-        </div>
-      ) : (
-        <div className="ap-body" data-user-text>
-          {turns.length === 0 && <p className="ap-quiet">Cevabı OpenCode verir; dosyalarına dokunmaz.</p>}
-          {turns.map((t, i) => (
-            <div key={i} className={`ap-turn ${t.role}${t.failed ? " failed" : ""}`} onDoubleClick={() => t.role === "it" && copy(t.text)}>{t.text}</div>
-          ))}
-          {busy && <div className="ap-turn it ap-quiet">Düşünüyor…</div>}
-          <div ref={end} />
-        </div>
-      )}
+      <div className="ap-body" data-user-text>
+        {turns.length === 0 && <p className="ap-quiet">Cevabı OpenCode verir; dosyalarına dokunmaz.</p>}
+        {turns.map((t, i) => (
+          <div key={i} className={`ap-turn ${t.role}${t.failed ? " failed" : ""}`} onDoubleClick={() => t.role === "it" && copy(t.text)}>{t.text}</div>
+        ))}
+        {busy && <div className="ap-turn it ap-quiet">Düşünüyor…</div>}
+        <div ref={end} />
+      </div>
     </div>
   );
 }

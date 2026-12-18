@@ -33,6 +33,13 @@ fn find() -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
+/// Any language pair, one-shot: the same model, no conversation kept.
+pub fn translate(text: &str, from: &str, to: &str) -> Result<String, String> {
+    let source = if from == "auto" { String::new() } else { format!(" from {from}") };
+    let prompt = format!("Translate the text between the <<< >>> marks{source} to {to}. Reply with the translation only, nothing else.\n<<<\n{text}\n>>>");
+    run(prompt, None).map(|a| a.text.trim().to_string())
+}
+
 fn run(prompt: String, session: Option<String>) -> Result<Answer, String> {
     let exe = find().ok_or("OpenCode kurulu değil (npm i -g opencode-ai) ya da PATH'te yok")?;
     let dir = std::env::temp_dir().join("portik-ask");

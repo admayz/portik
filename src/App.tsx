@@ -2341,7 +2341,7 @@ function App() {
     if (nectarMode === 'agent') return 340;
     if (nectarMode === 'system') return 640;
     if (nectarMode === 'status' && isHovered) return 400;
-    if (nectarMode === 'ask') return 470;
+    if (nectarMode === 'ask') return askTab === 'translate' ? 600 : 470;
     if (nectarMode === 'notifications' || nectarMode === 'clipboard' || nectarMode === 'apps') return 400;
     if (nectarMode === 'shelf') return Math.max(300, Math.min(120 + shelf.items.length * 70, 460), widgetsRowWidth);
     if (isCalendarMode) return Math.max(settingsCalendarEnabled && showClockColumn ? 480 : settingsCalendarEnabled ? 310 : 270, 140 + dualClockExtra, widgetsRowWidth);
@@ -2392,7 +2392,7 @@ function App() {
     if (nectarMode === 'system') return 172;
     if (nectarMode === 'status' && isHovered) return 188;
     if (nectarMode === 'notifications') return toastHistory.length ? 270 : 110;
-    if (nectarMode === 'ask') return 330;
+    if (nectarMode === 'ask') return askTab === 'translate' ? 290 : 330;
     if (nectarMode === 'clipboard') return 270;
     if (nectarMode === 'apps') return 200;
     if (nectarMode === 'shelf') return shelf.items.length === 0 ? 96 : 176;

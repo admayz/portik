@@ -16,3 +16,17 @@
 .ap-turn.me { align-self: flex-end; max-width: 85%; padding: 8px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.12); }
 .ap-turn.failed { color: #ff8a80; }
 .ap-out { font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
+.ap-top b { flex: 1; font-size: 14px; font-weight: 600; }
+.ap-langs { display: flex; align-items: center; gap: 8px; flex: none; }
+.ap-lang { flex: 1; height: 30px; padding: 0 10px; border: 0; border-radius: 15px; background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; font-size: 13px; font-weight: 600; text-align: center; text-align-last: center; outline: none; cursor: pointer; }
+.ap-lang option { background: #1b1e23; color: #fff; }
+.ap-swap { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: inherit; cursor: pointer; }
+.ap-pair { display: flex; gap: 10px; flex: 1; min-height: 0; }
+.ap-box { position: relative; flex: 1; min-width: 0; display: flex; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+.ap-box textarea { flex: 1; resize: none; padding: 12px 12px 28px; border: 0; outline: none; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.45; }
+.ap-box textarea::placeholder { color: inherit; opacity: 0.4; }
+.ap-result { flex: 1; padding: 12px 12px 34px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-y: auto; user-select: text; }
+.ap-count { position: absolute; right: 12px; bottom: 8px; font-size: 11px; opacity: 0.45; }
+.ap-copy { position: absolute; right: 10px; bottom: 8px; padding: 4px 14px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.ap-copy:disabled { opacity: 0.35; cursor: default; }
+.ap-hint { flex: none; text-align: center; font-size: 11px; opacity: 0.4; }

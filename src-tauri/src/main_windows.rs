@@ -120,6 +120,7 @@ fn main() {
             crate::translate::translate_open,
             crate::translate::translate_pending,
             crate::translate::translate_text,
+            crate::translate::translate_to,
             crate::translate::notch_ask,
             crate::ask::ask_opencode,
             open_calendar_window,

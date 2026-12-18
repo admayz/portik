@@ -43,6 +43,15 @@ pub fn translate_pending() -> Option<String> {
     PENDING.lock().ok()?.take()
 }
 
+/// Typed translation between any two languages ("auto" detects the source).
+#[tauri::command]
+pub async fn translate_to(text: String, from: String, to: String) -> Result<String, String> {
+    if text.trim().is_empty() || text.chars().count() > 800 {
+        return Err("Çevrilecek yazı boş ya da 800 harften uzun".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || crate::ask::translate(&text, &from, &to)).await.map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub async fn translate_text(app: AppHandle, text: String) -> Result<String, String> {
     crate::share::translate(&app, text).await
