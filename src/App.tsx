@@ -2268,7 +2268,9 @@ function App() {
 
   // Music mode shows any time we have media info (playing or paused) and music mode setting is enabled
   const isMusicMode = mediaInfo.has_media && nectarMode === 'music' && settingsMusicModeEnabled;
-  const [lyricsOpen, setLyricsOpen] = useState(false);
+  // Lyrics beside the player: on or off, and it stays that way.
+  const [lyricsOpen, setLyricsOpenState] = useState(() => localStorage.getItem("nectar-lyrics-open") === "true");
+  const setLyricsOpen = (open: boolean) => { setLyricsOpenState(open); localStorage.setItem("nectar-lyrics-open", String(open)); };
   const lyrics = useLyrics(mediaInfo.title, mediaInfo.artist, mediaInfo.duration_ms ?? 0, isMusicMode && isHovered && mediaLayout === 'compact');
 
   // Rule: when music starts the notch shows the player, and when it stops it goes back to where it was.
@@ -2350,7 +2352,7 @@ function App() {
       const totalWidgets = Math.max(statusWidgets.left.length, statusWidgets.right.length) * 2;
       return Math.min(200 + totalWidgets * 65, 530) + dualClockExtra;
     }
-    if (isMusicMode && isHovered) return mediaLayout === 'compact' ? 400 : 340;
+    if (isMusicMode && isHovered) return mediaLayout === 'compact' ? (lyricsOpen && lyrics ? 720 : 400) : 340;
     if (notchToast && !isHovered) return 360;
     if (toastOpen) return 360;
     if (agentLive || timerLive) return 340;
@@ -2407,7 +2409,7 @@ function App() {
       const hasProgressBar = (mediaInfo.duration_ms ?? 0) > 0;
       let h = mediaLayout === 'compact' ? (hasProgressBar ? 214 : 184) : 120;
       // Room for the lyric line, or for the opened lyrics.
-      if (mediaLayout === 'compact' && lyrics) h += lyricsOpen ? 146 : 32; // the row plus the card's 10px gap
+      if (mediaLayout === 'compact' && lyrics && !lyricsOpen) h += 32; // the row plus the card's 10px gap
       return h;
     }
     return 36;

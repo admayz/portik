@@ -3805,5 +3805,15 @@ img {
 
 /* The eyes that now and then replace the clock: one blink, then gone. */
 .notch-eyes { display: flex; align-items: center; gap: 5px; }
-.notch-eyes i { width: 6px; height: 11px; border-radius: 50%; background: var(--nectar-text, #fff); animation: notch-blink 1.9s ease-in-out 1; }
+.notch-eyes { gap: 9px; }
+.notch-eyes i { width: 8px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px rgba(110, 170, 255, 0.55); animation: notch-blink 1.9s ease-in-out 1; }
 @keyframes notch-blink { 0%, 38%, 62%, 100% { transform: scaleY(1); } 48%, 52% { transform: scaleY(0.1); } }
+
+/* Lyrics beside the player: the card keeps its width, the lines sit on its right. */
+.cmp-with-lyrics { display: flex; gap: 18px; }
+.cmp-with-lyrics .cmp-main { flex: 0 0 368px; min-width: 0; }
+.lyr-side { flex: 1; min-width: 0; height: 168px; margin-top: 4px; padding-left: 18px; border-left: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); }
+.lyr-side .lyr { align-items: flex-start; text-align: left; gap: 10px; }
+.lyr-side .lyr-cur { font-size: 19px; }
+.lyr-side .lyr-dim { white-space: normal; font-size: 15px; font-weight: 600; opacity: 0.35; }
+.lyr-side .lyr-far { opacity: 0.2; }

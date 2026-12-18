@@ -50,6 +50,7 @@ export function CompactMediaPlayer({
   const lyrics = useLyrics(mediaInfo.title, mediaInfo.artist, mediaInfo.duration_ms ?? 0);
   const at = { positionMs: mediaInfo.position_ms ?? 0, updatedAt: mediaInfo.position_updated_at ?? 0, playing: isPlaying };
   const t = useT();
+  const side = lyricsOpen && !!lyrics;
   // While recognising (and just after a match) the small label over the title says so.
   const { songs, listening, message } = useSongs();
   const fresh = songs[0] && Date.now() - songs[0].at < 15_000 ? `${songs[0].title} · ${songs[0].artist}` : "";
@@ -61,7 +62,8 @@ export function CompactMediaPlayer({
     </div>
   );
   return (
-    <div className="cmp-notch">
+    <div className={`cmp-notch${side ? " cmp-with-lyrics" : ""}`}>
+    <div className="cmp-main">
     <MusicCard
       title={mediaInfo.title}
       artist={mediaInfo.artist}
@@ -91,14 +93,14 @@ export function CompactMediaPlayer({
         </>
       }
     >
-      {lyrics && (lyricsOpen ? (
-        <div className="lyr-open" title="Sözleri kapat" onClick={(e) => { e.stopPropagation(); onLyricsOpen(false); }}>
-          <LyricsPanel title={mediaInfo.title} artist={mediaInfo.artist} durationMs={mediaInfo.duration_ms ?? 0} {...at} />
-        </div>
-      ) : (
-        <LyricLine lyrics={lyrics} onClick={() => onLyricsOpen(true)} {...at} />
-      ))}
+      {lyrics && !side && <LyricLine lyrics={lyrics} onClick={() => onLyricsOpen(true)} {...at} />}
     </MusicCard>
+    </div>
+    {side && (
+      <div className="lyr-side" title="Sözleri kapat" onClick={(e) => { e.stopPropagation(); onLyricsOpen(false); }}>
+        <LyricsPanel title={mediaInfo.title} artist={mediaInfo.artist} durationMs={mediaInfo.duration_ms ?? 0} {...at} />
+      </div>
+    )}
     </div>
   );
 }
