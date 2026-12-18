@@ -3778,26 +3778,29 @@ img {
 /* A translation is read in full, so it gets more lines than a notification. */
 .toast-body.long { -webkit-line-clamp: 6; opacity: 1; }
 
-/* Tabs rest as dots (a short bar for the open one) and grow into icons when the pointer comes over them. */
+/* Tabs rest as plain dots, the open one a short white bar, and grow into icons when the pointer comes over them. */
 .panel-tab svg { transition: opacity 0.15s ease, transform 0.18s ease; }
 .panel-tab::after {
     content: "";
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 5px;
-    height: 5px;
-    margin: -2.5px 0 0 -2.5px;
-    border-radius: 3px;
+    width: 4px;
+    height: 4px;
+    margin: -2px 0 0 -2px;
+    border-radius: 2px;
     background: currentColor;
     opacity: 0;
     transition: opacity 0.15s ease, width 0.18s ease, margin 0.18s ease;
 }
-.panel-tabs:not(:hover) .panel-tab { width: 14px; opacity: 0.4; transform: none; }
-.panel-tabs:not(:hover) .panel-tab.active { width: 26px; opacity: 1; }
-.panel-tabs:not(:hover) .panel-tab.active::after { width: 18px; margin-left: -9px; }
+.panel-tabs { transition: gap 0.18s ease; }
+.panel-tabs:not(:hover) { gap: 0; }
+.panel-tabs:not(:hover)::before { opacity: 0; }
+.panel-tabs:not(:hover) .panel-tab { width: 14px; opacity: 0.35; transform: none; }
+.panel-tabs:not(:hover) .panel-tab.active { width: 28px; opacity: 1; }
+.panel-tabs:not(:hover) .panel-tab.active::after { width: 20px; margin-left: -10px; }
 .panel-tabs:not(:hover) .panel-tab svg { opacity: 0; transform: scale(0.3); }
-.panel-tabs:not(:hover) .panel-tab-pill { opacity: 0; }
+.panel-tabs:not(:hover) .panel-tab-pill { background: transparent !important; box-shadow: none !important; }
 .panel-tabs:not(:hover) .panel-tab::after { opacity: 1; }
 
 /* The eyes that now and then replace the clock: one blink, then gone. */

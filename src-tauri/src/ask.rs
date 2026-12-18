@@ -7,6 +7,9 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::Duration;
 
+/// The answering model, through the user's own OpenRouter login in OpenCode.
+const MODEL: &str = "openrouter/deepseek/deepseek-v4.1-flash";
+
 #[derive(serde::Serialize, Debug)]
 pub struct Answer {
     text: String,
@@ -35,7 +38,7 @@ fn run(prompt: String, session: Option<String>) -> Result<Answer, String> {
     let dir = std::env::temp_dir().join("portik-ask");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let mut cmd = Command::new(exe);
-    cmd.args(["run", "--format", "json", "--agent", "plan", "--dir"]).arg(&dir);
+    cmd.args(["run", "--format", "json", "--agent", "plan", "-m", MODEL, "--dir"]).arg(&dir);
     if let Some(id) = session.filter(|s| s.starts_with("ses_")) {
         cmd.args(["-s", &id]);
     }
