@@ -1,0 +1,24 @@
+.ap { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; color: var(--nectar-text, #fff); }
+.ap-head { display: flex; align-items: center; gap: 4px; flex: none; }
+.ap-head button { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 12px; font-weight: 600; opacity: 0.5; cursor: pointer; }
+.ap-head button.on { opacity: 1; background: rgba(255, 255, 255, 0.12); }
+.ap-eyes { display: flex; gap: 4px; margin: 0 8px 0 2px; }
+.ap-eyes i { width: 5px; height: 9px; border-radius: 50%; background: #fff; opacity: 0.85; }
+/* Still while idle; blinks only while OpenCode is thinking. */
+.ap-eyes.on i { animation: ap-blink 1.4s ease-in-out infinite; }
+@keyframes ap-blink { 0%, 86%, 100% { transform: scaleY(1); } 92% { transform: scaleY(0.12); } }
+.ap-chat { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; user-select: text; }
+.ap-quiet { opacity: 0.55; font-size: 12.5px; margin: 0; }
+.ap-turn { white-space: pre-wrap; font-size: 13px; line-height: 1.45; padding: 7px 11px; border-radius: 12px; max-width: 92%; }
+.ap-turn.me { align-self: flex-end; background: #0a84ff; color: #fff; }
+.ap-turn.it { align-self: flex-start; background: rgba(255, 255, 255, 0.09); }
+.ap-turn.failed { color: #ff8a80; }
+.ap-row { display: flex; align-items: flex-end; gap: 6px; flex: none; }
+.ap-row textarea, .ap-source { flex: 1; resize: none; box-sizing: border-box; padding: 8px 10px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; font-size: 13px; outline: none; }
+.ap-row textarea { max-height: 80px; }
+.ap-source { flex: none; height: 70px; width: 100%; }
+.ap-row textarea::placeholder, .ap-source::placeholder { color: inherit; opacity: 0.4; }
+.ap-row button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; background: rgba(255, 255, 255, 0.1); color: inherit; cursor: pointer; }
+.ap-row button:disabled { opacity: 0.35; cursor: default; }
+.ap-row button.go { background: #0a84ff; color: #fff; }
+.ap-out { flex: 1; min-height: 0; overflow-y: auto; white-space: pre-wrap; font-size: 14px; line-height: 1.5; user-select: text; }

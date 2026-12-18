@@ -130,8 +130,8 @@ const TRANSLATE_SPEC: Spec = Spec {
     label: TRANSLATE,
     url: "translate.html",
     title: "Portik translation",
-    width: 460.0,
-    height: 360.0,
+    width: 420.0,
+    height: 280.0,
     min_width: 320.0,
     min_height: 200.0,
 };
@@ -251,9 +251,7 @@ fn move_to_cursor(win: &WebviewWindow) {
     let Ok(Some(monitor)) = win.monitor_from_point(at.x, at.y) else { return };
     let area = monitor.work_area();
     let fit = |want: i32, start: i32, room: u32, len: u32| want.min(start + room as i32 - len as i32).max(start);
-    let (want_x, want_y) = if win.label() == TRANSLATE && crate::translate::AT_NOTCH.load(std::sync::atomic::Ordering::SeqCst) {
-        (area.position.x + (area.size.width as i32 - size.width as i32) / 2, area.position.y + 8)
-    } else if win.label() == SEARCH {
+    let (want_x, want_y) = if win.label() == SEARCH {
         (area.position.x + (area.size.width as i32 - size.width as i32) / 2, area.position.y + area.size.height as i32 / 5)
     } else {
         (at.x as i32 + 12, at.y as i32 - 80)

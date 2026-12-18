@@ -1773,8 +1773,6 @@ const Dock = memo(function Dock() {
 
   return (
     <div className={`dock-container ${isDragging ? 'dragging' : ''}`} onClick={closeMenu}>
-      {/* A hint that the dock is waiting at the bottom edge; the pointer there brings the dock back. */}
-      <div className={`dock-dots ${isReady && isHidden && !isFullscreen ? 'on' : ''}`} aria-hidden="true"><i /><i /><i /><i /><i /></div>
       <div style={{ width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'flex-end' }}>
         <motion.div
           ref={dockRef}

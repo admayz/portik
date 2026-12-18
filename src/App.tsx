@@ -30,6 +30,7 @@ import { ToastIcon } from "./components/AppIcon";
 import { AgentLeft, AgentDot, AgentLive, AgentPanel, type AgentActivity } from "./components/AgentStatus";
 import { TimerLive, type Timer } from "./components/TimerLive";
 import { SystemPanel } from "./components/SystemPanel";
+import { AskPanel, type AskTab } from "./components/AskPanel";
 import { NotificationsPanel, AppsPanel, ClipboardPanel, PanelTabs, SummaryPanel, NotchHud, useLyrics, openToast, type Hud, type ToastItem } from "./components/ExtraPanels";
 import type { WidgetConfig } from "./components/StatusWidgetConfig";
 import {
@@ -667,7 +668,8 @@ function App() {
   const dockModeInitial = useRef(true);
   const notchModeInitial = useRef(true);
 
-  const [nectarMode, setNectarMode] = useState<'music' | 'calendar' | 'command-center' | 'status' | 'system' | 'shelf' | 'notifications' | 'apps' | 'clipboard' | 'lyrics' | 'agent'>('status');
+  const [nectarMode, setNectarMode] = useState<'music' | 'calendar' | 'command-center' | 'status' | 'system' | 'shelf' | 'notifications' | 'apps' | 'clipboard' | 'lyrics' | 'agent' | 'ask'>('status');
+  const [askTab, setAskTab] = useState<AskTab>('ask');
   const [tourActive, setTourActive] = useState(false);
 
   const isAnyInteraction = isHovered || isNotchHovered || isEdgeHovered;
@@ -1046,6 +1048,14 @@ function App() {
 
     const unlistenCycle = listen("notch-hotkey-cycle", () => cyclePanelRef.current());
 
+    const unlistenAsk = listen<AskTab>("notch-ask", (event) => {
+      if (thisWindow.label !== 'main') return;
+      setHotkeyHidden(false);
+      setAskTab(event.payload === 'translate' ? 'translate' : 'ask');
+      setIsHovered(true);
+      setNectarMode('ask');
+    });
+
     const unlistenNotchFullscreen = thisWindow.listen<boolean>("notch-fullscreen", (event) => {
       setIsFullscreen(event.payload);
       if (event.payload) {
@@ -1066,6 +1076,7 @@ function App() {
       unlistenNotchFullscreen.then(f => f());
       unlistenHotkey.then(f => f());
       unlistenCycle.then(f => f());
+      unlistenAsk.then(f => f());
       unlistenSettingsReset.then(f => f());
       document.removeEventListener('contextmenu', preventContext);
     };
@@ -1362,6 +1373,7 @@ function App() {
     const availableModes = availableNotchModes();
 
     if (nectarMode === 'agent') { if (availableModes[0]) setNectarMode(availableModes[0]); return; }
+    if (nectarMode === 'ask') return; // not a tab: the panel closes itself
     const currentIndex = availableModes.indexOf(nectarMode);
     if (currentIndex === -1) return;
 
@@ -2066,6 +2078,7 @@ function App() {
       return;
     }
     if (nectarMode === 'agent') { const first = availableNotchModes()[0]; if (first) setNectarMode(first); return; }
+    if (nectarMode === 'ask') return;
     const modes = availableNotchModes();
     const index = modes.indexOf(nectarMode);
     if (index === -1 || modes.length < 2) return;
@@ -2311,6 +2324,7 @@ function App() {
     if (nectarMode === 'agent') return 340;
     if (nectarMode === 'system') return 640;
     if (nectarMode === 'status' && isHovered) return 400;
+    if (nectarMode === 'ask') return 470;
     if (nectarMode === 'notifications' || nectarMode === 'clipboard' || nectarMode === 'apps') return 400;
     if (nectarMode === 'shelf') return Math.max(300, Math.min(120 + shelf.items.length * 70, 460), widgetsRowWidth);
     if (isCalendarMode) return Math.max(settingsCalendarEnabled && showClockColumn ? 480 : settingsCalendarEnabled ? 310 : 270, 140 + dualClockExtra, widgetsRowWidth);
@@ -2361,6 +2375,7 @@ function App() {
     if (nectarMode === 'system') return 172;
     if (nectarMode === 'status' && isHovered) return 188;
     if (nectarMode === 'notifications') return toastHistory.length ? 270 : 110;
+    if (nectarMode === 'ask') return 330;
     if (nectarMode === 'clipboard') return 270;
     if (nectarMode === 'apps') return 200;
     if (nectarMode === 'shelf') return shelf.items.length === 0 ? 96 : 176;
@@ -2475,7 +2490,7 @@ function App() {
           if (!openOnClick) expandNotch();
         }}
         onHoverEnd={() => {
-          if (tourActive) return;
+          if (tourActive || nectarMode === 'ask') return; // the panel closes itself (Esc, or another window taking the keyboard)
           if (nectarMode === 'shelf' && shelfHoldsOpen()) {
             deferShelfCollapse();
             return;
@@ -3249,7 +3264,7 @@ function App() {
               </AnimatePresence>
 
               <AnimatePresence>
-                {(nectarMode === 'notifications' || nectarMode === 'apps' || nectarMode === 'clipboard') && isHovered && (
+                {(nectarMode === 'notifications' || nectarMode === 'apps' || nectarMode === 'clipboard' || nectarMode === 'ask') && isHovered && (
                   <motion.div
                     key={`xp-${nectarMode}`}
                     className="agent-panel xp-panel"
@@ -3262,6 +3277,7 @@ function App() {
                     {nectarMode === 'notifications' && <NotificationsPanel items={toastHistory} onClear={() => setToastHistory([])} />}
                     {nectarMode === 'apps' && <AppsPanel />}
                     {nectarMode === 'clipboard' && <ClipboardPanel />}
+                    {nectarMode === 'ask' && <AskPanel tab={askTab} onTab={setAskTab} onClose={() => collapseNotchRef.current()} />}
                   </motion.div>
                 )}
               </AnimatePresence>

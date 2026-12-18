@@ -19,6 +19,9 @@ fn find() -> Option<PathBuf> {
     if let Some(home) = std::env::var_os("USERPROFILE") {
         dirs.push(PathBuf::from(home).join(".opencode").join("bin"));
     }
+    if let Some(files) = std::env::var_os("ProgramFiles") {
+        dirs.push(PathBuf::from(files).join("nodejs"));
+    }
     if let Some(roaming) = std::env::var_os("APPDATA") {
         dirs.push(PathBuf::from(roaming).join("npm"));
     }

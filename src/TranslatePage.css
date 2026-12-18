@@ -14,22 +14,3 @@
 .tl footer button { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; font-size: 12.5px; font-weight: 600; }
 .tl footer button.go { background: #0a84ff; color: #fff; }
 
-.tl-tabs { display: flex; gap: 4px; }
-.tl header .tl-tabs button { display: flex; align-items: center; gap: 6px; width: auto; height: 26px; padding: 0 10px; font-size: 12.5px; font-weight: 600; opacity: 0.55; }
-.tl header .tl-tabs button.on { opacity: 1; background: rgba(255, 255, 255, 0.12); }
-.tl-chat { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; user-select: text; }
-.tl-chat .quiet { opacity: 0.55; font-size: 13px; margin: 0; }
-.tl-turn { white-space: pre-wrap; font-size: 13.5px; line-height: 1.5; padding: 8px 11px; border-radius: 12px; max-width: 92%; }
-.tl-turn.me { align-self: flex-end; background: #0a84ff; color: #fff; }
-.tl-turn.it { align-self: flex-start; background: rgba(255, 255, 255, 0.08); }
-.tl-turn.failed { color: #ff8a80; }
-.tl-ask { display: flex; align-items: flex-end; gap: 6px; }
-.tl-ask textarea { flex: 1; resize: none; max-height: 90px; box-sizing: border-box; padding: 8px 10px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.07); color: inherit; font: inherit; font-size: 13px; outline: none; }
-.tl-ask button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; }
-.tl-ask button.go { background: #0a84ff; color: #fff; }
-
-/* Two eyes: still while idle, blinking only while OpenCode is thinking. */
-.tl-eyes { display: flex; gap: 4px; margin-right: 4px; }
-.tl-eyes i { width: 5px; height: 9px; border-radius: 50%; background: #fff; opacity: 0.85; }
-.tl-eyes.on i { animation: tl-blink 1.4s ease-in-out infinite; }
-@keyframes tl-blink { 0%, 86%, 100% { transform: scaleY(1); } 92% { transform: scaleY(0.12); } }

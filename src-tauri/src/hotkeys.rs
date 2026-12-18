@@ -158,10 +158,10 @@ pub fn start(app: AppHandle) {
                         }
                     }
                     if msg.wParam.0 == TYPED as usize {
-                        crate::translate::open_typed(&app);
+                        crate::translate::open_notch(&app, "translate");
                     }
                     if msg.wParam.0 == ASK as usize {
-                        crate::translate::open_ask(&app);
+                        crate::translate::open_notch(&app, "ask");
                     }
                     if msg.wParam.0 == DOWNLOADS as usize {
                         crate::downloads::show(&app);
