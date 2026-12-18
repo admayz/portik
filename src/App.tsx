@@ -2227,7 +2227,7 @@ function App() {
   const expandNotch = () => {
     clearTimeout(shelfCollapseTimer.current);
     setIsHovered(true);
-    if (nectarMode !== 'shelf') {
+    if (nectarMode !== 'shelf' && nectarMode !== 'ask') {
       const remembered = settingsRememberMode ? rememberedModeRef.current : null;
       if (agentNeedsYou) setNectarMode('agent');
       else if (remembered && availableNotchModes().includes(remembered)) setNectarMode(remembered);
@@ -2309,6 +2309,20 @@ function App() {
   const toastOpen = !!toast && isNotchWindow && !isHovered;
   const albumGlow = isNotchWindow && mediaInfo.has_media && isPlaying && (musicTheme.accent || musicTheme.background) ? (musicTheme.accent || musicTheme.background) : null;
   const TABS_H = 38;
+  // Now and then the eyes take the clock's place for a moment and blink; a timer, nothing animates in between.
+  const [peekEyes, setPeekEyes] = useState(false);
+  useEffect(() => {
+    if (!isNotchWindow || isHovered) { setPeekEyes(false); return; }
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      timer = setTimeout(() => {
+        setPeekEyes(true);
+        timer = setTimeout(() => { setPeekEyes(false); next(); }, 1900);
+      }, 40_000 + Math.random() * 50_000);
+    };
+    next();
+    return () => clearTimeout(timer);
+  }, [isNotchWindow, isHovered]);
   const showTabs = isHovered && isNotchWindow && isExpanded && !isHidden && !tourActive && nectarMode !== 'agent';
   useEffect(() => { if (nectarMode === 'notifications') setUnseenToasts(false); }, [nectarMode]);
   const agentWings = !!agentActivity && isNotchWindow && !isHovered && (nectarMode === 'status' || isMusicMode);
@@ -2853,6 +2867,15 @@ function App() {
                                     >
                                       {t("battery.low")}
                                     </motion.span>
+                                  ) : peekEyes ? (
+                                    <motion.span
+                                      key="eyes"
+                                      className="time notch-eyes"
+                                      initial={{ rotateX: -90, opacity: 0 }}
+                                      animate={{ rotateX: 0, opacity: 1 }}
+                                      exit={{ rotateX: 90, opacity: 0 }}
+                                      transition={{ type: "spring", stiffness: 600, damping: 30 }}
+                                    ><i /><i /></motion.span>
                                   ) : (
                                     <motion.span
                                       key="clock"
@@ -3235,10 +3258,14 @@ function App() {
 
               {showTabs && (
                 <PanelTabs
-                  modes={availableNotchModes()}
-                  current={nectarMode}
+                  modes={[...availableNotchModes(), 'ask', 'translate']}
+                  current={nectarMode === 'ask' ? askTab : nectarMode}
                   badge={unseenToasts ? 'notifications' : undefined}
-                  onSelect={(m) => { manualMusicRef.current = m === 'music'; setNectarMode(m as typeof nectarMode); }}
+                  onSelect={(m) => {
+                    if (m === 'ask' || m === 'translate') { setAskTab(m); setNectarMode('ask'); return; }
+                    manualMusicRef.current = m === 'music';
+                    setNectarMode(m as typeof nectarMode);
+                  }}
                 />
               )}
 

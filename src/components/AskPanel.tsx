@@ -15,7 +15,7 @@ let typed = "";
 
 const copy = (text: string) => invoke("copy_to_clipboard", { text }).catch(() => { });
 
-function Chat({ onBusy }: { onBusy: (busy: boolean) => void }) {
+function Chat() {
   const [turns, setTurns] = useState<Turn[]>(history);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,7 +23,6 @@ function Chat({ onBusy }: { onBusy: (busy: boolean) => void }) {
   const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => { history = turns; }, [turns]);
-  useEffect(() => { onBusy(busy); return () => onBusy(false); }, [busy]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns, busy]);
   useEffect(() => { const t = setTimeout(() => box.current?.focus(), 120); return () => clearTimeout(t); }, []);
 
@@ -94,13 +93,15 @@ function Typed() {
 }
 
 export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: AskTab) => void; onClose: () => void }) {
-  const [thinking, setThinking] = useState(false);
-
   // The notch takes the keyboard while it is open, and closes when something else gets it.
   useEffect(() => {
     invoke("set_window_keyboard_focus", { enabled: true }).catch(() => { });
     const opened = Date.now();
-    const un = getCurrentWebviewWindow().onFocusChanged(({ payload }) => { if (!payload && Date.now() - opened > 600) onClose(); });
+    // Closes when something else has the keyboard; a flicker of focus (the Alt key, a click inside) does not count.
+    const un = getCurrentWebviewWindow().onFocusChanged(({ payload }) => {
+      if (payload || Date.now() - opened < 600) return;
+      setTimeout(() => { if (!document.hasFocus()) onClose(); }, 300);
+    });
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", key);
     return () => {
@@ -113,11 +114,10 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
   return (
     <div className="ap">
       <div className="ap-head">
-        <span className={`ap-eyes${thinking ? " on" : ""}`} aria-hidden="true"><i /><i /></span>
         <button className={tab === "ask" ? "on" : ""} onClick={() => onTab("ask")}><MessageCircle size={13} />Sor</button>
         <button className={tab === "translate" ? "on" : ""} onClick={() => onTab("translate")}><Languages size={13} />Çeviri</button>
       </div>
-      {tab === "ask" ? <Chat onBusy={setThinking} /> : <Typed />}
+      {tab === "ask" ? <Chat /> : <Typed />}
     </div>
   );
 }

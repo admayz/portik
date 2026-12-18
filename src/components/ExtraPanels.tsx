@@ -5,15 +5,15 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState, type ComponentType } from "react";
 import { motion } from "framer-motion";
-import { MicVocal, type LucideProps, Sun, SunDim, Volume, Volume1, Volume2, VolumeX, BatteryCharging, BatteryMedium, Bell, LayoutDashboard, CalendarDays, ClipboardList, Cpu, Inbox, LayoutGrid, Music, SlidersHorizontal } from "lucide-react";
+import { MicVocal, type LucideProps, Sun, SunDim, Volume, Volume1, Volume2, VolumeX, BatteryCharging, BatteryMedium, Bell, LayoutDashboard, CalendarDays, ClipboardList, Cpu, Inbox, LayoutGrid, Music, SlidersHorizontal, MessageCircle, Languages } from "lucide-react";
 
 const TAB_ICONS: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
   "command-center": SlidersHorizontal, status: LayoutDashboard, system: Cpu, music: Music, calendar: CalendarDays,
-  shelf: Inbox, notifications: Bell, apps: LayoutGrid, clipboard: ClipboardList, lyrics: MicVocal,
+  shelf: Inbox, notifications: Bell, apps: LayoutGrid, clipboard: ClipboardList, lyrics: MicVocal, ask: MessageCircle, translate: Languages,
 };
 const TAB_NAMES: Record<string, string> = {
   "command-center": "Denetim Merkezi", status: "Özet", system: "Sistem", music: "Müzik", calendar: "Takvim",
-  shelf: "Raf", notifications: "Bildirimler", apps: "Uygulamalar", clipboard: "Pano", lyrics: "Sözler",
+  shelf: "Raf", notifications: "Bildirimler", apps: "Uygulamalar", clipboard: "Pano", lyrics: "Sözler", ask: "Sor (Alt+Shift+A)", translate: "Çeviri (Alt+Shift+Y)",
 };
 
 export function PanelTabs({ modes, current, badge, onSelect }: { modes: string[]; current: string; badge?: string; onSelect: (m: string) => void }) {

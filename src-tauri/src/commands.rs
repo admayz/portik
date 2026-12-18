@@ -39,15 +39,33 @@ pub fn set_window_keyboard_focus(window: Window, enabled: bool) {
             *label = None;
         }
     }
+    use std::sync::atomic::{AtomicIsize, Ordering};
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayout;
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId, PostMessageW, WM_INPUTLANGCHANGEREQUEST};
+    /// The program that had the keyboard before this window took it.
+    static PREVIOUS: AtomicIsize = AtomicIsize::new(0);
     let Ok(hwnd) = window.hwnd() else { return };
     unsafe {
         let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as usize;
         let noactivate = WS_EX_NOACTIVATE.0 as usize;
         if enabled {
+            let before = GetForegroundWindow();
+            if before != hwnd {
+                PREVIOUS.store(before.0 as isize, Ordering::SeqCst);
+            }
+            // Taking the keyboard would otherwise switch the typing language to this window's own (English).
+            let layout = GetKeyboardLayout(GetWindowThreadProcessId(before, None));
             SetWindowLongPtrW(hwnd, GWL_EXSTYLE, (ex & !noactivate) as isize);
             let _ = SetForegroundWindow(hwnd);
+            let _ = PostMessageW(Some(hwnd), WM_INPUTLANGCHANGEREQUEST, WPARAM(0), LPARAM(layout.0 as isize));
         } else {
             SetWindowLongPtrW(hwnd, GWL_EXSTYLE, (ex | noactivate) as isize);
+            // Give the keyboard back to the program it came from, with its own language.
+            let previous = PREVIOUS.swap(0, Ordering::SeqCst);
+            if previous != 0 && GetForegroundWindow() == hwnd {
+                let _ = SetForegroundWindow(windows::Win32::Foundation::HWND(previous as *mut _));
+            }
         }
     }
 }

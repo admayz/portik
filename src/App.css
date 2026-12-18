@@ -3799,3 +3799,8 @@ img {
 .panel-tabs:not(:hover) .panel-tab svg { opacity: 0; transform: scale(0.3); }
 .panel-tabs:not(:hover) .panel-tab-pill { opacity: 0; }
 .panel-tabs:not(:hover) .panel-tab::after { opacity: 1; }
+
+/* The eyes that now and then replace the clock: one blink, then gone. */
+.notch-eyes { display: flex; align-items: center; gap: 5px; }
+.notch-eyes i { width: 6px; height: 11px; border-radius: 50%; background: var(--nectar-text, #fff); animation: notch-blink 1.9s ease-in-out 1; }
+@keyframes notch-blink { 0%, 38%, 62%, 100% { transform: scaleY(1); } 48%, 52% { transform: scaleY(0.1); } }
