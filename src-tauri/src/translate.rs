@@ -39,31 +39,24 @@ pub fn notch_ask(app: AppHandle, tab: String) {
 /// Every lyric line in Turkish, in one request: the lines come back in the same order.
 #[tauri::command]
 pub async fn translate_lines(app: AppHandle, lines: Vec<String>, model: Option<String>) -> Result<Vec<String>, String> {
-    // The Worker is quick: send the non-empty lines in pieces it accepts, and keep a piece only if every line came back.
+    // The Worker folds several lines into one, so each line goes on its own, eight at a time.
     let filled: Vec<usize> = (0..lines.len()).filter(|&i| !lines[i].trim().is_empty()).collect();
     let mut result = vec![String::new(); lines.len()];
-    let mut done = true;
-    let mut start = 0;
-    while start < filled.len() {
-        let mut end = start;
-        let mut size = 0;
-        while end < filled.len() && size + lines[filled[end]].chars().count() < 3500 {
-            size += lines[filled[end]].chars().count() + 1;
-            end += 1;
-        }
-        let piece = &filled[start..end.max(start + 1)];
-        let text = piece.iter().map(|&i| lines[i].replace('\n', " ")).collect::<Vec<_>>().join("\n");
-        match crate::share::translate(&app, text).await {
-            Ok(out) if out.lines().filter(|l| !l.trim().is_empty()).count() == piece.len() => {
-                for (&i, l) in piece.iter().zip(out.lines().filter(|l| !l.trim().is_empty())) {
-                    result[i] = l.trim().to_string();
-                }
+    let mut failed = 0;
+    for group in filled.chunks(8) {
+        let tasks: Vec<_> = group.iter().map(|&i| {
+            let (app, line) = (app.clone(), lines[i].clone());
+            tauri::async_runtime::spawn(async move { crate::share::translate(&app, line).await })
+        }).collect();
+        for (&i, task) in group.iter().zip(tasks) {
+            match task.await {
+                Ok(Ok(text)) => result[i] = text.trim().to_string(),
+                _ => failed += 1,
             }
-            _ => { done = false; break; }
         }
-        start = end.max(start + 1);
+        if failed > 3 { break; }
     }
-    if done {
+    if failed <= 3 {
         return Ok(result);
     }
     tauri::async_runtime::spawn_blocking(move || crate::ask::translate_lines(&lines, model)).await.map_err(|e| e.to_string())?
