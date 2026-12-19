@@ -121,6 +121,8 @@ fn main() {
             crate::translate::translate_pending,
             crate::translate::translate_text,
             crate::translate::translate_to,
+            crate::translate::notch_fill,
+            crate::translate::translate_lines,
             crate::ask::ask_models,
             crate::translate::notch_ask,
             crate::ask::ask_opencode,

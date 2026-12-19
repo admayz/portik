@@ -30,7 +30,7 @@ import { ToastIcon } from "./components/AppIcon";
 import { AgentLeft, AgentDot, AgentLive, AgentPanel, type AgentActivity } from "./components/AgentStatus";
 import { TimerLive, type Timer } from "./components/TimerLive";
 import { SystemPanel } from "./components/SystemPanel";
-import { AskPanel, type AskTab } from "./components/AskPanel";
+import { AskPanel, giveAsk, type AskTab, type Fill } from "./components/AskPanel";
 import { NotificationsPanel, AppsPanel, ClipboardPanel, PanelTabs, SummaryPanel, NotchHud, useLyrics, openToast, type Hud, type ToastItem } from "./components/ExtraPanels";
 import type { WidgetConfig } from "./components/StatusWidgetConfig";
 import {
@@ -1056,6 +1056,8 @@ function App() {
       setNectarMode('ask');
     });
 
+    const unlistenFill = listen<Fill>("notch-fill", (event) => { if (thisWindow.label === 'main') giveAsk(event.payload); });
+
     const unlistenNotchFullscreen = thisWindow.listen<boolean>("notch-fullscreen", (event) => {
       setIsFullscreen(event.payload);
       if (event.payload) {
@@ -1077,6 +1079,7 @@ function App() {
       unlistenHotkey.then(f => f());
       unlistenCycle.then(f => f());
       unlistenAsk.then(f => f());
+      unlistenFill.then(f => f());
       unlistenSettingsReset.then(f => f());
       document.removeEventListener('contextmenu', preventContext);
     };

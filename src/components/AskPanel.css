@@ -28,3 +28,6 @@
 .ap-copy:disabled { opacity: 0.35; cursor: default; }
 .ap-hint { flex: none; text-align: center; font-size: 11px; opacity: 0.4; }
 .ap-langs { display: flex; align-items: center; gap: 8px; flex: none; }
+.ap-chip { display: flex; align-items: center; gap: 8px; flex: none; padding: 5px 6px 5px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.07); font-size: 12px; }
+.ap-chip span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.75; }
+.ap-chip button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; opacity: 0.6; }

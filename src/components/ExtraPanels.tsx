@@ -133,10 +133,16 @@ export function ClipboardPanel() {
       {items.length === 0 ? <Empty text="Kopyaladığın metinler burada görünecek" /> : (
         <div className="xp-list xp-scroll">
           {items.map((t) => (
-            <button className="xp-row xp-clip" key={t} onClick={() => copy(t)} title="Tıkla ve tekrar kopyala">
-              <span className="xp-body">{t}</span>
-              {copied === t && <em>Kopyalandı</em>}
-            </button>
+            <div className="xp-clip-wrap" key={t}>
+              <button className="xp-row xp-clip" onClick={() => copy(t)} title="Tıkla ve tekrar kopyala">
+                <span className="xp-body">{t}</span>
+                {copied === t && <em>Kopyalandı</em>}
+              </button>
+              <span className="xp-clip-acts">
+                <button onClick={() => invoke("notch_fill", { tab: "translate", kind: "source", text: t })}>Çevir</button>
+                <button onClick={() => invoke("notch_fill", { tab: "ask", kind: "context", text: t })}>Sor</button>
+              </span>
+            </div>
           ))}
         </div>
       )}
@@ -296,8 +302,25 @@ export function LyricLine({ lyrics, onClick, ...at }: { lyrics: NonNullable<Lyri
   );
 }
 
-export function LyricsPanel({ title, artist, durationMs, positionMs, updatedAt, playing }: {
-  title: string; artist: string; durationMs: number; positionMs: number; updatedAt: number; playing: boolean;
+const lyricsTr = new Map<string, string[]>();
+
+/** The lyric lines in Turkish (asked once per song); undefined while off or loading. */
+export function useLyricsTranslation(title: string, artist: string, lyrics: Lyrics | undefined, on: boolean): string[] | undefined {
+  const key = `${artist}\u0000${title}`;
+  const [, setLoaded] = useState(0);
+  const lines = lyrics?.synced.map((l) => l.text);
+  useEffect(() => {
+    if (!on || !lines?.length || lyricsTr.has(key)) return;
+    lyricsTr.set(key, []);
+    invoke<string[]>("translate_lines", { lines, model: localStorage.getItem("nectar-ask-model") || undefined })
+      .then((r) => lyricsTr.set(key, r), () => lyricsTr.delete(key))
+      .then(() => setLoaded((n) => n + 1));
+  }, [key, on, lines?.length]);
+  return on ? lyricsTr.get(key) : undefined;
+}
+
+export function LyricsPanel({ title, artist, durationMs, positionMs, updatedAt, playing, tr }: {
+  title: string; artist: string; durationMs: number; positionMs: number; updatedAt: number; playing: boolean; tr?: string[];
 }) {
   const lyrics = useLyrics(title, artist, durationMs);
   const i = useLineIndex(lyrics?.synced ?? [], { positionMs, updatedAt, playing });
@@ -311,6 +334,7 @@ export function LyricsPanel({ title, artist, durationMs, positionMs, updatedAt, 
       <motion.b key={i} className="lyr-cur" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
         {i < 0 ? "♪" : at(i) || "♪"}
       </motion.b>
+      {tr?.[i] && <span className="lyr-tr">{tr[i]}</span>}
       <span className="lyr-dim">{at(i + 1)}</span>
       <span className="lyr-dim lyr-far">{at(i + 2)}</span>
     </div>

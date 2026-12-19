@@ -1,11 +1,12 @@
+import { useState } from 'react';
 import { useAnimation, motion } from 'framer-motion';
-import { SkipBack, SkipForward, ChevronRight, AudioLines, MicVocal } from 'lucide-react';
+import { SkipBack, SkipForward, ChevronRight, AudioLines, MicVocal, Languages } from 'lucide-react';
 import { identifySong, useSongs } from './components/songId';
 import { useT } from './i18n';
 import { MediaSourceButton, type MediaSession } from "./components/MediaSourceButton";
 import { invoke } from "@tauri-apps/api/core";
 import { MusicCard } from "./components/MusicCard";
-import { LyricLine, LyricsPanel, useLyrics } from "./components/ExtraPanels";
+import { LyricLine, LyricsPanel, useLyrics, useLyricsTranslation } from "./components/ExtraPanels";
 
 interface MediaInfo {
   title: string;
@@ -51,6 +52,8 @@ export function CompactMediaPlayer({
   const at = { positionMs: mediaInfo.position_ms ?? 0, updatedAt: mediaInfo.position_updated_at ?? 0, playing: isPlaying };
   const t = useT();
   const side = lyricsOpen && !!lyrics;
+  const [trOn, setTrOn] = useState(() => localStorage.getItem("nectar-lyrics-tr") === "true");
+  const tr = useLyricsTranslation(mediaInfo.title, mediaInfo.artist, lyrics, side && trOn);
   // While recognising (and just after a match) the small label over the title says so.
   const { songs, listening, message } = useSongs();
   const fresh = songs[0] && Date.now() - songs[0].at < 15_000 ? `${songs[0].title} · ${songs[0].artist}` : "";
@@ -84,6 +87,11 @@ export function CompactMediaPlayer({
       top={
         <>
           <MediaSourceButton sessions={sessions} />
+          {side && !!lyrics?.synced.length && (
+            <button className={`music-calendar-btn${trOn ? " on" : ""}`} onClick={() => { localStorage.setItem("nectar-lyrics-tr", String(!trOn)); setTrOn(!trOn); }} title="Sözleri Türkçeye çevir" aria-label="Sözleri çevir">
+              <Languages size={15} strokeWidth={1.9} />
+            </button>
+          )}
           {lyrics && (
             <button className={`music-calendar-btn${side ? " on" : ""}`} onClick={() => onLyricsOpen(!lyricsOpen)} title={side ? "Sözleri kapat" : "Sözleri aç"} aria-label="Sözler">
               <MicVocal size={15} strokeWidth={1.9} />
@@ -103,7 +111,7 @@ export function CompactMediaPlayer({
     </div>
     {side && (
       <div className="lyr-side" title="Sözleri kapat" onClick={(e) => { e.stopPropagation(); onLyricsOpen(false); }}>
-        <LyricsPanel title={mediaInfo.title} artist={mediaInfo.artist} durationMs={mediaInfo.duration_ms ?? 0} {...at} />
+        <LyricsPanel title={mediaInfo.title} artist={mediaInfo.artist} durationMs={mediaInfo.duration_ms ?? 0} tr={tr} {...at} />
       </div>
     )}
     </div>

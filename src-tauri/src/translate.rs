@@ -12,13 +12,34 @@ fn show(app: &AppHandle, text: String) {
 }
 
 /// Opens the notch on its question ("ask") or typed translation ("translate") panel.
+/// The shortcuts also carry along whatever is selected in the program in front, so it can be asked about or translated.
 pub fn open_notch(app: &AppHandle, tab: &str) {
+    crate::clipboard::remember_target();
+    let (app, tab) = (app.clone(), tab.to_string());
+    std::thread::spawn(move || {
+        if let Some(text) = crate::clipboard::grab_selection() {
+            let _ = app.emit("notch-fill", serde_json::json!({ "kind": if tab == "ask" { "context" } else { "source" }, "text": text }));
+        }
+        let _ = app.emit("notch-ask", tab);
+    });
+}
+
+/// Opens the notch on a tab with something already in it: "context" (asked about), "source" (to translate) or "result" (a finished translation).
+#[tauri::command]
+pub fn notch_fill(app: AppHandle, tab: String, kind: String, text: String) {
+    let _ = app.emit("notch-fill", serde_json::json!({ "kind": kind, "text": text }));
     let _ = app.emit("notch-ask", tab);
 }
 
 #[tauri::command]
 pub fn notch_ask(app: AppHandle, tab: String) {
-    open_notch(&app, &tab);
+    let _ = app.emit("notch-ask", tab);
+}
+
+/// Every lyric line in Turkish, in one request: the lines come back in the same order.
+#[tauri::command]
+pub async fn translate_lines(lines: Vec<String>, model: Option<String>) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::ask::translate_lines(&lines, model)).await.map_err(|e| e.to_string())?
 }
 
 /// The shortcut: copies the selection of the program in front and opens the window with it.
