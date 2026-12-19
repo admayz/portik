@@ -38,7 +38,34 @@ pub fn notch_ask(app: AppHandle, tab: String) {
 
 /// Every lyric line in Turkish, in one request: the lines come back in the same order.
 #[tauri::command]
-pub async fn translate_lines(lines: Vec<String>, model: Option<String>) -> Result<Vec<String>, String> {
+pub async fn translate_lines(app: AppHandle, lines: Vec<String>, model: Option<String>) -> Result<Vec<String>, String> {
+    // The Worker is quick: send the non-empty lines in pieces it accepts, and keep a piece only if every line came back.
+    let filled: Vec<usize> = (0..lines.len()).filter(|&i| !lines[i].trim().is_empty()).collect();
+    let mut result = vec![String::new(); lines.len()];
+    let mut done = true;
+    let mut start = 0;
+    while start < filled.len() {
+        let mut end = start;
+        let mut size = 0;
+        while end < filled.len() && size + lines[filled[end]].chars().count() < 3500 {
+            size += lines[filled[end]].chars().count() + 1;
+            end += 1;
+        }
+        let piece = &filled[start..end.max(start + 1)];
+        let text = piece.iter().map(|&i| lines[i].replace('\n', " ")).collect::<Vec<_>>().join("\n");
+        match crate::share::translate(&app, text).await {
+            Ok(out) if out.lines().filter(|l| !l.trim().is_empty()).count() == piece.len() => {
+                for (&i, l) in piece.iter().zip(out.lines().filter(|l| !l.trim().is_empty())) {
+                    result[i] = l.trim().to_string();
+                }
+            }
+            _ => { done = false; break; }
+        }
+        start = end.max(start + 1);
+    }
+    if done {
+        return Ok(result);
+    }
     tauri::async_runtime::spawn_blocking(move || crate::ask::translate_lines(&lines, model)).await.map_err(|e| e.to_string())?
 }
 
@@ -66,9 +93,16 @@ pub fn translate_pending() -> Option<String> {
 
 /// Typed translation between any two languages ("auto" detects the source).
 #[tauri::command]
-pub async fn translate_to(text: String, from: String, to: String, model: Option<String>) -> Result<String, String> {
+pub async fn translate_to(app: AppHandle, text: String, from: String, to: String, model: Option<String>) -> Result<String, String> {
     if text.trim().is_empty() || text.chars().count() > 800 {
         return Err("Çevrilecek yazı boş ya da 800 harften uzun".into());
+    }
+    // Turkish and English go through the Worker (about a second); other languages need the model (a few seconds).
+    let quick = to == "auto" || to == "Turkish" || (to == "English" && from == "Turkish");
+    if quick {
+        if let Ok(done) = crate::share::translate(&app, text.clone()).await {
+            return Ok(done);
+        }
     }
     tauri::async_runtime::spawn_blocking(move || crate::ask::translate(&text, &from, &to, model)).await.map_err(|e| e.to_string())?
 }
