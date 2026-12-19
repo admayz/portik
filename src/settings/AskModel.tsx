@@ -15,8 +15,8 @@ export function AskModel() {
   return (
     <SettingSection id="ask-model" title="Sor ve çeviri">
       <SettingRow icon={Bot} label="Model">
-        <div style={{ width: 300, display: "flex" }}>
-          <Picker label="Model" value={model} choices={(models.length ? models : [model]).map((m) => ({ value: m, label: m }))}
+        <div style={{ width: 320, display: "flex" }}>
+          <Picker fixed label="Model" value={model} choices={(models.length ? models : [model]).map((m) => ({ value: m, label: m }))}
             onChange={(v) => { setModel(v); localStorage.setItem("nectar-ask-model", v); }} />
         </div>
       </SettingRow>

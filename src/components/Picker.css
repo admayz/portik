@@ -5,6 +5,8 @@
 .pk-btn svg { flex: none; opacity: 0.6; }
 .pk-pop { position: absolute; z-index: 20; top: 36px; left: 0; right: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 14px; border: 1px solid rgba(127, 127, 127, 0.25); background: #23272e; color: #fff; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); }
 .pk-pop input { height: 28px; padding: 0 10px; border: 0; outline: none; border-radius: 9px; background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; font-size: 13px; }
+.pk-pop.fixed { top: auto; right: auto; }
+.pk-pop.fixed .pk-list { max-height: 220px; }
 .pk-list { max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; }
 .pk-list button { flex: none; justify-content: space-between; gap: 8px; padding: 5px 10px; border-radius: 8px; background: none; font-size: 13px; text-align: left; }
 .pk-list button:hover, .pk-list button.on { background: rgba(255, 255, 255, 0.1); }
