@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Languages } from "lucide-react";
+import { Picker } from "./Picker";
 import "./AskPanel.css";
 
 export type AskTab = "ask" | "translate";
@@ -12,8 +13,12 @@ type Turn = { role: "me" | "it"; text: string; failed?: boolean };
 let history: Turn[] = [];
 let session = "";
 let typed = "";
-const LANGS = ["Turkish", "English", "German", "French", "Spanish", "Italian", "Russian", "Arabic", "Japanese", "Korean", "Chinese"];
-const LANG_TR: Record<string, string> = { auto: "Algıla", Turkish: "Türkçe", English: "İngilizce", German: "Almanca", French: "Fransızca", Spanish: "İspanyolca", Italian: "İtalyanca", Russian: "Rusça", Arabic: "Arapça", Japanese: "Japonca", Korean: "Korece", Chinese: "Çince" };
+const LANGS = ["Turkish", "English", "German", "French", "Spanish", "Italian", "Russian", "Arabic", "Japanese", "Korean", "Chinese", "Portuguese", "Dutch", "Polish", "Swedish", "Greek", "Ukrainian", "Persian", "Hindi", "Indonesian", "Azerbaijani", "Kurdish"];
+const LANG_TR: Record<string, string> = { auto: "Algıla", Turkish: "Türkçe", English: "İngilizce", German: "Almanca", French: "Fransızca", Spanish: "İspanyolca", Italian: "İtalyanca", Russian: "Rusça", Arabic: "Arapça", Japanese: "Japonca", Korean: "Korece", Chinese: "Çince", Portuguese: "Portekizce", Dutch: "Felemenkçe", Polish: "Lehçe", Swedish: "İsveççe", Greek: "Yunanca", Ukrainian: "Ukraynaca", Persian: "Farsça", Hindi: "Hintçe", Indonesian: "Endonezce", Azerbaijani: "Azerice", Kurdish: "Kürtçe" };
+const CHOICES = LANGS.map((l) => ({ value: l, label: LANG_TR[l] }));
+const FROM = [{ value: "auto", label: LANG_TR.auto }, ...CHOICES];
+// Chosen in Settings; empty means the built-in one.
+const model = () => localStorage.getItem("nectar-ask-model") || undefined;
 let fromLang = "auto";
 let toLang = "English";
 const LIMIT = 800;
@@ -61,7 +66,7 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
     const mine = ++asked.current;
     if (!source.trim()) { setAnswer({}); return; }
     const wait = setTimeout(async () => {
-      const next = await invoke<string>("translate_to", { text: source, from, to }).then((t) => ({ text: t }), (e) => ({ error: String(e) }));
+      const next = await invoke<string>("translate_to", { text: source, from, to, model: model() }).then((t) => ({ text: t }), (e) => ({ error: String(e) }));
       if (asked.current === mine) setAnswer(next);
     }, 600);
     return () => clearTimeout(wait);
@@ -73,7 +78,7 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
     setDraft("");
     setTurns((t) => [...t, { role: "me", text: question }]);
     setBusy(true);
-    const next = await invoke<{ text: string; session: string }>("ask_opencode", { prompt: question, session }).then(
+    const next = await invoke<{ text: string; session: string }>("ask_opencode", { prompt: question, session, model: model() }).then(
       (a) => { session = a.session; return { role: "it", text: a.text } as Turn; },
       (e) => ({ role: "it", text: String(e), failed: true }) as Turn,
     );
@@ -88,12 +93,6 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
     if (translating) { if (answer.text) copy(answer.text); } else send();
   };
 
-  const Pick = ({ value, set, auto }: { value: string; set: (v: string) => void; auto?: boolean }) => (
-    <select className="ap-lang" value={value} onChange={(e) => set(e.target.value)}>
-      {auto && <option value="auto">{LANG_TR.auto}</option>}
-      {LANGS.map((l) => <option key={l} value={l}>{LANG_TR[l]}</option>)}
-    </select>
-  );
   const swap = () => { if (from === "auto") return; setFrom(to); setTo(from); if (answer.text) setSource(answer.text); };
 
   if (translating) {
@@ -105,9 +104,9 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
           <button className="on" onClick={() => onTab("ask")} aria-label="Sor" title="Sor (Alt+Shift+A)"><Languages size={17} /></button>
         </div>
         <div className="ap-langs">
-          <Pick value={from} set={setFrom} auto />
+          <Picker label="Kaynak dil" value={from} choices={FROM} onChange={setFrom} />
           <button className="ap-swap" onClick={swap} aria-label="Dilleri değiştir">⇄</button>
-          <Pick value={to} set={setTo} />
+          <Picker label="Hedef dil" value={to} choices={CHOICES} onChange={setTo} />
         </div>
         <div className="ap-pair">
           <div className="ap-box">
@@ -132,7 +131,6 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
         <button onClick={() => onTab("translate")} aria-label="Çeviri" title="Çeviri (Alt+Shift+Y)"><Languages size={17} /></button>
       </div>
       <div className="ap-body" data-user-text>
-        {turns.length === 0 && <p className="ap-quiet">Cevabı OpenCode verir; dosyalarına dokunmaz.</p>}
         {turns.map((t, i) => (
           <div key={i} className={`ap-turn ${t.role}${t.failed ? " failed" : ""}`} onDoubleClick={() => t.role === "it" && copy(t.text)}>{t.text}</div>
         ))}

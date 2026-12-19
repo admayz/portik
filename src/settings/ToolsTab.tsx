@@ -5,6 +5,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { SettingRow } from "./SettingRow";
 import { SettingSection } from "./SettingSection";
 import { ShortcutRecorder } from "./ShortcutRecorder";
+import { AskModel } from "./AskModel";
 
 // The overlay would capture this window too, so it gets out of the way first.
 const shot = async (mode?: string) => {
@@ -56,6 +57,7 @@ export function ToolsTab() {
           </button>
         ))}
       </div>
+      <AskModel />
       <SettingSection id="tools-shortcuts" title="Kısayolları değiştir">
         {TOOLS.filter((tool) => tool.key).map(({ name, key, keys }, i, all) => (
           <SettingRow key={key} icon={Keyboard} label={name} divider={i < all.length - 1}>

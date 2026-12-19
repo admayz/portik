@@ -770,7 +770,12 @@ Yaz, anında çevrilsin ~ Type and it translates
 Sor ~ Ask
 OpenCode ile konuş ~ Talk to OpenCode
 Çevrilecek yazıyı yaz ~ Type the text to translate
-Bir şey sor. Cevabı OpenCode verir; dosyalarına dokunmaz. ~ Ask anything. OpenCode answers; it never touches your files.
+Sor ve çeviri ~ Ask and translate
+Ara ~ Search
+Sonuç yok ~ No results
+Kaynak dil ~ Source language
+Hedef dil ~ Target language
+Bir şey sor ~ Ask anything
 Düşünüyor… ~ Thinking…
 Sor ve Enter'a bas ~ Ask and press Enter
 Gönder ~ Send

@@ -34,18 +34,20 @@ fn find() -> Option<PathBuf> {
 }
 
 /// Any language pair, one-shot: the same model, no conversation kept.
-pub fn translate(text: &str, from: &str, to: &str) -> Result<String, String> {
+pub fn translate(text: &str, from: &str, to: &str, model: Option<String>) -> Result<String, String> {
     let source = if from == "auto" { String::new() } else { format!(" from {from}") };
     let prompt = format!("Translate the text between the <<< >>> marks{source} to {to}. Reply with the translation only, nothing else.\n<<<\n{text}\n>>>");
-    run(prompt, None).map(|a| a.text.trim().to_string())
+    run(prompt, None, model).map(|a| a.text.trim().to_string())
 }
 
-fn run(prompt: String, session: Option<String>) -> Result<Answer, String> {
+fn run(prompt: String, session: Option<String>, model: Option<String>) -> Result<Answer, String> {
     let exe = find().ok_or("OpenCode kurulu değil (npm i -g opencode-ai) ya da PATH'te yok")?;
     let dir = std::env::temp_dir().join("portik-ask");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // Only a plain "provider/model" id is passed on.
+    let model = model.filter(|m| m.contains('/') && !m.starts_with('-') && !m.contains(char::is_whitespace));
     let mut cmd = Command::new(exe);
-    cmd.args(["run", "--format", "json", "--agent", "plan", "-m", MODEL, "--dir"]).arg(&dir);
+    cmd.args(["run", "--format", "json", "--agent", "plan", "-m", model.as_deref().unwrap_or(MODEL), "--dir"]).arg(&dir);
     if let Some(id) = session.filter(|s| s.starts_with("ses_")) {
         cmd.args(["-s", &id]);
     }
@@ -88,11 +90,23 @@ fn parse(raw: &str) -> Result<Answer, String> {
 }
 
 #[tauri::command]
-pub async fn ask_opencode(prompt: String, session: Option<String>) -> Result<Answer, String> {
+pub async fn ask_opencode(prompt: String, session: Option<String>, model: Option<String>) -> Result<Answer, String> {
     if prompt.trim().is_empty() || prompt.chars().count() > 8000 {
         return Err("Soru boş ya da 8000 harften uzun".into());
     }
-    tauri::async_runtime::spawn_blocking(move || run(prompt, session)).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || run(prompt, session, model)).await.map_err(|e| e.to_string())?
+}
+
+/// Every "provider/model" the user's OpenCode can reach.
+#[tauri::command]
+pub async fn ask_models() -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let exe = find().ok_or("OpenCode kurulu değil")?;
+        let out = Command::new(exe).arg("models").stdin(Stdio::null()).creation_flags(0x0800_0000).output().map_err(|e| e.to_string())?;
+        Ok(String::from_utf8_lossy(&out.stdout).lines().map(str::trim).filter(|l| l.contains('/') && !l.contains(char::is_whitespace)).map(String::from).collect())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[cfg(test)]
