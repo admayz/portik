@@ -181,7 +181,7 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           cd src-tauri/target/release
-          7z a "nectar-${VERSION}-portable-windows-x64.zip" nectar.exe
+          7z a "nectar-${VERSION}-portable-windows-x64.zip" portik.exe
           mv "nectar-${VERSION}-portable-windows-x64.zip" "$GITHUB_WORKSPACE/"
 
       - name: Upload portable build to release
@@ -199,7 +199,7 @@ jobs:
       - name: Package installer payload
         shell: pwsh
         run: |
-          Compress-Archive -Path "src-tauri/target/release/nectar.exe" -DestinationPath "installer-app/src-tauri/payload.zip" -Force
+          Compress-Archive -Path "src-tauri/target/release/portik.exe" -DestinationPath "installer-app/src-tauri/payload.zip" -Force
 
       - name: Install installer-app dependencies
         working-directory: installer-app

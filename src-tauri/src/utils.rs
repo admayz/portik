@@ -1044,6 +1044,21 @@ unsafe fn wic_bitmap_to_base64(factory: &IWICImagingFactory, bitmap: &windows::W
     Some(format!("data:image/png;base64,{}", base64_str))
 }
 
+/// A secret saved before the app was renamed moves to its new name the first time it is asked for.
+pub fn renamed_secret(service: &str, old_service: &str, account: &str) -> Result<keyring::Entry, String> {
+    let entry = keyring::Entry::new(service, account).map_err(|e| e.to_string())?;
+    if matches!(entry.get_password(), Err(keyring::Error::NoEntry)) {
+        if let Ok(old) = keyring::Entry::new(old_service, account) {
+            if let Ok(secret) = old.get_password() {
+                if entry.set_password(&secret).is_ok() {
+                    let _ = old.delete_credential();
+                }
+            }
+        }
+    }
+    Ok(entry)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{expand_env_vars, profile_directory};

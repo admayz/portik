@@ -114,7 +114,7 @@ const fileOf = (p: string) =>
 const isIdentifier = (p: string) => !p.includes('/') && !p.includes('\\');
 
 const isNectarWindow = (app: { name: string; path: string }) =>
-  app.path.toLowerCase().includes('nectar.exe') || app.name.toLowerCase() === 'nectar';
+  app.path.toLowerCase().includes('portik.exe') || app.name.toLowerCase() === 'portik';
 
 const NECTAR_MENU_IDS = ["calendar", "settings", "taskmgr", "restart", "clearicons", "quit"];
 

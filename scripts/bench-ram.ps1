@@ -11,7 +11,7 @@
   Use -KeepRunning to inspect the app afterwards, or -Exe to compare builds.
 
 .PARAMETER Exe
-  Path to nectar.exe. Default: src-tauri\target\release\nectar.exe
+  Path to portik.exe. Default: src-tauri\target\release\portik.exe
 
 .PARAMETER WarmupSeconds
   Seconds to wait after launch before sampling. Default: 20
@@ -34,7 +34,7 @@
 #>
 [CmdletBinding()]
 param(
-  [string]$Exe = 'src-tauri\target\release\nectar.exe',
+  [string]$Exe = 'src-tauri\target\release\portik.exe',
   [int]$WarmupSeconds = 20,
   [int]$Samples = 5,
   [double]$IntervalSeconds = 3,

@@ -8,7 +8,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::calendar_sync::CalEvent;
 
 const FILE: &str = "local_calendar.json";
-pub const CALENDAR_NAME: &str = "Nectar";
+pub const CALENDAR_NAME: &str = "Portik";
 const CALENDAR_COLOR: &str = "#f5a524";
 
 static LOCK: Mutex<()> = Mutex::new(());

@@ -2,7 +2,8 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Portik",
   "version": "1.14.0",
-  "identifier": "com.kua8.nectar",
+  "identifier": "com.admayz.portik",
+  "mainBinaryName": "portik",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
@@ -34,7 +35,7 @@
       },
       {
         "label": "dock",
-        "title": "Nectar Dock",
+        "title": "Portik Dock",
         "url": "dock.html",
         "width": 1920,
         "height": 600,

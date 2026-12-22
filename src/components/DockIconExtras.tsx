@@ -13,7 +13,7 @@ export const sameApp = (a: string, b: string) => !!a && !!b && (a === b || (Math
 export function useToastBadges() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   useEffect(() => {
-    // Nectar's own cards (screenshots, streams, alerts) carry no AUMID and get no badge.
+    // Portik's own cards (screenshots, streams, alerts) carry no AUMID and get no badge.
     const un = listen<{ app: string; aumid?: string }>("notification-toast", (e) => {
       if (!e.payload.aumid || !e.payload.app || localStorage.getItem("nectar-focus") === "1") return;
       const k = norm(e.payload.app);

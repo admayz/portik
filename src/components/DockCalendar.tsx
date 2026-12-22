@@ -32,7 +32,7 @@ function EventRow({ e }: { e: CalEvent }) {
   );
 }
 
-/** Compact Nectar calendar for the dock: Day, Week, Month and Agenda over the same CalDAV events as the big window. */
+/** Compact Portik calendar for the dock: Day, Week, Month and Agenda over the same CalDAV events as the big window. */
 export function CalendarPopover({ anchor, containerRef, onClose }: { anchor: DOMRect; containerRef: RefObject<HTMLDivElement | null>; onClose: () => void }) {
   const weekStart = useWeekStart();
   const { events } = useCaldav();

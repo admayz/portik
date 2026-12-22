@@ -136,7 +136,7 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
 
 /// Kept in a file, so a Nectar that restarted can still talk to the engine it left running.
 fn secret(app: &AppHandle) -> Result<String, String> {
-    let file = data_dir(app)?.join("nectar-secret");
+    let file = data_dir(app)?.join("portik-secret");
     if let Some(s) = std::fs::read_to_string(&file).ok().filter(|s| s.len() == 32) {
         return Ok(s);
     }
@@ -244,7 +244,7 @@ fn waiting_for_start(app: &AppHandle) -> bool {
 /// It exists only while the scheduler is on and "wake" is ticked.
 fn sync_wake(app: &AppHandle) {
     let q = queue(app);
-    let task = "Nectar Wake";
+    let task = "Portik Wake";
     let start = minutes(&q.start).filter(|_| q.enabled && q.wake);
     let Some(start) = start else {
         let _ = Command::new("schtasks").args(["/Delete", "/TN", task, "/F"]).creation_flags(NO_WINDOW).output();
@@ -1939,7 +1939,7 @@ fn start_timed(app: &AppHandle) {
 const VT: &str = "https://www.virustotal.com/api/v3/files/";
 
 fn vt_entry() -> Result<keyring::Entry, String> {
-    keyring::Entry::new("com.kua8.nectar", "virustotal").map_err(|e| e.to_string())
+    crate::utils::renamed_secret("com.admayz.portik", "com.kua8.nectar", "virustotal")
 }
 
 #[tauri::command]

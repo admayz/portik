@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Reports private working set (what Task Manager shows as the app's "Memory"),
-  commit and total working set for nectar.exe and every WebView2 process it
+  commit and total working set for portik.exe and every WebView2 process it
   owns. Samples are averaged because a WebView2 app's numbers move for a few
   seconds after startup.
 

@@ -2,7 +2,7 @@
 ; `bundle.windows.nsis.installerHooks` config (tauri.conf.json) — NOT
 ; electron-builder, which turned out to be architecturally unable to wrap a
 ; native (non-Electron) executable correctly. Tauri's bundler builds the
-; real installer around the actual compiled nectar.exe; this file only adds
+; real installer around the actual compiled portik.exe; this file only adds
 ; extra window styling on top of that, it doesn't replace any of Tauri's own
 ; install/uninstall logic.
 ;
@@ -22,7 +22,7 @@
 ; WS_CHILD definitions, confirmed by fetching Tauri's real template from
 ; github.com/tauri-apps/tauri and testing against it directly, not guessed.
 ; What is NOT verified: an actual `tauri build` run producing a real
-; installer with the real nectar.exe (no cargo/rustc in this environment),
+; installer with the real portik.exe (no cargo/rustc in this environment),
 ; or how the buttons actually look/behave on screen — expect to check sizes/
 ; positions once you can run a real build.
 

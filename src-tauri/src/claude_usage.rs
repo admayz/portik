@@ -291,7 +291,7 @@ fn fetch_limits(now_ms: i64) -> Limits {
         Ok(x) => x,
         Err(e) => return fail(e),
     };
-    let client = match reqwest::blocking::Client::builder().timeout(Duration::from_secs(10)).user_agent("nectar").build() {
+    let client = match reqwest::blocking::Client::builder().timeout(Duration::from_secs(10)).user_agent("portik").build() {
         Ok(c) => c,
         Err(_) => return fail("Bağlantı kurulamadı".into()),
     };

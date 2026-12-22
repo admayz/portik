@@ -128,7 +128,7 @@ export function useNetRate() {
 
 /* ── Clipboard + screenshot ───────────────────────────────────────── */
 
-/** Nectar's own capture with drawing tools (also on PrtSc); saved shots land on the notch Shelf. */
+/** Portik's own capture with drawing tools (also on PrtSc); saved shots land on the notch Shelf. */
 export const takeScreenshot = () => invoke("shot_start").catch(() => { });
 
 export const ToolIcons = { Camera, ClipboardList, Moon };
@@ -232,7 +232,7 @@ const agoTr = (ms: number) => {
   return m < 1 ? "şimdi" : m < 60 ? `${m} dk` : m < 1440 ? `${Math.round(m / 60)} sa` : `${Math.round(m / 1440)} g`;
 };
 
-/** Notification list opened by the bell next to the dock clock. The calendar itself is Nectar's own calendar window. */
+/** Notification list opened by the bell next to the dock clock. The calendar itself is Portik's own calendar window. */
 export function NotificationsPopover({ toasts, anchor, containerRef, onClose }: {
   toasts: ReturnType<typeof useToastLog>; anchor: DOMRect; containerRef: RefObject<HTMLDivElement | null>; onClose: () => void;
 }) {

@@ -73,7 +73,7 @@ struct Activity {
 }
 
 pub fn data_dir() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|dir| PathBuf::from(dir).join("com.kua8.nectar"))
+    std::env::var_os("APPDATA").map(|dir| PathBuf::from(dir).join("com.admayz.portik"))
 }
 
 fn config_path() -> Option<PathBuf> {
@@ -308,7 +308,11 @@ fn hook_entries(exe: &str) -> Vec<(&'static str, Option<&'static str>, serde_jso
 fn is_ours(group: &serde_json::Value) -> bool {
     group["hooks"].as_array().is_some_and(|hooks| {
         hooks.iter().any(|hook| {
-            hook["args"][0].as_str() == Some("agent") && hook["command"].as_str().is_some_and(|c| c.to_ascii_lowercase().contains("nectar"))
+            hook["args"][0].as_str() == Some("agent") && hook["command"].as_str().is_some_and(|c| {
+                let c = c.to_ascii_lowercase();
+                // Hooks written before the rename still count as ours, so they are replaced, not doubled.
+                c.contains("portik") || c.contains("nectar")
+            })
         })
     })
 }

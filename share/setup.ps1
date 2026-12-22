@@ -1,6 +1,6 @@
 ﻿# Ekran görüntüsü paylaşımını kendi alan adında kurar (Cloudflare Worker + R2).
 # Önce: Cloudflare panelinde R2'yi bir kez etkinleştir. Sonra bu betiği çalıştır.
-# Anahtar burada üretilir, Cloudflare'e ve yalnız bu bilgisayardaki Nectar'a yazılır.
+# Anahtar burada üretilir, Cloudflare'e ve yalnız bu bilgisayardaki Portik'e yazılır.
 param([string]$Domain)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
@@ -41,7 +41,7 @@ $bytes = New-Object byte[] 32
 $key = [Convert]::ToBase64String($bytes) -replace '[+/=]', ''
 $key | bunx wrangler@4.158.0 secret put KEY
 if ($LASTEXITCODE -ne 0) { throw "Anahtar yazılamadı" }
-$dir = "$env:APPDATA\com.kua8.nectar"
+$dir = "$env:APPDATA\com.admayz.portik"
 New-Item -ItemType Directory -Force $dir | Out-Null
 [IO.File]::WriteAllText("$dir\share.json", (@{ url = "https://$Domain"; key = $key } | ConvertTo-Json))
 ""

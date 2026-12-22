@@ -115,7 +115,7 @@ pub fn start(data_dir: Option<PathBuf>) {
     std::thread::Builder::new()
         .name("nectar-input".into())
         .spawn(|| unsafe {
-            let class = windows::core::w!("NectarInput");
+            let class = windows::core::w!("PortikInput");
             RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), lpszClassName: class, ..Default::default() });
             let Ok(window) = CreateWindowExW(Default::default(), class, class, Default::default(), 0, 0, 0, 0, Some(HWND_MESSAGE), None, None, None) else { return };
             let on = with(|s| {

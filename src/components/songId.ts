@@ -1,5 +1,5 @@
 /** "Which song is this?" shared by the notch button and the widget. The history lives in localStorage, which every
- * Nectar window shares, so a song found from the notch also shows up in the widget. */
+ * Portik window shares, so a song found from the notch also shows up in the widget. */
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";

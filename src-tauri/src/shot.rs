@@ -169,7 +169,7 @@ fn pin_at(app: AppHandle, png: Vec<u8>, at: (i32, i32)) {
     // Building a window from inside a command deadlocks on Windows.
     tauri::async_runtime::spawn(async move {
         let built = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App("shot.html".into()))
-            .title("Nectar pin")
+            .title("Portik pin")
             .decorations(false)
             .resizable(false)
             .maximizable(false)
@@ -227,7 +227,7 @@ pub fn shot_done(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<Str
     if to == "save" {
         let dir = app.path().picture_dir().map_err(|e| e.to_string())?.join("Screenshots");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let name = format!("Nectar_{}.png", chrono::Local::now().format("%Y-%m-%d_%H-%M-%S"));
+        let name = format!("Portik_{}.png", chrono::Local::now().format("%Y-%m-%d_%H-%M-%S"));
         std::fs::write(dir.join(&name), png).map_err(|e| e.to_string())?;
         toast(&app, "Kaydedildi", &name);
         return Ok(name);

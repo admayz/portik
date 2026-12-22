@@ -1,6 +1,6 @@
 import { uiLocale } from "./i18n";
 import "./uiEnglish";
-/** Quick search (Alt+Space): apps, sums, conversions, clipboard entries, Nectar's own tools and the web. */
+/** Quick search (Alt+Space): apps, sums, conversions, clipboard entries, Portik's own tools and the web. */
 import './platform';
 import { StrictMode, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";

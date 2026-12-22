@@ -6,15 +6,15 @@ const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
 
 fn nectar_running() -> bool {
     std::process::Command::new("tasklist")
-        .args(["/FI", "IMAGENAME eq nectar.exe"])
+        .args(["/FI", "IMAGENAME eq portik.exe"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
-        .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("nectar.exe"))
+        .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("portik.exe"))
 }
 
 fn stop_running_nectar() {
     let _ = std::process::Command::new("taskkill")
-        .args(["/IM", "nectar.exe"])
+        .args(["/IM", "portik.exe"])
         .creation_flags(CREATE_NO_WINDOW)
         .output();
 
@@ -26,7 +26,7 @@ fn stop_running_nectar() {
     }
 
     let _ = std::process::Command::new("taskkill")
-        .args(["/F", "/T", "/IM", "nectar.exe"])
+        .args(["/F", "/T", "/IM", "portik.exe"])
         .creation_flags(CREATE_NO_WINDOW)
         .output();
     for _ in 0..12 {
@@ -45,8 +45,8 @@ fn run_once_key(all_users: bool) -> &'static str {
     }
 }
 
-// Files Nectar itself puts in the install folder (the payload is just nectar.exe)
-const APP_FILES: &[&str] = &["nectar.exe", "uninstall.exe", ".install-scope"];
+// Files Nectar itself puts in the install folder (the payload is just portik.exe)
+const APP_FILES: &[&str] = &["portik.exe", "uninstall.exe", ".install-scope"];
 
 // True when the folder belongs to Nectar alone and can be removed as a whole.
 // The installer extracts straight into the picked folder, so it may be shared (e.g. D:\Apps).

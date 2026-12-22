@@ -69,7 +69,7 @@ Write-Host "`nRelease notes:`n$notes`n"
 Invoke-Step "Installing frontend dependencies" { bun install }
 Invoke-Step "Building Nectar (NSIS update installer)" { bun run tauri build --bundles nsis }
 
-$exe = Join-Path $root "src-tauri/target/release/nectar.exe"
+$exe = Join-Path $root "src-tauri/target/release/portik.exe"
 $setup = Join-Path $root "src-tauri/target/release/bundle/nsis/nectar_${Version}_x64-setup.exe"
 foreach ($f in @($exe, $setup, "$setup.sig")) {
     if (-not (Test-Path $f)) { throw "Expected build output not found: $f" }

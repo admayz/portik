@@ -4,7 +4,7 @@ Shared helpers for measuring Nectar's memory footprint.
 Dot-source from other scripts:
     . "$PSScriptRoot\nectar-mem.ps1"
 
-Why a process tree: a Tauri app is nectar.exe plus the WebView2 processes it
+Why a process tree: a Tauri app is portik.exe plus the WebView2 processes it
 owns -- one browser process, one GPU process, one renderer per site, network
 and storage utility processes, and a crashpad handler. Task Manager's number
 for "nectar" is the sum of their private working sets, so that is what these

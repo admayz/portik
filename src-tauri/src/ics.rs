@@ -12,7 +12,7 @@ use tauri::{AppHandle, Manager};
 use crate::caldav::{error_chain, unescape, unfold};
 use crate::calendar_sync::{self, link_key, CalEvent, SourceData, LOOKAHEAD_DAYS, LOOKBACK_DAYS};
 
-const KEYRING_SERVICE: &str = "Nectar Calendar Link";
+const KEYRING_SERVICE: &str = "Portik Calendar Link";
 const LINKS_FILE: &str = "calendar_links.json";
 const MAX_BYTES: usize = 15 * 1024 * 1024;
 const MAX_LINKS: usize = 12;
@@ -56,7 +56,7 @@ fn write_links(app: &AppHandle, links: &[LinkMeta]) -> Result<(), String> {
 }
 
 fn secret(id: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(KEYRING_SERVICE, id).map_err(|e| e.to_string())
+    crate::utils::renamed_secret(KEYRING_SERVICE, "Nectar Calendar Link", id)
 }
 
 fn saved_url(id: &str) -> Option<String> {
@@ -157,7 +157,7 @@ async fn download(url: &Url) -> Result<String, String> {
     let host = url.host_str().unwrap_or("the server").to_string();
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(30))
-        .user_agent("Nectar")
+        .user_agent("Portik")
         .build()
         .map_err(|e| e.to_string())?;
     let resp = client

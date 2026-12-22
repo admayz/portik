@@ -22,7 +22,7 @@ export function AppIcon({ path, name, size = 20 }: { path?: string | null; name:
     : <span style={{ ...box, display: "grid", placeItems: "center", background: "rgba(255,255,255,0.12)", fontSize: size * 0.5, fontWeight: 700 }}>{name.charAt(0).toUpperCase()}</span>;
 }
 
-/** Icon tile for a notification. Same size and shape everywhere: the app's own icon, Nectar's logo for cards Nectar makes
+/** Icon tile for a notification. Same size and shape everywhere: the app's own icon, Portik's logo for cards Portik makes
  *  itself (screenshots, alerts, webhooks), or the app's first letter when Windows gave no icon. */
 export function ToastIcon({ icon, app, aumid, size = 32 }: { icon?: string | null; app: string; aumid?: string; size?: number }) {
   const tile = {

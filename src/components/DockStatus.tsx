@@ -55,7 +55,7 @@ const volIcon = (v: Vol) => {
 const netIcon = (n: Net) => (n === "lan" ? EthernetPort : n === "wifi" ? Wifi : WifiOff);
 const batIcon = (b: Bat) => (b?.charging ? BatteryCharging : !b ? BatteryFull : b.level < 20 ? BatteryLow : b.level < 70 ? BatteryMedium : BatteryFull);
 
-/** Right end of the wide dock: hidden tray, status (opens the Nectar popover), clock (opens Nectar's calendar). */
+/** Right end of the wide dock: hidden tray, status (opens the Portik popover), clock (opens Portik's calendar). */
 export function DockStatus({ status, open, onToggle, focus, toolsOpen, onTools, calOpen, onCalendar, notesOpen, onNotes, unseen }: {
   status: ReturnType<typeof useDockStatus>; open: boolean; onToggle: (anchor: DOMRect) => void;
   focus: { on: boolean; toggle: () => void }; toolsOpen: boolean; onTools: (anchor: DOMRect) => void;
@@ -394,7 +394,7 @@ function AppMixer() {
   );
 }
 
-/** Nectar's own quick panel. Windows' Quick Settings flyout is anchored to the (hidden) taskbar and misbehaves, so it is not used. */
+/** Portik's own quick panel. Windows' Quick Settings flyout is anchored to the (hidden) taskbar and misbehaves, so it is not used. */
 export function StatusPopover({ status, anchor, containerRef, onClose }: {
   status: ReturnType<typeof useDockStatus>; anchor: DOMRect; containerRef: RefObject<HTMLDivElement | null>; onClose: () => void;
 }) {

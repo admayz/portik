@@ -2032,7 +2032,7 @@ pub fn save_pinned_apps(app: AppHandle, apps: Vec<AppInfo>) -> Result<(), String
     Ok(())
 }
 
-const OWN_PINS: &str = "nectar_pins.json";
+const OWN_PINS: &str = "portik_pins.json";
 static TASKBAR_PINS: std::sync::Mutex<Option<Vec<AppInfo>>> = std::sync::Mutex::new(None);
 
 fn same_pin(a: &AppInfo, b: &AppInfo) -> bool {
@@ -2899,7 +2899,7 @@ pub async fn quit_nectar(handle: AppHandle) {
 fn registered_uninstaller() -> Option<std::path::PathBuf> {
     use std::os::windows::process::CommandExt;
     for root in ["HKCU", "HKLM"] {
-        let key = format!(r"{}\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nectar", root);
+        let key = format!(r"{}\Software\Microsoft\Windows\CurrentVersion\Uninstall\Portik", root);
         let Ok(out) = std::process::Command::new("reg")
             .args(["query", &key, "/v", "UninstallString"])
             .creation_flags(0x0800_0000)
@@ -3724,7 +3724,7 @@ const PROTECTED_PROCESS_NAMES: &[&str] = &[
     "smss.exe",
     "explorer.exe",
     "dwm.exe",
-    "nectar.exe",
+    "portik.exe",
 ];
 
 #[tauri::command]
@@ -3992,7 +3992,7 @@ pub async fn export_settings_dialog(app: AppHandle) -> Result<bool, String> {
         .dialog()
         .file()
         .set_title("Export Portik Settings")
-        .set_file_name("nectar-settings.json")
+        .set_file_name("portik-settings.json")
         .add_filter("JSON", &["json"])
         .blocking_save_file();
 
@@ -4447,7 +4447,7 @@ pub fn shelf_text_file(text: String) -> Option<String> {
         .map(|c| if c.is_alphanumeric() || c == ' ' || c == '-' || c == '_' { c } else { '_' })
         .collect();
     let name = if name.trim().is_empty() { "note".to_string() } else { name.trim().to_string() };
-    let dir = std::env::temp_dir().join("nectar-shelf");
+    let dir = std::env::temp_dir().join("portik-shelf");
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join(format!("{name}.txt"));
     std::fs::write(&path, text).ok()?;

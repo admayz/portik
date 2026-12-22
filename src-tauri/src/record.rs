@@ -169,13 +169,13 @@ pub fn record_start(app: AppHandle, x: i32, y: i32, w: i32, h: i32) {
     SECONDS.store(0, Ordering::Relaxed);
     *RESULT.lock().unwrap_or_else(|e| e.into_inner()) = None;
     let (x, y, w, h) = fit(x, y, w, h, screen.right - screen.left, screen.bottom - screen.top);
-    let dir = app.path().video_dir().map(|d| d.join("Nectar"));
+    let dir = app.path().video_dir().map(|d| d.join("Portik"));
     show_controls(&app, screen);
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(400)); // the overlay has to be gone
         let done = dir.map_err(|e| e.to_string()).and_then(|dir| {
             std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-            let path = dir.join(format!("Nectar_{}.mp4", chrono::Local::now().format("%Y-%m-%d_%H-%M-%S")));
+            let path = dir.join(format!("Portik_{}.mp4", chrono::Local::now().format("%Y-%m-%d_%H-%M-%S")));
             unsafe {
                 let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
                 MFStartup(MF_VERSION, MFSTARTUP_FULL).map_err(|e| e.to_string())?;

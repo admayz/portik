@@ -10,7 +10,7 @@ use std::time::Instant;
 const IDLE_SECS: u32 = 300;
 const SAVE_EVERY: u64 = 60;
 /// Never counted: the lock screen and Nectar's own dock and notch.
-const SKIP: [&str; 2] = ["lockapp", "nectar"];
+const SKIP: [&str; 2] = ["lockapp", "portik"];
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct App {

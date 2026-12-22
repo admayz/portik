@@ -117,7 +117,7 @@ fn open(app: &AppHandle, w: &Widget) {
     let label = format!("widget-{}", w.id);
     let url = format!("widget.html?kind={}&id={}&w={}&h={}", w.kind, w.id, cw as u32, ch as u32);
     let built = WebviewWindowBuilder::new(app, label, WebviewUrl::App(url.into()))
-        .title("Nectar Widget")
+        .title("Portik Widget")
         .inner_size(cw + MARGIN * 2.0, ch + MARGIN * 2.0)
         .decorations(false)
         .transparent(true)

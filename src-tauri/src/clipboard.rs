@@ -329,8 +329,8 @@ pub fn grab_selection() -> Option<String> {
 fn source_app() -> String {
     let Some(path) = crate::usage::front_exe() else { return String::new() };
     let stem = std::path::Path::new(&path).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    if stem.eq_ignore_ascii_case("nectar") {
-        return "Nectar".into();
+    if stem.eq_ignore_ascii_case("portik") {
+        return "Portik".into();
     }
     crate::utils::exe_description(&path).unwrap_or(stem)
 }
@@ -443,7 +443,7 @@ pub fn start(app: AppHandle) {
                     s
                 });
             *STORE.lock().unwrap_or_else(|e| e.into_inner()) = opened;
-            let class = w!("NectarClipboard");
+            let class = w!("PortikClipboard");
             RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), lpszClassName: class, ..Default::default() });
             let Ok(window) = CreateWindowExW(Default::default(), class, class, Default::default(), 0, 0, 0, 0, Some(HWND_MESSAGE), None, None, None) else { return };
             let _ = AddClipboardFormatListener(window);
