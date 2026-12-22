@@ -58,6 +58,7 @@ mod i18n;
 #[cfg(windows)] mod fps;
 #[cfg(windows)] mod monitor;
 #[cfg(windows)] mod cleanup;
+#[cfg(windows)] mod toolbox;
 #[cfg(windows)] mod shazam;
 #[cfg(windows)] mod usage;
 #[cfg(windows)] mod input_stats;

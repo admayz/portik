@@ -8,7 +8,7 @@ import { useT } from "../i18n";
 import { DesktopDots, takeScreenshot } from "./DockMore";
 import { AudioOutputList, useAudioOutputs } from "./AudioOutputs";
 import { AppIcon } from "./AppIcon";
-import { Braces,
+import { Braces, Coffee,
   ArrowDownToLine, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, ChevronRight, ChevronUp, EthernetPort,
   Activity, AudioLines, Bell, Camera, ClipboardList, Droplet, LayoutGrid, Lock, MoonStar, Power, RotateCw, File, Folder, Moon, Sun, Trash, Trash2, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, Languages, Pipette } from "lucide-react";
 
@@ -136,8 +136,11 @@ export function ToolsPopover({ anchor, containerRef, onClose, focus, onPick }: {
   focus: { on: boolean; toggle: () => void }; onPick: (k: ToolKind) => void;
 }) {
   const trash = useTrash();
+  const [awake, setAwake] = useState(false);
+  useEffect(() => { invoke<boolean>("keep_awake", { on: null }).then(setAwake).catch(() => { }); }, []);
   const rows: { key: string; label: string; sub?: string; Icon: typeof Moon; tint: string; on?: boolean; run: () => void; ctx?: () => void; toggle?: boolean }[] = [
     { key: "focus", label: "Odak modu", sub: "Bildirimleri sustur", Icon: Moon, tint: "#bf5af2", on: focus.on, run: focus.toggle, toggle: true },
+    { key: "awake", label: "Uyanık tut", sub: "Bilgisayar uykuya geçmesin", Icon: Coffee, tint: "#d6a06a", on: awake, run: () => { invoke<boolean>("keep_awake", { on: !awake }).then(setAwake).catch(() => { }); }, toggle: true },
     { key: "widgets", label: "Widget'lar", sub: "Masaüstüne ekle", Icon: LayoutGrid, tint: "#0a84ff", run: () => onPick("widgets") },
     { key: "song", label: "Şarkı tanı", sub: "Çalan şarkıyı bulur", Icon: AudioLines, tint: "#38bdf8", run: () => onPick("song") },
     { key: "assist", label: "Sistem asistanı", sub: "Kayıt, neden, temizlik", Icon: Activity, tint: "#2dd4bf", run: () => { invoke("open_assistant_window").catch(() => { }); onClose(); } },
@@ -145,7 +148,7 @@ export function ToolsPopover({ anchor, containerRef, onClose, focus, onPick }: {
     { key: "shot", label: "Ekran görüntüsü", sub: "Alt+Shift+S · seç, çiz, kopyala", Icon: Camera, tint: "#ff375f", run: () => { takeScreenshot(); onClose(); } },
     { key: "color", label: "Renk seçici", sub: "Alt+Shift+C", Icon: Pipette, tint: "#c084fc", run: () => { invoke("shot_start", { mode: "color" }).catch(() => { }); onClose(); } },
     { key: "translate", label: "Ekrandan çeviri", sub: "Alt+Shift+T · seç, çevir", Icon: Languages, tint: "#38bdf8", run: () => { invoke("shot_start", { mode: "translate" }).catch(() => { }); onClose(); } },
-    { key: "dev", label: "Geliştirici araçları", sub: "JSON, Base64, hash, UUID…", Icon: Braces, tint: "#facc15", run: () => { invoke("open_devtools_window").catch(() => { }); onClose(); } },
+    { key: "dev", label: "Araç kutusu", sub: "JSON, portlar, pencere düzeni…", Icon: Braces, tint: "#facc15", run: () => { invoke("open_devtools_window").catch(() => { }); onClose(); } },
     { key: "dl", label: "İndirilenler", sub: "Son dosyalar", Icon: ArrowDownToLine, tint: "#30d158", run: () => onPick("downloads") },
     {
       key: "trash", label: "Çöp kutusu", sub: trash.full ? "Dolu · sağ tık boşaltır" : "Boş", Icon: trash.full ? Trash2 : Trash, tint: trash.full ? "#ff6b61" : "#8e8e93",

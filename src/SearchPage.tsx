@@ -38,6 +38,7 @@ function score(name: string, q: string): number | null {
   return q.length > 1 && i === q.length ? 3 : null;
 }
 
+const toolbox = (tool: string) => { localStorage.setItem("portik-tool", tool); return invoke("open_devtools_window"); };
 const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["Ekran görüntüsü", "ss screenshot", <Camera size={18} />, () => invoke("shot_start")],
   ["Ekran kaydı", "video kaydet record", <Video size={18} />, () => invoke("shot_start", { mode: "record" })],
@@ -48,7 +49,11 @@ const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["Dosya paylaş (1 gün)", "bağlantı yükle upload gönder", <FileUp size={18} />, () => invoke("share_pick", { days: 1 })],
   ["Dosya paylaş (7 gün)", "bağlantı yükle upload gönder", <FileUp size={18} />, () => invoke("share_pick", { days: 7 })],
   ["Paylaşımlarım", "bağlantı link paylaşım", <Link2 size={18} />, () => { localStorage.setItem("nectar-assistant-tab", "shares"); return invoke("open_assistant_window"); }],
-  ["Geliştirici araçları", "json base64 jwt hash uuid cron şifre parola lorem timestamp zaman devtools", <Braces size={18} />, () => invoke("open_devtools_window")],
+  ["Araç kutusu", "geliştirici json base64 jwt hash uuid cron şifre parola lorem timestamp zaman devtools", <Braces size={18} />, () => invoke("open_devtools_window")],
+  ["Metin karşılaştır", "diff fark", <Braces size={18} />, () => toolbox("diff")],
+  ["Portlar", "port 3000 kim kullanıyor kapat", <Braces size={18} />, () => toolbox("ports")],
+  ["Dosya kilidi", "kim kilitliyor silinemiyor kullanımda", <Braces size={18} />, () => toolbox("lock")],
+  ["Pencere düzeni", "layout yerleşim kod oyun", <Braces size={18} />, () => toolbox("layout")],
   ["Sistem asistanı", "özet kullanım bellek temizlik", <Activity size={18} />, () => invoke("open_assistant_window")],
 ];
 

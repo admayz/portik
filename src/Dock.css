@@ -2320,13 +2320,13 @@ body {
 .wl-hint { margin-top: 14px; font-size: 11px; opacity: 0.42; text-align: center; }
 
 /* Tools menu, second take: a clean list with tinted icons (replaces the gray tile grid) */
-.ds-pop.ds-tools { width: 280px; padding: 8px; gap: 2px; background: rgba(24, 24, 30, 0.96); }
+.ds-pop.ds-tools { width: 280px; padding: 8px; gap: 2px; max-height: calc(100vh - 90px); overflow-y: auto; background: rgba(24, 24, 30, 0.96); }
 .tl-row {
-  display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-radius: 13px;
+  display: flex; align-items: center; gap: 12px; padding: 5px 10px; border: 0; border-radius: 13px;
   background: transparent; color: #fff; font: inherit; text-align: left; cursor: pointer;
 }
 .tl-row:hover { background: rgba(255, 255, 255, 0.08); }
-.tl-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; }
+.tl-ic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 11px; }
 .tl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .tl-tx b { font-size: 13.5px; font-weight: 600; color: #fff; }
 .tl-tx em { font-style: normal; font-size: 11.5px; color: rgba(255, 255, 255, 0.55); }

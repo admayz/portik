@@ -1,61 +1,24 @@
 import { uiLocale } from "./i18n";
 import "./uiEnglish";
-/** Developer tools: converters and generators. Everything is computed here, nothing leaves the computer. */
+/** The toolbox: converters, generators and a few system helpers. Nothing leaves the computer. */
 import './platform';
-import { StrictMode, useEffect, useRef, useState, type ReactNode } from "react";
+import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
-import { Check, Copy } from "lucide-react";
 import { WindowControls } from "./components/WindowControls";
 import { initTheme } from "./theme";
 import { base64, cronDescribe, cronNext, detect, formatJson, hashes, jwtDecode, lorem, password, timestamp } from "./devTools";
+import { attempt, In, Num, Out, Problem, Row, Toggle, type Text } from "./devToolsUi";
+import { CaseTool, ColorTool, DiffTool, LayoutTool, LockTool, PortTool, RegexTool, UrlTool } from "./ToolboxTools";
 import "./Calendar.css";
 import "./DevToolsPage.css";
 
 const appWindow = getCurrentWebviewWindow();
 
-const TOOLS = [["time", "Zaman damgası"], ["cron", "Cron"], ["base64", "Base64"], ["jwt", "JWT"], ["json", "JSON"], ["hash", "Hash"], ["password", "Şifre"], ["uuid", "UUID"], ["lorem", "Lorem Ipsum"]] as const;
+const TOOLS = [["time", "Zaman damgası"], ["cron", "Cron"], ["base64", "Base64"], ["jwt", "JWT"], ["json", "JSON"], ["hash", "Hash"], ["password", "Şifre"], ["uuid", "UUID"], ["lorem", "Lorem Ipsum"], ["diff", "Karşılaştır"], ["regex", "Regex"], ["url", "URL"], ["color", "Renk"], ["case", "Harf biçimi"], ["ports", "Portlar"], ["lock", "Dosya kilidi"], ["layout", "Pencere düzeni"]] as const;
 type Tool = typeof TOOLS[number][0];
-type Text = { value: string; set: (v: string) => void };
-
-/** The result, or the reason there is none. */
-function attempt<T>(f: () => T): { out?: T; error?: string } {
-  try { return { out: f() }; } catch (e) { return { error: (e as Error).message }; }
-}
-
-function CopyButton({ text, secret }: { text: string; secret?: boolean }) {
-  const [done, setDone] = useState(false);
-  const copy = () => invoke(secret ? "copy_secret" : "copy_to_clipboard", { text }).then(() => { setDone(true); setTimeout(() => setDone(false), 1200); }).catch(() => { });
-  return <button className="dt-copy" aria-label="Kopyala" title="Kopyala" disabled={!text} onClick={copy}>{done ? <Check size={14} /> : <Copy size={14} />}</button>;
-}
-
-function Out({ label, text, rows, secret }: { label: string; text: string; rows?: number; secret?: boolean }) {
-  return (
-    <div className="dt-field">
-      <div className="dt-head"><span>{label}</span><CopyButton text={text} secret={secret} /></div>
-      {rows ? <textarea readOnly rows={rows} value={text} spellCheck={false} /> : <input readOnly value={text} />}
-    </div>
-  );
-}
-
-function In({ label, value, set, rows, placeholder }: Text & { label: string; rows?: number; placeholder?: string }) {
-  return (
-    <div className="dt-field">
-      <div className="dt-head"><span>{label}</span></div>
-      {rows
-        ? <textarea autoFocus rows={rows} value={value} placeholder={placeholder} spellCheck={false} onChange={(e) => set(e.target.value)} />
-        : <input autoFocus value={value} placeholder={placeholder} spellCheck={false} onChange={(e) => set(e.target.value)} />}
-    </div>
-  );
-}
-
-const Toggle = ({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) => <label className="dt-check"><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} />{label}</label>;
-const Num = ({ label, value, set, max }: { label: string; value: number; set: (v: number) => void; max: number }) => <label className="dt-check">{label}<input type="number" min={1} max={max} value={value} onChange={(e) => set(Math.min(max, Math.max(1, Math.floor(Number(e.target.value)) || 1)))} /></label>;
-const Problem = ({ text }: { text?: string }) => (text ? <div className="dt-error">{text}</div> : null);
-const Row = ({ children }: { children: ReactNode }) => <div className="dt-row">{children}</div>;
-
 function TimeTool({ value, set }: Text) {
   const d = timestamp(value);
   const local = d?.toLocaleString(uiLocale(), { dateStyle: "full", timeStyle: "medium" }) ?? "";
@@ -195,9 +158,21 @@ function DevTools() {
   const [tool, setTool] = useState<Tool>("time");
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const seen = useRef("");
-  const text = (k: Tool): Text => ({ value: inputs[k] ?? "", set: (v) => setInputs((all) => ({ ...all, [k]: v })) });
+  const text = (k: Tool | "diff2"): Text => ({ value: inputs[k] ?? "", set: (v) => setInputs((all) => ({ ...all, [k]: v })) });
 
   useEffect(() => initTheme(), []);
+  // The quick search can ask for a tool before opening the window.
+  useEffect(() => {
+    const jump = () => {
+      const want = localStorage.getItem("portik-tool");
+      if (!want) return;
+      localStorage.removeItem("portik-tool");
+      setTool(want as Tool);
+    };
+    jump();
+    const un = appWindow.onFocusChanged(({ payload }) => { if (payload) jump(); });
+    return () => { un.then((f) => f()); };
+  }, []);
   useEffect(() => {
     // A newly copied JSON, JWT or timestamp opens its tool; the same one is not pushed in twice.
     const fromClipboard = async () => {
@@ -220,7 +195,7 @@ function DevTools() {
   return (
     <div className="cw dt">
       <div className="cw-titlebar" data-tauri-drag-region>
-        <span className="cw-title-text" data-tauri-drag-region>Geliştirici araçları</span>
+        <span className="cw-title-text" data-tauri-drag-region>Araç kutusu</span>
         <WindowControls />
       </div>
       <div className="dt-body">
@@ -228,7 +203,9 @@ function DevTools() {
         <main key={tool}>
           {tool === "time" ? <TimeTool {...text("time")} /> : tool === "cron" ? <CronTool {...text("cron")} /> : tool === "base64" ? <Base64Tool {...text("base64")} />
             : tool === "jwt" ? <JwtTool {...text("jwt")} /> : tool === "json" ? <JsonTool {...text("json")} /> : tool === "hash" ? <HashTool {...text("hash")} />
-              : tool === "password" ? <PasswordTool /> : tool === "uuid" ? <UuidTool /> : <LoremTool />}
+              : tool === "password" ? <PasswordTool /> : tool === "uuid" ? <UuidTool /> : tool === "lorem" ? <LoremTool />
+                : tool === "diff" ? <DiffTool {...text("diff")} other={text("diff2")} /> : tool === "regex" ? <RegexTool {...text("regex")} /> : tool === "url" ? <UrlTool {...text("url")} />
+                  : tool === "color" ? <ColorTool {...text("color")} /> : tool === "case" ? <CaseTool {...text("case")} /> : tool === "ports" ? <PortTool /> : tool === "lock" ? <LockTool {...text("lock")} /> : <LayoutTool />}
         </main>
       </div>
     </div>

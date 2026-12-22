@@ -28,3 +28,15 @@
 .dt .dt-seg button.on { background: var(--nectar-accent, #0a84ff); color: #fff; }
 .dt-error { color: #ff9f0a; font-size: 12.5px; }
 .dt-note { font-size: 11.5px; opacity: 0.55; }
+.dt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dt-diff { margin: 0; max-height: 260px; overflow: auto; padding: 8px 10px; border: 1px solid var(--cw-line); border-radius: 9px; font: 12px/1.5 "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; word-break: break-all; user-select: text; }
+.dt-diff .add { background: rgba(48, 209, 88, 0.18); }
+.dt-diff .del { background: rgba(255, 69, 58, 0.18); }
+.dt-diff mark { background: rgba(10, 132, 255, 0.45); color: inherit; border-radius: 3px; }
+.dt-swatch { height: 44px; border-radius: 9px; border: 1px solid var(--cw-line); }
+.dt-item { display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 10px; background: rgba(128, 128, 128, 0.1); font-size: 12.5px; }
+.dt-item b { width: 52px; font-variant-numeric: tabular-nums; }
+.dt-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-item em { font-style: normal; font-size: 11px; opacity: 0.55; }
+.dt-item button { padding: 5px 12px; }
+.dt .dt-item button.sure { background: rgba(255, 69, 58, 0.35); }

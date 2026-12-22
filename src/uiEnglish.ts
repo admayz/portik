@@ -6,6 +6,62 @@
 import { uiLanguage } from "./i18n";
 
 const PAIRS = `
+Araç kutusu ~ Toolbox
+JSON, portlar, pencere düzeni… ~ JSON, ports, window layouts…
+Uyanık tut ~ Keep awake
+Bilgisayar uykuya geçmesin ~ Don't let the computer sleep
+Metin karşılaştır ~ Compare text
+Karşılaştır ~ Compare
+Renk ~ Color
+Harf biçimi ~ Letter case
+Portlar ~ Ports
+Dosya kilidi ~ File lock
+Pencere düzeni ~ Window layouts
+İlk metin ~ First text
+İkinci metin ~ Second text
+Fark yok ~ No differences
+En fazla 3000 satır karşılaştırılır ~ At most 3000 lines can be compared
+Desen ~ Pattern
+Bayraklar ~ Flags
+Metin ~ Text
+Eşleşmeler ~ Matches
+Eşleşme yok ~ No matches
+Desen çok uzun sürdü ~ The pattern took too long
+Kodlanmış hali ~ Encoded
+Çözülmüş hali ~ Decoded
+Renk (hex, rgb ya da hsl) ~ Color (hex, rgb or hsl)
+Renk okunamadı ~ Could not read the color
+BÜYÜK ~ UPPER
+küçük ~ lower
+Baş Harfler ~ Title Case
+Port ya da program ara ~ Search port or program
+Yenile ~ Refresh
+Yalnızca bu bilgisayar ~ This computer only
+Ağa açık ~ Open to the network
+Kapat ~ Close
+Emin misin? ~ Sure?
+Dinleyen program yok ~ Nothing is listening
+Bu program kapatılamaz ~ This program can't be closed
+Kapatmaya izin yok (yönetici olarak çalışıyor olabilir) ~ Not allowed to close it (it may run as administrator)
+Dosya ya da klasör yolu ~ File or folder path
+Dosya seç ~ Choose file
+Klasör seç ~ Choose folder
+Kim kullanıyor? ~ Who is using it?
+Kullanan program bulunamadı ~ No program is using it
+Dosya ya da klasör bulunamadı ~ File or folder not found
+Windows bu dosyayı sorgulayamadı ~ Windows could not query this file
+Sürükleyip bu pencereye de bırakabilirsin. Klasörlerde ilk 1000 dosyaya bakılır. ~ You can also drop it on this window. For folders the first 1000 files are checked.
+Düzen adı ~ Layout name
+Şu anki pencereleri kaydet ~ Save the current windows
+Uygula ~ Apply
+Sil ~ Delete
+Henüz kayıtlı düzen yok ~ No saved layouts yet
+Açık programları kayıtlı yerlerine taşır; kapalı olanları açmaz. ~ Moves open programs to their saved places; closed ones are not started.
+{} pencere ~ {} windows
+{} / {} pencere yerleştirildi ~ {} / {} windows placed
+Kayıtlı düzenler okunamadı ~ Could not read the saved layouts
+Düzene 1-40 harflik bir ad ver ~ Give the layout a name of 1-40 characters
+Düzen bulunamadı ~ Layout not found
 Geliştirici araçları ~ Developer tools
 JSON, Base64, hash, UUID… ~ JSON, Base64, hash, UUID…
 Zaman damgası ~ Timestamp
