@@ -786,7 +786,7 @@ function Downloads() {
       else setError("Buraya bir bağlantı ya da .torrent dosyası bırak");
     }}>
       <div className="dl-head" data-tauri-drag-region>
-        <Download size={16} />
+        <span className="ui-tile" style={{ ["--tool" as string]: "#5b8cff" }}><Download size={17} /></span>
         <b data-tauri-drag-region>İndirmeler</b>
         {speed > 0 && <span className="dl-speed">{size(speed)}/sn</span>}
         <button onClick={() => { setPrefs((v) => !v); setView("list"); }} className={prefs ? "on" : ""} title="Parça sayısı ve hız sınırı" aria-label="Ayarlar"><SlidersHorizontal size={15} /></button>

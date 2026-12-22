@@ -187,7 +187,7 @@ function QuickSearch() {
   return (
     <div className="cw qs" onKeyDown={onKey}>
       <div className="qs-head">
-        <Search size={20} />
+        <span className="ui-tile" style={{ ["--tool" as string]: "#5b8cff" }}><Search size={18} /></span>
         <input ref={input} autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Uygulama, hesap, “100 dolar”, “10 km mil”…" spellCheck={false} />
       </div>
       <div className="qs-list">

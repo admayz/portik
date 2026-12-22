@@ -7,7 +7,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Check, File, Folder, Globe, MoreHorizontal, Pause, Pin, Play, Search, Trash2, X } from "lucide-react";
+import { ClipboardList, Check, File, Folder, Globe, MoreHorizontal, Pause, Pin, Play, Trash2, X } from "lucide-react";
 import { colorFormats, textActions } from "./components/clipActions";
 import { initTheme } from "./theme";
 import "./Calendar.css";
@@ -158,7 +158,7 @@ function Clipboard() {
   return (
     <div className="cw cb" onKeyDown={onKey}>
       <div className="cb-head" data-tauri-drag-region>
-        <Search size={16} />
+        <span className="ui-tile" style={{ ["--tool" as string]: "#a78bfa" }}><ClipboardList size={17} /></span>
         <input ref={input} autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ara (resimlerdeki yazıda da)" />
         <button onClick={() => invoke("clip_hide")} title="Kapat (Esc)" aria-label="Kapat"><X size={15} /></button>
       </div>

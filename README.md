@@ -4,7 +4,7 @@
 
 # Portik
 
-**Windows için çentik ve dock. Pano geçmişi, hızlı arama, çizimli ekran görüntüsü, widget'lar ve sistem asistanı.**
+**Windows için çentik ve dock. Pano geçmişi, hızlı arama, ekran görüntüsü ve kaydı, indirmeler, çeviri, "Sor", araç kutusu, widget'lar ve sistem asistanı tek uygulamada.**
 
 **Türkçe** · [English](README.en.md)
 
@@ -12,37 +12,14 @@
 
 </div>
 
+> Resimlerdeki şarkı, dosya, uygulama ve sayılar örnek veridir.
 
-## Ekranlar
+## İçindekiler
 
-<table>
-<tr>
-<td align="center" width="50%"><img src="docs/screenshots/settings.png" alt="Araçlar ve ayarlar" /><br /><sub>Araçlar ve ayarlar</sub></td>
-<td align="center" width="50%"><img src="docs/screenshots/downloads.png" alt="İndirmeler" /><br /><sub>İndirmeler</sub></td>
-</tr>
-<tr>
-<td align="center" width="50%"><img src="docs/screenshots/clipboard.png" alt="Pano geçmişi" /><br /><sub>Pano geçmişi</sub></td>
-<td align="center" width="50%"><img src="docs/screenshots/search.png" alt="Hızlı arama" /><br /><sub>Hızlı arama</sub></td>
-</tr>
-<tr>
-<td align="center" width="50%"><img src="docs/screenshots/assistant.png" alt="Sistem asistanı" /><br /><sub>Sistem asistanı</sub></td>
-<td align="center" width="50%"><img src="docs/screenshots/graphs.png" alt="Sistem grafikleri" /><br /><sub>Sistem grafikleri</sub></td>
-</tr>
-<tr>
-<td align="center" width="50%"><img src="docs/screenshots/calendar.png" alt="Takvim" /><br /><sub>Takvim</sub></td>
-<td align="center" width="50%"><img src="docs/screenshots/translate.png" alt="Çeviri" /><br /><sub>Çeviri</sub></td>
-</tr>
-</table>
-
-### Widget'lar
-
-<p>
-<img src="docs/screenshots/widget-weather.png" width="270" alt="Widget'lar weather" />
-<img src="docs/screenshots/widget-system.png" width="270" alt="Widget'lar system" />
-<img src="docs/screenshots/widget-music.png" width="270" alt="Widget'lar music" />
-<img src="docs/screenshots/widget-calendar.png" width="270" alt="Widget'lar calendar" />
-<img src="docs/screenshots/widget-todo.png" width="270" alt="Widget'lar todo" />
-</p>
+- [Kısayollar](#kısayollar) · [Çentik](#çentik) · [Dock](#dock) · [Hızlı arama](#hızlı-arama) · [Pano geçmişi](#pano-geçmişi)
+- [Ekran görüntüsü ve kaydı](#ekran-görüntüsü) · [İndirmeler](#indirmeler) · [Çeviri ve Sor](#çeviri) · [Araç kutusu](#araç-kutusu)
+- [Takvim](#takvim-ve-zaman) · [Sistem asistanı](#sistem-asistanı) · [Widget'lar](#widgetlar) · [Yapay zeka ajanları](#yapay-zeka-ajanları)
+- [Görünüm ve ayarlar](#görünüm-ve-ayarlar) · [Kurulum](#kurulum-kaynaktan) · [Gizlilik](#gizlilik) · [Sorun çıkarsa](#sorun-çıkarsa)
 
 ## Kısayollar
 
@@ -51,122 +28,254 @@
 | `Shift` + `Alt` + `Boşluk` | Hızlı arama (`Alt` + `Boşluk` boştaysa o da olur) |
 | `Alt` + `"` (1'in solundaki tuş) | Pano geçmişi |
 | `Alt` + `Shift` + `S` veya `PrtSc` | Ekran görüntüsü |
+| `Alt` + `Shift` + `V` | Ekran kaydı (tekrar basınca durur) |
 | `Alt` + `Shift` + `C` | Renk seçici |
 | `Alt` + `Shift` + `T` | Ekrandan çeviri |
 | `Alt` + `Shift` + `D` | Seçili yazıyı çevir |
-| `Alt` + `Shift` + `V` | Ekran kaydı (tekrar basınca durur) |
+| `Alt` + `Shift` + `Y` | Yazarak çeviri |
+| `Alt` + `Shift` + `A` | Sor |
 | `Alt` + `Shift` + `I` | İndirmeler |
 | Dock simgesinde orta tık | Açık uygulamayı kapatır |
-| Dock boşluğunda orta tık | Sesi kapatır/açar |
+| Dock boşluğunda orta tık | Sesi kapatır / açar |
 
-> `PrtSc` başka bir programda (Ekran Alıntısı Aracı, Lightshot) kalabilir. O zaman `Alt` + `Shift` + `S` kullanın, ya da Lightshot'ı kapatıp Windows Ayarları › Erişilebilirlik › Klavye bölümünden "Ekran Alıntısı için Print Screen tuşu"nu kapatın.
+Kısayollar **Ayarlar › Araçlar › Kısayolları değiştir** bölümünden değiştirilir.
 
-## Bu sürümde eklenenler
+> `PrtSc` başka bir programda (Ekran Alıntısı Aracı, Lightshot) kalabilir. O zaman `Alt` + `Shift` + `S` kullanın, ya da Lightshot'ı kapatıp Windows Ayarları › Erişilebilirlik › Klavye'den "Ekran Alıntısı için Print Screen tuşu"nu kapatın.
 
-### 🔍 Hızlı arama
-Tek kutudan:
+## Çentik
+
+Ekranın üstünde küçük bir siyah hap: saat ve çalan şarkı. Fareyi üstüne getirince açılır. Alttaki noktalardan ya da fare tekerleğiyle sayfalar arasında gezilir.
+
+<img src="docs/screenshots/notch-closed.png" width="380" alt="Kapalı çentik" />
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/screenshots/notch-command.png" alt="Kontrol merkezi" /><br /><sub><b>Kontrol merkezi:</b> Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu, odak, pil tasarrufu, ses, parlaklık</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/notch-music.png" alt="Müzik" /><br /><sub><b>Müzik:</b> oynat, geç, ses; yanında şarkı sözleri ve istersen sözlerin satır satır çevirisi</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/notch-system.png" alt="Sistem" /><br /><sub><b>Sistem:</b> CPU, GPU, RAM, ağ</sub></td>
+<td align="center"><img src="docs/screenshots/notch-calendar.png" alt="Takvim ve zamanlayıcı" /><br /><sub><b>Takvim, zamanlayıcı, kronometre</b> (isteğe bağlı Pomodoro)</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/notch-apps.png" alt="Uygulamalar" /><br /><sub><b>Uygulamalar</b></sub></td>
+<td align="center"><img src="docs/screenshots/notch-ask.png" alt="Sor" /><br /><sub><b>Sor</b></sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/notch-translate.png" alt="Çeviri" /><br /><sub><b>Yazarak çeviri</b></sub></td>
+<td>
+
+Diğer sayfalar: **durum** kartları, **dosya rafı** (sürükleyip bırakılan dosyalar bekler) ve **bildirimler**.
+
+Sayfaların sırası ve kontrol merkezindeki düğmeler ayarlardan değiştirilir.
+
+</td>
+</tr>
+</table>
+
+Çentik ayrıca kendiliğinden kart gösterir: şarkı değişti, indirme bitti, mikrofon kullanımda, Caps Lock, cihaz takıldı ya da çıkarıldı, pil azaldı, zamanlayıcı bitti, haftalık kullanım özeti.
+
+## Dock
+
+Görev çubuğunun yerine geçebilen geniş bir dock.
+
+<img src="docs/screenshots/dock.png" width="860" alt="Dock" />
+
+<img src="docs/screenshots/dock-menu.png" width="330" alt="Dock sağ tık menüsü" />
+
+- Uygulama sabitleme, gizleme, simge ve ad değiştirme; istersen Windows görev çubuğunun sabitlenenlerini izler.
+- Üstüne gelince pencere önizlemesi; okunmamış bildirim rozeti.
+- Başlat düğmesi, arama, takvim, gizli sistem simgeleri, görev görünümü, masaüstünü göster, geri dönüşüm kutusu.
+- **Araçlar paneli:** ekran görüntüsü, pano, renk seçici, çeviri, şarkı tanıma, odak modu, **uyanık tut** (bilgisayar uykuya geçmesin), sistem asistanı, araç kutusu, indirilen son dosyalar, widget kütüphanesi.
+- Her monitörde ayrı dock ve isteğe göre yalnız o ekranın uygulamaları.
+- Sabit, akıllı ya da gizli mod.
+
+## Hızlı arama
+
+`Shift` + `Alt` + `Boşluk`. Tek kutudan:
+
+<img src="docs/screenshots/search.png" width="560" alt="Hızlı arama" />
+
 - uygulama açma (çok kullandıklarınız önce gelir),
 - hesap: `12*(3+1)`, `200*18%`,
 - birim: `10 km mil`, `100 c f`, `5 gb mb`,
 - kur: `100 dolar`, `50 euro usd`,
 - pano geçmişinden bulup yapıştırma,
-- zamanlayıcı ve hatırlatıcı: `10 dk çay`, `1 saat 30 dk mola`, `17:30 toplantı`. Geri sayım çentikte görünür; iptal için "zamanlayıcı" yazın,
+- zamanlayıcı ve hatırlatıcı: `10 dk çay`, `1 saat 30 dk mola`, `17:30 toplantı` (iptal için "zamanlayıcı" yazın),
 - hazır metinler: yazıyı kopyalayıp `+adres` ile saklayın, `adres` yazıp Enter ile yapıştırın, `-adres` ile silin,
 - QR kod: `qr` ve ardından yazı ya da bağlantı,
-- çentikte kartlar: indirme bitti (aç / klasörde göster), mikrofon kullanımı, Caps Lock açık/kapalı,
+- dosya paylaşma: `dosya paylaş`,
 - site açma ve web'de arama.
 
-### 📋 Pano geçmişi
+## Pano geçmişi
+
+<img src="docs/screenshots/clipboard.png" width="380" alt="Pano geçmişi" />
+
 - Yazı, bağlantı, renk, resim ve dosya; her tür ayrı görünür.
 - Resimlerin içindeki yazıda arama (OCR).
 - Sabitleme, klasörler, çoklu seçip yapıştırma.
-- Renk dönüştürme (HEX, RGB, HSL) ve yazı işlemleri (`Ctrl` + `K` ya da sağ tık).
-- Kayıtlar diskte şifreli (Windows DPAPI). Parola yöneticilerinin "kaydetme" işaretine uyulur, istediğinizde duraklatılır.
+- Renk dönüştürme (HEX, RGB, HSL), yazı işlemleri, **Çevir** ve **Sor** (`Ctrl` + `K` ya da sağ tık).
+- Kayıtlar diskte şifreli (Windows DPAPI). Parola yöneticilerinin "kaydetme" işaretine uyulur; istediğinizde duraklatılır.
 - Sabitlenmemiş ve klasörsüz kayıtlar 30 gün sonra silinir.
 
-### ✂️ Ekran görüntüsü
+## Ekran görüntüsü
+
 Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
+
 - Kalem, çizgi, ok, kutu, vurgulayıcı, yazı, numaralı adım, bulanıklaştırma.
-- Alttaki **Numara** düğmesi ekranın tamamını seçip numaralandırmaya başlar. Araç çubuğu sürüklenip taşınabilir.
-- Numaralı adımın şekli (daire, kare, baklava, iğne), rengi ve boyutu ayarlanır.
-- **Yazıyı kopyala:** seçilen alandaki yazıyı okur (OCR).
-- **QR kodu oku:** seçilen alandaki kodu panoya kopyalar. Bağlantıların QR kodu panodan (`Ctrl` + `K`) ve Paylaşımlar listesinden gösterilir; çift tıkla kapanır.
-- **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur. Sürükleyin, çift tıkla ya da `Esc` ile kapatın.
-- **Bağlantı al:** görüntüyü kendi alan adına yükler (1 gün, 7 gün ya da silene kadar), bağlantı panoya gelir. Silmek için bağlantıyı hızlı aramaya yapıştırın. Kurulum aşağıda.
+- **Numara:** ekranın tamamını seçip numaralandırmaya başlar. Adımın şekli (daire, kare, baklava, iğne), rengi, boyutu ayarlanır. Araç çubuğu taşınabilir.
+- **Yazıyı kopyala** (OCR) ve **QR kodu oku**.
+- **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur; çift tıkla ya da `Esc` ile kapanır.
+- **Bağlantı al:** görüntüyü kendi alan adınıza yükler (1 gün, 7 gün ya da silene kadar). Silmek için bağlantıyı hızlı aramaya yapıştırın.
 - `Enter` kopyalar, `Ctrl` + `S` `Resimler\Screenshots` içine kaydeder, `Ctrl` + `Z` geri alır, `Esc` kapatır.
-- Kopyalanan görüntü pano geçmişine de düşer.
 
-### 🎬 Ekran kaydı
-`Alt` + `Shift` + `V`: alanı seçin, kayıt başlar (ya da ekran görüntüsü araç çubuğundaki kamera düğmesi). Aynı kısayol veya **Durdur** ile biter. Video `Videolar\Portik` içine MP4 olarak kaydedilir; çıkan küçük pencereden 1 ya da 7 günlük bağlantı alınır. **Ses kaydedilmez**, en fazla 5 dakika.
+### Ekran kaydı
 
-### ⬇️ İndirmeler
-`Alt` + `Shift` + `I` (ya da aramada "indirmeler"): bağlantı ya da magnet yapıştırın, `.torrent` dosyası ekleyin. Liste ilerlemeyi ve hızı gösterir; duraklat, devam et, klasörde göster, listeden kaldır. İndirme sürerken çentiğin altında ince bir çizgi görünür, bitince kart çıkar. Dosyalar İndirilenler klasörüne gelir.
+`Alt` + `Shift` + `V`: alanı seçin, kayıt başlar. Aynı kısayol ya da **Durdur** ile biter. MP4 olarak `Videolar\Portik` içine kaydedilir; 1 ya da 7 günlük bağlantı alınabilir. **Ses kaydedilmez**, en fazla 5 dakika.
 
-Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) pencere açmadan çalışır (`mdm` klasörü, Portik'in yanında). Yalnız bu bilgisayardan erişilir; iş bitince kendiliğinden kapanır.
+### Renk seçici
 
-**Pencerede neler var**
-
-- **Ekleme:** bağlantı, video, magnet ya da `.torrent`. Aynı dosyanın yedek adresleri için `adres | yedek | yedek` yaz.
-- **Link yakala:** bir sayfayı ya da metni tarar, seçtiğin dosyaları indirir. Aynı ekrandan resim galerisi de indirilir (gallery-dl ilk seferde senin onayınla kurulur).
-- **Torrent:** `.torrent` ve magnet için inmeden önce dosya seçimi. Klasörde aynı adlı dosyalar varsa numaralı yeni klasöre iner. İnmeye başlamış torrent'in seçimi değiştirilemez.
-- **Video:** kalite, MP3, altyazı (videonun içine gömülür), bölümlere ayırma.
-- **Oynatma listesi:** liste adresini yapıştır, videoları ve kaliteyi seç; kendi klasörüne iner. Videolar da kuyruğa, zamanlayıcıya, hız sınırına (ortalama olarak) ve parça sayısına uyar. Portik kapanırsa yarım video listeye döner ve baştan iner.
-- **Kopyalanan bağlantı, arşiv, doğrulama:** (ayarlardan) kopyalanan dosya/video/magnet bağlantısı pencerede bekler, inen arşivler yanındaki klasöre açılır. Biten dosyada SHA-256 karşılaştırılır ve VirusTotal'da aranır (yalnızca kod gider, dosya yüklenmez).
-- **Şifreli site ve proxy:** ekleme kutusundaki kilit ile kullanıcı adı/şifre (tarayıcının kendi giriş kutusunu açan siteler için; motor bunu indirmeyle birlikte saklar). Proxy yalnızca HTTP.
-- **Liste:** bağlantı ya da `.torrent` sürükleyip bırak, ara, bitenleri temizle, çift tıkla aç. Disk yetmeyecekse indirme durur ve uyarır; aynı adres ikinci kez eklenirse sorar.
-- **İnerken:** video dosyasının inmiş baş kısmını izle, tek bir indirmeye başlama saati ver.
-- **Otomatik VirusTotal:** kendi API anahtarını girersen biten dosyaların SHA-256 kodu sorulur; dosya gönderilmez.
-- **Kuyruk:** aynı anda inen sayısı, sıra değiştirme, zamanlayıcı (uyandırma dahil), bitince uyku ya da kapatma. Zamanlayıcı tarayıcı eklentisinden gelenleri de bekletir.
-- **Telefondan erişim:** fiş düğmesinin altındaki anahtar motoru ev ağına açar; telefon eşleştirme koduyla bağlanır. Ev dışından erişim için Tailscale gibi bir VPN kullan, modemde port açma.
-- **Ayarlar:** parça sayısı, hız sınırı, türüne göre klasörleme, siteye özel kurallar, istatistik. Debrid hesapları motorun kendi penceresinde (Options → Accounts) eklenir.
-
-Sunucunun ve torrent eşlerinin ülkesi, veri klasöründeki `mdm\countries.bin` tablosundan bulunur (yoksa ülke gösterilmez): [IP Geolocation by DB-IP](https://db-ip.com), CC BY 4.0.
-
-### 🎨 Renk seçici
 `Alt` + `Shift` + `C`: ekranda bir noktaya tıklayın, renk kodu panoya gelir.
 
-### 🌐 Ekrandan çeviri
-`Alt` + `Shift` + `T`: yazıyı seçin, Türkçesi (Türkçeyse İngilizcesi) yanında belirir; `Enter` kopyalar. Kendi Worker'ınızdaki Workers AI ile çalışır (günlük ücretsiz kota); paylaşım kurulumu gerekir.
+### Dosya paylaşma
 
-Herhangi bir programda yazıyı seçip `Alt` + `Shift` + `D` ile de çevirebilirsiniz (pano geçmişinde "Çevir" eylemi de var). `Enter` kopyalar, `Shift` + `Enter` seçimin yerine yapıştırır.
+Hızlı aramada "dosya paylaş", ya da panodaki bir dosya kaydında `Ctrl` + `K` → "Bağlantı al". Dosya başına 100 MB, 1 ya da 7 gün. Bağlantı dosyayı indirir, tarayıcıda açmaz.
 
-### 📁 Dosya paylaşma
-Hızlı aramada "dosya paylaş" yazın, ya da pano geçmişindeki bir dosya kaydında `Ctrl` + `K` → "Bağlantı al". Dosya başına en fazla 100 MB, 1 ya da 7 gün. Bağlantı dosyayı her zaman indirir, tarayıcıda açmaz. Paylaşım kurulumu gerekir.
+## İndirmeler
 
-### 📊 Sistem asistanı
+`Alt` + `Shift` + `I`: bağlantı ya da magnet yapıştırın, `.torrent` ekleyin.
+
+<img src="docs/screenshots/downloads.png" width="700" alt="İndirmeler" />
+
+Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) pencere açmadan çalışır (`mdm` klasörü, Portik'in yanında); yalnız bu bilgisayardan erişilir, iş bitince kapanır.
+
+- **Ekleme:** bağlantı, video, magnet, `.torrent`, sürükle bırak. Yedek adres: `adres | yedek | yedek`.
+- **Link yakala:** bir sayfayı ya da metni tarar, seçtiklerinizi indirir; resim galerisi de indirir (gallery-dl ilk seferde onayınızla kurulur).
+- **Torrent:** inmeden önce dosya seçimi, eşler ve ülkeleri.
+- **Video ve oynatma listesi:** kalite, MP3, altyazı (videoya gömülür), bölümlere ayırma.
+- **Kuyruk:** aynı anda inen sayısı, sıra, zamanlayıcı (bilgisayarı uyandırır), bitince uyku ya da kapatma, hız sınırı, tek indirmeye başlama saati.
+- **Liste:** duraklat/devam, yeniden adlandır, klasörde göster, ara, bitenleri temizle, inen videonun başını izle. Disk yetmeyecekse ya da aynı adres ikinci kez eklenirse uyarır.
+- **Güvenlik:** biten dosyada SHA-256; kendi anahtarınızla VirusTotal sorgusu (yalnız kod gider, dosya yüklenmez).
+- **Şifreli site, proxy (HTTP), arşiv açma, türe göre klasörleme, siteye özel kurallar, istatistik.**
+- **Tarayıcı eklentisi** ve **telefondan erişim** (ev ağında, eşleştirme koduyla; modemde port açmayın).
+
+Ülke bilgisi: [IP Geolocation by DB-IP](https://db-ip.com), CC BY 4.0.
+
+## Çeviri
+
+| Yol | Nasıl |
+| --- | --- |
+| Ekrandan | `Alt` + `Shift` + `T`, yazıyı seçin |
+| Seçili yazı | Herhangi bir programda seçip `Alt` + `Shift` + `D`; `Enter` kopyalar, `Shift` + `Enter` yerine yapıştırır |
+| Yazarak | `Alt` + `Shift` + `Y`: çentikte yazın, anında çevrilir; dil seçilebilir, otomatik TR ⇄ EN |
+| Panodan | Kayıtta `Ctrl` + `K` → Çevir |
+| Şarkı sözü | Müzik sayfasındaki sözler satır satır çevrilir |
+
+Türkçe/İngilizce çeviri ve şarkı sözü kendi Cloudflare Worker'ınız üzerinden hızlı çalışır (paylaşım kurulumu gerekir); diğer durumlar OpenCode'daki modele sorulur.
+
+<img src="docs/screenshots/translate.png" width="420" alt="Çeviri penceresi" />
+
+## Sor
+
+`Alt` + `Shift` + `A`: çentikte bir şey sorun. Ekranda seçtiğiniz yazıyla ya da panodaki kayıtla birlikte de sorulur; sohbet saklanır.
+
+- Cevabı sizin **[OpenCode](https://opencode.ai)** kurulumunuz verir; Portik içinde anahtar durmaz. Model ayarlardan seçilir, cevap vermezse yedek model denenir.
+- Yalnız okur: boş bir klasörde "plan" kipinde çalışır, dosyalarınızı değiştiremez.
+- [Argus](https://github.com/Ray-lea/Argus) kuruluysa (ve Argus'ta AI erişimi açıksa) "bilgisayarım neden yavaş" gibi soruları canlı süreç ve geçmiş verisine bakarak yanıtlar.
+
+## Araç kutusu
+
+**Ayarlar › Araçlar › Araç kutusu** ya da dock'un araçlar paneli. Kenarda arama ile 17 araç; hepsi bu bilgisayarda çalışır.
+
+| Grup | Araçlar |
+| --- | --- |
+| Dönüştür | Zaman damgası, Base64, URL, Renk (HEX/RGB/HSL), Harf biçimi (BÜYÜK, küçük, camelCase, snake_case, kebab-case) |
+| İncele | JSON düzenle, JWT aç, Karşılaştır (iki metin ya da JSON), Regex, Cron (açıklama ve sonraki zamanlar) |
+| Üret | Hash (MD5, SHA1/256/512), Şifre (panoya yazılınca geçmişe düşmez), UUID, Lorem Ipsum |
+| Sistem | Portlar (hangi program hangi portu dinliyor, kapat), Dosya kilidi (dosyayı kim kullanıyor), Pencere düzeni (pencere yerlerini kaydet, geri getir) |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/toolbox.png" alt="Zaman damgası" /></td>
+<td width="50%"><img src="docs/screenshots/tool-diff.png" alt="Karşılaştır" /></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/tool-regex.png" alt="Regex" /></td>
+<td><img src="docs/screenshots/tool-color.png" alt="Renk" /></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/tool-password.png" alt="Şifre" /></td>
+<td><img src="docs/screenshots/tool-ports.png" alt="Portlar" /></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/tool-layout.png" alt="Pencere düzeni" /></td>
+<td></td>
+</tr>
+</table>
+
+## Takvim ve zaman
+
+<img src="docs/screenshots/calendar.png" width="700" alt="Takvim" />
+
+- Gün, hafta, ay ve ajanda görünümü; etkinlik ekleme ve görevler.
+- Birden çok CalDAV hesabı (ör. OpenCloud) ve takvim bağlantısı (ICS) eşitleme.
+- Zamanlayıcı, kronometre, Pomodoro ve hazır odak süreleri; istersen ikinci saat.
+
+## Sistem asistanı
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/assistant.png" alt="Uygulama kullanımı" /></td>
+<td width="50%"><img src="docs/screenshots/graphs.png" alt="Grafikler" /></td>
+</tr>
+</table>
+
 | Sekme | İçerik |
 | --- | --- |
-| Kullanım | Hangi uygulama ne kadar açık ve önde kaldı |
-| Özet | Son 7 gün, bir önceki haftayla karşılaştırmalı. Haftada bir çentikte bildirim |
+| Kullanım | Hangi uygulama ne kadar önde kaldı |
+| Özet | Son 7 gün, önceki haftayla karşılaştırmalı |
 | Klavye ve fare | Tuş ısı haritası ve tıklama sayıları (yalnız sayı; yazdıklarınız kaydedilmez) |
-| Olaylar, Grafik | Takılma ve kaynak kayıtları |
+| Olaylar | Takılma ve kaynak kayıtları |
+| Grafik | CPU, GPU, RAM, sıcaklık, hız, indirme, disk, FPS |
 | Bellek, Temizlik | Bellek kullananlar ve geçici dosya temizliği |
 | Paylaşımlar | Sunucunuzdaki görüntüler: kalan süre, kopyala, aç, sil |
 
-### 🎵 Şarkı tanıma
-Bilgisayarda çalan sesi dinler, şarkıyı kapağıyla bulur; Spotify ve YouTube Music'te açar. Araçlar menüsü, çentik ya da widget'tan.
+## Widget'lar
 
-### 🧩 Widget'lar ve diğerleri
-Saat, hava, takvim, sistem, oyun özeti, işlemler, Docker, müzik, ses çıkışı, not, yapılacaklar, zamanlayıcı, yapay zeka ajanı, Claude kullanımı, piyasa. Köşeden boyutlandırılır, beş farklı görünüm seçilir. Ayrıca ses çıkışı değiştirme, parlaklık, bildirimler ve oyun modu.
+Masaüstüne konur, köşeden boyutlandırılır, farklı görünümler seçilir. Dock'taki widget kütüphanesinden eklenir.
 
-## Paylaşımı kurma (isteğe bağlı)
+<p>
+<img src="docs/screenshots/widget-weather.png" width="270" alt="Hava durumu" />
+<img src="docs/screenshots/widget-system.png" width="270" alt="Sistem" />
+<img src="docs/screenshots/widget-music.png" width="270" alt="Müzik" />
+<img src="docs/screenshots/widget-calendar.png" width="270" alt="Takvim" />
+<img src="docs/screenshots/widget-todo.png" width="270" alt="Yapılacaklar" />
+<img src="docs/screenshots/widget-timer.png" width="270" alt="Zamanlayıcı" />
+</p>
 
-Alan adının DNS'i Cloudflare'de olmalı ve panelde R2 bir kez etkinleştirilmeli. Sonra:
+- **Zaman ve hava:** Saat, Hava durumu, Takvim
+- **Sistem:** Sistem, Oyun özeti (FPS, takılma, sıcaklık), İşlemler, Docker
+- **Medya:** Müzik, Şarkı tanı, Ses (seviye ve çıkış cihazı)
+- **Üretkenlik:** Not, Yapılacaklar, Zamanlayıcı
+- **Yapay zeka ve piyasa:** Yapay zeka ajanı, Claude kullanımı (limitler ve token), Piyasa (kripto, dolar, euro)
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\share\setup.ps1
-```
+**Şarkı tanıma:** bilgisayarda çalan sesi dinler, şarkıyı kapağıyla bulur; Spotify ve YouTube Music'te açar.
 
-Betik Cloudflare'e giriş ister, depoyu ve [Worker](share/worker.js)'ı kurar, anahtarı üretip `share.json` dosyasına yazar.
+## Yapay zeka ajanları
 
-## Gizlilik
+Claude Code ya da başka bir ajan çalışırken çentikte durumunu gösterir (çalışıyor, onay bekliyor, bitti, hata); izin sorularını çentikten yanıtlayabilirsiniz. Kendi betiğiniz de bildirim gönderebilir. Açmak için **Ayarlar › Çentik › AI ajanları**. Ayrıntı: [docs/agents.md](docs/agents.md).
 
-Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda durur. İnternete çıkan özellikler:
-- **Şarkı tanıma:** sesin parmak izini Shazam sunucusuna gönderir (sesin kendisini değil).
-- **Bağlantı al:** yalnız düğmeye bastığınızda seçtiğiniz görüntüyü kendi sunucunuza yükler; bağlantıyı bilen herkes görebilir.
-- **Çevir:** yalnız düğmeye bastığınızda, görüntüden okunan yazı kendi Worker'ınıza gider (görüntü gitmez).
-- **Kur ve piyasa:** döviz kuru ve fiyat servisleri.
-- **Hava durumu**, albüm kapakları ve güncelleme denetimi.
+## Görünüm ve ayarlar
+
+<img src="docs/screenshots/settings.png" width="700" alt="Ayarlar" />
+
+- Tüm pencerelerde, çentikte, dock'ta ve widget'larda aynı tasarım dili.
+- Koyu / açık tema, hazır renkler, vurgu rengi, saydamlık, köşe yuvarlaklığı, ölçek, cam duvar kağıdı, Windows vurgu rengine eşleme, kış teması.
+- Türkçe ve İngilizce arayüz (ve diğer diller).
+- Oyun modu, bellek tasarrufu, ses ve parlaklık göstergesi.
+- Ayarlarda arama; ayarları dışa / içe aktarma, sıfırlama, tanılama ve günlükler.
+
+Tüm ayar anahtarları: [SETTINGS.md](SETTINGS.md).
 
 ## Kurulum (kaynaktan)
 
@@ -198,12 +307,37 @@ bun scripts/quick-calc.check.ts
 bun scripts/clip-actions.check.ts
 ```
 
-## Ayarlar
+### Paylaşımı kurma (isteğe bağlı)
 
-`settings.json` içinden kısayollar değiştirilebilir: `portik-search-hotkey`, `portik-clipboard-hotkey`. Diğer ayarlar için [SETTINGS.md](SETTINGS.md).
+"Bağlantı al", dosya paylaşma ve hızlı çeviri kendi Cloudflare hesabınızı kullanır. Alan adının DNS'i Cloudflare'de olmalı ve panelde R2 bir kez etkinleştirilmeli:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\share\setup.ps1
+```
+
+Betik Cloudflare'e giriş ister, depoyu ve [Worker](share/worker.js)'ı kurar, anahtarı üretip `share.json` dosyasına yazar.
+
+## Gizlilik
+
+Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda durur. İnternete çıkan özellikler:
+
+- **Şarkı tanıma:** sesin parmak izi Shazam'a gider (sesin kendisi değil).
+- **Sor:** sorunuz ve eklediğiniz yazı, OpenCode'da seçili model sağlayıcısına gider.
+- **Çeviri:** çevirdiğiniz yazı kendi Worker'ınıza ya da seçili modele gider (görüntü gitmez).
+- **Bağlantı al:** seçtiğiniz görüntü ya da dosya kendi sunucunuza yüklenir; bağlantıyı bilen görebilir.
+- **İndirmeler:** indirdiğiniz sitelere; VirusTotal'a yalnız dosya kodu.
+- **Kur, piyasa, hava durumu, şarkı sözü, albüm kapağı, takvim eşitleme, güncelleme denetimi.**
+
+## Sorun çıkarsa
+
+- **Açılmıyor:** antivirüs (ör. Norton) exe'yi karantinaya almış olabilir; geri yükleyip `%LOCALAPPDATA%\Programs\Portik` klasörünü istisnaya ekleyin.
+- **Günlük:** `%APPDATA%\com.admayz.portik\logs\portik.log` ya da **Ayarlar › Tanılama**.
+- **Sor cevap vermiyor:** OpenCode'un kurulu ve giriş yapılmış olduğunu denetleyin.
 
 ## Lisans ve teşekkür
 
 [GPLv3](LICENSE).
-- [Bloom](https://github.com/SehajveerSingh2005/bloom): Sehajveer Singh, Portik'ın çıkış noktası
+
+- [Bloom](https://github.com/SehajveerSingh2005/bloom): Sehajveer Singh, Portik'in çıkış noktası
 - [SongRec](https://github.com/marin-m/SongRec): şarkı tanıma algoritması (GPL-3.0)
+- [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager): indirme motoru (GPL-3.0)

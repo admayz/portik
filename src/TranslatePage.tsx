@@ -62,7 +62,7 @@ function Translate() {
 
   return (
     <div className="cw tl">
-      <header data-tauri-drag-region><Languages size={15} /><b data-tauri-drag-region>Çeviri</b><button aria-label="Kapat" onClick={hide}><X size={15} /></button></header>
+      <header data-tauri-drag-region><span className="ui-tile" style={{ ["--tool" as string]: "#fbbf24" }}><Languages size={17} /></span><b data-tauri-drag-region>Çeviri</b><button aria-label="Kapat" onClick={hide}><X size={15} /></button></header>
       <>
           <textarea ref={box} className="tl-source" value={source} onChange={(e) => setSource(e.target.value)} placeholder="Çevrilecek yazıyı yaz" spellCheck={false} />
           <div className={`tl-text${answer.text ? "" : " quiet"}`}>{answer.text ?? answer.error ?? (source.trim() ? "Çevriliyor…" : "")}</div>

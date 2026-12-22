@@ -6,7 +6,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
-import { Check, ChevronLeft, ChevronRight, Plus, RefreshCw, Settings as SettingsIcon } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Plus, RefreshCw, Settings as SettingsIcon } from "lucide-react";
 import { WindowControls } from "./components/WindowControls";
 import { initTheme } from "./theme";
 import { useCaldav, type CalEvent } from "./hooks/useCaldav";
@@ -175,7 +175,7 @@ function CalendarWindow() {
   return (
     <div className="cw">
       <div className="cw-titlebar" data-tauri-drag-region>
-        <span className="cw-title-text" data-tauri-drag-region>
+        <span className="cw-title-text" data-tauri-drag-region><span className="ui-tile small" style={{ ["--tool" as string]: "#34d399" }}><CalendarDays size={13} /></span>
           {t("calendar.title")}
         </span>
         <WindowControls />

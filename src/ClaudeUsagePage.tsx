@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
-import { RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
+import { Gauge, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import { WindowControls } from "./components/WindowControls";
 import { initTheme } from "./theme";
 import "./Calendar.css";
@@ -215,7 +215,7 @@ function UsageWindow() {
   return (
     <div className="cw cu">
       <div className="cw-titlebar" data-tauri-drag-region>
-        <span className="cw-title-text" data-tauri-drag-region>Claude kullanımı</span>
+        <span className="cw-title-text" data-tauri-drag-region><span className="ui-tile small" style={{ ["--tool" as string]: "#d97757" }}><Gauge size={13} /></span>Claude kullanımı</span>
         <WindowControls />
       </div>
       <div className="cu-bar">

@@ -1,3 +1,4 @@
+import { Activity } from "lucide-react";
 import { uiLocale } from "./i18n";
 import "./uiEnglish";
 import './platform';
@@ -212,7 +213,7 @@ function Assistant() {
   return (
     <div className="cw cu">
       <div className="cw-titlebar" data-tauri-drag-region>
-        <span className="cw-title-text" data-tauri-drag-region>Sistem asistanı</span>
+        <span className="cw-title-text" data-tauri-drag-region><span className="ui-tile small" style={{ ["--tool" as string]: "#22d3ee" }}><Activity size={13} /></span>Sistem asistanı</span>
         <WindowControls />
       </div>
       <div className="cu-bar"><div className="cu-tabs">{tabs.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div></div>

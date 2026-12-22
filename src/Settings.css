@@ -1,3 +1,4 @@
+@import "./ui.css";
 :root {
   --window-bg: rgba(10, 10, 15, 0.75);
   --window-line: rgba(255, 255, 255, 0.08);
