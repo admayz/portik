@@ -1,5 +1,6 @@
 //! Asking questions from the notch's window: the user's own OpenCode answers, so no key lives in Portik.
 //! It runs read-only (the "plan" agent) in an empty folder, so a question can never change a file.
+//! With Argus installed, questions can also read its process and history data over MCP (read-only as well).
 use std::io::Read;
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
@@ -39,14 +40,14 @@ pub fn translate(text: &str, from: &str, to: &str, model: Option<String>) -> Res
     // "auto": Turkish goes to English, anything else to Turkish.
     let target = if to == "auto" { "English if it is Turkish, otherwise Turkish".to_string() } else { to.to_string() };
     let prompt = format!("Translate the text between the <<< >>> marks{source} to {target}. Reply with the translation only, nothing else.\n<<<\n{text}\n>>>");
-    run(prompt, None, model).map(|a| a.text.trim().to_string())
+    run(prompt, None, model, false).map(|a| a.text.trim().to_string())
 }
 
 /// Song lyrics to Turkish line by line (numbered, so a skipped line does not shift the rest).
 pub fn translate_lines(lines: &[String], model: Option<String>) -> Result<Vec<String>, String> {
     let numbered: Vec<String> = lines.iter().take(150).enumerate().map(|(i, l)| format!("{}: {}", i + 1, l)).collect();
     let prompt = format!("Translate each numbered song lyric line to Turkish. Reply with the same numbering, one line each, nothing else.\n{}", numbered.join("\n"));
-    let out = run(prompt, None, model)?.text;
+    let out = run(prompt, None, model, false)?.text;
     let mut result = vec![String::new(); lines.len()];
     for line in out.lines() {
         if let Some((n, text)) = line.split_once(':') {
@@ -61,17 +62,31 @@ pub fn translate_lines(lines: &[String], model: Option<String>) -> Result<Vec<St
 }
 
 /// The chosen model, or the built-in one when the chosen one is refused (an expired key, say).
-fn run(prompt: String, session: Option<String>, model: Option<String>) -> Result<Answer, String> {
-    match run_with(prompt.clone(), session.clone(), model.clone()) {
-        Err(_) if model.as_deref().is_some_and(|m| m != MODEL) => run_with(prompt, None, None),
+fn run(prompt: String, session: Option<String>, model: Option<String>, question: bool) -> Result<Answer, String> {
+    match run_with(prompt.clone(), session.clone(), model.clone(), question) {
+        Err(_) if model.as_deref().is_some_and(|m| m != MODEL) => run_with(prompt, None, None, question),
         other => other,
     }
 }
 
-fn run_with(prompt: String, session: Option<String>, model: Option<String>) -> Result<Answer, String> {
+/// OpenCode reads this from the folder it runs in: Argus becomes a tool for questions asked in that folder only.
+fn argus_config(exe: &str) -> String {
+    serde_json::json!({ "mcp": { "argus": { "type": "local", "command": [exe, "--mcp"], "enabled": true } } }).to_string()
+}
+
+fn run_with(prompt: String, session: Option<String>, model: Option<String>, question: bool) -> Result<Answer, String> {
     let exe = find().ok_or("OpenCode kurulu değil (npm i -g opencode-ai) ya da PATH'te yok")?;
-    let dir = std::env::temp_dir().join("portik-ask");
+    // Translations get their own folder: no tools to start, nothing extra to send.
+    let dir = std::env::temp_dir().join(if question { "portik-ask" } else { "portik-translate" });
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    if question {
+        let argus = std::env::var_os("ProgramFiles").map(|p| PathBuf::from(p).join("Argus").join("argus.exe")).filter(|p| p.is_file());
+        let config = dir.join("opencode.json");
+        match argus {
+            Some(p) => std::fs::write(config, argus_config(&p.to_string_lossy())).map_err(|e| e.to_string())?,
+            None => drop(std::fs::remove_file(config)),
+        }
+    }
     // Only a plain "provider/model" id is passed on.
     let model = model.filter(|m| m.contains('/') && !m.starts_with('-') && !m.contains(char::is_whitespace));
     let mut cmd = Command::new(exe);
@@ -122,7 +137,7 @@ pub async fn ask_opencode(prompt: String, session: Option<String>, model: Option
     if prompt.trim().is_empty() || prompt.chars().count() > 8000 {
         return Err("Soru boş ya da 8000 harften uzun".into());
     }
-    tauri::async_runtime::spawn_blocking(move || run(prompt, session, model)).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || run(prompt, session, model, true)).await.map_err(|e| e.to_string())?
 }
 
 /// Every "provider/model" the user's OpenCode can reach.
@@ -139,6 +154,13 @@ pub async fn ask_models() -> Result<Vec<String>, String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn argus_is_offered_as_a_local_tool() {
+        let v: serde_json::Value = serde_json::from_str(&super::argus_config(r"C:\Argus\argus.exe")).unwrap();
+        assert_eq!(v["mcp"]["argus"]["command"][0], r"C:\Argus\argus.exe");
+        assert_eq!(v["mcp"]["argus"]["command"][1], "--mcp");
+    }
+
     #[test]
     fn answer_and_session_come_out_of_the_events() {
         let raw = "{\"type\":\"step_start\",\"sessionID\":\"ses_a\"}\nnot json\n{\"type\":\"text\",\"sessionID\":\"ses_a\",\"part\":{\"text\":\"pong\"}}\n";
