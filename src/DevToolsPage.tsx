@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
+import { Binary, Braces, CalendarClock, CaseSensitive, Clock, FileLock2, Fingerprint, GitCompare, Hash, KeyRound, LayoutGrid, Link2, Lock, Pipette, Plug, Regex, Search, TextQuote } from "lucide-react";
 import { WindowControls } from "./components/WindowControls";
 import { initTheme } from "./theme";
 import { base64, cronDescribe, cronNext, detect, formatJson, hashes, jwtDecode, lorem, password, timestamp } from "./devTools";
@@ -17,8 +18,36 @@ import "./DevToolsPage.css";
 
 const appWindow = getCurrentWebviewWindow();
 
-const TOOLS = [["time", "Zaman damgası"], ["cron", "Cron"], ["base64", "Base64"], ["jwt", "JWT"], ["json", "JSON"], ["hash", "Hash"], ["password", "Şifre"], ["uuid", "UUID"], ["lorem", "Lorem Ipsum"], ["diff", "Karşılaştır"], ["regex", "Regex"], ["url", "URL"], ["color", "Renk"], ["case", "Harf biçimi"], ["ports", "Portlar"], ["lock", "Dosya kilidi"], ["layout", "Pencere düzeni"]] as const;
-type Tool = typeof TOOLS[number][0];
+// Colors and icon tiles follow the Tools tab in Settings.
+const GROUPS = [
+  ["Dönüştür", [
+    ["time", "Zaman damgası", Clock, "#5b8cff", "Unix zamanı ile tarih arasında"],
+    ["base64", "Base64", Binary, "#a78bfa", "Metni kodla ya da çöz"],
+    ["url", "URL", Link2, "#22d3ee", "Adreslerde güvenli yazım"],
+    ["color", "Renk", Pipette, "#f472b6", "HEX, RGB ve HSL"],
+    ["case", "Harf biçimi", CaseSensitive, "#fb923c", "Büyük, küçük, camel, snake"],
+  ]],
+  ["İncele", [
+    ["json", "JSON", Braces, "#fbbf24", "Biçimlendir ve sırala"],
+    ["jwt", "JWT", KeyRound, "#f87171", "Belirtecin içini gör"],
+    ["diff", "Karşılaştır", GitCompare, "#34d399", "İki metin ya da JSON arasındaki fark"],
+    ["regex", "Regex", Regex, "#818cf8", "Eşleşmeleri yazarken gör"],
+    ["cron", "Cron", CalendarClock, "#2dd4bf", "Zamanlama ifadesini oku"],
+  ]],
+  ["Üret", [
+    ["hash", "Hash", Fingerprint, "#94a3b8", "MD5 ve SHA özetleri"],
+    ["password", "Şifre", Lock, "#34d399", "Rastgele, güçlü parolalar"],
+    ["uuid", "UUID", Hash, "#a78bfa", "Benzersiz kimlikler"],
+    ["lorem", "Lorem Ipsum", TextQuote, "#fbbf24", "Yer tutucu metin"],
+  ]],
+  ["Sistem", [
+    ["ports", "Portlar", Plug, "#5b8cff", "Hangi program hangi portu dinliyor"],
+    ["lock", "Dosya kilidi", FileLock2, "#f87171", "Dosyayı kim kullanıyor"],
+    ["layout", "Pencere düzeni", LayoutGrid, "#22d3ee", "Pencere yerlerini kaydet ve geri getir"],
+  ]],
+] as const;
+const TOOLS = GROUPS.flatMap(([, tools]) => [...tools]);
+type Tool = typeof GROUPS[number][1][number][0];
 function TimeTool({ value, set }: Text) {
   const d = timestamp(value);
   const local = d?.toLocaleString(uiLocale(), { dateStyle: "full", timeStyle: "medium" }) ?? "";
@@ -158,6 +187,9 @@ function DevTools() {
   const [tool, setTool] = useState<Tool>("time");
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const seen = useRef("");
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLocaleLowerCase("tr-TR");
+  const [, title, Icon, color, about] = TOOLS.find(([k]) => k === tool) ?? TOOLS[0];
   const text = (k: Tool | "diff2"): Text => ({ value: inputs[k] ?? "", set: (v) => setInputs((all) => ({ ...all, [k]: v })) });
 
   useEffect(() => initTheme(), []);
@@ -199,8 +231,26 @@ function DevTools() {
         <WindowControls />
       </div>
       <div className="dt-body">
-        <nav>{TOOLS.map(([k, l]) => <button key={k} className={tool === k ? "on" : ""} onClick={() => setTool(k)}>{l}</button>)}</nav>
-        <main key={tool}>
+        <nav>
+          <label className="dt-search"><Search size={14} /><input value={query} placeholder="Araç ara" spellCheck={false} onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => { const hit = TOOLS.find(([, l]) => l.toLocaleLowerCase("tr-TR").includes(q)); if (e.key === "Enter" && hit) { setTool(hit[0]); setQuery(""); } }} /></label>
+          {GROUPS.map(([group, tools]) => {
+            const shown = tools.filter(([, l]) => l.toLocaleLowerCase("tr-TR").includes(q));
+            return shown.length > 0 && (
+              <div key={group} className="dt-group">
+                <h2>{group}</h2>
+                {shown.map(([k, l, I, c]) => (
+                  <button key={k} className={tool === k ? "on" : ""} style={{ ["--tool" as string]: c }} onClick={() => setTool(k)}><I size={15} strokeWidth={1.75} /><span>{l}</span></button>
+                ))}
+              </div>
+            );
+          })}
+        </nav>
+        <main key={tool} style={{ ["--tool" as string]: color }}>
+          <header>
+            <span className="dt-tile"><Icon size={20} strokeWidth={1.75} /></span>
+            <div><h1>{title}</h1><p>{about}</p></div>
+          </header>
           {tool === "time" ? <TimeTool {...text("time")} /> : tool === "cron" ? <CronTool {...text("cron")} /> : tool === "base64" ? <Base64Tool {...text("base64")} />
             : tool === "jwt" ? <JwtTool {...text("jwt")} /> : tool === "json" ? <JsonTool {...text("json")} /> : tool === "hash" ? <HashTool {...text("hash")} />
               : tool === "password" ? <PasswordTool /> : tool === "uuid" ? <UuidTool /> : tool === "lorem" ? <LoremTool />

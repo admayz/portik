@@ -6,6 +6,29 @@
 import { uiLanguage } from "./i18n";
 
 const PAIRS = `
+Araç ara ~ Search tools
+Dönüştür ~ Convert
+İncele ~ Inspect
+Üret ~ Generate
+Sistem ~ System
+JSON, portlar, pencere düzeni ~ JSON, ports, window layouts
+Unix zamanı ile tarih arasında ~ Between Unix time and dates
+Metni kodla ya da çöz ~ Encode or decode text
+Adreslerde güvenli yazım ~ Safe spelling for addresses
+HEX, RGB ve HSL ~ HEX, RGB and HSL
+Büyük, küçük, camel, snake ~ Upper, lower, camel, snake
+Biçimlendir ve sırala ~ Format and sort
+Belirtecin içini gör ~ See inside the token
+İki metin ya da JSON arasındaki fark ~ Differences between two texts or JSON
+Eşleşmeleri yazarken gör ~ See matches as you type
+Zamanlama ifadesini oku ~ Read a schedule expression
+MD5 ve SHA özetleri ~ MD5 and SHA digests
+Rastgele, güçlü parolalar ~ Random, strong passwords
+Benzersiz kimlikler ~ Unique identifiers
+Yer tutucu metin ~ Placeholder text
+Hangi program hangi portu dinliyor ~ Which program listens on which port
+Dosyayı kim kullanıyor ~ Who is using a file
+Pencere yerlerini kaydet ve geri getir ~ Save window positions and bring them back
 Araç kutusu ~ Toolbox
 JSON, portlar, pencere düzeni… ~ JSON, ports, window layouts…
 Uyanık tut ~ Keep awake

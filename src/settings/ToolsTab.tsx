@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Activity, Camera, ClipboardList, Download, Keyboard, Languages, MessageCircle, Pipette, Search, TextSelect, Video } from "lucide-react";
+import { Activity, Camera, ClipboardList, Download, Keyboard, Languages, MessageCircle, Pipette, Search, TextSelect, Video, Wrench } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { SettingRow } from "./SettingRow";
@@ -26,6 +26,7 @@ const TOOLS: Tool[] = [
   { name: "Yazarak çeviri", desc: "Yaz, anında çevrilsin", key: "nectar-typed-hotkey", keys: "Alt+Shift+Y", icon: Languages, color: "#fb923c", run: () => invoke("notch_ask", { tab: "translate" }) },
   { name: "Sor", desc: "OpenCode ile konuş", key: "nectar-ask-hotkey", keys: "Alt+Shift+A", icon: MessageCircle, color: "#818cf8", run: () => invoke("notch_ask", { tab: "ask" }) },
   { name: "Sistem asistanı", desc: "Kullanım, bellek, paylaşımlar", icon: Activity, color: "#22d3ee", run: () => invoke("open_assistant_window") },
+  { name: "Araç kutusu", desc: "JSON, portlar, pencere düzeni", icon: Wrench, color: "#94a3b8", run: () => invoke("open_devtools_window") },
   { name: "Hızlı arama", desc: "", key: "nectar-search-hotkey", keys: "Shift+Alt+Space", icon: Search },
   { name: "Seçili yazıyı çevir", desc: "", key: "nectar-selection-hotkey", keys: "Alt+Shift+D", icon: TextSelect },
 ];

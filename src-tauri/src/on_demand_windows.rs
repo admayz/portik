@@ -152,8 +152,8 @@ const DEVTOOLS_SPEC: Spec = Spec {
     label: DEVTOOLS,
     url: "devtools.html",
     title: "Portik developer tools",
-    width: 820.0,
-    height: 640.0,
+    width: 880.0,
+    height: 720.0,
     min_width: 620.0,
     min_height: 440.0,
 };
