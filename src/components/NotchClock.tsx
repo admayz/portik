@@ -7,7 +7,7 @@ import { setVisibleInterval } from "../hooks/visibleInterval";
 
 type Tab = "timer" | "stopwatch" | "pomodoro";
 
-const TAB_KEY = "nectar-clock-tab";
+const TAB_KEY = "portik-clock-tab";
 const PRESETS = [5, 15, 25, 50];
 const FOCUS = [[25, 5], [50, 10]];
 

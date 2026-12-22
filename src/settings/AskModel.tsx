@@ -9,7 +9,7 @@ import { SettingSection } from "./SettingSection";
 const DEFAULT = "openrouter/deepseek/deepseek-v4.1-flash";
 
 export function AskModel() {
-  const [model, setModel] = useState(() => localStorage.getItem("nectar-ask-model") || DEFAULT);
+  const [model, setModel] = useState(() => localStorage.getItem("portik-ask-model") || DEFAULT);
   const [models, setModels] = useState<string[]>([]);
   useEffect(() => { invoke<string[]>("ask_models").then(setModels, () => { }); }, []);
   return (
@@ -17,7 +17,7 @@ export function AskModel() {
       <SettingRow icon={Bot} label="Model">
         <div style={{ width: 320, display: "flex" }}>
           <Picker fixed label="Model" value={model} choices={(models.length ? models : [model]).map((m) => ({ value: m, label: m }))}
-            onChange={(v) => { setModel(v); localStorage.setItem("nectar-ask-model", v); }} />
+            onChange={(v) => { setModel(v); localStorage.setItem("portik-ask-model", v); }} />
         </div>
       </SettingRow>
     </SettingSection>

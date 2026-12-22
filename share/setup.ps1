@@ -11,7 +11,7 @@ if (-not (Get-Command bunx -ErrorAction SilentlyContinue)) { $env:PATH = "$env:U
 function Invoke-Wrangler { bunx wrangler@4.158.0 @args; if ($LASTEXITCODE -ne 0) { throw "Komut başarısız: wrangler $args" } }
 
 [IO.File]::WriteAllText("$PSScriptRoot\wrangler.toml", @"
-name = "nectar-share"
+name = "portik-share"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 workers_dev = false
@@ -20,7 +20,7 @@ routes = [{ pattern = "$Domain", custom_domain = true }]
 
 [[r2_buckets]]
 binding = "BUCKET"
-bucket_name = "nectar-share"
+bucket_name = "portik-share"
 
 [ai]
 binding = "AI"
@@ -30,9 +30,9 @@ binding = "AI"
 Invoke-Wrangler login
 "2/4  Depo ve temizlik kuralları"
 # Depo zaten varsa bu adımlar hata verir; sorun değil.
-bunx wrangler@4.158.0 r2 bucket create nectar-share --update-config=false
-bunx wrangler@4.158.0 r2 bucket lifecycle add nectar-share one-day 1/ --expire-days 1 --force
-bunx wrangler@4.158.0 r2 bucket lifecycle add nectar-share one-week 7/ --expire-days 7 --force
+bunx wrangler@4.158.0 r2 bucket create portik-share --update-config=false
+bunx wrangler@4.158.0 r2 bucket lifecycle add portik-share one-day 1/ --expire-days 1 --force
+bunx wrangler@4.158.0 r2 bucket lifecycle add portik-share one-week 7/ --expire-days 7 --force
 "3/4  Worker yayınlanıyor"
 Invoke-Wrangler deploy
 "4/4  Gizli anahtar"

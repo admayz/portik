@@ -52,7 +52,7 @@ export function CompactMediaPlayer({
   const at = { positionMs: mediaInfo.position_ms ?? 0, updatedAt: mediaInfo.position_updated_at ?? 0, playing: isPlaying };
   const t = useT();
   const side = lyricsOpen && !!lyrics;
-  const [trOn, setTrOn] = useState(() => localStorage.getItem("nectar-lyrics-tr") === "true");
+  const [trOn, setTrOn] = useState(() => localStorage.getItem("portik-lyrics-tr") === "true");
   const tr = useLyricsTranslation(mediaInfo.title, mediaInfo.artist, lyrics, side && trOn);
   // While recognising (and just after a match) the small label over the title says so.
   const { songs, listening, message } = useSongs();
@@ -88,7 +88,7 @@ export function CompactMediaPlayer({
         <>
           <MediaSourceButton sessions={sessions} />
           {side && !!lyrics?.synced.length && (
-            <button className={`music-calendar-btn${trOn ? " on" : ""}`} onClick={() => { localStorage.setItem("nectar-lyrics-tr", String(!trOn)); setTrOn(!trOn); }} title="Sözleri Türkçeye çevir" aria-label="Sözleri çevir">
+            <button className={`music-calendar-btn${trOn ? " on" : ""}`} onClick={() => { localStorage.setItem("portik-lyrics-tr", String(!trOn)); setTrOn(!trOn); }} title="Sözleri Türkçeye çevir" aria-label="Sözleri çevir">
               <Languages size={15} strokeWidth={1.9} />
             </button>
           )}

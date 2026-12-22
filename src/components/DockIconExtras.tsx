@@ -15,7 +15,7 @@ export function useToastBadges() {
   useEffect(() => {
     // Portik's own cards (screenshots, streams, alerts) carry no AUMID and get no badge.
     const un = listen<{ app: string; aumid?: string }>("notification-toast", (e) => {
-      if (!e.payload.aumid || !e.payload.app || localStorage.getItem("nectar-focus") === "1") return;
+      if (!e.payload.aumid || !e.payload.app || localStorage.getItem("portik-focus") === "1") return;
       const k = norm(e.payload.app);
       setCounts((c) => ({ ...c, [k]: (c[k] ?? 0) + 1 }));
     });

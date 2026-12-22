@@ -56,7 +56,7 @@ fn write_links(app: &AppHandle, links: &[LinkMeta]) -> Result<(), String> {
 }
 
 fn secret(id: &str) -> Result<keyring::Entry, String> {
-    crate::utils::renamed_secret(KEYRING_SERVICE, "Nectar Calendar Link", id)
+    keyring::Entry::new(KEYRING_SERVICE, id).map_err(|e| e.to_string())
 }
 
 fn saved_url(id: &str) -> Option<String> {

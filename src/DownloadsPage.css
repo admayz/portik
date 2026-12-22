@@ -3,7 +3,7 @@
 .dl button:hover, .dl button:focus-visible, .dl button.on { opacity: 1; background: rgba(255, 255, 255, 0.1); }
 .dl-head { display: flex; align-items: center; gap: 9px; padding: 12px 12px 6px 18px; }
 .dl-head b { flex: 1; font-size: 15px; letter-spacing: 0.01em; }
-.dl-speed { font-size: 12px; font-variant-numeric: tabular-nums; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--nectar-accent, #0a84ff) 22%, transparent); color: var(--nectar-accent, #0a84ff); }
+.dl-speed { font-size: 12px; font-variant-numeric: tabular-nums; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--portik-accent, #0a84ff) 22%, transparent); color: var(--portik-accent, #0a84ff); }
 .dl-add { display: flex; align-items: center; gap: 4px; margin: 6px 14px 10px; padding: 4px 6px 4px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
 .dl-add:focus-within { background: rgba(255, 255, 255, 0.12); }
 .dl-add input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: 13.5px; }
@@ -18,7 +18,7 @@
 .dl-main b { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dl-main span { font-size: 11.5px; opacity: 0.55; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dl-track { height: 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
-.dl-track i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--nectar-accent, #0a84ff), color-mix(in srgb, var(--nectar-accent, #0a84ff) 55%, #7df)); transition: width 0.4s linear; }
+.dl-track i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--portik-accent, #0a84ff), color-mix(in srgb, var(--portik-accent, #0a84ff) 55%, #7df)); transition: width 0.4s linear; }
 .dl-item.paused .dl-track i, .dl-item.waiting .dl-track i { background: rgba(255, 255, 255, 0.35); }
 .dl-item.complete .dl-track i { background: #30d158; }
 .dl-item.error .dl-track i { background: #ff453a; }
@@ -33,7 +33,7 @@
 .dl-parts { display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
 .dl-parts > span { opacity: 0.5; }
 .dl-bar { position: relative; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, 0.1); }
-.dl-bar i { position: absolute; top: 0; bottom: 0; background: var(--nectar-accent, #0a84ff); }
+.dl-bar i { position: absolute; top: 0; bottom: 0; background: var(--portik-accent, #0a84ff); }
 .dl-bar b { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255, 120, 120, 0.8); }
 .dl-parts table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .dl-parts th { text-align: left; font-weight: 500; opacity: 0.5; padding: 2px 8px 4px 0; }
@@ -44,19 +44,19 @@
 .dl-rename span { opacity: 0.5; white-space: nowrap; }
 .dl-rename input { flex: 1; min-width: 0; border: 0; outline: 0; color: inherit; font: inherit; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
 .dl-rename input::placeholder { color: inherit; opacity: 0.4; }
-.dl .dl-rename button { width: auto; height: auto; padding: 5px 14px; border-radius: 999px; font-size: 12px; opacity: 0.9; background: var(--nectar-accent, #0a84ff); color: #fff; }
+.dl .dl-rename button { width: auto; height: auto; padding: 5px 14px; border-radius: 999px; font-size: 12px; opacity: 0.9; background: var(--portik-accent, #0a84ff); color: #fff; }
 .dl .dl-rename button:disabled { opacity: 0.3; cursor: default; }
 .dl-conns { display: flex; align-items: flex-end; gap: 4px; height: 34px; }
-.dl-conns i { flex: 1; max-width: 26px; border-radius: 4px 4px 2px 2px; background: color-mix(in srgb, var(--nectar-accent, #0a84ff) 70%, transparent); transition: height 0.5s; }
+.dl-conns i { flex: 1; max-width: 26px; border-radius: 4px 4px 2px 2px; background: color-mix(in srgb, var(--portik-accent, #0a84ff) 70%, transparent); transition: height 0.5s; }
 .dl-limit, .dl-seg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; }
 .dl-limit > span { opacity: 0.5; margin-right: 6px; }
 .dl .dl-limit button, .dl .dl-seg button, .dl .dl-box button { width: auto; height: auto; padding: 4px 11px; border-radius: 999px; font-size: 12px; opacity: 0.75; background: rgba(255, 255, 255, 0.07); display: inline-flex; align-items: center; gap: 5px; }
-.dl .dl-limit button.on, .dl .dl-seg button.on, .dl .dl-box button.on { opacity: 1; background: var(--nectar-accent, #0a84ff); color: #fff; }
+.dl .dl-limit button.on, .dl .dl-seg button.on, .dl .dl-box button.on { opacity: 1; background: var(--portik-accent, #0a84ff); color: #fff; }
 .dl-box { display: inline-flex; gap: 4px; margin-left: auto; }
 .dl-after { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 159, 10, 0.18); font-size: 13px; }
 .dl-after span { flex: 1; }
 .dl .dl-after button { width: auto; height: auto; padding: 5px 14px; border-radius: 999px; background: #ff9f0a; color: #000; opacity: 1; font-size: 12px; font-weight: 600; }
-.dl-ask { margin: 4px 0 8px; padding: 12px 14px 12px; border-radius: 18px; background: color-mix(in srgb, var(--nectar-accent, #0a84ff) 12%, rgba(255, 255, 255, 0.04)); display: flex; flex-direction: column; gap: 10px; }
+.dl-ask { margin: 4px 0 8px; padding: 12px 14px 12px; border-radius: 18px; background: color-mix(in srgb, var(--portik-accent, #0a84ff) 12%, rgba(255, 255, 255, 0.04)); display: flex; flex-direction: column; gap: 10px; }
 .dl-ask-head { display: flex; align-items: center; gap: 10px; }
 .dl-ask-head > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dl-ask-head b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -64,7 +64,7 @@
 .dl-choices { display: flex; flex-direction: column; gap: 3px; max-height: 240px; overflow-y: auto; }
 .dl .dl-choices button { width: auto; height: auto; border-radius: 12px; padding: 8px 12px; display: flex; justify-content: space-between; gap: 12px; text-align: left; opacity: 0.9; background: rgba(255, 255, 255, 0.05); font-size: 12.5px; }
 .dl .dl-choices button:hover { background: rgba(255, 255, 255, 0.12); }
-.dl .dl-choices button.best { background: color-mix(in srgb, var(--nectar-accent, #0a84ff) 35%, transparent); opacity: 1; font-weight: 600; }
+.dl .dl-choices button.best { background: color-mix(in srgb, var(--portik-accent, #0a84ff) 35%, transparent); opacity: 1; font-weight: 600; }
 .dl-choices em { font-style: normal; opacity: 0.6; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dl-browser { flex: 1; overflow-y: auto; padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.5; }
 .dl-browser p, .dl-browser ol { margin: 0; }
@@ -84,7 +84,7 @@
 .dl-pref small { font-size: 11px; opacity: 0.5; }
 .dl-prefs .dl-seg { flex-wrap: nowrap; gap: 0; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); flex-shrink: 0; }
 .dl .dl-prefs .dl-seg button { background: transparent; opacity: 0.65; padding: 4px 11px; white-space: nowrap; }
-.dl .dl-prefs .dl-seg button.on { background: var(--nectar-accent, #0a84ff); opacity: 1; }
+.dl .dl-prefs .dl-seg button.on { background: var(--portik-accent, #0a84ff); opacity: 1; }
 .dl-sub { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 2px 0 8px; font-size: 12px; }
 .dl-sub label { display: inline-flex; align-items: center; gap: 8px; opacity: 0.85; }
 .dl-runall { display: flex; gap: 8px; padding-top: 6px; }
@@ -105,9 +105,9 @@
 .dl-num input:focus { background: rgba(255, 255, 255, 0.1); border-radius: 8px; }
 .dl-num span { font-size: 11.5px; opacity: 0.6; margin-left: -2px; margin-right: 4px; }
 .dl-time { display: inline-flex; align-items: center; padding: 3px 6px 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); font-weight: 600; font-variant-numeric: tabular-nums; }
-.dl-time:focus-within { box-shadow: 0 0 0 1.5px var(--nectar-accent, #0a84ff); }
+.dl-time:focus-within { box-shadow: 0 0 0 1.5px var(--portik-accent, #0a84ff); }
 .dl-time input { width: 24px; text-align: center; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; padding: 3px 0; border-radius: 6px; }
-.dl-time input:focus { background: var(--nectar-accent, #0a84ff); color: #fff; }
+.dl-time input:focus { background: var(--portik-accent, #0a84ff); color: #fff; }
 .dl-time input::placeholder { opacity: 0.4; }
 .dl-time b { opacity: 0.5; font-weight: 500; }
 .dl .dl-time button { width: 20px; height: 20px; padding: 0; margin-left: 2px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: transparent; opacity: 0.5; }
@@ -115,7 +115,7 @@
 .dl-browser .dl-prefs { margin: 0; }
 .dl-steps { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
 .dl-steps > div { display: flex; gap: 12px; align-items: flex-start; }
-.dl-steps i { flex: 0 0 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 600; background: var(--nectar-accent, #0a84ff); color: #fff; margin-top: 1px; }
+.dl-steps i { flex: 0 0 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 600; background: var(--portik-accent, #0a84ff); color: #fff; margin-top: 1px; }
 .dl-steps p { margin: 0; opacity: 0.85; }
 .dl-steps .dl-codebox { margin-left: 34px; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.07); }
 .dl-codebox .dl-code { font-size: 22px; font-weight: 600; letter-spacing: 0.18em; background: transparent; padding: 0; }
@@ -127,14 +127,14 @@
 .dl-grab .dl-add { margin: 0; }
 .dl-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
 .dl .dl-kinds button { display: inline-flex; align-items: center; gap: 5px; width: auto; height: auto; padding: 4px 12px; border-radius: 999px; font-size: 12px; opacity: 0.75; background: rgba(255, 255, 255, 0.07); }
-.dl .dl-kinds button.on { opacity: 1; background: var(--nectar-accent, #0a84ff); color: #fff; }
+.dl .dl-kinds button.on { opacity: 1; background: var(--portik-accent, #0a84ff); color: #fff; }
 .dl-kinds small { opacity: 0.7; margin-left: 3px; }
 .dl-found { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; padding: 0 6px; }
 .dl-found label { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 12px; cursor: pointer; }
 .dl-found label:hover { background: rgba(255, 255, 255, 0.06); }
 .dl-found input { display: none; }
 .dl-tick { flex: 0 0 18px; height: 18px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35); position: relative; }
-.dl-found label.on .dl-tick { background: var(--nectar-accent, #0a84ff); box-shadow: none; }
+.dl-found label.on .dl-tick { background: var(--portik-accent, #0a84ff); box-shadow: none; }
 .dl-found label.on .dl-tick::after { content: ""; position: absolute; left: 6px; top: 2.5px; width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .dl-found div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .dl-found b { font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -142,7 +142,7 @@
 .dl-found em { font-style: normal; font-size: 11px; opacity: 0.55; }
 .dl-grabbar { display: flex; gap: 8px; justify-content: space-between; padding-top: 4px; }
 .dl .dl-grabbar button { width: auto; height: auto; padding: 8px 16px; border-radius: 999px; font-size: 12.5px; background: rgba(255, 255, 255, 0.08); opacity: 0.9; display: inline-flex; align-items: center; gap: 6px; }
-.dl .dl-grabbar button.go { background: var(--nectar-accent, #0a84ff); color: #fff; opacity: 1; font-weight: 600; }
+.dl .dl-grabbar button.go { background: var(--portik-accent, #0a84ff); color: #fff; opacity: 1; font-weight: 600; }
 .dl .dl-grabbar button:disabled { opacity: 0.35; }
 .dl .dl-found .dl-ext { width: 100%; height: auto; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; text-align: left; background: transparent; opacity: 0.9; }
 .dl .dl-found .dl-ext:hover { background: rgba(255, 255, 255, 0.06); }
@@ -161,7 +161,7 @@
 .dl-extra .dl-kinds { max-height: 76px; overflow-y: auto; }
 .dl-gallery { display: flex; gap: 8px; flex-wrap: wrap; }
 .dl .dl-gallery button { width: auto; height: auto; padding: 5px 14px; border-radius: 999px; font-size: 12px; background: rgba(255, 255, 255, 0.07); opacity: 0.85; }
-.dl .dl-gallery button.go { background: var(--nectar-accent, #0a84ff); color: #fff; opacity: 1; }
+.dl .dl-gallery button.go { background: var(--portik-accent, #0a84ff); color: #fff; opacity: 1; }
 .dl .dl-gallery button:disabled { opacity: 0.35; }
 .dl-rule-add { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); }
 .dl-rule-add input { width: 130px; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
@@ -175,7 +175,7 @@
 .dl-list-pick { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; margin: 6px 0; font-size: 12px; }
 .dl-list-pick label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .dl-list-pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dl-list-pick input { accent-color: var(--nectar-accent, #0a84ff); flex: none; }
+.dl-list-pick input { accent-color: var(--portik-accent, #0a84ff); flex: none; }
 .dl-check { display: flex; flex-direction: column; gap: 6px; font-size: 12px; margin-top: 8px; }
 .dl-check code { overflow-wrap: anywhere; opacity: 0.7; user-select: text; }
 .dl-check input, .dl-login input { border: 0; outline: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255, 255, 255, 0.07); color: inherit; font: inherit; min-width: 0; }

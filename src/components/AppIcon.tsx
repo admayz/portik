@@ -33,7 +33,7 @@ export function ToastIcon({ icon, app, aumid, size = 32 }: { icon?: string | nul
   if (icon || own) {
     return (
       <span style={tile}>
-        <img src={icon ?? "/nectar.png"} alt="" draggable={false} style={{ width: Math.round(size * 0.76), height: Math.round(size * 0.76), objectFit: "contain" }} />
+        <img src={icon ?? "/portik.png"} alt="" draggable={false} style={{ width: Math.round(size * 0.76), height: Math.round(size * 0.76), objectFit: "contain" }} />
       </span>
     );
   }

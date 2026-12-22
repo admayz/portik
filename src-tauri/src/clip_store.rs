@@ -320,7 +320,7 @@ mod tests {
 
     #[test]
     fn nothing_readable_on_disk_and_it_loads_again() {
-        let file = std::env::temp_dir().join(format!("nectar-clip-test-{}.db", std::process::id()));
+        let file = std::env::temp_dir().join(format!("portik-clip-test-{}.db", std::process::id()));
         {
             let mut s = Store::open(Some(&file)).unwrap();
             add(&mut s, "cok-gizli-metin", 5);

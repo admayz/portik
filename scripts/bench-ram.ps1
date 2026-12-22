@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-  Launches Nectar, lets it settle, samples its memory, then quits it cleanly.
+  Launches Portik, lets it settle, samples its memory, then quits it cleanly.
 
 .DESCRIPTION
-  Nectar hides the Windows taskbar and registers app bars, so it must be shut
+  Portik hides the Windows taskbar and registers app bars, so it must be shut
   down through its own exit path. This script sends the normal close request
   (which restores the taskbar) and falls back to restoring the taskbar itself
   if the process has to be killed.
@@ -26,7 +26,7 @@
   Print the per-process breakdown of the last sample.
 
 .PARAMETER KeepRunning
-  Leave Nectar running afterwards instead of quitting it.
+  Leave Portik running afterwards instead of quitting it.
 
 .EXAMPLE
   .\scripts\bench-ram.ps1 -Detail
@@ -43,13 +43,13 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\nectar-mem.ps1"
+. "$PSScriptRoot\portik-mem.ps1"
 
 $exePath = (Resolve-Path $Exe).Path
 
-if (Get-Process -Name 'nectar' -ErrorAction SilentlyContinue) {
-  Write-Host "Nectar is already running; stopping it first." -ForegroundColor Yellow
-  [void](Stop-Nectar)
+if (Get-Process -Name 'portik' -ErrorAction SilentlyContinue) {
+  Write-Host "Portik is already running; stopping it first." -ForegroundColor Yellow
+  [void](Stop-Portik)
 }
 
 Write-Host "Launching $exePath" -ForegroundColor Cyan
@@ -58,7 +58,7 @@ Write-Host "Waiting ${WarmupSeconds}s for startup to settle..." -ForegroundColor
 Start-Sleep -Seconds $WarmupSeconds
 
 if ($launched.HasExited) {
-  Write-Host "nectar exited during startup (exit code $($launched.ExitCode))." -ForegroundColor Red
+  Write-Host "portik exited during startup (exit code $($launched.ExitCode))." -ForegroundColor Red
   Restore-NativeTaskbar
   return
 }
@@ -67,8 +67,8 @@ if ($launched.HasExited) {
 # would be the same variable as the [int]$Samples parameter.
 $collected = @()
 for ($i = 0; $i -lt $Samples; $i++) {
-  $sample = Get-NectarProcessTree
-  if ($null -eq $sample) { Write-Host "nectar exited while sampling." -ForegroundColor Red; break }
+  $sample = Get-PortikProcessTree
+  if ($null -eq $sample) { Write-Host "portik exited while sampling." -ForegroundColor Red; break }
   $collected += $sample
   if ($i -lt $Samples - 1) { Start-Sleep -Seconds $IntervalSeconds }
 }
@@ -83,8 +83,8 @@ $ws = $collected | Measure-Object PrivateWS -Average -Minimum -Maximum
 $commit = $collected | Measure-Object PrivateBytes -Average -Minimum -Maximum
 
 Write-Host ""
-Write-Host "=== Nectar memory report ===" -ForegroundColor Cyan
-Show-NectarMemory -Sample $last -Detail:$Detail
+Write-Host "=== Portik memory report ===" -ForegroundColor Cyan
+Show-PortikMemory -Sample $last -Detail:$Detail
 Write-Host ""
 Write-Host ("  private WS  avg : {0}  [min {1} / max {2}]" -f (Format-MemMB $ws.Average), (Format-MemMB $ws.Minimum), (Format-MemMB $ws.Maximum)) -ForegroundColor Green
 Write-Host ("  commit      avg : {0}  [min {1} / max {2}]" -f (Format-MemMB $commit.Average), (Format-MemMB $commit.Minimum), (Format-MemMB $commit.Maximum))
@@ -92,5 +92,5 @@ Write-Host ("  commit      avg : {0}  [min {1} / max {2}]" -f (Format-MemMB $com
 if (-not $KeepRunning) {
   Write-Host ""
   Write-Host "Shutting down through the app's close path..." -ForegroundColor DarkGray
-  [void](Stop-Nectar)
+  [void](Stop-Portik)
 }

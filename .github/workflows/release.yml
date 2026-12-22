@@ -147,7 +147,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: "Nectar ${{ github.ref_name }}"
+          releaseName: "Portik ${{ github.ref_name }}"
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
@@ -161,8 +161,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          OLD="nectar_${VERSION}_x64-setup.exe"
-          NEW="nectar_${VERSION}_x64-updater.exe"
+          OLD="portik_${VERSION}_x64-setup.exe"
+          NEW="portik_${VERSION}_x64-updater.exe"
           mkdir -p updater-rename
           gh release download "${{ github.ref_name }}" -p "$OLD" -p latest.json -D updater-rename --clobber
           mv "updater-rename/$OLD" "updater-rename/$NEW"
@@ -181,8 +181,8 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           cd src-tauri/target/release
-          7z a "nectar-${VERSION}-portable-windows-x64.zip" portik.exe
-          mv "nectar-${VERSION}-portable-windows-x64.zip" "$GITHUB_WORKSPACE/"
+          7z a "portik-${VERSION}-portable-windows-x64.zip" portik.exe
+          mv "portik-${VERSION}-portable-windows-x64.zip" "$GITHUB_WORKSPACE/"
 
       - name: Upload portable build to release
         shell: bash
@@ -190,7 +190,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          gh release upload "${{ github.ref_name }}" "nectar-${VERSION}-portable-windows-x64.zip" --clobber
+          gh release upload "${{ github.ref_name }}" "portik-${VERSION}-portable-windows-x64.zip" --clobber
 
       # The NSIS installer above exists only to feed the silent auto-updater
       # (tauri-plugin-updater only recognizes NSIS/MSI artifacts). This custom
@@ -215,6 +215,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          OUT="Nectar-Setup-${VERSION}.exe"
-          cp "installer-app/src-tauri/target/release/nectar-installer.exe" "$OUT"
+          OUT="Portik-Setup-${VERSION}.exe"
+          cp "installer-app/src-tauri/target/release/portik-installer.exe" "$OUT"
           gh release upload "${{ github.ref_name }}" "$OUT" --clobber

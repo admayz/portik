@@ -9,7 +9,7 @@ use std::time::Instant;
 /// No key or mouse for this long means nobody is there (a full-screen app counts anyway: films, gamepads).
 const IDLE_SECS: u32 = 300;
 const SAVE_EVERY: u64 = 60;
-/// Never counted: the lock screen and Nectar's own dock and notch.
+/// Never counted: the lock screen and Portik's own dock and notch.
 const SKIP: [&str; 2] = ["lockapp", "portik"];
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -176,7 +176,7 @@ mod tests {
         record(&mut h, "2026-12-12", "brave", "b", 3, || unreachable!());
         assert_eq!((h["2026-12-12"]["brave"].secs, h["2026-12-12"]["brave"].path.as_str()), (5, "b"));
 
-        let file = std::env::temp_dir().join(format!("nectar-usage-test-{}.json", std::process::id()));
+        let file = std::env::temp_dir().join(format!("portik-usage-test-{}.json", std::process::id()));
         write(&file, &h);
         assert_eq!(read::<History>(&file)["2026-12-12"]["brave"].secs, 5);
         std::fs::write(&file, b"not json").unwrap();

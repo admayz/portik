@@ -6,13 +6,13 @@ import { useT } from "../i18n";
 
 export function GameMode() {
   const t = useT();
-  const [on, setOn] = useState(() => localStorage.getItem("nectar-game-mode") === "true");
+  const [on, setOn] = useState(() => localStorage.getItem("portik-game-mode") === "true");
 
   const toggle = () => {
     const next = String(!on);
     setOn(!on);
-    localStorage.setItem("nectar-game-mode", next);
-    invoke("save_setting", { key: "nectar-game-mode", value: next }).catch(() => { });
+    localStorage.setItem("portik-game-mode", next);
+    invoke("save_setting", { key: "portik-game-mode", value: next }).catch(() => { });
   };
 
   return (

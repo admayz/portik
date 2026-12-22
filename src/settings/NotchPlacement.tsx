@@ -22,8 +22,8 @@ function useStored(key: string, fallback: string, allowed: string[]) {
 
 export function NotchPlacement() {
   const t = useT();
-  const [openWith, setOpenWith] = useStored("nectar-notch-open", "hover", ["hover", "click"]);
-  const [offset, setOffset] = useStored("nectar-notch-offset", "0", OFFSETS);
+  const [openWith, setOpenWith] = useStored("portik-notch-open", "hover", ["hover", "click"]);
+  const [offset, setOffset] = useStored("portik-notch-offset", "0", OFFSETS);
 
   return (
     <>

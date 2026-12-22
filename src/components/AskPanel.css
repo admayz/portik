@@ -1,4 +1,4 @@
-.ap { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; color: var(--nectar-text, #fff); }
+.ap { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; color: var(--portik-text, #fff); }
 .ap-bar { display: flex; align-items: center; gap: 10px; flex: none; padding: 0 2px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
 .ap-bar textarea { flex: 1; resize: none; height: 22px; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 22px; overflow: hidden; }
 .ap-bar textarea::placeholder { color: inherit; opacity: 0.4; }

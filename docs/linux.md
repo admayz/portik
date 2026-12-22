@@ -1,18 +1,18 @@
-# Nectar on Linux
+# Portik on Linux
 
-Nectar runs on Linux desktops that use X11: Cinnamon (Linux Mint), MATE, Xfce, and GNOME or KDE on Xorg. On a Wayland session it starts through XWayland, but window tracking, focus and click-through only work for X11 apps there, so an Xorg session is recommended.
+Portik runs on Linux desktops that use X11: Cinnamon (Linux Mint), MATE, Xfce, and GNOME or KDE on Xorg. On a Wayland session it starts through XWayland, but window tracking, focus and click-through only work for X11 apps there, so an Xorg session is recommended.
 
 ## Install
 
 From a release, install the `.deb` (Debian, Ubuntu, Mint):
 
 ```sh
-sudo apt install ./nectar_1.11.0_amd64.deb
+sudo apt install ./portik_1.11.0_amd64.deb
 ```
 
-Or use the AppImage: `chmod +x Nectar*.AppImage && ./Nectar*.AppImage`.
+Or use the AppImage: `chmod +x Portik*.AppImage && ./Portik*.AppImage`.
 
-Nectar uses these system tools when they are present:
+Portik uses these system tools when they are present:
 
 | Tool | Used for | Package |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ bun run tauri build --bundles deb    # package
 
 | Windows | Linux |
 | --- | --- |
-| Hides the taskbar | On Cinnamon, the panel is set to auto-hide with a very long reveal delay while the dock is on, so the screen edge opens the Nectar dock. The Super key menu still works. Your panel settings come back when Nectar quits, is killed, or crashes (restored on the next start). Turn this off with `"nectar-linux-hide-panel": "false"` in `~/.config/com.kua8.nectar/settings.json`. |
+| Hides the taskbar | On Cinnamon, the panel is set to auto-hide with a very long reveal delay while the dock is on, so the screen edge opens the Portik dock. The Super key menu still works. Your panel settings come back when Portik quits, is killed, or crashes (restored on the next start). Turn this off with `"portik-linux-hide-panel": "false"` in `~/.config/com.admayz.portik/settings.json`. |
 | Appbar ("Fixed" dock) | `_NET_WM_STRUT_PARTIAL`, so maximized windows stop above the dock |
 | Win32 window list | EWMH (`_NET_CLIENT_LIST`, `_NET_ACTIVE_WINDOW`) |
 | Start button / Search | Opens the desktop's app menu (Super key) |
@@ -52,7 +52,7 @@ bun run tauri build --bundles deb    # package
 | Credential Manager (CalDAV password) | Secret Service (GNOME Keyring / KWallet) |
 | Autostart | `~/.config/autostart` |
 
-Settings live in `~/.config/com.kua8.nectar/`, the log in `~/.local/share/com.kua8.nectar/logs/nectar.log`.
+Settings live in `~/.config/com.admayz.portik/`, the log in `~/.local/share/com.admayz.portik/logs/portik.log`.
 
 ## Not on Linux yet
 
@@ -63,7 +63,7 @@ Settings live in `~/.config/com.kua8.nectar/`, the log in `~/.local/share/com.ku
 
 ## Troubleshooting
 
-- **Blank or black windows** on NVIDIA or hybrid graphics: Nectar sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` by default. If it is still blank, try `WEBKIT_DISABLE_COMPOSITING_MODE=1 nectar`.
+- **Blank or black windows** on NVIDIA or hybrid graphics: Portik sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` by default. If it is still blank, try `WEBKIT_DISABLE_COMPOSITING_MODE=1 portik`.
 - **No transparency**: a compositor is needed. Cinnamon, GNOME, KDE and Xfce (with compositing enabled in Window Manager Tweaks) have one.
 - **The dock hides behind the panel** on desktops other than Cinnamon: set your panel to auto-hide, or move it to the top.
-- **Hit-test debugging**: start with `NECTAR_HIT_DEBUG=1 nectar` to log every click-through change.
+- **Hit-test debugging**: start with `PORTIK_HIT_DEBUG=1 portik` to log every click-through change.

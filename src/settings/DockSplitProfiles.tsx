@@ -6,13 +6,13 @@ import { useT } from "../i18n";
 
 export function DockSplitProfiles() {
   const t = useT();
-  const [on, setOn] = useState(() => localStorage.getItem("nectar-dock-split-profiles") === "true");
+  const [on, setOn] = useState(() => localStorage.getItem("portik-dock-split-profiles") === "true");
 
   const toggle = () => {
     const next = String(!on);
     setOn(!on);
-    localStorage.setItem("nectar-dock-split-profiles", next);
-    invoke("save_setting", { key: "nectar-dock-split-profiles", value: next }).catch(() => { });
+    localStorage.setItem("portik-dock-split-profiles", next);
+    invoke("save_setting", { key: "portik-dock-split-profiles", value: next }).catch(() => { });
   };
 
   return (

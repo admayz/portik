@@ -6,11 +6,11 @@ import { useT } from "../i18n";
 
 export function WinterTheme({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   const t = useT();
-  const [snow, setSnow] = useState(() => localStorage.getItem("nectar-winter-snow") !== "false");
+  const [snow, setSnow] = useState(() => localStorage.getItem("portik-winter-snow") !== "false");
 
   const toggleSnow = () => {
     setSnow(!snow);
-    saveWinterSetting("nectar-winter-snow", !snow);
+    saveWinterSetting("portik-winter-snow", !snow);
   };
 
   return (

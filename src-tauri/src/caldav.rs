@@ -21,7 +21,7 @@ pub struct Creds {
 }
 
 fn entry(username: &str) -> Result<keyring::Entry, String> {
-    crate::utils::renamed_secret(KEYRING_SERVICE, "Nectar CalDAV", username)
+    keyring::Entry::new(KEYRING_SERVICE, username).map_err(|e| e.to_string())
 }
 
 const ACCOUNTS_FILE: &str = "calendar_accounts.json";
@@ -57,10 +57,10 @@ pub fn list_accounts(app: &AppHandle) -> Vec<Account> {
         return serde_json::from_str(&saved).unwrap_or_default();
     }
     let setting = |key: &str| crate::utils::get_setting_str(app, key).filter(|s| !s.is_empty());
-    if setting("nectar-caldav-enabled").as_deref() != Some("true") {
+    if setting("portik-caldav-enabled").as_deref() != Some("true") {
         return Vec::new();
     }
-    match (setting("nectar-caldav-url"), setting("nectar-caldav-username")) {
+    match (setting("portik-caldav-url"), setting("portik-caldav-username")) {
         (Some(url), Some(username)) => vec![Account { id: ACCOUNT_KEY.to_string(), url, username }],
         _ => Vec::new(),
     }

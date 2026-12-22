@@ -7,14 +7,14 @@ use crate::commands::*;
 
 fn socket_path() -> std::path::PathBuf {
     let dir = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    dir.join("nectar.sock")
+    dir.join("portik.sock")
 }
 
 fn claim_single_instance() -> Option<std::os::unix::net::UnixListener> {
     use std::os::unix::net::{UnixListener, UnixStream};
     let path = socket_path();
     // After a restart the old process can hold the socket for a moment, so wait it out.
-    let attempts = if std::env::var_os("NECTAR_WAS_RESTARTED").is_some() { 20 } else { 1 };
+    let attempts = if std::env::var_os("PORTIK_WAS_RESTARTED").is_some() { 20 } else { 1 };
     for attempt in 0..attempts {
         match UnixStream::connect(&path) {
             Ok(mut stream) if attempt + 1 == attempts => {
@@ -58,7 +58,7 @@ fn handle_exit_signals() {
                 crate::diagnostics::log(&format!("signal {sig}: restoring the panel and exiting"));
                 crate::state::SHUTTING_DOWN.store(true, Ordering::Relaxed);
                 crate::panel::set_visible(true);
-                if let Some(xid) = crate::x11::find_own_window("Nectar Dock") {
+                if let Some(xid) = crate::x11::find_own_window("Portik Dock") {
                     crate::x11::clear_strut(xid);
                 }
                 let _ = std::fs::remove_file(socket_path());
@@ -78,13 +78,13 @@ pub fn run() {
         std::env::set_var("GDK_BACKEND", "x11");
     }
 
-    let restarting = std::env::var_os("NECTAR_RESTARTING").is_some();
+    let restarting = std::env::var_os("PORTIK_RESTARTING").is_some();
     if restarting {
-        std::env::remove_var("NECTAR_RESTARTING");
-        std::env::set_var("NECTAR_WAS_RESTARTED", "1");
+        std::env::remove_var("PORTIK_RESTARTING");
+        std::env::set_var("PORTIK_WAS_RESTARTED", "1");
     }
     let listener = claim_single_instance();
-    std::env::remove_var("NECTAR_WAS_RESTARTED");
+    std::env::remove_var("PORTIK_WAS_RESTARTED");
     let Some(listener) = listener else { return };
     // Before any other thread starts, so they all inherit the blocked mask.
     handle_exit_signals();
@@ -179,9 +179,9 @@ pub fn run() {
             focus_app_windows,
             close_window,
             end_task,
-            quit_nectar,
-            restart_nectar,
-            uninstall_nectar,
+            quit_portik,
+            restart_portik,
+            uninstall_portik,
             get_diagnostics,
             open_log_folder,
             set_hitbox_logging,
@@ -260,7 +260,7 @@ pub fn run() {
             if let Ok(dir) = app.path().app_log_dir() {
                 crate::diagnostics::init(dir);
             }
-            crate::diagnostics::log(&format!("Nectar {} starting on Linux", app.package_info().version));
+            crate::diagnostics::log(&format!("Portik {} starting on Linux", app.package_info().version));
             if !crate::x11::available() {
                 crate::diagnostics::log("no X11 display: window list, focus and click-through need X11 or XWayland");
             }
@@ -326,11 +326,11 @@ pub fn run() {
                     ],
                 )?;
                 let ah = handle.clone();
-                let mut tray = TrayIconBuilder::new().tooltip("Nectar").menu(&menu).on_menu_event(move |_, event| match event.id().as_ref() {
+                let mut tray = TrayIconBuilder::new().tooltip("Portik").menu(&menu).on_menu_event(move |_, event| match event.id().as_ref() {
                     "quit" => crate::commands::restore_and_exit(&ah),
                     "restart" => {
                         crate::state::SHUTTING_DOWN.store(true, Ordering::Relaxed);
-                        std::env::set_var("NECTAR_RESTARTING", "1");
+                        std::env::set_var("PORTIK_RESTARTING", "1");
                         ah.restart();
                     }
                     "settings" => crate::commands::open_settings_window(ah.clone()),
@@ -350,7 +350,7 @@ pub fn run() {
     app.run(|handle, event| {
         if let tauri::RunEvent::Exit = event {
             crate::panel::set_visible(true);
-            if let Some(xid) = crate::x11::find_own_window("Nectar Dock") {
+            if let Some(xid) = crate::x11::find_own_window("Portik Dock") {
                 crate::x11::clear_strut(xid);
             }
             let _ = std::fs::remove_file(socket_path());

@@ -408,7 +408,7 @@ mod tests {
     }
 
     fn app_tree(folders: &[&str], exe: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("nectar-vers-{}", folders.join("-")));
+        let root = std::env::temp_dir().join(format!("portik-vers-{}", folders.join("-")));
         let _ = std::fs::remove_dir_all(&root);
         for f in folders {
             std::fs::create_dir_all(root.join(f)).unwrap();

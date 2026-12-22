@@ -80,7 +80,7 @@ fn remove_logon_task() {
     let _ = run_hidden("schtasks", &["/delete", "/tn", "Portik", "/f"]);
 }
 
-fn stop_running_nectar() {
+fn stop_running_portik() {
     let not_self = format!("PID ne {}", std::process::id());
     let filters = ["/FI", "IMAGENAME eq portik.exe", "/FI", not_self.as_str()];
 
@@ -128,7 +128,7 @@ fn remove_registry(all_users: bool) {
         let root = if all_users { HKEY_LOCAL_MACHINE } else { HKEY_CURRENT_USER };
         let subkey_w = wide(UNINSTALL_SUBKEY);
         let _ = RegDeleteTreeW(root, PCWSTR(subkey_w.as_ptr()));
-        let install_key = wide(r"Software\kua8\nectar");
+        let install_key = wide(r"Software\admayz\portik");
         let _ = RegDeleteTreeW(root, PCWSTR(install_key.as_ptr()));
 
         let run_key = wide(r"Software\Microsoft\Windows\CurrentVersion\Run");
@@ -139,16 +139,16 @@ fn remove_registry(all_users: bool) {
     }
 }
 
-// Files Nectar itself puts in the install folder (the payload is just nectar.exe)
+// Files Portik itself puts in the install folder (the payload is just portik.exe)
 const APP_FILES: &[&str] = &["portik.exe", "uninstall.exe", ".install-scope"];
 
-// True when the folder belongs to Nectar alone and can be removed as a whole
+// True when the folder belongs to Portik alone and can be removed as a whole
 fn is_dedicated_install_dir(dir: &Path) -> bool {
     let Some(name) = dir.file_name().map(|n| n.to_string_lossy().to_lowercase()) else {
         return false;
     };
 
-    // Folder name must identify a Nectar install
+    // Folder name must identify a Portik install
     if !name.contains("portik") {
         return false;
     }
@@ -178,7 +178,7 @@ fn remove_dir_command(install_dir: &Path, run_once: &str) -> String {
            if (Test-Path -LiteralPath '{dir}') {{ Start-Sleep -Milliseconds 500 }} \
          }}; \
          if (Test-Path -LiteralPath '{dir}') {{ \
-           Add-Content (Join-Path $env:TEMP 'nectar-uninstall.log') (\"Could not remove {dir}: \" + ($failed | Out-String)); \
+           Add-Content (Join-Path $env:TEMP 'portik-uninstall.log') (\"Could not remove {dir}: \" + ($failed | Out-String)); \
            New-ItemProperty -Path '{run_once}' -Name 'PortikCleanup' -Value 'cmd /c rd /s /q \"{dir}\"' -Force -ErrorAction SilentlyContinue | Out-Null \
          }}",
         pid = std::process::id(),
@@ -202,7 +202,7 @@ fn remove_app_files_command(install_dir: &Path, run_once: &str) -> String {
            if ((& $left).Count) {{ Start-Sleep -Milliseconds 500 }} \
          }}; \
          if ((& $left).Count) {{ \
-           Add-Content (Join-Path $env:TEMP 'nectar-uninstall.log') (\"Could not remove Portik files from {dir}: \" + ($failed | Out-String)); \
+           Add-Content (Join-Path $env:TEMP 'portik-uninstall.log') (\"Could not remove Portik files from {dir}: \" + ($failed | Out-String)); \
            New-ItemProperty -Path '{run_once}' -Name 'PortikCleanup' -Value 'cmd /c del /f /q {del_args}' -Force -ErrorAction SilentlyContinue | Out-Null \
          }}",
         pid = std::process::id(),
@@ -230,7 +230,7 @@ pub fn run() {
         return;
     }
 
-    stop_running_nectar();
+    stop_running_portik();
     restore_taskbar_if_left_hidden();
     remove_logon_task();
     remove_shortcuts(all_users);
@@ -245,7 +245,7 @@ pub fn run() {
     let ps_command = if dedicated {
         remove_dir_command(&install_dir, run_once)
     } else {
-        // Shared folder (e.g. D:\Apps): remove only Nectar's own files, never the folder
+        // Shared folder (e.g. D:\Apps): remove only Portik's own files, never the folder
         remove_app_files_command(&install_dir, run_once)
     };
     let spawn = |flags: u32| {

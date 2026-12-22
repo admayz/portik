@@ -272,7 +272,7 @@ function Music({ size }: { size: number }) {
 }
 
 function Note() {
-  const key = `nectar-widget-note-${id}`;
+  const key = `portik-widget-note-${id}`;
   const [text, setText] = useState(() => localStorage.getItem(key) ?? "");
   return (
     <div className="w-notewrap">
@@ -324,7 +324,7 @@ function Timer() {
 type TodoItem = { t: string; done: boolean };
 
 function Todo() {
-  const key = `nectar-widget-todo-${id}`;
+  const key = `portik-widget-todo-${id}`;
   const [items, setItems] = useState<TodoItem[]>(() => { try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; } });
   const [draft, setDraft] = useState("");
   const save = (next: TodoItem[]) => { setItems(next); localStorage.setItem(key, JSON.stringify(next)); };
@@ -614,7 +614,7 @@ const LIMITS: Record<string, [number, number, number, number]> = {
 /** What a rich widget shows at this height: 0 compact, 1 medium, 2 full. */
 const tierOf = (k: string, h: number) => (k === "weather" ? (h < 170 ? 0 : h < 300 ? 1 : 2) : k === "system" ? (h < 190 ? 0 : h < 310 ? 1 : 2) : k === "music" ? (h < 190 ? 0 : h < 330 ? 1 : 2) : 1);
 
-export const WIDGET_STYLE_KEY = "nectar-widget-style";
+export const WIDGET_STYLE_KEY = "portik-widget-style";
 const readStyle = () => localStorage.getItem(WIDGET_STYLE_KEY) || "matte";
 
 export function Widget() {

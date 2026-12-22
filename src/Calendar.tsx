@@ -28,8 +28,8 @@ const VIEWS: { id: View; labelKey: string }[] = [
   { id: "agenda", labelKey: "calendar.view.agenda" },
 ];
 
-const VIEW_KEY = "nectar-calendar-window-view";
-const HIDDEN_KEY = "nectar-calendar-hidden";
+const VIEW_KEY = "portik-calendar-window-view";
+const HIDDEN_KEY = "portik-calendar-hidden";
 const appWindow = getCurrentWebviewWindow();
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -73,7 +73,7 @@ function readHidden(): Set<string> {
 }
 
 function colorStyle(e: CalEvent): React.CSSProperties {
-  return { ["--c" as string]: e.color ?? "var(--nectar-text, #fff)" };
+  return { ["--c" as string]: e.color ?? "var(--portik-text, #fff)" };
 }
 
 function CalendarWindow() {
@@ -88,7 +88,7 @@ function CalendarWindow() {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [editing, setEditing] = useState<EventDraft | null>(null);
   const hasRemote = state.accounts.length > 0 || state.links.length > 0;
-  const hour12 = localStorage.getItem("nectar-time-format-24h") !== "true";
+  const hour12 = localStorage.getItem("portik-time-format-24h") !== "true";
 
   useEffect(() => initTheme(), []);
 
@@ -187,7 +187,7 @@ function CalendarWindow() {
           <ul className="cw-sources">
             {state.calendars.map((c) => {
               const off = hidden.has(c.name);
-              const color = c.color ?? "var(--nectar-text, #fff)";
+              const color = c.color ?? "var(--portik-text, #fff)";
               return (
                 <li key={c.name}>
                   <button onClick={() => toggleCalendar(c.name)} className={off ? "off" : ""}>

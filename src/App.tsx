@@ -395,18 +395,18 @@ function App() {
   const [dualDayShift, setDualDayShift] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const [scale, setScale] = useState(() => parseFloat(localStorage.getItem("nectar-scale") || "1.0"));
-  const [timeFormat24h, setTimeFormat24h] = useState(() => localStorage.getItem("nectar-time-format-24h") === "true");
+  const [scale, setScale] = useState(() => parseFloat(localStorage.getItem("portik-scale") || "1.0"));
+  const [timeFormat24h, setTimeFormat24h] = useState(() => localStorage.getItem("portik-time-format-24h") === "true");
 
 
   const [batteryLevel, setBatteryLevel] = useState(100);
   const [isCharging, setIsCharging] = useState(false);
   const [batterySecondsLeft, setBatterySecondsLeft] = useState<number | null>(null);
   const [widgetTip, setWidgetTip] = useState<string | null>(null);
-  const [hasBattery, setHasBattery] = useState(() => localStorage.getItem("nectar-has-battery") !== "false");
+  const [hasBattery, setHasBattery] = useState(() => localStorage.getItem("portik-has-battery") !== "false");
   const [showPowerPulse, setShowPowerPulse] = useState(false);
   const [showLowBatteryPulse, setShowLowBatteryPulse] = useState(false);
-  const [lowBatteryThreshold, setLowBatteryThreshold] = useState(() => parseInt(localStorage.getItem("nectar-low-battery-threshold") || "20"));
+  const [lowBatteryThreshold, setLowBatteryThreshold] = useState(() => parseInt(localStorage.getItem("portik-low-battery-threshold") || "20"));
   const prevChargingRef = useRef<boolean | null>(null);
   const powerPulseTimeoutRef = useRef<any>(null);
   const lowBatteryPulseShownRef = useRef<boolean>(false);
@@ -422,7 +422,7 @@ function App() {
   }, []);
 
   const [notchMode, setNotchMode] = useState(() => {
-    const raw = localStorage.getItem("nectar-notch-mode") || "fixed";
+    const raw = localStorage.getItem("portik-notch-mode") || "fixed";
     if (raw === "auto-hide") return "smart";
     return raw;
   });
@@ -467,7 +467,7 @@ function App() {
 
   useEffect(() => {
     const unlisten = listen<{ name: string; connected: boolean }>("device-changed", ({ payload }) => {
-      if (localStorage.getItem("nectar-notch-device-alerts") !== "true") return;
+      if (localStorage.getItem("portik-notch-device-alerts") !== "true") return;
       showNotchToast(true, t(payload.connected ? "device.connected" : "device.disconnected", { name: payload.name }));
     });
     return () => { unlisten.then(f => f()); };
@@ -496,7 +496,7 @@ function App() {
   const wifiEnabled = wifiStatus?.enabled ?? false;
   const wifiConnected = wifiStatus?.connected ?? false;
   const [bluetoothEnabled, setBluetoothEnabled] = useState(true);
-  const [settingsLegacyMode, setSettingsLegacyMode] = useState(() => localStorage.getItem("nectar-legacy-mode") === "true");
+  const [settingsLegacyMode, setSettingsLegacyMode] = useState(() => localStorage.getItem("portik-legacy-mode") === "true");
   const [ccView, setCcView] = useState<'main' | 'wifi' | 'bluetooth' | 'audio'>('main');
   const showConnections = !settingsLegacyMode && ccView !== 'main';
   const [lanStatus, setLanStatus] = useState<{ present: boolean; connected: boolean; name: string } | null>(null);
@@ -520,11 +520,11 @@ function App() {
   }, []);
   const [gpuHist, setGpuHist] = useState<number[]>([]);
   const [diskSpace, setDiskSpace] = useState(0);
-  const [netWidgetMode, setNetWidgetMode] = useState(() => localStorage.getItem("nectar-net-widget-mode") === "status" ? "status" : "speed");
+  const [netWidgetMode, setNetWidgetMode] = useState(() => localStorage.getItem("portik-net-widget-mode") === "status" ? "status" : "speed");
   const [netUpSpeed, setNetUpSpeed] = useState(0);
   const [netDownSpeed, setNetDownSpeed] = useState(0);
   const [pingMs, setPingMs] = useState<number | null>(null);
-  const [notchEnabled, setNotchEnabled] = useState(() => localStorage.getItem("nectar-notch-enabled") !== "false");
+  const [notchEnabled, setNotchEnabled] = useState(() => localStorage.getItem("portik-notch-enabled") !== "false");
   const [statusWidgets, setStatusWidgets] = useState<WidgetConfig>({ left: ["weather"], right: ["battery"] });
 
   const [windowLabel, setWindowLabel] = useState<string>("");
@@ -535,7 +535,7 @@ function App() {
 
   // Update state
   const [updateAvailable, setUpdateAvailable] = useState(false);
-  const [showUpdateIndicator, setShowUpdateIndicator] = useState(() => localStorage.getItem("nectar-show-update-indicator") !== "false");
+  const [showUpdateIndicator, setShowUpdateIndicator] = useState(() => localStorage.getItem("portik-show-update-indicator") !== "false");
   const [showUpdatePulse, setShowUpdatePulse] = useState(false);
 
   const [toast, setToast] = useState<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string } | null>(null);
@@ -548,7 +548,7 @@ function App() {
     let clear: ReturnType<typeof setTimeout> | undefined;
     const last: Record<string, string | undefined> = {};
     const show = (h: Hud) => {
-      if (localStorage.getItem(`nectar-${h.kind}-overlay-enabled`) === "false") return;
+      if (localStorage.getItem(`portik-${h.kind}-overlay-enabled`) === "false") return;
       const key = `${h.value}:${h.muted}`;
       const seen = last[h.kind];
       last[h.kind] = key;
@@ -578,7 +578,7 @@ function App() {
     const unlisten = listen<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string }>("notification-toast", (event) => {
       // Focus mode (toggled from the dock, shared via localStorage): keep the history, skip the card.
       const song = event.payload.app === SONG_APP; // asked for by the user, so focus mode doesn't hide it
-      if (localStorage.getItem("nectar-focus") === "1" && !song) {
+      if (localStorage.getItem("portik-focus") === "1" && !song) {
         setToastHistory((h) => [{ ...event.payload, at: Date.now() }, ...h].slice(0, 20));
         return;
       }
@@ -638,12 +638,12 @@ function App() {
   const [startupAnimating, setStartupAnimating] = useState(false);
 
   const [dockMode, setDockMode] = useState(() => {
-    const raw = localStorage.getItem("nectar-dock-mode") || "smart";
+    const raw = localStorage.getItem("portik-dock-mode") || "smart";
     if (raw === "auto-hide") return "smart";
     return raw;
   });
   const [dndActive, setDndActive] = useState(false);
-  const [dockEnabled, setDockEnabled] = useState(() => localStorage.getItem("nectar-dock-enabled") !== "false");
+  const [dockEnabled, setDockEnabled] = useState(() => localStorage.getItem("portik-dock-enabled") !== "false");
   const [isNotchHovered, setIsNotchHovered] = useState(false);
   const [agentActivity, setAgentActivity] = useState<AgentActivity | null>(null);
   const [timers, setTimers] = useState<Timer[]>([]);
@@ -662,13 +662,13 @@ function App() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hotkeyHidden, setHotkeyHidden] = useState(false);
   const [interactionState, setInteractionState] = useState<'active' | 'grace' | 'none'>('none');
-  const nectarRef = useRef<HTMLDivElement>(null);
-  const [notchOffset, setNotchOffset] = useState(() => Number(localStorage.getItem("nectar-notch-offset")) || 0);
+  const portikRef = useRef<HTMLDivElement>(null);
+  const [notchOffset, setNotchOffset] = useState(() => Number(localStorage.getItem("portik-notch-offset")) || 0);
   const dockEnabledInitial = useRef(true);
   const dockModeInitial = useRef(true);
   const notchModeInitial = useRef(true);
 
-  const [nectarMode, setNectarMode] = useState<'music' | 'calendar' | 'command-center' | 'status' | 'system' | 'shelf' | 'notifications' | 'apps' | 'clipboard' | 'lyrics' | 'agent' | 'ask'>('status');
+  const [portikMode, setPortikMode] = useState<'music' | 'calendar' | 'command-center' | 'status' | 'system' | 'shelf' | 'notifications' | 'apps' | 'clipboard' | 'lyrics' | 'agent' | 'ask'>('status');
   const [askTab, setAskTab] = useState<AskTab>('ask');
   const [tourActive, setTourActive] = useState(false);
 
@@ -705,8 +705,8 @@ function App() {
   useEffect(() => {
     let lastSent = "";
     const updateRect = () => {
-      if (nectarRef.current && isNotchWindow) {
-        const rect = nectarRef.current.getBoundingClientRect();
+      if (portikRef.current && isNotchWindow) {
+        const rect = portikRef.current.getBoundingClientRect();
         const card = tourActive ? document.querySelector('.tour-bar')?.getBoundingClientRect() : undefined;
         const left = card ? Math.min(rect.left, card.left) : rect.left;
         const right = card ? Math.max(rect.right, card.right) : rect.right;
@@ -727,7 +727,7 @@ function App() {
     updateRect();
     window.addEventListener('resize', updateRect);
     const observer = new ResizeObserver(updateRect);
-    if (nectarRef.current) observer.observe(nectarRef.current);
+    if (portikRef.current) observer.observe(portikRef.current);
 
     const poll = setVisibleInterval(updateRect, 500);
 
@@ -809,55 +809,55 @@ function App() {
   }, [windowLabel]);
 
   // Settings state
-  const [settingsWeatherEnabled, setSettingsWeatherEnabled] = useState(() => localStorage.getItem("nectar-weather-enabled") !== "false");
-  const [settingsCalendarEnabled, setSettingsCalendarEnabled] = useState(() => localStorage.getItem("nectar-calendar-enabled") !== "false");
+  const [settingsWeatherEnabled, setSettingsWeatherEnabled] = useState(() => localStorage.getItem("portik-weather-enabled") !== "false");
+  const [settingsCalendarEnabled, setSettingsCalendarEnabled] = useState(() => localStorage.getItem("portik-calendar-enabled") !== "false");
   const [settingsTimerEnabled, setSettingsTimerEnabled] = useState(
-    () => (localStorage.getItem("nectar-timer-enabled") ?? localStorage.getItem("nectar-calendar-enabled")) !== "false",
+    () => (localStorage.getItem("portik-timer-enabled") ?? localStorage.getItem("portik-calendar-enabled")) !== "false",
   );
   const [settingsTimerSoundEnabled, setSettingsTimerSoundEnabled] = useState(
-    () => localStorage.getItem("nectar-timer-sound-enabled") !== "false",
+    () => localStorage.getItem("portik-timer-sound-enabled") !== "false",
   );
   const [settingsTimerProgressEnabled, setSettingsTimerProgressEnabled] = useState(
-    () => localStorage.getItem("nectar-notch-timer-progress") !== "false",
+    () => localStorage.getItem("portik-notch-timer-progress") !== "false",
   );
   const [settingsStopwatchEnabled, setSettingsStopwatchEnabled] = useState(
-    () => (localStorage.getItem("nectar-stopwatch-enabled") ?? localStorage.getItem("nectar-calendar-enabled")) !== "false",
+    () => (localStorage.getItem("portik-stopwatch-enabled") ?? localStorage.getItem("portik-calendar-enabled")) !== "false",
   );
-  const [settingsPomodoroEnabled, setSettingsPomodoroEnabled] = useState(() => localStorage.getItem("nectar-notch-pomodoro") === "true");
+  const [settingsPomodoroEnabled, setSettingsPomodoroEnabled] = useState(() => localStorage.getItem("portik-notch-pomodoro") === "true");
   const showClockColumn = settingsTimerEnabled || settingsStopwatchEnabled || settingsPomodoroEnabled;
-  const [settingsDualClockEnabled, setSettingsDualClockEnabled] = useState(() => localStorage.getItem("nectar-dual-clock-enabled") === "true");
-  const [dualClockZone, setDualClockZone] = useState(() => localStorage.getItem("nectar-dual-clock-zone") || DEFAULT_DUAL_CLOCK_ZONE);
-  const [dualClockLabel, setDualClockLabel] = useState(() => localStorage.getItem("nectar-dual-clock-label") || DEFAULT_DUAL_CLOCK_ZONE);
-  const [settingsDateEnabled, setSettingsDateEnabled] = useState(() => localStorage.getItem("nectar-notch-date-enabled") === "true");
-  const [dateFormat, setDateFormat] = useState<NotchDateFormat>(() => parseNotchDateFormat(localStorage.getItem("nectar-notch-date-format")));
-  const [datePosition, setDatePosition] = useState<NotchDatePosition>(() => parseNotchDatePosition(localStorage.getItem("nectar-notch-date-position")));
+  const [settingsDualClockEnabled, setSettingsDualClockEnabled] = useState(() => localStorage.getItem("portik-dual-clock-enabled") === "true");
+  const [dualClockZone, setDualClockZone] = useState(() => localStorage.getItem("portik-dual-clock-zone") || DEFAULT_DUAL_CLOCK_ZONE);
+  const [dualClockLabel, setDualClockLabel] = useState(() => localStorage.getItem("portik-dual-clock-label") || DEFAULT_DUAL_CLOCK_ZONE);
+  const [settingsDateEnabled, setSettingsDateEnabled] = useState(() => localStorage.getItem("portik-notch-date-enabled") === "true");
+  const [dateFormat, setDateFormat] = useState<NotchDateFormat>(() => parseNotchDateFormat(localStorage.getItem("portik-notch-date-format")));
+  const [datePosition, setDatePosition] = useState<NotchDatePosition>(() => parseNotchDatePosition(localStorage.getItem("portik-notch-date-position")));
   const [dateText, setDateText] = useState("");
   const productivityEnabled = settingsCalendarEnabled || showClockColumn;
-  const [settingsMusicModeEnabled, setSettingsMusicModeEnabled] = useState(() => localStorage.getItem("nectar-music-mode-enabled") !== "false");
-  const [settingsMusicCompactNotch, setSettingsMusicCompactNotch] = useState(() => localStorage.getItem("nectar-music-compact-notch") !== "false");
-  const [settingsScrollVolume, setSettingsScrollVolume] = useState(() => localStorage.getItem("nectar-notch-scroll-volume") === "true");
-  const [reversePanelScroll, setReversePanelScroll] = useState(() => localStorage.getItem("nectar-notch-scroll-direction") === "up");
-  const [openOnClick, setOpenOnClick] = useState(() => localStorage.getItem("nectar-notch-open") === "click");
-  const [settingsShelfPersist, setSettingsShelfPersist] = useState(() => localStorage.getItem("nectar-shelf-persist") === "true");
-  const [settingsRememberMode, setSettingsRememberMode] = useState(() => localStorage.getItem("nectar-notch-remember-mode") === "true");
-  const [panelControlCenter, setPanelControlCenter] = useState(() => localStorage.getItem("nectar-panel-control-center-enabled") !== "false");
-  const [panelShelf, setPanelShelf] = useState(() => localStorage.getItem("nectar-panel-shelf-enabled") !== "false");
-  const [panelStatus, setPanelStatus] = useState(() => localStorage.getItem("nectar-panel-status-enabled") !== "false");
-  const [panelOrder, setPanelOrder] = useState(() => parsePanelOrder(localStorage.getItem("nectar-panel-order")));
-  const [ccLayout, setCcLayout] = useState(() => parseCcLayout(localStorage.getItem("nectar-cc-layout")));
+  const [settingsMusicModeEnabled, setSettingsMusicModeEnabled] = useState(() => localStorage.getItem("portik-music-mode-enabled") !== "false");
+  const [settingsMusicCompactNotch, setSettingsMusicCompactNotch] = useState(() => localStorage.getItem("portik-music-compact-notch") !== "false");
+  const [settingsScrollVolume, setSettingsScrollVolume] = useState(() => localStorage.getItem("portik-notch-scroll-volume") === "true");
+  const [reversePanelScroll, setReversePanelScroll] = useState(() => localStorage.getItem("portik-notch-scroll-direction") === "up");
+  const [openOnClick, setOpenOnClick] = useState(() => localStorage.getItem("portik-notch-open") === "click");
+  const [settingsShelfPersist, setSettingsShelfPersist] = useState(() => localStorage.getItem("portik-shelf-persist") === "true");
+  const [settingsRememberMode, setSettingsRememberMode] = useState(() => localStorage.getItem("portik-notch-remember-mode") === "true");
+  const [panelControlCenter, setPanelControlCenter] = useState(() => localStorage.getItem("portik-panel-control-center-enabled") !== "false");
+  const [panelShelf, setPanelShelf] = useState(() => localStorage.getItem("portik-panel-shelf-enabled") !== "false");
+  const [panelStatus, setPanelStatus] = useState(() => localStorage.getItem("portik-panel-status-enabled") !== "false");
+  const [panelOrder, setPanelOrder] = useState(() => parsePanelOrder(localStorage.getItem("portik-panel-order")));
+  const [ccLayout, setCcLayout] = useState(() => parseCcLayout(localStorage.getItem("portik-cc-layout")));
   const ccResolved = resolveCcLayout(ccLayout);
   const ccStyle = (kind: CcKind, id: string) => {
     const index = ccResolved[kind].indexOf(id);
     return index < 0 ? { display: 'none' as const } : { order: index };
   };
   const rememberedModeRef = useRef<"command-center" | "calendar" | null>(null);
-  const [settingsVisualizerEnabled, setSettingsVisualizerEnabled] = useState(() => localStorage.getItem("nectar-visualizer-enabled") !== "false");
-  const [settingsAlbumArtEnabled, setSettingsAlbumArtEnabled] = useState(() => localStorage.getItem("nectar-media-album-art-enabled") !== "false");
-  const [settingsAmbienceEnabled, setSettingsAmbienceEnabled] = useState(() => localStorage.getItem("nectar-media-ambience-enabled") !== "false");
-  const [settingsCompactGlowEnabled, setSettingsCompactGlowEnabled] = useState(() => localStorage.getItem("nectar-media-compact-glow-enabled") !== "false");
-  const [settingsArtworkTheme, setSettingsArtworkTheme] = useState(() => localStorage.getItem("nectar-media-artwork-theme") === "true");
-  const [settingsCornersEnabled, setSettingsCornersEnabled] = useState(() => localStorage.getItem("nectar-corners-enabled") === "true");
-  const [mediaLayout, setMediaLayout] = useState<'classic' | 'compact'>(() => (localStorage.getItem("nectar-media-layout") as 'classic' | 'compact') || 'classic');
+  const [settingsVisualizerEnabled, setSettingsVisualizerEnabled] = useState(() => localStorage.getItem("portik-visualizer-enabled") !== "false");
+  const [settingsAlbumArtEnabled, setSettingsAlbumArtEnabled] = useState(() => localStorage.getItem("portik-media-album-art-enabled") !== "false");
+  const [settingsAmbienceEnabled, setSettingsAmbienceEnabled] = useState(() => localStorage.getItem("portik-media-ambience-enabled") !== "false");
+  const [settingsCompactGlowEnabled, setSettingsCompactGlowEnabled] = useState(() => localStorage.getItem("portik-media-compact-glow-enabled") !== "false");
+  const [settingsArtworkTheme, setSettingsArtworkTheme] = useState(() => localStorage.getItem("portik-media-artwork-theme") === "true");
+  const [settingsCornersEnabled, setSettingsCornersEnabled] = useState(() => localStorage.getItem("portik-corners-enabled") === "true");
+  const [mediaLayout, setMediaLayout] = useState<'classic' | 'compact'>(() => (localStorage.getItem("portik-media-layout") as 'classic' | 'compact') || 'classic');
   const [compactVolumeExpanded, setCompactVolumeExpanded] = useState(false);
 
   // Album-art color grading: extract the palette once per artwork URL and cache
@@ -910,58 +910,58 @@ function App() {
         return fallback;
       };
 
-      setSettingsWeatherEnabled(getVal("nectar-weather-enabled", "true") !== "false");
-      setSettingsCalendarEnabled(getVal("nectar-calendar-enabled", "true") !== "false");
-      setSettingsTimerEnabled((getVal("nectar-timer-enabled") ?? getVal("nectar-calendar-enabled", "true")) !== "false");
-      setSettingsTimerSoundEnabled(getVal("nectar-timer-sound-enabled", "true") !== "false");
-      setSettingsStopwatchEnabled((getVal("nectar-stopwatch-enabled") ?? getVal("nectar-calendar-enabled", "true")) !== "false");
-      setSettingsPomodoroEnabled(getVal("nectar-notch-pomodoro", "false") === "true");
-      setSettingsDualClockEnabled(getVal("nectar-dual-clock-enabled", "false") === "true");
-      setDualClockZone(getVal("nectar-dual-clock-zone") || DEFAULT_DUAL_CLOCK_ZONE);
-      setDualClockLabel(getVal("nectar-dual-clock-label") || DEFAULT_DUAL_CLOCK_ZONE);
-      setSettingsDateEnabled(getVal("nectar-notch-date-enabled", "false") === "true");
-      setDateFormat(parseNotchDateFormat(getVal("nectar-notch-date-format")));
-      setDatePosition(parseNotchDatePosition(getVal("nectar-notch-date-position")));
-      setSettingsMusicModeEnabled(getVal("nectar-music-mode-enabled", "true") !== "false");
-      setSettingsMusicCompactNotch(getVal("nectar-music-compact-notch", "true") !== "false");
-      const viz = getVal("nectar-media-visualizer-enabled") ?? getVal("nectar-visualizer-enabled", "true");
+      setSettingsWeatherEnabled(getVal("portik-weather-enabled", "true") !== "false");
+      setSettingsCalendarEnabled(getVal("portik-calendar-enabled", "true") !== "false");
+      setSettingsTimerEnabled((getVal("portik-timer-enabled") ?? getVal("portik-calendar-enabled", "true")) !== "false");
+      setSettingsTimerSoundEnabled(getVal("portik-timer-sound-enabled", "true") !== "false");
+      setSettingsStopwatchEnabled((getVal("portik-stopwatch-enabled") ?? getVal("portik-calendar-enabled", "true")) !== "false");
+      setSettingsPomodoroEnabled(getVal("portik-notch-pomodoro", "false") === "true");
+      setSettingsDualClockEnabled(getVal("portik-dual-clock-enabled", "false") === "true");
+      setDualClockZone(getVal("portik-dual-clock-zone") || DEFAULT_DUAL_CLOCK_ZONE);
+      setDualClockLabel(getVal("portik-dual-clock-label") || DEFAULT_DUAL_CLOCK_ZONE);
+      setSettingsDateEnabled(getVal("portik-notch-date-enabled", "false") === "true");
+      setDateFormat(parseNotchDateFormat(getVal("portik-notch-date-format")));
+      setDatePosition(parseNotchDatePosition(getVal("portik-notch-date-position")));
+      setSettingsMusicModeEnabled(getVal("portik-music-mode-enabled", "true") !== "false");
+      setSettingsMusicCompactNotch(getVal("portik-music-compact-notch", "true") !== "false");
+      const viz = getVal("portik-media-visualizer-enabled") ?? getVal("portik-visualizer-enabled", "true");
       setSettingsVisualizerEnabled(viz !== "false");
-      setSettingsAlbumArtEnabled(getVal("nectar-media-album-art-enabled", "true") !== "false");
-      setSettingsAmbienceEnabled(getVal("nectar-media-ambience-enabled", "true") !== "false");
-      setSettingsCompactGlowEnabled(getVal("nectar-media-compact-glow-enabled", "true") !== "false");
-      setSettingsArtworkTheme(getVal("nectar-media-artwork-theme", "false") === "true");
-      setSettingsCornersEnabled(getVal("nectar-corners-enabled", "false") === "true");
-      setTimeFormat24h(getVal("nectar-time-format-24h") === "true");
-      setSettingsLegacyMode(getVal("nectar-legacy-mode") === "true");
-      setReversePanelScroll(getVal("nectar-notch-scroll-direction") === "up");
-      const openWith = getVal("nectar-notch-open") ?? "hover";
-      localStorage.setItem("nectar-notch-open", openWith);
+      setSettingsAlbumArtEnabled(getVal("portik-media-album-art-enabled", "true") !== "false");
+      setSettingsAmbienceEnabled(getVal("portik-media-ambience-enabled", "true") !== "false");
+      setSettingsCompactGlowEnabled(getVal("portik-media-compact-glow-enabled", "true") !== "false");
+      setSettingsArtworkTheme(getVal("portik-media-artwork-theme", "false") === "true");
+      setSettingsCornersEnabled(getVal("portik-corners-enabled", "false") === "true");
+      setTimeFormat24h(getVal("portik-time-format-24h") === "true");
+      setSettingsLegacyMode(getVal("portik-legacy-mode") === "true");
+      setReversePanelScroll(getVal("portik-notch-scroll-direction") === "up");
+      const openWith = getVal("portik-notch-open") ?? "hover";
+      localStorage.setItem("portik-notch-open", openWith);
       setOpenOnClick(openWith === "click");
-      const offset = Number(getVal("nectar-notch-offset")) || 0;
-      localStorage.setItem("nectar-notch-offset", String(offset));
+      const offset = Number(getVal("portik-notch-offset")) || 0;
+      localStorage.setItem("portik-notch-offset", String(offset));
       setNotchOffset(offset);
-      const scrollVolume = getVal("nectar-notch-scroll-volume") === "true";
-      localStorage.setItem("nectar-notch-scroll-volume", String(scrollVolume));
+      const scrollVolume = getVal("portik-notch-scroll-volume") === "true";
+      localStorage.setItem("portik-notch-scroll-volume", String(scrollVolume));
       setSettingsScrollVolume(scrollVolume);
 
-      const thresholdStr = getVal("nectar-low-battery-threshold", "20");
+      const thresholdStr = getVal("portik-low-battery-threshold", "20");
       if (thresholdStr) setLowBatteryThreshold(parseInt(thresholdStr as string));
 
       refreshNotchMode();
       refreshDockMode();
 
       if (windowLabel === 'main') {
-        const firstRun = localStorage.getItem("nectar-first-run") === null;
+        const firstRun = localStorage.getItem("portik-first-run") === null;
         if (firstRun) {
           invoke<boolean>("get_autostart").then(enabled => {
             if (!enabled) invoke("set_autostart", { enabled: true }).catch(() => { });
           }).catch(() => { });
-          localStorage.setItem("nectar-first-run", "done");
+          localStorage.setItem("portik-first-run", "done");
         }
-        const rawDockMode = getVal("nectar-dock-mode", "smart") as string;
+        const rawDockMode = getVal("portik-dock-mode", "smart") as string;
         const dockMode = rawDockMode === "auto-hide" ? "smart" : rawDockMode;
         const syncWindows = async () => {
-          const dockEnabled = getVal("nectar-dock-enabled", "true") === "true";
+          const dockEnabled = getVal("portik-dock-enabled", "true") === "true";
           const resolvedNotchMode = await invoke<string>('get_notch_mode_for_window').catch(() => "fixed");
           await Promise.all([
             dockEnabled ? invoke("init_dock", { mode: dockMode }) : Promise.resolve(),
@@ -970,7 +970,7 @@ function App() {
           await invoke("sync_appbar");
         };
 
-        const dockEnabled = getVal("nectar-dock-enabled", "true") === "true";
+        const dockEnabled = getVal("portik-dock-enabled", "true") === "true";
         const runDockInit = () => {
           // 1. Snappy initial sync
           setTimeout(syncWindows, 400);
@@ -1003,12 +1003,12 @@ function App() {
         runDockInitAfterSplash();
       }
 
-      const scaleVal = getVal("nectar-scale");
+      const scaleVal = getVal("portik-scale");
       if (scaleVal !== null) setScale(parseFloat(scaleVal));
 
-      setNetWidgetMode(getVal("nectar-net-widget-mode") === "status" ? "status" : "speed");
+      setNetWidgetMode(getVal("portik-net-widget-mode") === "status" ? "status" : "speed");
 
-      const widgetsVal = getVal("nectar-status-widgets");
+      const widgetsVal = getVal("portik-status-widgets");
       if (widgetsVal) {
         try {
           const parsed = JSON.parse(widgetsVal);
@@ -1053,7 +1053,7 @@ function App() {
       setHotkeyHidden(false);
       setAskTab(event.payload === 'translate' ? 'translate' : 'ask');
       setIsHovered(true);
-      setNectarMode('ask');
+      setPortikMode('ask');
     });
 
     const unlistenFill = listen<Fill>("notch-fill", (event) => { if (thisWindow.label === 'main') giveAsk(event.payload); });
@@ -1088,54 +1088,54 @@ function App() {
   // Settings sync — consolidated dispatch for all settings events
   useSettingsSync(
     {
-      "nectar-weather-enabled": setSettingsWeatherEnabled,
-      "nectar-calendar-enabled": setSettingsCalendarEnabled,
-      "nectar-timer-enabled": setSettingsTimerEnabled,
-      "nectar-timer-sound-enabled": setSettingsTimerSoundEnabled,
-      "nectar-notch-timer-progress": setSettingsTimerProgressEnabled,
-      "nectar-stopwatch-enabled": setSettingsStopwatchEnabled,
-      "nectar-notch-pomodoro": setSettingsPomodoroEnabled,
-      "nectar-dual-clock-enabled": setSettingsDualClockEnabled,
-      "nectar-dual-clock-zone": (value) => setDualClockZone(String(value)),
-      "nectar-dual-clock-label": (value) => setDualClockLabel(String(value)),
-      "nectar-notch-date-enabled": (value) => setSettingsDateEnabled(value === true || value === "true"),
-      "nectar-notch-date-format": (value) => setDateFormat(parseNotchDateFormat(value)),
-      "nectar-notch-date-position": (value) => setDatePosition(parseNotchDatePosition(value)),
-      "nectar-music-mode-enabled": setSettingsMusicModeEnabled,
-      "nectar-music-compact-notch": setSettingsMusicCompactNotch,
-      "nectar-notch-scroll-volume": setSettingsScrollVolume,
-      "nectar-notch-scroll-direction": (v) => setReversePanelScroll(v === "up"),
-      "nectar-notch-open": (v) => setOpenOnClick(v === "click"),
-      "nectar-notch-offset": (v) => setNotchOffset(Number(v) || 0),
-      "nectar-shelf-persist": setSettingsShelfPersist,
-      "nectar-notch-remember-mode": setSettingsRememberMode,
-      "nectar-panel-control-center-enabled": (v) => setPanelControlCenter(v !== false && v !== "false"),
-      "nectar-panel-shelf-enabled": (v) => setPanelShelf(v !== false && v !== "false"),
-      "nectar-panel-status-enabled": (v) => setPanelStatus(v !== false && v !== "false"),
-      "nectar-panel-order": (v) => setPanelOrder(parsePanelOrder(v === null ? null : String(v))),
-      "nectar-cc-layout": (v) => setCcLayout(parseCcLayout(v === null ? null : String(v))),
-      "nectar-media-visualizer-enabled": setSettingsVisualizerEnabled,
-      "nectar-visualizer-enabled": setSettingsVisualizerEnabled,
-      "nectar-media-album-art-enabled": setSettingsAlbumArtEnabled,
-      "nectar-media-ambience-enabled": setSettingsAmbienceEnabled,
-      "nectar-media-compact-glow-enabled": setSettingsCompactGlowEnabled,
-      "nectar-media-artwork-theme": setSettingsArtworkTheme,
-      "nectar-media-layout": setMediaLayout,
-      "nectar-corners-enabled": setSettingsCornersEnabled,
-      "nectar-scale": setScale,
-      "nectar-low-battery-threshold": setLowBatteryThreshold,
-      "nectar-dock-enabled": setDockEnabled,
-      "nectar-notch-enabled": (v) => setNotchEnabled(String(v) !== "false"),
-      "nectar-dock-mode": refreshDockMode,
-      "nectar-dock-mode-by-monitor": refreshDockMode,
-      "nectar-dock-monitor-mode": refreshDockMode,
-      "nectar-dock-monitor-id": refreshDockMode,
-      "nectar-notch-mode": refreshNotchMode,
-      "nectar-notch-mode-by-monitor": refreshNotchMode,
-      "nectar-notch-monitor-mode": refreshNotchMode,
-      "nectar-notch-monitor-id": refreshNotchMode,
-      "nectar-net-widget-mode": (value) => setNetWidgetMode(value === "status" ? "status" : "speed"),
-      "nectar-status-widgets": (value) => {
+      "portik-weather-enabled": setSettingsWeatherEnabled,
+      "portik-calendar-enabled": setSettingsCalendarEnabled,
+      "portik-timer-enabled": setSettingsTimerEnabled,
+      "portik-timer-sound-enabled": setSettingsTimerSoundEnabled,
+      "portik-notch-timer-progress": setSettingsTimerProgressEnabled,
+      "portik-stopwatch-enabled": setSettingsStopwatchEnabled,
+      "portik-notch-pomodoro": setSettingsPomodoroEnabled,
+      "portik-dual-clock-enabled": setSettingsDualClockEnabled,
+      "portik-dual-clock-zone": (value) => setDualClockZone(String(value)),
+      "portik-dual-clock-label": (value) => setDualClockLabel(String(value)),
+      "portik-notch-date-enabled": (value) => setSettingsDateEnabled(value === true || value === "true"),
+      "portik-notch-date-format": (value) => setDateFormat(parseNotchDateFormat(value)),
+      "portik-notch-date-position": (value) => setDatePosition(parseNotchDatePosition(value)),
+      "portik-music-mode-enabled": setSettingsMusicModeEnabled,
+      "portik-music-compact-notch": setSettingsMusicCompactNotch,
+      "portik-notch-scroll-volume": setSettingsScrollVolume,
+      "portik-notch-scroll-direction": (v) => setReversePanelScroll(v === "up"),
+      "portik-notch-open": (v) => setOpenOnClick(v === "click"),
+      "portik-notch-offset": (v) => setNotchOffset(Number(v) || 0),
+      "portik-shelf-persist": setSettingsShelfPersist,
+      "portik-notch-remember-mode": setSettingsRememberMode,
+      "portik-panel-control-center-enabled": (v) => setPanelControlCenter(v !== false && v !== "false"),
+      "portik-panel-shelf-enabled": (v) => setPanelShelf(v !== false && v !== "false"),
+      "portik-panel-status-enabled": (v) => setPanelStatus(v !== false && v !== "false"),
+      "portik-panel-order": (v) => setPanelOrder(parsePanelOrder(v === null ? null : String(v))),
+      "portik-cc-layout": (v) => setCcLayout(parseCcLayout(v === null ? null : String(v))),
+      "portik-media-visualizer-enabled": setSettingsVisualizerEnabled,
+      "portik-visualizer-enabled": setSettingsVisualizerEnabled,
+      "portik-media-album-art-enabled": setSettingsAlbumArtEnabled,
+      "portik-media-ambience-enabled": setSettingsAmbienceEnabled,
+      "portik-media-compact-glow-enabled": setSettingsCompactGlowEnabled,
+      "portik-media-artwork-theme": setSettingsArtworkTheme,
+      "portik-media-layout": setMediaLayout,
+      "portik-corners-enabled": setSettingsCornersEnabled,
+      "portik-scale": setScale,
+      "portik-low-battery-threshold": setLowBatteryThreshold,
+      "portik-dock-enabled": setDockEnabled,
+      "portik-notch-enabled": (v) => setNotchEnabled(String(v) !== "false"),
+      "portik-dock-mode": refreshDockMode,
+      "portik-dock-mode-by-monitor": refreshDockMode,
+      "portik-dock-monitor-mode": refreshDockMode,
+      "portik-dock-monitor-id": refreshDockMode,
+      "portik-notch-mode": refreshNotchMode,
+      "portik-notch-mode-by-monitor": refreshNotchMode,
+      "portik-notch-monitor-mode": refreshNotchMode,
+      "portik-notch-monitor-id": refreshNotchMode,
+      "portik-net-widget-mode": (value) => setNetWidgetMode(value === "status" ? "status" : "speed"),
+      "portik-status-widgets": (value) => {
         try {
           const parsed = JSON.parse(value);
           if (parsed && Array.isArray(parsed.left) && Array.isArray(parsed.right)) {
@@ -1143,9 +1143,9 @@ function App() {
           }
         } catch {}
       },
-      "nectar-show-update-indicator": (value) => setShowUpdateIndicator(String(value) === "true"),
-      "nectar-time-format-24h": setTimeFormat24h,
-      "nectar-legacy-mode": setSettingsLegacyMode,
+      "portik-show-update-indicator": (value) => setShowUpdateIndicator(String(value) === "true"),
+      "portik-time-format-24h": setTimeFormat24h,
+      "portik-legacy-mode": setSettingsLegacyMode,
     },
     [windowLabel]
   );
@@ -1155,7 +1155,7 @@ function App() {
     if (windowLabel !== 'main') return;
     if (dockEnabledInitial.current) { dockEnabledInitial.current = false; return; }
     if (dockEnabled) {
-      invoke("init_dock", { mode: localStorage.getItem("nectar-dock-mode") || "smart" });
+      invoke("init_dock", { mode: localStorage.getItem("portik-dock-mode") || "smart" });
     } else {
       invoke("toggle_dock", { enable: false });
     }
@@ -1180,8 +1180,8 @@ function App() {
   const [tourStep, setTourStep] = useState(0);
   const tourAutoStartedRef = useRef(false);
 
-  const nectarModeRef = useRef(nectarMode);
-  nectarModeRef.current = nectarMode;
+  const portikModeRef = useRef(portikMode);
+  portikModeRef.current = portikMode;
   const tourLiveRef = useRef({ volume: 0.5, brightness: 50, wifi: false, bluetooth: true, notchMode: 'smart', dockMode: 'smart' });
   tourLiveRef.current = { volume, brightness: currentBrightness, wifi: wifiEnabled, bluetooth: bluetoothEnabled, notchMode, dockMode };
   const tourSnapshotRef = useRef<{ mode: 'music' | 'calendar' | 'command-center' | 'status'; volume: number; brightness: number; wifi: boolean; bluetooth: boolean; notchMode: string; dockMode: string } | null>(null);
@@ -1205,7 +1205,7 @@ function App() {
   tourSignalRef.current = tourSignal;
 
   const startTour = useCallback(() => {
-    const current = nectarModeRef.current;
+    const current = portikModeRef.current;
     const live = tourLiveRef.current;
     tourSnapshotRef.current = {
       mode: current === 'music' || current === 'calendar' || current === 'command-center' ? current : 'status',
@@ -1215,7 +1215,7 @@ function App() {
     setTourDone(new Set());
     setTourStep(0);
     setIsHovered(true);
-    setNectarMode('status');
+    setPortikMode('status');
     setTourActive(true);
   }, []);
 
@@ -1245,22 +1245,22 @@ function App() {
       }
       if (live.dockMode !== snap.dockMode) {
         setDockMode(snap.dockMode);
-        localStorage.setItem("nectar-dock-mode", snap.dockMode);
-        invoke("save_setting", { key: "nectar-dock-mode", value: snap.dockMode }).catch(() => {});
+        localStorage.setItem("portik-dock-mode", snap.dockMode);
+        invoke("save_setting", { key: "portik-dock-mode", value: snap.dockMode }).catch(() => {});
         invoke("change_dock_mode", { mode: snap.dockMode }).catch(() => {});
       }
     }
-    setNectarMode(snap?.mode ?? 'status');
+    setPortikMode(snap?.mode ?? 'status');
     setCcView('main');
     setTourActive(false);
-    localStorage.setItem("nectar-tour-seen", "1");
-    invoke("save_setting", { key: "nectar-tour-seen", value: "1" }).catch(console.error);
+    localStorage.setItem("portik-tour-seen", "1");
+    invoke("save_setting", { key: "portik-tour-seen", value: "1" }).catch(console.error);
   }, []);
 
   useEffect(() => {
     if (windowLabel !== 'main' || settingsLegacyMode || !isReady || !isExpanded || tourAutoStartedRef.current) return;
     tourAutoStartedRef.current = true;
-    if (localStorage.getItem("nectar-tour-seen") === "1") return;
+    if (localStorage.getItem("portik-tour-seen") === "1") return;
     const timer = setTimeout(startTour, 1500);
     return () => clearTimeout(timer);
   }, [windowLabel, settingsLegacyMode, isReady, isExpanded, startTour]);
@@ -1270,7 +1270,7 @@ function App() {
   }, [ccView]);
 
   useEffect(() => {
-    if (tourActive && windowLabel === 'main' && TOUR_STEPS[tourStep].key === 'controlCenter') setNectarMode('command-center');
+    if (tourActive && windowLabel === 'main' && TOUR_STEPS[tourStep].key === 'controlCenter') setPortikMode('command-center');
   }, [tourActive, tourStep, windowLabel]);
 
   useEffect(() => {
@@ -1304,8 +1304,8 @@ function App() {
   }, [windowLabel, startTour]);
 
   useEffect(() => {
-    if (ccView !== 'main' && (!isHovered || nectarMode !== 'command-center')) setCcView('main');
-  }, [ccView, isHovered, nectarMode]);
+    if (ccView !== 'main' && (!isHovered || portikMode !== 'command-center')) setCcView('main');
+  }, [ccView, isHovered, portikMode]);
   const caldav = useCaldav();
 
   // Window height is now kept constant to prevent rendering layout lag and sharp corners
@@ -1328,7 +1328,7 @@ function App() {
         : ['command-center', 'status', 'system', 'music', 'calendar', 'shelf', 'notifications', 'apps'];
     const noStatusWidgets = !panelStatus;
     return modes.filter(m => {
-      if (m === 'status' && noStatusWidgets && nectarMode !== 'status') return false;
+      if (m === 'status' && noStatusWidgets && portikMode !== 'status') return false;
       if (m === 'music' && (!settingsMusicModeEnabled || !mediaInfo.has_media)) return false;
       if (m === 'calendar' && !productivityEnabled) return false;
       if (m === 'shelf' && (!isNotchWindow || settingsLegacyMode || !panelShelf)) return false;
@@ -1375,16 +1375,16 @@ function App() {
 
     const availableModes = availableNotchModes();
 
-    if (nectarMode === 'agent') { if (availableModes[0]) setNectarMode(availableModes[0]); return; }
+    if (portikMode === 'agent') { if (availableModes[0]) setPortikMode(availableModes[0]); return; }
     // Ask and Translate are the last two stops, after the panels.
     const stops: string[] = [...availableModes, 'ask', 'translate'];
-    const currentIndex = stops.indexOf(nectarMode === 'ask' ? askTab : nectarMode);
+    const currentIndex = stops.indexOf(portikMode === 'ask' ? askTab : portikMode);
     if (currentIndex === -1) return;
 
     const nextMode = stops[(currentIndex + direction + stops.length) % stops.length];
-    if (nextMode === 'ask' || nextMode === 'translate') { setAskTab(nextMode); setNectarMode('ask'); return; }
+    if (nextMode === 'ask' || nextMode === 'translate') { setAskTab(nextMode); setPortikMode('ask'); return; }
     manualMusicRef.current = nextMode === 'music';
-    setNectarMode(nextMode as typeof nectarMode);
+    setPortikMode(nextMode as typeof portikMode);
     tourSignal('panel');
   };
 
@@ -1512,55 +1512,55 @@ function App() {
     }
 
     if (settingsMusicModeEnabled && settingsMusicCompactNotch && mediaInfo.has_media && isPlaying
-        && nectarMode === 'status' && !isHovered && (isNewTrackWhilePlaying || justStartedPlaying)) {
+        && portikMode === 'status' && !isHovered && (isNewTrackWhilePlaying || justStartedPlaying)) {
       manualMusicRef.current = false;
-      setNectarMode('music');
+      setPortikMode('music');
     }
 
     if (isNewTrackWhilePlaying && lastTrackRef.current !== null && mediaInfo.title && !isHovered
-        && localStorage.getItem("nectar-notch-track-popup") === "true") {
+        && localStorage.getItem("portik-notch-track-popup") === "true") {
       showNotchToast(false, [mediaInfo.title, mediaInfo.artist].filter(Boolean).join(" • "));
     }
 
     lastTrackRef.current = mediaInfo.title;
     lastPlayingRef.current = isPlaying;
-  }, [mediaInfo.has_media, isPlaying, mediaInfo.title, settingsMusicModeEnabled, settingsMusicCompactNotch, isHovered, nectarMode, notchMode, triggerEventPeek]);
+  }, [mediaInfo.has_media, isPlaying, mediaInfo.title, settingsMusicModeEnabled, settingsMusicCompactNotch, isHovered, portikMode, notchMode, triggerEventPeek]);
 
   // Auto-switch back from music if music stops for 5 seconds
   // Skip if user manually scrolled to music mode
   useEffect(() => {
     let timer: any;
-    if (!isPlaying && nectarMode === 'music' && !manualMusicRef.current) {
+    if (!isPlaying && portikMode === 'music' && !manualMusicRef.current) {
       timer = setTimeout(() => {
-        setNectarMode('status');
+        setPortikMode('status');
       }, 5000);
     }
     return () => clearTimeout(timer);
-  }, [isPlaying, nectarMode]);
+  }, [isPlaying, portikMode]);
 
   useEffect(() => {
-    if (!productivityEnabled && nectarMode === 'calendar') {
-      setNectarMode('status');
+    if (!productivityEnabled && portikMode === 'calendar') {
+      setPortikMode('status');
     }
-  }, [productivityEnabled, nectarMode]);
+  }, [productivityEnabled, portikMode]);
 
   useEffect(() => {
-    if (!settingsMusicModeEnabled && nectarMode === 'music') {
-      setNectarMode('status');
+    if (!settingsMusicModeEnabled && portikMode === 'music') {
+      setPortikMode('status');
     }
-  }, [settingsMusicModeEnabled, nectarMode]);
+  }, [settingsMusicModeEnabled, portikMode]);
 
   useEffect(() => {
-    if (!settingsMusicCompactNotch && nectarMode === 'music' && !isHovered) {
-      setNectarMode('status');
+    if (!settingsMusicCompactNotch && portikMode === 'music' && !isHovered) {
+      setPortikMode('status');
     }
-  }, [settingsMusicCompactNotch, nectarMode, isHovered]);
+  }, [settingsMusicCompactNotch, portikMode, isHovered]);
 
   useEffect(() => {
-    if (settingsMusicModeEnabled && settingsMusicCompactNotch && mediaInfo.has_media && isPlaying && nectarMode === 'status' && !isHovered) {
-      setNectarMode('music');
+    if (settingsMusicModeEnabled && settingsMusicCompactNotch && mediaInfo.has_media && isPlaying && portikMode === 'status' && !isHovered) {
+      setPortikMode('music');
     }
-  }, [settingsMusicModeEnabled, settingsMusicCompactNotch, mediaInfo.has_media, isPlaying, nectarMode, isHovered]);
+  }, [settingsMusicModeEnabled, settingsMusicCompactNotch, mediaInfo.has_media, isPlaying, portikMode, isHovered]);
 
   // Date beside the time. Re-read every 30s so it rolls over at midnight.
   useEffect(() => {
@@ -1593,7 +1593,7 @@ function App() {
 
     // Toggle compact timer view every 5 seconds if running
     let timerToggleInterval: any;
-    if ((isTimerRunning || stopwatch.running) && nectarMode !== 'calendar') {
+    if ((isTimerRunning || stopwatch.running) && portikMode !== 'calendar') {
       timerToggleInterval = setVisibleInterval(() => {
         setIsCompactTimerVisible(prev => !prev);
       }, 5000);
@@ -1605,7 +1605,7 @@ function App() {
       clearInterval(interval);
       if (timerToggleInterval) clearInterval(timerToggleInterval);
     };
-  }, [isTimerRunning, stopwatch.running, nectarMode, timeFormat24h, settingsDualClockEnabled, dualClockZone]);
+  }, [isTimerRunning, stopwatch.running, portikMode, timeFormat24h, settingsDualClockEnabled, dualClockZone]);
 
   // Battery API
   useEffect(() => {
@@ -1615,10 +1615,10 @@ function App() {
       try {
         if (import.meta.env.DEV) {
           const saved = (await invoke("load_settings").catch(() => ({}))) as Record<string, unknown>;
-          const fake = String(saved["nectar-debug-battery"] ?? "");
+          const fake = String(saved["portik-debug-battery"] ?? "");
           if (fake) {
             const [level, charging] = fake.split(",");
-            (window as any).__nectarFakeBattery = true;
+            (window as any).__portikFakeBattery = true;
             setBatteryLevel(Number(level) || 0);
             setIsCharging(charging === "true");
             setHasBattery(true);
@@ -1695,20 +1695,20 @@ function App() {
 
   // Keep Wi-Fi fresh while the command center is open (keyboard toggle, Windows quick settings).
   useEffect(() => {
-    if (nectarMode !== 'command-center') return;
+    if (portikMode !== 'command-center') return;
     void refreshWifiStatus();
     const interval = setVisibleInterval(() => void refreshWifiStatus(), 5000);
     return () => clearInterval(interval);
-  }, [nectarMode, refreshWifiStatus]);
+  }, [portikMode, refreshWifiStatus]);
 
   // Load bluetooth/volume/brightness state on mount
   useEffect(() => {
     invoke<boolean>("get_bluetooth_state").then(setBluetoothEnabled).catch(() => { });
     invoke<boolean>("get_battery_saver_state").then(setBatterySaverEnabled).catch(() => { });
     invoke<boolean>("has_battery").then((present) => {
-      if ((window as any).__nectarFakeBattery) return;
+      if ((window as any).__portikFakeBattery) return;
       setHasBattery(present);
-      localStorage.setItem("nectar-has-battery", String(present));
+      localStorage.setItem("portik-has-battery", String(present));
     }).catch(() => { });
     invoke<{ volume: number; is_muted: boolean }>("get_volume_state")
       .then((state) => { setVolume(state.volume); setIsMuted(state.is_muted); })
@@ -2027,8 +2027,8 @@ function App() {
     const nextMode = dockMode === "fixed" ? "smart" : dockMode === "smart" ? "peek" : "fixed";
     setDockMode(nextMode);
     tourSignalRef.current('mode');
-    localStorage.setItem("nectar-dock-mode", nextMode);
-    invoke("save_setting", { key: "nectar-dock-mode", value: nextMode }).catch(console.error);
+    localStorage.setItem("portik-dock-mode", nextMode);
+    invoke("save_setting", { key: "portik-dock-mode", value: nextMode }).catch(console.error);
     try {
       await invoke("change_dock_mode", { mode: nextMode });
     } catch (err) {
@@ -2066,7 +2066,7 @@ function App() {
     }
     if (!productivityEnabled) return;
 
-    setNectarMode(prev => {
+    setPortikMode(prev => {
       if (prev === 'calendar') {
         // Return to music mode if media is present and playing and music mode is enabled, otherwise status
         return (settingsMusicModeEnabled && mediaInfo.has_media && isPlaying) ? 'music' : 'status';
@@ -2081,14 +2081,14 @@ function App() {
       resetTimer();
       return;
     }
-    if (nectarMode === 'agent') { const first = availableNotchModes()[0]; if (first) setNectarMode(first); return; }
+    if (portikMode === 'agent') { const first = availableNotchModes()[0]; if (first) setPortikMode(first); return; }
     const modes: string[] = [...availableNotchModes(), 'ask', 'translate'];
-    const index = modes.indexOf(nectarMode === 'ask' ? askTab : nectarMode);
+    const index = modes.indexOf(portikMode === 'ask' ? askTab : portikMode);
     if (index === -1 || modes.length < 2) return;
     const next = modes[(index + 1) % modes.length];
-    if (next === 'ask' || next === 'translate') { setAskTab(next); setNectarMode('ask'); return; }
+    if (next === 'ask' || next === 'translate') { setAskTab(next); setPortikMode('ask'); return; }
     manualMusicRef.current = next === 'music';
-    setNectarMode(next as typeof nectarMode);
+    setPortikMode(next as typeof portikMode);
   };
 
   const conditionLabel = (condition: string) => {
@@ -2194,7 +2194,7 @@ function App() {
   const collapseAfterShelfDrag = () => {
     setIsHovered(false);
     setIsNotchHovered(false);
-    setNectarMode(mediaInfo.has_media && isPlaying && settingsMusicCompactNotch ? 'music' : 'status');
+    setPortikMode(mediaInfo.has_media && isPlaying && settingsMusicCompactNotch ? 'music' : 'status');
   };
   const shelfDrag = useRef({ active: false, until: 0 });
   const shelfCollapseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -2212,38 +2212,38 @@ function App() {
     onDragEnter: () => {
       setIsHovered(true);
       setIsNotchHovered(true);
-      setNectarMode('shelf');
+      setPortikMode('shelf');
     },
     onDragLeave: collapseAfterShelfDrag,
-    onDrop: () => setNectarMode('shelf'),
+    onDrop: () => setPortikMode('shelf'),
   });
 
   useEffect(() => {
-    if ((nectarMode === 'command-center' && !panelControlCenter) || (nectarMode === 'shelf' && !panelShelf)) {
-      setNectarMode('status');
+    if ((portikMode === 'command-center' && !panelControlCenter) || (portikMode === 'shelf' && !panelShelf)) {
+      setPortikMode('status');
     }
-  }, [nectarMode, panelControlCenter, panelShelf]);
+  }, [portikMode, panelControlCenter, panelShelf]);
 
   useEffect(() => {
-    if (nectarMode === 'agent' && (!agentActivity || agentActivity.state === 'working' || agentActivity.state === 'tool' || agentActivity.state === 'done')) setNectarMode('status');
-  }, [nectarMode, agentActivity]);
+    if (portikMode === 'agent' && (!agentActivity || agentActivity.state === 'working' || agentActivity.state === 'tool' || agentActivity.state === 'done')) setPortikMode('status');
+  }, [portikMode, agentActivity]);
 
   const expandNotch = () => {
     clearTimeout(shelfCollapseTimer.current);
     setIsHovered(true);
-    if (nectarMode !== 'shelf' && nectarMode !== 'ask') {
+    if (portikMode !== 'shelf' && portikMode !== 'ask') {
       const remembered = settingsRememberMode ? rememberedModeRef.current : null;
-      if (agentNeedsYou) setNectarMode('agent');
-      else if (remembered && availableNotchModes().includes(remembered)) setNectarMode(remembered);
-      else setNectarMode(mediaInfo.has_media && isPlaying ? 'music' : 'status');
+      if (agentNeedsYou) setPortikMode('agent');
+      else if (remembered && availableNotchModes().includes(remembered)) setPortikMode(remembered);
+      else setPortikMode(mediaInfo.has_media && isPlaying ? 'music' : 'status');
     }
   };
 
   const collapseNotch = () => {
     clearTimeout(keyboardCloseTimer.current);
     setIsHovered(false);
-    if (nectarMode === 'command-center' || nectarMode === 'calendar') rememberedModeRef.current = nectarMode;
-    setNectarMode(mediaInfo.has_media && isPlaying && settingsMusicCompactNotch ? 'music' : 'status');
+    if (portikMode === 'command-center' || portikMode === 'calendar') rememberedModeRef.current = portikMode;
+    setPortikMode(mediaInfo.has_media && isPlaying && settingsMusicCompactNotch ? 'music' : 'status');
   };
   const collapseNotchRef = useRef(collapseNotch);
   collapseNotchRef.current = collapseNotch;
@@ -2257,10 +2257,10 @@ function App() {
       expandNotch();
     } else {
       const modes = availableNotchModes();
-      const next = modes[(modes.indexOf(nectarMode as typeof modes[number]) + 1) % modes.length];
+      const next = modes[(modes.indexOf(portikMode as typeof modes[number]) + 1) % modes.length];
       if (next) {
         manualMusicRef.current = next === 'music';
-        setNectarMode(next);
+        setPortikMode(next);
       }
     }
     clearTimeout(keyboardCloseTimer.current);
@@ -2271,25 +2271,25 @@ function App() {
   };
 
   // Music mode shows any time we have media info (playing or paused) and music mode setting is enabled
-  const isMusicMode = mediaInfo.has_media && nectarMode === 'music' && settingsMusicModeEnabled;
+  const isMusicMode = mediaInfo.has_media && portikMode === 'music' && settingsMusicModeEnabled;
   // Lyrics beside the player: on or off, and it stays that way.
-  const [lyricsOpen, setLyricsOpenState] = useState(() => localStorage.getItem("nectar-lyrics-open") !== "false");
-  const setLyricsOpen = (open: boolean) => { setLyricsOpenState(open); localStorage.setItem("nectar-lyrics-open", String(open)); };
+  const [lyricsOpen, setLyricsOpenState] = useState(() => localStorage.getItem("portik-lyrics-open") !== "false");
+  const setLyricsOpen = (open: boolean) => { setLyricsOpenState(open); localStorage.setItem("portik-lyrics-open", String(open)); };
   const lyrics = useLyrics(mediaInfo.title, mediaInfo.artist, mediaInfo.duration_ms ?? 0, isMusicMode && isHovered && mediaLayout === 'compact');
 
   // Rule: when music starts the notch shows the player, and when it stops it goes back to where it was.
   // Never while the pointer is on the notch, and only from the quiet modes, so it can't yank a panel away.
-  const autoMusicFrom = useRef<typeof nectarMode | null>(null);
+  const autoMusicFrom = useRef<typeof portikMode | null>(null);
   const wasPlayingRef = useRef(false);
   useEffect(() => {
     const was = wasPlayingRef.current;
     wasPlayingRef.current = isPlaying;
-    if (!isNotchWindow || isHovered || localStorage.getItem("nectar-auto-panels") === "false") return;
-    if (isPlaying && !was && mediaInfo.has_media && settingsMusicModeEnabled && (nectarMode === 'status' || nectarMode === 'command-center')) {
-      autoMusicFrom.current = nectarMode;
-      setNectarMode('music');
-    } else if (!isPlaying && was && nectarMode === 'music' && autoMusicFrom.current) {
-      setNectarMode(autoMusicFrom.current);
+    if (!isNotchWindow || isHovered || localStorage.getItem("portik-auto-panels") === "false") return;
+    if (isPlaying && !was && mediaInfo.has_media && settingsMusicModeEnabled && (portikMode === 'status' || portikMode === 'command-center')) {
+      autoMusicFrom.current = portikMode;
+      setPortikMode('music');
+    } else if (!isPlaying && was && portikMode === 'music' && autoMusicFrom.current) {
+      setPortikMode(autoMusicFrom.current);
       autoMusicFrom.current = null;
     }
   }, [isPlaying]);
@@ -2329,30 +2329,30 @@ function App() {
     next();
     return () => clearTimeout(timer);
   }, [isNotchWindow, isHovered]);
-  const showTabs = isHovered && isNotchWindow && isExpanded && !isHidden && !tourActive && nectarMode !== 'agent';
-  useEffect(() => { if (nectarMode === 'notifications') setUnseenToasts(false); }, [nectarMode]);
-  const agentWings = !!agentActivity && isNotchWindow && !isHovered && (nectarMode === 'status' || isMusicMode);
+  const showTabs = isHovered && isNotchWindow && isExpanded && !isHidden && !tourActive && portikMode !== 'agent';
+  useEffect(() => { if (portikMode === 'notifications') setUnseenToasts(false); }, [portikMode]);
+  const agentWings = !!agentActivity && isNotchWindow && !isHovered && (portikMode === 'status' || isMusicMode);
   // While the agent runs the notch grows a line under the clock with what it is doing.
   const agentLive = agentWings && (agentActivity?.state === 'working' || agentActivity?.state === 'tool') && !toastOpen && !hud;
   // A waiting timer takes the same second line when no agent is using it.
-  const timerLive = !agentLive && timers.length > 0 && isNotchWindow && !isHovered && (nectarMode === 'status' || isMusicMode) && !toastOpen && !hud;
+  const timerLive = !agentLive && timers.length > 0 && isNotchWindow && !isHovered && (portikMode === 'status' || isMusicMode) && !toastOpen && !hud;
 
   const getDynamicWidth = () => {
     const widgetsRowWidth = isHovered && statusWidgets.left.length + statusWidgets.right.length > 0
       ? Math.min(200 + Math.max(statusWidgets.left.length, statusWidgets.right.length) * 2 * 65, 530) + dualClockExtra
       : 0;
-    if (nectarMode === 'agent') return 340;
-    if (nectarMode === 'system') return 640;
-    if (nectarMode === 'status' && isHovered) return 400;
-    if (nectarMode === 'ask') return askTab === 'translate' ? 600 : 470;
-    if (nectarMode === 'notifications' || nectarMode === 'clipboard' || nectarMode === 'apps') return 400;
-    if (nectarMode === 'shelf') return Math.max(300, Math.min(120 + shelf.items.length * 70, 460), widgetsRowWidth);
+    if (portikMode === 'agent') return 340;
+    if (portikMode === 'system') return 640;
+    if (portikMode === 'status' && isHovered) return 400;
+    if (portikMode === 'ask') return askTab === 'translate' ? 600 : 470;
+    if (portikMode === 'notifications' || portikMode === 'clipboard' || portikMode === 'apps') return 400;
+    if (portikMode === 'shelf') return Math.max(300, Math.min(120 + shelf.items.length * 70, 460), widgetsRowWidth);
     if (isCalendarMode) return Math.max(settingsCalendarEnabled && showClockColumn ? 480 : settingsCalendarEnabled ? 310 : 270, 140 + dualClockExtra, widgetsRowWidth);
-    if (nectarMode === 'command-center' && isHovered) {
+    if (portikMode === 'command-center' && isHovered) {
       const totalWidgets = Math.max(statusWidgets.left.length, statusWidgets.right.length) * 2;
       return Math.max(390, Math.min(200 + totalWidgets * 65, 530)) + dualClockExtra;
     }
-    if (nectarMode === 'status' && isHovered) {
+    if (portikMode === 'status' && isHovered) {
       const totalWidgets = Math.max(statusWidgets.left.length, statusWidgets.right.length) * 2;
       return Math.min(200 + totalWidgets * 65, 530) + dualClockExtra;
     }
@@ -2382,7 +2382,7 @@ function App() {
     }
     if (toastOpen) return (toast?.body ? (toast.app === "Ekran çevirisi" ? 190 : 128) : 104) + (toast?.path ? 32 : 0);
     if (agentLive || timerLive) return 62;
-    if (nectarMode === 'agent') {
+    if (portikMode === 'agent') {
       const ask = agentActivity?.ask;
       const qs = ask?.questions;
       const text = qs ? qs.reduce((a, q) => (q.question.length > a.length ? q.question : a), '') : ask?.detail ?? agentActivity?.detail ?? '';
@@ -2392,15 +2392,15 @@ function App() {
       const base = ask ? 184 : text ? 160 : 130;
       return Math.min(300, base + Math.max(0, lines - 2) * 16);
     }
-    if (nectarMode === 'system') return 172;
-    if (nectarMode === 'status' && isHovered) return 188;
-    if (nectarMode === 'notifications') return toastHistory.length ? 270 : 110;
-    if (nectarMode === 'ask') return askTab === 'translate' ? 290 : 330;
-    if (nectarMode === 'clipboard') return 270;
-    if (nectarMode === 'apps') return 200;
-    if (nectarMode === 'shelf') return shelf.items.length === 0 ? 96 : 176;
-    if (nectarMode === 'calendar') return settingsCalendarEnabled ? (caldav.connected ? 350 : 310) : 262;
-    if (nectarMode === 'command-center') {
+    if (portikMode === 'system') return 172;
+    if (portikMode === 'status' && isHovered) return 188;
+    if (portikMode === 'notifications') return toastHistory.length ? 270 : 110;
+    if (portikMode === 'ask') return askTab === 'translate' ? 290 : 330;
+    if (portikMode === 'clipboard') return 270;
+    if (portikMode === 'apps') return 200;
+    if (portikMode === 'shelf') return shelf.items.length === 0 ? 96 : 176;
+    if (portikMode === 'calendar') return settingsCalendarEnabled ? (caldav.connected ? 350 : 310) : 262;
+    if (portikMode === 'command-center') {
       if (!isHovered) return 36;
       const tileRows = Math.ceil(ccResolved.tiles.length / 2);
       const tilesH = tileRows ? tileRows * 42 + (tileRows - 1) * 10 + 14 : 0;
@@ -2408,7 +2408,7 @@ function App() {
       const slidersH = ccResolved.sliders.length ? ccResolved.sliders.length * 22 + (ccResolved.sliders.length - 1) * 12 + 14 : 0;
       return 46 + tilesH + buttonsH + slidersH;
     }
-    if (nectarMode === 'status') return 36;
+    if (portikMode === 'status') return 36;
     if (isMusicMode && isHovered) {
       const hasProgressBar = (mediaInfo.duration_ms ?? 0) > 0;
       let h = mediaLayout === 'compact' ? (hasProgressBar ? 214 : 184) : 120;
@@ -2419,12 +2419,12 @@ function App() {
     return 36;
   };
 
-  const isCalendarMode = nectarMode === 'calendar';
+  const isCalendarMode = portikMode === 'calendar';
   // Calendar, command center and shelf are big, dense panels; glass styles thicken the fill for them
-  const isPanelOpen = isHovered && (isCalendarMode || nectarMode === 'command-center' || nectarMode === 'shelf');
+  const isPanelOpen = isHovered && (isCalendarMode || portikMode === 'command-center' || portikMode === 'shelf');
 
   // Album tints the whole notch, collapsed pill included. The expanded state
-  // reads --nectar-bg-expanded and the muted/border vars live on :root, so all
+  // reads --portik-bg-expanded and the muted/border vars live on :root, so all
   // of them have to be overridden or the panel loses the tint when hovered.
   const withAlpha = (color: string, alpha: number | string) => {
     const m = /^rgb\((.+)\)$/.exec(color.trim());
@@ -2433,11 +2433,11 @@ function App() {
   const musicTint =
     isMusicMode && settingsArtworkTheme && musicTheme.background
       ? ({
-          "--nectar-bg": withAlpha(musicTheme.background, "var(--nectar-opacity, 0.8)"),
-          "--nectar-bg-expanded": withAlpha(musicTheme.background, "var(--nectar-opacity-expanded, 0.92)"),
-          "--nectar-text": musicTheme.text,
-          "--nectar-text-muted": withAlpha(musicTheme.text, 0.65),
-          "--nectar-border": withAlpha(musicTheme.text, 0.12),
+          "--portik-bg": withAlpha(musicTheme.background, "var(--portik-opacity, 0.8)"),
+          "--portik-bg-expanded": withAlpha(musicTheme.background, "var(--portik-opacity-expanded, 0.92)"),
+          "--portik-text": musicTheme.text,
+          "--portik-text-muted": withAlpha(musicTheme.text, 0.65),
+          "--portik-border": withAlpha(musicTheme.text, 0.12),
           "--music-accent": musicTheme.accent,
         } as React.CSSProperties)
       : undefined;
@@ -2447,7 +2447,7 @@ function App() {
     if (mediaLayout === 'compact') {
       setCompactVolumeExpanded(false);
     }
-  }, [isHovered, mediaLayout, nectarMode]);
+  }, [isHovered, mediaLayout, portikMode]);
 
 
 
@@ -2476,8 +2476,8 @@ function App() {
 
       <div style={{ zoom: scale, width: '100%', display: notchEnabled ? 'flex' : 'none', justifyContent: 'center', position: 'relative', left: notchOffset / scale }}>
         <motion.div
-          ref={nectarRef}
-          className={`nectar ${isHovered ? 'expanded' : ''} ${isImpacted ? 'is-impacted' : ''} ${isPanelOpen ? 'panel-open' : ''}`}
+          ref={portikRef}
+          className={`portik ${isHovered ? 'expanded' : ''} ${isImpacted ? 'is-impacted' : ''} ${isPanelOpen ? 'panel-open' : ''}`}
           onMouseEnter={() => setIsNotchHovered(true)}
         onMouseLeave={() => setIsNotchHovered(false)}
         onWheel={handleWheel}
@@ -2510,8 +2510,8 @@ function App() {
           if (!openOnClick) expandNotch();
         }}
         onHoverEnd={() => {
-          if (tourActive || nectarMode === 'ask') return; // the panel closes itself (Esc, or another window taking the keyboard)
-          if (nectarMode === 'shelf' && shelfHoldsOpen()) {
+          if (tourActive || portikMode === 'ask') return; // the panel closes itself (Esc, or another window taking the keyboard)
+          if (portikMode === 'shelf' && shelfHoldsOpen()) {
             deferShelfCollapse();
             return;
           }
@@ -2536,7 +2536,7 @@ function App() {
         <AnimatePresence mode="wait">
           {isExpanded && (
             <motion.div
-              key="nectar-content"
+              key="portik-content"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -2577,7 +2577,7 @@ function App() {
                         onLyricsOpen={setLyricsOpen}
                         onLayoutChange={(layout) => {
                           setMediaLayout(layout);
-                          localStorage.setItem("nectar-media-layout", layout);
+                          localStorage.setItem("portik-media-layout", layout);
                           window.dispatchEvent(new CustomEvent("settings-changed", { detail: { key: "media-layout", value: layout } }));
                         }}
                       />
@@ -2591,7 +2591,7 @@ function App() {
                           onClick={(e) => {
                             e.stopPropagation();
                             setMediaLayout('compact');
-                            localStorage.setItem("nectar-media-layout", "compact");
+                            localStorage.setItem("portik-media-layout", "compact");
                             window.dispatchEvent(new CustomEvent("settings-changed", { detail: { key: "media-layout", value: "compact" } }));
                           }}
                           style={{ cursor: 'pointer' }}
@@ -2822,7 +2822,7 @@ function App() {
                                     </motion.div>
                                   )}
                                 </AnimatePresence>
-                              ) : (!isMusicMode && isHovered && nectarMode !== 'status' && statusWidgets.left.length > 0) ? (
+                              ) : (!isMusicMode && isHovered && portikMode !== 'status' && statusWidgets.left.length > 0) ? (
                                 <motion.div
                                   key="left-widgets"
                                   className="passive-features-group"
@@ -2982,7 +2982,7 @@ function App() {
                                   </button>
                                   </motion.div>
                                 </AnimatePresence>
-                              ) : (!isMusicMode && isHovered && nectarMode !== 'status' && statusWidgets.right.length > 0) ? (
+                              ) : (!isMusicMode && isHovered && portikMode !== 'status' && statusWidgets.right.length > 0) ? (
                                 <motion.div
                                   key="right-widgets"
                                   className="passive-features-group"
@@ -3005,7 +3005,7 @@ function App() {
 
               {/* Command Center Panel */}
               <AnimatePresence>
-                {nectarMode === 'command-center' && (
+                {portikMode === 'command-center' && (
                   <motion.div
                     className="command-center-content-minimal"
                     onClick={e => e.stopPropagation()}
@@ -3145,7 +3145,7 @@ function App() {
                         className="cc-circular-btn"
                         style={ccStyle("buttons", "restart")}
                         {...tip(t("general.restart"))}
-                        onClick={(e) => { e.stopPropagation(); invoke("restart_nectar"); }}
+                        onClick={(e) => { e.stopPropagation(); invoke("restart_portik"); }}
                       >
                         <ReloadIcon />
                       </button>
@@ -3210,7 +3210,7 @@ function App() {
               </AnimatePresence>
 
               <AnimatePresence>
-                {nectarMode === 'shelf' && (
+                {portikMode === 'shelf' && (
                   <motion.div
                     key="shelf"
                     initial={{ opacity: 0 }}
@@ -3254,7 +3254,7 @@ function App() {
                       onClose={closeTour}
                       onAction={(id) => {
                         closeTour();
-                        if (id === 'control-center') setNectarMode('command-center');
+                        if (id === 'control-center') setPortikMode('command-center');
                         else openSettingsWindow();
                       }}
                     />
@@ -3265,18 +3265,18 @@ function App() {
               {showTabs && (
                 <PanelTabs
                   modes={[...availableNotchModes(), 'ask', 'translate']}
-                  current={nectarMode === 'ask' ? askTab : nectarMode}
+                  current={portikMode === 'ask' ? askTab : portikMode}
                   badge={unseenToasts ? 'notifications' : undefined}
                   onSelect={(m) => {
-                    if (m === 'ask' || m === 'translate') { setAskTab(m); setNectarMode('ask'); return; }
+                    if (m === 'ask' || m === 'translate') { setAskTab(m); setPortikMode('ask'); return; }
                     manualMusicRef.current = m === 'music';
-                    setNectarMode(m as typeof nectarMode);
+                    setPortikMode(m as typeof portikMode);
                   }}
                 />
               )}
 
               <AnimatePresence>
-                {nectarMode === 'status' && isHovered && isNotchWindow && (
+                {portikMode === 'status' && isHovered && isNotchWindow && (
                   <motion.div
                     key="summary-panel"
                     className="agent-panel xp-panel"
@@ -3297,9 +3297,9 @@ function App() {
               </AnimatePresence>
 
               <AnimatePresence>
-                {(nectarMode === 'notifications' || nectarMode === 'apps' || nectarMode === 'clipboard' || nectarMode === 'ask') && isHovered && (
+                {(portikMode === 'notifications' || portikMode === 'apps' || portikMode === 'clipboard' || portikMode === 'ask') && isHovered && (
                   <motion.div
-                    key={`xp-${nectarMode}`}
+                    key={`xp-${portikMode}`}
                     className="agent-panel xp-panel"
                     onClick={e => e.stopPropagation()}
                     initial={{ opacity: 0 }}
@@ -3307,16 +3307,16 @@ function App() {
                     exit={{ opacity: 0, transition: { duration: 0.1 } }}
                     transition={{ duration: 0.18, delay: 0.2 }}
                   >
-                    {nectarMode === 'notifications' && <NotificationsPanel items={toastHistory} onClear={() => setToastHistory([])} />}
-                    {nectarMode === 'apps' && <AppsPanel />}
-                    {nectarMode === 'clipboard' && <ClipboardPanel />}
-                    {nectarMode === 'ask' && <AskPanel tab={askTab} onTab={setAskTab} onClose={() => collapseNotchRef.current()} />}
+                    {portikMode === 'notifications' && <NotificationsPanel items={toastHistory} onClear={() => setToastHistory([])} />}
+                    {portikMode === 'apps' && <AppsPanel />}
+                    {portikMode === 'clipboard' && <ClipboardPanel />}
+                    {portikMode === 'ask' && <AskPanel tab={askTab} onTab={setAskTab} onClose={() => collapseNotchRef.current()} />}
                   </motion.div>
                 )}
               </AnimatePresence>
 
               <AnimatePresence>
-                {nectarMode === 'system' && isHovered && (
+                {portikMode === 'system' && isHovered && (
                   <motion.div
                     key="system-panel"
                     className="agent-panel system-panel"
@@ -3385,7 +3385,7 @@ function App() {
               </AnimatePresence>
 
               <AnimatePresence>
-                {nectarMode === 'agent' && agentActivity && (
+                {portikMode === 'agent' && agentActivity && (
                   <motion.div
                     key="agent-panel"
                     className="agent-panel"
@@ -3400,11 +3400,11 @@ function App() {
                       picks={agentPicks.id === agentActivity.ask?.id ? agentPicks.choices : []}
                       onPick={(choices) => setAgentPicks({ id: agentActivity.ask?.id ?? 0, choices })}
                       onOpen={() => { if (agentActivity.window) invoke('focus_agent_window', { window: agentActivity.window }).catch(() => { }); }}
-                      onDismiss={() => { setAgentActivity(null); setNectarMode('status'); }}
+                      onDismiss={() => { setAgentActivity(null); setPortikMode('status'); }}
                       onAnswer={(allow, choices) => {
                         if (agentActivity.ask) invoke('agent_answer', { id: agentActivity.ask.id, allow, choices }).catch(() => { });
                         setAgentActivity({ ...agentActivity, state: 'working', ask: undefined });
-                        setNectarMode('status');
+                        setPortikMode('status');
                       }}
                     />
                   </motion.div>

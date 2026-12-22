@@ -12,7 +12,6 @@
 
 </div>
 
-Portik is a personal build on top of [kua8/Nectar](https://github.com/kua8/Nectar) (1.14.0). Everything under "Added in Portik" is specific to it. The interface of these additions is in Turkish.
 
 ## Screens
 
@@ -98,7 +97,7 @@ Select a region, mark it up, copy or save.
 - A copied screenshot also lands in the clipboard history.
 
 ### 🎬 Screen recording
-`Alt` + `Shift` + `V`: drag over a region and recording starts (or use the camera button on the screenshot toolbar). The same shortcut or **Durdur** stops it. The MP4 goes to `Videos\Nectar`; the small window that follows gets a 1 or 7 day link. **No sound**, 5 minutes at most.
+`Alt` + `Shift` + `V`: drag over a region and recording starts (or use the camera button on the screenshot toolbar). The same shortcut or **Durdur** stops it. The MP4 goes to `Videos\Portik`; the small window that follows gets a 1 or 7 day link. **No sound**, 5 minutes at most.
 
 ### ⬇️ Downloads
 `Alt` + `Shift` + `I` (or "indirmeler" in search): paste a link or magnet, or add a `.torrent` file. The list shows progress and speed; pause, resume, show in folder, remove from the list. A thin line under the notch shows progress and a card appears when it finishes. Files go to the Downloads folder.
@@ -144,7 +143,7 @@ The script signs you in to Cloudflare, creates the bucket and [Worker](share/wor
 
 ## Privacy
 
-Your data stays on your computer, in `%APPDATA%\com.kua8.nectar`. These features go online:
+Your data stays on your computer, in `%APPDATA%\com.admayz.portik`. These features go online:
 - **Song recognition** sends an audio fingerprint to Shazam's server (not the audio itself).
 - **Get a link** uploads the selected picture to your own server, only when you press the button; anyone with the link can see it.
 - **Translate** sends only the text read from the picture to your own Worker, and only when you press the button.
@@ -163,7 +162,7 @@ bun install
 bun run tauri build --no-bundle
 ```
 
-The result is `src-tauri\target\release\nectar.exe`.
+The result is `src-tauri\target\release\portik.exe`.
 
 > Keep **Auto Update** off in Settings: turning it on installs the official release over this fork.
 
@@ -183,11 +182,10 @@ bun scripts/clip-actions.check.ts
 
 ## Settings
 
-`settings.json` can change the shortcuts: `nectar-search-hotkey`, `nectar-clipboard-hotkey`. For the other settings see [SETTINGS.md](SETTINGS.md).
+`settings.json` can change the shortcuts: `portik-search-hotkey`, `portik-clipboard-hotkey`. For the other settings see [SETTINGS.md](SETTINGS.md).
 
 ## License and credits
 
 [GPLv3](LICENSE).
-- [Nectar](https://github.com/kua8/Nectar) by kua8 and contributors
 - [Bloom](https://github.com/SehajveerSingh2005/bloom) by Sehajveer Singh, where Portik began
 - [SongRec](https://github.com/marin-m/SongRec) for the song recognition algorithm (GPL-3.0)

@@ -25,8 +25,8 @@ function HotkeyRow({ settingKey, label }: { settingKey: string; label: string })
 export function NotchHotkey() {
   return (
     <>
-      <HotkeyRow settingKey="nectar-notch-hotkey" label="notch.hotkey" />
-      <HotkeyRow settingKey="nectar-notch-cycle-hotkey" label="notch.cycleHotkey" />
+      <HotkeyRow settingKey="portik-notch-hotkey" label="notch.hotkey" />
+      <HotkeyRow settingKey="portik-notch-cycle-hotkey" label="notch.cycleHotkey" />
     </>
   );
 }

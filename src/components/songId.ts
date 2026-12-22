@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 export type Song = { title: string; artist: string; cover: string | null; url: string | null; at: number };
 export type SongState = { listening: boolean; message: string };
 
-const KEY = "nectar-song-history";
+const KEY = "portik-song-history";
 const read = (): Song[] => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
 export const SONG_APP = "Şarkı tanı";
 export const LISTENING = "Dinliyorum…";

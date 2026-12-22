@@ -27,7 +27,7 @@ static STORE: Mutex<Option<Store>> = Mutex::new(None);
 static APP: OnceLock<AppHandle> = OnceLock::new();
 /// Set while a selection is being borrowed, so that copy and the restore are not recorded.
 static BORROWING: AtomicBool = AtomicBool::new(false);
-/// The window a paste goes back to: the last one in front that is not Nectar's.
+/// The window a paste goes back to: the last one in front that is not Portik's.
 static TARGET: AtomicIsize = AtomicIsize::new(0);
 
 fn store<T>(f: impl FnOnce(&mut Store) -> T) -> Option<T> {
@@ -429,7 +429,7 @@ pub fn start(app: AppHandle) {
     let file = app.path().app_data_dir().ok().map(|d| d.join("clipboard.db"));
     let _ = APP.set(app);
     std::thread::Builder::new()
-        .name("nectar-clipboard".into())
+        .name("portik-clipboard".into())
         .spawn(move || unsafe {
             // A file that cannot be read is left alone; this run then keeps its history in memory only.
             let opened = Store::open(file.as_deref())

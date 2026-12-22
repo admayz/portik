@@ -277,7 +277,7 @@ export function NotchTab({
         )}
 
         {notchMode !== "fixed" && <NotchEdgeDelay />}
-        {notchMode !== "fixed" && <EdgeArea settingKey="nectar-notch-edge-area" />}
+        {notchMode !== "fixed" && <EdgeArea settingKey="portik-notch-edge-area" />}
 
         <NotchPlacement />
 

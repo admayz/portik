@@ -540,8 +540,8 @@ pub fn replace_settings_cache(new_settings: std::collections::HashMap<String, se
     }
 }
 
-pub fn get_nectar_scale(_app: &tauri::AppHandle) -> f64 {
-    get_setting_str(_app, "nectar-scale")
+pub fn get_portik_scale(_app: &tauri::AppHandle) -> f64 {
+    get_setting_str(_app, "portik-scale")
         .and_then(|s| s.parse::<f64>().ok())
         .unwrap_or(1.0)
 }
@@ -1044,21 +1044,6 @@ unsafe fn wic_bitmap_to_base64(factory: &IWICImagingFactory, bitmap: &windows::W
     Some(format!("data:image/png;base64,{}", base64_str))
 }
 
-/// A secret saved before the app was renamed moves to its new name the first time it is asked for.
-pub fn renamed_secret(service: &str, old_service: &str, account: &str) -> Result<keyring::Entry, String> {
-    let entry = keyring::Entry::new(service, account).map_err(|e| e.to_string())?;
-    if matches!(entry.get_password(), Err(keyring::Error::NoEntry)) {
-        if let Ok(old) = keyring::Entry::new(old_service, account) {
-            if let Ok(secret) = old.get_password() {
-                if entry.set_password(&secret).is_ok() {
-                    let _ = old.delete_credential();
-                }
-            }
-        }
-    }
-    Ok(entry)
-}
-
 #[cfg(test)]
 mod tests {
     use super::{expand_env_vars, profile_directory};
@@ -1070,7 +1055,7 @@ mod tests {
         assert!(!out.contains('%'), "got {out}");
 
         // Unknown variables stay verbatim
-        assert_eq!(expand_env_vars("%NECTAR_NOT_A_REAL_VAR%\\x"), "%NECTAR_NOT_A_REAL_VAR%\\x");
+        assert_eq!(expand_env_vars("%PORTIK_NOT_A_REAL_VAR%\\x"), "%PORTIK_NOT_A_REAL_VAR%\\x");
 
         // Unclosed percent is left alone
         assert_eq!(expand_env_vars("50% done"), "50% done");
@@ -1112,7 +1097,7 @@ mod tests {
 
         // Already-qualified paths and nonsense are not resolved
         assert_eq!(resolve_executable_path("C:\\Windows\\notepad.exe"), None);
-        assert_eq!(resolve_executable_path("nectar-definitely-not-installed"), None);
+        assert_eq!(resolve_executable_path("portik-definitely-not-installed"), None);
         assert_eq!(resolve_executable_path(""), None);
     }
 

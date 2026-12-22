@@ -113,7 +113,7 @@ pub fn start(data_dir: Option<PathBuf>) {
         s.file = file;
     });
     std::thread::Builder::new()
-        .name("nectar-input".into())
+        .name("portik-input".into())
         .spawn(|| unsafe {
             let class = windows::core::w!("PortikInput");
             RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), lpszClassName: class, ..Default::default() });

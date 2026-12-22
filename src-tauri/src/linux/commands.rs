@@ -87,7 +87,7 @@ pub fn set_window_height(window: Window, height: f64) {
         let _ = window.set_size(tauri::LogicalSize::new(size.width as f64 / scale, height));
         if window.label() == "dock" {
             let app = window.app_handle().clone();
-            let mode = get_setting_str(&app, "nectar-dock-mode").unwrap_or_else(|| "smart".into());
+            let mode = get_setting_str(&app, "portik-dock-mode").unwrap_or_else(|| "smart".into());
             crate::services::position_dock(&app, &mode);
         }
     }
@@ -117,7 +117,7 @@ pub async fn wait_for_splash() {
 }
 
 fn dock_enabled(app: &AppHandle) -> bool {
-    get_setting_str(app, "nectar-dock-enabled").unwrap_or_else(|| "true".into()) == "true"
+    get_setting_str(app, "portik-dock-enabled").unwrap_or_else(|| "true".into()) == "true"
 }
 
 #[tauri::command]
@@ -137,13 +137,13 @@ pub async fn init_dock(app: AppHandle, mode: String) {
 #[tauri::command]
 pub async fn toggle_dock(app: AppHandle, enable: bool) {
     if enable {
-        let mode = get_setting_str(&app, "nectar-dock-mode").unwrap_or_else(|| "smart".into());
+        let mode = get_setting_str(&app, "portik-dock-mode").unwrap_or_else(|| "smart".into());
         init_dock(app, mode).await;
     } else {
         if let Some(w) = app.get_webview_window("dock") {
             let _ = w.hide();
         }
-        if let Some(xid) = crate::x11::find_own_window("Nectar Dock") {
+        if let Some(xid) = crate::x11::find_own_window("Portik Dock") {
             crate::x11::clear_strut(xid);
         }
         crate::panel::set_visible(true);
@@ -153,7 +153,7 @@ pub async fn toggle_dock(app: AppHandle, enable: bool) {
 #[tauri::command]
 pub async fn sync_appbar(app: AppHandle) {
     if dock_enabled(&app) && app.get_webview_window("dock").is_some_and(|w| w.is_visible().unwrap_or(false)) {
-        let mode = get_setting_str(&app, "nectar-dock-mode").unwrap_or_else(|| "smart".into());
+        let mode = get_setting_str(&app, "portik-dock-mode").unwrap_or_else(|| "smart".into());
         crate::services::position_dock(&app, &mode);
     }
     crate::services::sync_overlay(&app);
@@ -196,7 +196,7 @@ pub fn get_monitors(app: AppHandle) -> Vec<MonitorInfo> {
 }
 
 fn mode_key(kind: &str) -> (&'static str, &'static str) {
-    if kind == "dock" { ("nectar-dock-mode", "smart") } else { ("nectar-notch-mode", "fixed") }
+    if kind == "dock" { ("portik-dock-mode", "smart") } else { ("portik-notch-mode", "fixed") }
 }
 
 #[tauri::command]
@@ -213,12 +213,12 @@ pub fn get_notch_mode_for_window() -> String {
 
 #[tauri::command]
 pub fn set_dock_mode_for_window(app: AppHandle, mode: String) -> Result<(), String> {
-    save_setting(app, "nectar-dock-mode".into(), serde_json::Value::String(mode))
+    save_setting(app, "portik-dock-mode".into(), serde_json::Value::String(mode))
 }
 
 #[tauri::command]
 pub fn set_notch_mode_for_window(app: AppHandle, mode: String) -> Result<(), String> {
-    save_setting(app, "nectar-notch-mode".into(), serde_json::Value::String(mode))
+    save_setting(app, "portik-notch-mode".into(), serde_json::Value::String(mode))
 }
 
 // ---------------------------------------------------------------- overlay / splash
@@ -301,12 +301,12 @@ fn open_on_demand(app: &AppHandle, label: &str, url: &str, title: &str, w: f64, 
 
 #[tauri::command]
 pub fn open_settings_window(app: AppHandle) {
-    open_on_demand(&app, "settings", "settings.html", "Nectar Settings", 760.0, 620.0, 620.0, 480.0);
+    open_on_demand(&app, "settings", "settings.html", "Portik Settings", 760.0, 620.0, 620.0, 480.0);
 }
 
 #[tauri::command]
 pub fn open_calendar_window(app: AppHandle) {
-    open_on_demand(&app, "calendar", "calendar.html", "Nectar Calendar", 880.0, 600.0, 700.0, 480.0);
+    open_on_demand(&app, "calendar", "calendar.html", "Portik Calendar", 880.0, 600.0, 700.0, 480.0);
 }
 
 #[tauri::command]
@@ -574,7 +574,7 @@ pub async fn focus_window(hwnd: isize) {
             crate::diagnostics::log(&format!("focus: restored {win:#x}"));
             return;
         }
-        // If Nectar itself took focus from the click, the window that had it before counts.
+        // If Portik itself took focus from the click, the window that had it before counts.
         let active = crate::x11::active_window();
         let in_front = active == Some(win)
             || (active.is_some_and(|a| crate::x11::window_pid(a) == Some(std::process::id()))
@@ -691,7 +691,7 @@ pub async fn open_app(app: AppHandle, window: Window, app_name: String, args: Op
         "taskmgr" => {
             std::thread::spawn(|| open_first(&[("gnome-system-monitor", &[]), ("mate-system-monitor", &[]), ("xfce4-taskmanager", &[]), ("ksysguard", &[])]));
         }
-        "nectar-settings" => open_settings_window(app),
+        "portik-settings" => open_settings_window(app),
         _ => {
             std::thread::spawn(move || {
                 if !crate::desktop::launch(&app_name, args.as_deref()) {
@@ -756,7 +756,7 @@ fn icon_for(path: &str, name: Option<&str>, hwnd: Option<isize>) -> Option<Strin
 
 #[tauri::command]
 pub async fn get_app_icon(app: AppHandle, path: String, name: Option<String>, hwnd: Option<isize>) -> Result<Option<String>, String> {
-    if path == "nectar-settings" {
+    if path == "portik-settings" {
         return Ok(crate::desktop::icon_data_url("preferences-system", 128));
     }
     let custom = custom_icons(&app);
@@ -875,7 +875,7 @@ fn default_pins() -> Vec<AppInfo> {
             pins.push(pin(e));
         }
     }
-    pins.push(AppInfo { name: "Settings".into(), path: "nectar-settings".into(), icon: None, is_running: false, hwnd: None, executable: None, all_hwnds: None, args: None });
+    pins.push(AppInfo { name: "Settings".into(), path: "portik-settings".into(), icon: None, is_running: false, hwnd: None, executable: None, all_hwnds: None, args: None });
     pins
 }
 
@@ -1043,7 +1043,7 @@ pub fn shelf_drag_icon() -> Option<String> {
 
 #[tauri::command]
 pub fn shelf_text_file(text: String) -> Option<String> {
-    let dir = std::env::temp_dir().join("nectar-shelf");
+    let dir = std::env::temp_dir().join("portik-shelf");
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join(format!("text-{}.txt", crate::utils::get_now_ms()));
     std::fs::write(&path, text).ok()?;
@@ -1248,7 +1248,7 @@ pub fn get_network_speed() -> Result<(u64, u64), String> {
 
 #[tauri::command]
 pub async fn get_ping_ms(app: AppHandle) -> Option<u32> {
-    let target = get_setting_str(&app, "nectar-ping-host").unwrap_or_else(|| "1.1.1.1:443".to_string());
+    let target = get_setting_str(&app, "portik-ping-host").unwrap_or_else(|| "1.1.1.1:443".to_string());
     tauri::async_runtime::spawn_blocking(move || {
         use std::net::{TcpStream, ToSocketAddrs};
         let addr = target.to_socket_addrs().ok()?.next()?;
@@ -1318,12 +1318,12 @@ pub fn write_settings(app: &AppHandle, settings: &HashMap<String, serde_json::Va
 }
 
 const PLACEMENT_KEYS: [&str; 6] = [
-    "nectar-scale",
-    "nectar-dock-monitor-mode",
-    "nectar-dock-monitor-id",
-    "nectar-notch-monitor-mode",
-    "nectar-notch-monitor-id",
-    "nectar-dock-mode",
+    "portik-scale",
+    "portik-dock-monitor-mode",
+    "portik-dock-monitor-id",
+    "portik-notch-monitor-mode",
+    "portik-notch-monitor-id",
+    "portik-dock-mode",
 ];
 
 #[tauri::command]
@@ -1334,10 +1334,10 @@ pub fn save_setting(app: AppHandle, key: String, value: serde_json::Value) -> Re
     crate::utils::replace_settings_cache(settings);
     let _ = app.emit("settings-changed", serde_json::json!({ "key": &key, "value": &value }));
 
-    if key == "nectar-language" {
+    if key == "portik-language" {
         crate::i18n::refresh_tray_labels(&app);
     }
-    if key == "nectar-linux-hide-panel" && value.as_str() == Some("false") {
+    if key == "portik-linux-hide-panel" && value.as_str() == Some("false") {
         crate::panel::set_visible(true);
     }
     if PLACEMENT_KEYS.contains(&key.as_str()) {
@@ -1345,7 +1345,7 @@ pub fn save_setting(app: AppHandle, key: String, value: serde_json::Value) -> Re
         tauri::async_runtime::spawn(async move {
             crate::services::position_notch(&app2);
             if dock_enabled(&app2) {
-                let mode = get_setting_str(&app2, "nectar-dock-mode").unwrap_or_else(|| "smart".into());
+                let mode = get_setting_str(&app2, "portik-dock-mode").unwrap_or_else(|| "smart".into());
                 crate::services::position_dock(&app2, &mode);
             }
             crate::services::sync_overlay(&app2);
@@ -1377,7 +1377,7 @@ pub fn export_settings(app: AppHandle) -> Result<String, String> {
 #[tauri::command]
 pub async fn export_settings_dialog(app: AppHandle) -> Result<bool, String> {
     let json = export_settings(app.clone())?;
-    let Some(path) = app.dialog().file().set_title("Export Nectar Settings").set_file_name("nectar-settings.json").add_filter("JSON", &["json"]).blocking_save_file() else {
+    let Some(path) = app.dialog().file().set_title("Export Portik Settings").set_file_name("portik-settings.json").add_filter("JSON", &["json"]).blocking_save_file() else {
         return Ok(false);
     };
     std::fs::write(path.into_path().map_err(|e| e.to_string())?, json).map_err(|e| e.to_string())?;
@@ -1386,7 +1386,7 @@ pub async fn export_settings_dialog(app: AppHandle) -> Result<bool, String> {
 
 #[tauri::command]
 pub async fn import_settings_dialog(app: AppHandle) -> Result<bool, String> {
-    let Some(path) = app.dialog().file().set_title("Import Nectar Settings").add_filter("JSON", &["json"]).blocking_pick_file() else {
+    let Some(path) = app.dialog().file().set_title("Import Portik Settings").add_filter("JSON", &["json"]).blocking_pick_file() else {
         return Ok(false);
     };
     let path = path.into_path().map_err(|e| e.to_string())?;
@@ -1413,7 +1413,7 @@ pub fn import_settings(app: AppHandle, settings: String) -> Result<(), String> {
 
 pub fn restore_and_exit(app: &AppHandle) {
     SHUTTING_DOWN.store(true, Ordering::Relaxed);
-    if let Some(xid) = crate::x11::find_own_window("Nectar Dock") {
+    if let Some(xid) = crate::x11::find_own_window("Portik Dock") {
         crate::x11::clear_strut(xid);
     }
     crate::panel::set_visible(true);
@@ -1421,28 +1421,28 @@ pub fn restore_and_exit(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub async fn quit_nectar(handle: AppHandle) {
+pub async fn quit_portik(handle: AppHandle) {
     restore_and_exit(&handle);
 }
 
 #[tauri::command]
-pub async fn restart_nectar(handle: AppHandle) {
+pub async fn restart_portik(handle: AppHandle) {
     SHUTTING_DOWN.store(true, Ordering::Relaxed);
-    std::env::set_var("NECTAR_RESTARTING", "1");
+    std::env::set_var("PORTIK_RESTARTING", "1");
     handle.restart();
 }
 
 #[tauri::command]
-pub async fn uninstall_nectar(handle: AppHandle) -> Result<(), String> {
+pub async fn uninstall_portik(handle: AppHandle) -> Result<(), String> {
     let _ = handle;
-    Err("On Linux, remove Nectar with your package manager (for example: sudo apt remove nectar).".into())
+    Err("On Linux, remove Portik with your package manager (for example: sudo apt remove portik).".into())
 }
 
 #[tauri::command]
 pub async fn get_diagnostics(app: AppHandle) -> String {
     let info = |k: &str| std::env::var(k).unwrap_or_default();
     format!(
-        "Nectar {} (Linux)\nDesktop: {} / session {}\nX11: {}\nMonitors: {:?}\nWindows tracked: {}\n\n--- log tail ---\n{}",
+        "Portik {} (Linux)\nDesktop: {} / session {}\nX11: {}\nMonitors: {:?}\nWindows tracked: {}\n\n--- log tail ---\n{}",
         app.package_info().version,
         info("XDG_CURRENT_DESKTOP"),
         info("XDG_SESSION_TYPE"),
@@ -1497,7 +1497,7 @@ pub async fn check_for_updates(force: bool) -> Result<UpdateCheckResult, String>
 
 #[tauri::command]
 pub async fn install_update() -> Result<(), String> {
-    Err("Update Nectar with your package manager on Linux.".into())
+    Err("Update Portik with your package manager on Linux.".into())
 }
 
 #[tauri::command]

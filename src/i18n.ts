@@ -52,7 +52,7 @@ function loadIfNeeded(lang: string) {
     });
 }
 
-const STORAGE_KEY = "nectar-language";
+const STORAGE_KEY = "portik-language";
 const listeners = new Set<() => void>();
 
 function readPreference(): string {

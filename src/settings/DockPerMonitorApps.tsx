@@ -6,13 +6,13 @@ import { useT } from "../i18n";
 
 export function DockPerMonitorApps() {
   const t = useT();
-  const [on, setOn] = useState(() => localStorage.getItem("nectar-dock-per-monitor-apps") === "true");
+  const [on, setOn] = useState(() => localStorage.getItem("portik-dock-per-monitor-apps") === "true");
 
   const toggle = () => {
     const next = String(!on);
     setOn(!on);
-    localStorage.setItem("nectar-dock-per-monitor-apps", next);
-    invoke("save_setting", { key: "nectar-dock-per-monitor-apps", value: next }).catch(() => { });
+    localStorage.setItem("portik-dock-per-monitor-apps", next);
+    invoke("save_setting", { key: "portik-dock-per-monitor-apps", value: next }).catch(() => { });
   };
 
   return (

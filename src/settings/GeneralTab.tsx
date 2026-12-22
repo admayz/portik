@@ -24,8 +24,8 @@ interface GeneralTabProps {
   lowBatteryThreshold: number;
   hasBattery: boolean;
   handleThresholdChange: (val: number) => void;
-  restartNectar: () => void;
-  quitNectar: () => void;
+  restartPortik: () => void;
+  quitPortik: () => void;
 }
 
 export function GeneralTab({
@@ -46,8 +46,8 @@ export function GeneralTab({
   lowBatteryThreshold,
   hasBattery,
   handleThresholdChange,
-  restartNectar,
-  quitNectar,
+  restartPortik,
+  quitPortik,
 }: GeneralTabProps) {
   const t = useT();
   const languageOptions = [
@@ -154,8 +154,8 @@ export function GeneralTab({
       </SettingSection>
 
       <SettingSection id="general-app" title={t("general.app")}>
-        <SettingRow icon={RefreshCw} label={t("general.restart")} desc={t("general.restart.desc")} action onClick={restartNectar} />
-        <SettingRow icon={LogOut} label={t("general.quit")} desc={t("general.quit.desc")} action danger onClick={quitNectar} divider={false} />
+        <SettingRow icon={RefreshCw} label={t("general.restart")} desc={t("general.restart.desc")} action onClick={restartPortik} />
+        <SettingRow icon={LogOut} label={t("general.quit")} desc={t("general.quit.desc")} action danger onClick={quitPortik} divider={false} />
       </SettingSection>
     </>
   );

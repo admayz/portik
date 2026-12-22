@@ -10,7 +10,7 @@ static HIDDEN: Mutex<Vec<isize>> = Mutex::new(Vec::new());
 
 /// Hides the notch and dock and removes the input hooks while a full-screen app is in front.
 pub fn update(app: &AppHandle, fullscreen: bool) {
-    let pause = fullscreen && crate::utils::get_setting_str(app, "nectar-game-mode").as_deref() == Some("true");
+    let pause = fullscreen && crate::utils::get_setting_str(app, "portik-game-mode").as_deref() == Some("true");
     if PAUSED.swap(pause, Ordering::SeqCst) == pause {
         return;
     }

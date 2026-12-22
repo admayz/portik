@@ -21,7 +21,7 @@ const appWindow = getCurrentWebviewWindow();
 
 type App = { name: string; path: string; args?: string };
 type Snippet = { name: string; text: string };
-const snippets = (): Snippet[] => JSON.parse(localStorage.getItem("nectar-snippets") || "[]");
+const snippets = (): Snippet[] => JSON.parse(localStorage.getItem("portik-snippets") || "[]");
 type Result = { key: string; title: string; hint: string; icon: ReactNode; run: () => unknown };
 
 const hide = () => invoke("popup_hide").catch(() => { });
@@ -48,7 +48,7 @@ const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["Pano geçmişi", "clipboard kopyala", <ClipboardList size={18} />, () => invoke("clip_open")],
   ["Dosya paylaş (1 gün)", "bağlantı yükle upload gönder", <FileUp size={18} />, () => invoke("share_pick", { days: 1 })],
   ["Dosya paylaş (7 gün)", "bağlantı yükle upload gönder", <FileUp size={18} />, () => invoke("share_pick", { days: 7 })],
-  ["Paylaşımlarım", "bağlantı link paylaşım", <Link2 size={18} />, () => { localStorage.setItem("nectar-assistant-tab", "shares"); return invoke("open_assistant_window"); }],
+  ["Paylaşımlarım", "bağlantı link paylaşım", <Link2 size={18} />, () => { localStorage.setItem("portik-assistant-tab", "shares"); return invoke("open_assistant_window"); }],
   ["Araç kutusu", "geliştirici json base64 jwt hash uuid cron şifre parola lorem timestamp zaman devtools", <Braces size={18} />, () => invoke("open_devtools_window")],
   ["Metin karşılaştır", "diff fark", <Braces size={18} />, () => toolbox("diff")],
   ["Portlar", "port 3000 kim kullanıyor kapat", <Braces size={18} />, () => toolbox("ports")],
@@ -58,10 +58,10 @@ const TOOLS: [string, string, ReactNode, () => unknown][] = [
 ];
 
 async function rates(): Promise<Record<string, number>> {
-  const saved = JSON.parse(localStorage.getItem("nectar-rates") || "null");
+  const saved = JSON.parse(localStorage.getItem("portik-rates") || "null");
   if (saved && Date.now() - saved.at < 6 * 3600_000) return saved.rates;
   const fresh = (await (await fetch("https://open.er-api.com/v6/latest/USD")).json()).rates;
-  localStorage.setItem("nectar-rates", JSON.stringify({ at: Date.now(), rates: fresh }));
+  localStorage.setItem("portik-rates", JSON.stringify({ at: Date.now(), rates: fresh }));
   return fresh;
 }
 
@@ -133,7 +133,7 @@ function QuickSearch() {
     if (timer) out.push({ key: "timer", title: timer.label || "Zamanlayıcı", hint: `${new Date(timer.at).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}'de uyar · Enter: kur`, icon: <AlarmClock size={18} />, run: () => invoke("timer_add", timer) });
 
     // "+adres" keeps the copied text under that name, "-adres" forgets it.
-    const keep = (list: Snippet[]) => { localStorage.setItem("nectar-snippets", JSON.stringify(list)); setReady(list); };
+    const keep = (list: Snippet[]) => { localStorage.setItem("portik-snippets", JSON.stringify(list)); setReady(list); };
     const named = /^([+-])\s*(\S.*)$/.exec(query.trim());
     if (named && named[1] === "+") {
       const name = named[2];

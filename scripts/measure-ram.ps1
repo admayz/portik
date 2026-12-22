@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Measures the memory of a running Nectar instance, broken down per process.
+  Measures the memory of a running Portik instance, broken down per process.
 
 .DESCRIPTION
   Reports private working set (what Task Manager shows as the app's "Memory"),
@@ -28,15 +28,15 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\nectar-mem.ps1"
+. "$PSScriptRoot\portik-mem.ps1"
 
 # Note: not `$samples` -- PowerShell variable names are case-insensitive, so it
 # would be the same variable as the [int]$Samples parameter.
 $collected = @()
 for ($i = 0; $i -lt $Samples; $i++) {
-  $sample = Get-NectarProcessTree
+  $sample = Get-PortikProcessTree
   if ($null -eq $sample) {
-    Write-Host "nectar is not running." -ForegroundColor Yellow
+    Write-Host "portik is not running." -ForegroundColor Yellow
     return
   }
   $collected += $sample
@@ -48,8 +48,8 @@ $ws = $collected | Measure-Object PrivateWS -Average -Minimum -Maximum
 $commit = $collected | Measure-Object PrivateBytes -Average -Minimum -Maximum
 
 Write-Host ""
-Write-Host ("=== Nectar memory @ {0:HH:mm:ss} ({1} samples) ===" -f (Get-Date), $Samples) -ForegroundColor Cyan
-Show-NectarMemory -Sample $last -Detail:$Detail
+Write-Host ("=== Portik memory @ {0:HH:mm:ss} ({1} samples) ===" -f (Get-Date), $Samples) -ForegroundColor Cyan
+Show-PortikMemory -Sample $last -Detail:$Detail
 Write-Host ""
 Write-Host ("  private WS  avg : {0}  [min {1} / max {2}]" -f (Format-MemMB $ws.Average), (Format-MemMB $ws.Minimum), (Format-MemMB $ws.Maximum))
 Write-Host ("  commit      avg : {0}  [min {1} / max {2}]" -f (Format-MemMB $commit.Average), (Format-MemMB $commit.Minimum), (Format-MemMB $commit.Maximum))

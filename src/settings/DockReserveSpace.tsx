@@ -6,13 +6,13 @@ import { useT } from "../i18n";
 
 export function DockReserveSpace() {
   const t = useT();
-  const [on, setOn] = useState(() => localStorage.getItem("nectar-dock-reserve-space") !== "false");
+  const [on, setOn] = useState(() => localStorage.getItem("portik-dock-reserve-space") !== "false");
 
   const toggle = () => {
     const next = String(!on);
     setOn(!on);
-    localStorage.setItem("nectar-dock-reserve-space", next);
-    invoke("save_setting", { key: "nectar-dock-reserve-space", value: next }).catch(() => { });
+    localStorage.setItem("portik-dock-reserve-space", next);
+    invoke("save_setting", { key: "portik-dock-reserve-space", value: next }).catch(() => { });
   };
 
   return (

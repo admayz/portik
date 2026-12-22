@@ -13,7 +13,7 @@ const MAX_BODY: usize = 8192;
 const MAX_CONNECTIONS: usize = 8;
 const ASK_WAIT: u64 = 120;
 const DETAIL_MAX: usize = 600;
-const SETTING: &str = "nectar-agent-api";
+const SETTING: &str = "portik-agent-api";
 
 static ACTIVE: AtomicUsize = AtomicUsize::new(0);
 static NEXT_ASK: AtomicU64 = AtomicU64::new(1);
@@ -308,11 +308,7 @@ fn hook_entries(exe: &str) -> Vec<(&'static str, Option<&'static str>, serde_jso
 fn is_ours(group: &serde_json::Value) -> bool {
     group["hooks"].as_array().is_some_and(|hooks| {
         hooks.iter().any(|hook| {
-            hook["args"][0].as_str() == Some("agent") && hook["command"].as_str().is_some_and(|c| {
-                let c = c.to_ascii_lowercase();
-                // Hooks written before the rename still count as ours, so they are replaced, not doubled.
-                c.contains("portik") || c.contains("nectar")
-            })
+            hook["args"][0].as_str() == Some("agent") && hook["command"].as_str().is_some_and(|c| c.to_ascii_lowercase().contains("portik"))
         })
     })
 }
@@ -362,12 +358,12 @@ fn sync_claude_hooks(enable: bool) {
     let Ok(mut out) = serde_json::to_string_pretty(&root) else { return };
     out.push('\n');
     if let Some(text) = &text {
-        let backup = path.with_file_name("settings.json.nectar-backup");
+        let backup = path.with_file_name("settings.json.portik-backup");
         if !backup.exists() {
             let _ = std::fs::write(&backup, text);
         }
     }
-    let temp = path.with_file_name("settings.json.nectar-tmp");
+    let temp = path.with_file_name("settings.json.portik-tmp");
     if std::fs::write(&temp, out).is_ok() && std::fs::rename(&temp, &path).is_err() {
         let _ = std::fs::remove_file(&temp);
     }
@@ -621,7 +617,7 @@ fn ask(args: &[String]) {
 }
 
 pub fn run_cli(args: &[String]) -> Option<i32> {
-    // `nectar.exe claude-limits` prints the 5-hour and weekly limits as JSON (never the login token), for scripts.
+    // `portik.exe claude-limits` prints the 5-hour and weekly limits as JSON (never the login token), for scripts.
     if args.get(1).map(String::as_str) == Some("claude-limits") {
         println!("{}", serde_json::to_string(&crate::claude_usage::limits_now()).unwrap_or_default());
         return Some(0);

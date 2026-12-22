@@ -60,7 +60,7 @@ function SettingsApp() {
     let tries = 0;
     const timer = setInterval(() => {
       tries++;
-      window.dispatchEvent(new Event("nectar-settings-reveal"));
+      window.dispatchEvent(new Event("portik-settings-reveal"));
       const row = Array.from(document.querySelectorAll<HTMLElement>(".setting-item, .setting-section-header")).find(
         (el) => (el.querySelector(".setting-label") ?? el.querySelector("span"))?.textContent?.trim() === label
       );
@@ -118,7 +118,7 @@ function SettingsApp() {
     <div className="settings-container" style={{ zoom: settings.scale }}>
       <div className="title-bar" data-tauri-drag-region>
         <span className="title-brand" data-tauri-drag-region>
-          <img src="/nectar.png" alt="" />
+          <img src="/portik.png" alt="" />
           <span className="title-text">Portik</span>
           <span className="title-sub">{t("settings.title")}</span>
           <span className="title-sub">{settings.appVersion}</span>
@@ -166,8 +166,8 @@ function SettingsApp() {
               lowBatteryThreshold={settings.lowBatteryThreshold}
               hasBattery={settings.hasBattery}
               handleThresholdChange={settings.handleThresholdChange}
-              restartNectar={settings.restartNectar}
-              quitNectar={settings.quitNectar}
+              restartPortik={settings.restartPortik}
+              quitPortik={settings.quitPortik}
             />
           )}
           {!query.trim() && activeTab === "appearance" && (
@@ -375,7 +375,7 @@ function SettingsApp() {
               handleResetSettings={settings.handleResetSettings}
               uninstallStatus={settings.uninstallStatus}
               uninstallError={settings.uninstallError}
-              handleUninstallNectar={settings.handleUninstallNectar}
+              handleUninstallPortik={settings.handleUninstallPortik}
             />
           )}
           {!query.trim() && activeTab === "diagnostics" && <DiagnosticsTab />}

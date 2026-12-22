@@ -1,7 +1,7 @@
-# Nectar installer
+# Portik installer
 
 A second, self-contained Tauri v2 app — not NSIS. This is what users actually
-download and run to install Nectar. It's a real webview, so the UI is plain
+download and run to install Portik. It's a real webview, so the UI is plain
 HTML/CSS matching the app's own dark theme, not NSIS's native-dialog wizard.
 
 ## Why a separate app, and why NSIS is still around too
@@ -65,8 +65,8 @@ the user redo the wizard after the UAC prompt.
 
    `bundle.active` is `false` in `installer-app/src-tauri/tauri.conf.json`, so
    this just compiles a normal native exe — no NSIS/MSI wrapping. The output
-   at `installer-app/src-tauri/target/release/nectar-installer.exe` **is**
-   the shippable `Nectar-Setup.exe`; rename/upload it as-is.
+   at `installer-app/src-tauri/target/release/portik-installer.exe` **is**
+   the shippable `Portik-Setup.exe`; rename/upload it as-is.
 
 ## Known limitations
 

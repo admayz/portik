@@ -25,7 +25,7 @@ const hhmm = (ms: number) => new Date(ms).toLocaleTimeString(dateLocale(), { hou
 function EventRow({ e }: { e: CalEvent }) {
   return (
     <div className="dc-ev">
-      <i style={{ background: e.color ?? "var(--nectar-accent, #0a84ff)" }} />
+      <i style={{ background: e.color ?? "var(--portik-accent, #0a84ff)" }} />
       <span>{e.title}</span>
       <em>{e.allDay ? "Tüm gün" : hhmm(e.start)}</em>
     </div>
@@ -77,7 +77,7 @@ export function CalendarPopover({ anchor, containerRef, onClose }: { anchor: DOM
             return (
               <button key={i} className={`dc-day${sameDay(d, today) ? " today" : ""}${sameDay(d, sel) ? " sel" : ""}`} onClick={() => setSel(d)}>
                 {d.getDate()}
-                {evs.length > 0 && <i style={{ background: evs[0].color ?? "var(--nectar-accent, #0a84ff)" }} />}
+                {evs.length > 0 && <i style={{ background: evs[0].color ?? "var(--portik-accent, #0a84ff)" }} />}
               </button>
             );
           })}

@@ -8,8 +8,8 @@ const previewUninstallMode =
 
 export const mockInitialState: InitialState = {
   uninstallMode: previewUninstallMode,
-  defaultInstallDirUser: String.raw`C:\Users\Preview\AppData\Local\Programs\Nectar`,
-  defaultInstallDirAllUsers: String.raw`C:\Program Files\Nectar`,
+  defaultInstallDirUser: String.raw`C:\Users\Preview\AppData\Local\Programs\Portik`,
+  defaultInstallDirAllUsers: String.raw`C:\Program Files\Portik`,
   prefillInstallDir: null,
   prefillAllUsers: false,
   prefillDesktopShortcut: true,
@@ -49,7 +49,7 @@ export function mockRunInstall(): Promise<string> {
     { stage: "shortcuts", message: "Creating shortcuts..." },
     { stage: "registry", message: "Registering with Windows..." },
     { stage: "done", message: "Done" },
-  ]).then(() => String.raw`C:\Users\Preview\AppData\Local\Programs\Nectar\portik.exe`);
+  ]).then(() => String.raw`C:\Users\Preview\AppData\Local\Programs\Portik\portik.exe`);
 }
 
 export function mockRunUninstall(): Promise<void> {

@@ -1,9 +1,9 @@
 //! Desktop widgets: each one is a small borderless, transparent window that sits behind other windows.
-//! The list (kind + position) lives in the `nectar-widgets` setting and is reopened at startup.
+//! The list (kind + position) lives in the `portik-widgets` setting and is reopened at startup.
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, WebviewUrl, WebviewWindowBuilder};
 
-const KEY: &str = "nectar-widgets";
+const KEY: &str = "portik-widgets";
 const MARGIN: f64 = 10.0; // transparent edge so the card's shadow isn't clipped
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -106,7 +106,7 @@ fn store(app: &AppHandle, list: &[Widget]) {
     }
 }
 
-const PAGE_KEY: &str = "nectar-widget-page";
+const PAGE_KEY: &str = "portik-widget-page";
 
 fn current_page(app: &AppHandle) -> u32 {
     crate::utils::get_setting_str(app, PAGE_KEY).and_then(|s| s.parse().ok()).unwrap_or(0)
@@ -253,7 +253,7 @@ pub fn widget_visible(window: tauri::WebviewWindow) -> bool {
             GetWindowThreadProcessId(h, Some(&mut pid));
             let mut cloaked = 0u32;
             let _ = DwmGetWindowAttribute(h, DWMWA_CLOAKED, &mut cloaked as *mut u32 as *mut _, 4);
-            // Nectar's own windows and click-through overlays are mostly transparent, so they don't count.
+            // Portik's own windows and click-through overlays are mostly transparent, so they don't count.
             if pid != std::process::id() && cloaked == 0 && IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() && GetWindowLongW(h, GWL_EXSTYLE) as u32 & WS_EX_TRANSPARENT.0 == 0 {
                 above.extend(rect_of(h));
             }

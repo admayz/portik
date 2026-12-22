@@ -6,13 +6,13 @@ import { useT } from "../i18n";
 
 export function DockFollowTaskbar() {
   const t = useT();
-  const [on, setOn] = useState(() => localStorage.getItem("nectar-dock-follow-taskbar") === "true");
+  const [on, setOn] = useState(() => localStorage.getItem("portik-dock-follow-taskbar") === "true");
 
   const toggle = () => {
     const next = String(!on);
     setOn(!on);
-    localStorage.setItem("nectar-dock-follow-taskbar", next);
-    invoke("save_setting", { key: "nectar-dock-follow-taskbar", value: next }).catch(() => { });
+    localStorage.setItem("portik-dock-follow-taskbar", next);
+    invoke("save_setting", { key: "portik-dock-follow-taskbar", value: next }).catch(() => { });
   };
 
   return (

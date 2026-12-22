@@ -191,9 +191,9 @@ function Assistant() {
   // The quick search can ask for a tab before opening the window.
   useEffect(() => {
     const jump = () => {
-      const want = localStorage.getItem("nectar-assistant-tab");
+      const want = localStorage.getItem("portik-assistant-tab");
       if (!want) return;
-      localStorage.removeItem("nectar-assistant-tab");
+      localStorage.removeItem("portik-assistant-tab");
       setTab(want as "shares");
     };
     jump();

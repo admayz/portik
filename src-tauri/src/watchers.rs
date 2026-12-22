@@ -59,7 +59,7 @@ fn watch_streams(app: AppHandle) {
     let Ok(client) = reqwest::blocking::Client::builder().user_agent("Mozilla/5.0").timeout(Duration::from_secs(10)).build() else { return };
     let mut was_live: HashSet<String> = HashSet::new();
     loop {
-        let list: Vec<String> = crate::utils::get_setting_str(&app, "nectar-streams")
+        let list: Vec<String> = crate::utils::get_setting_str(&app, "portik-streams")
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default();
         for entry in &list {

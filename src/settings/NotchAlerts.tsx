@@ -26,14 +26,14 @@ function Switch({ icon, id, label }: { icon: LucideIcon; id: string; label: "not
 }
 
 export function NotchPomodoro() {
-  return <Switch icon={Hourglass} id="nectar-notch-pomodoro" label="notch.pomodoro" />;
+  return <Switch icon={Hourglass} id="portik-notch-pomodoro" label="notch.pomodoro" />;
 }
 
 export function NotchAlerts() {
   return (
     <>
-      <Switch icon={ListMusic} id="nectar-notch-track-popup" label="notch.trackPopup" />
-      <Switch icon={Headphones} id="nectar-notch-device-alerts" label="notch.deviceAlerts" />
+      <Switch icon={ListMusic} id="portik-notch-track-popup" label="notch.trackPopup" />
+      <Switch icon={Headphones} id="portik-notch-device-alerts" label="notch.deviceAlerts" />
     </>
   );
 }

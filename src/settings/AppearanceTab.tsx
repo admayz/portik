@@ -67,11 +67,11 @@ export function AppearanceTab({
   legacyMode,
 }: AppearanceTabProps) {
   const t = useT();
-  const [winterOn, setWinterOn] = useState(() => localStorage.getItem("nectar-theme-winter") === "true");
+  const [winterOn, setWinterOn] = useState(() => localStorage.getItem("portik-theme-winter") === "true");
   const winter = !legacyMode && winterOn;
   const toggleWinter = () => {
     setWinterOn(!winterOn);
-    saveWinterSetting("nectar-theme-winter", !winterOn);
+    saveWinterSetting("portik-theme-winter", !winterOn);
   };
   const isMaterial = !legacyMode && !winter && themeStyle === "material";
   const showCustomColor = themeMode === "custom";

@@ -38,7 +38,7 @@ export function useForecast() {
     const load = async () => {
       const loc = await resolveLocation();
       if (!loc) return;
-      const unit = localStorage.getItem("nectar-temp-unit") === "fahrenheit" ? "&temperature_unit=fahrenheit" : "";
+      const unit = localStorage.getItem("portik-temp-unit") === "fahrenheit" ? "&temperature_unit=fahrenheit" : "";
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5${unit}`;
       const j = await fetch(url).then((r) => r.json()).catch(() => null);
       if (j?.hourly) setF(parseForecast(j));

@@ -322,7 +322,7 @@ pub fn start(data_dir: Option<std::path::PathBuf>) {
         });
     }
     std::thread::Builder::new()
-        .name("nectar-monitor".into())
+        .name("portik-monitor".into())
         .spawn(|| {
             let base_mhz = crate::cpu_info::base_mhz_value();
             let (mut cpu_prev, mut proc_prev) = (None, None);
@@ -503,8 +503,8 @@ fn fps_dip_event(ema: f32, fps: u32, card: Option<crate::nvml::NvidiaLive>, seen
     if !held.is_empty() {
         ctx += &format!(" · Ekran kartı kısıtı: {}", held.join(", "));
     }
-    let nectar = top.cpu.iter().filter(|r| r.name.eq_ignore_ascii_case("portik") || r.name.eq_ignore_ascii_case("msedgewebview2")).map(|r| r.cpu).sum::<f32>() + 0.0; // an empty sum is -0.0, which prints as "%-0"
-    push_event("fps", format!("FPS {:.0} → {}", ema, fps), format!("{ctx}. En yoğun: {}. Portik ve WebView: %{:.0} CPU.", names(&top.cpu, 3, true), nectar), 0);
+    let portik = top.cpu.iter().filter(|r| r.name.eq_ignore_ascii_case("portik") || r.name.eq_ignore_ascii_case("msedgewebview2")).map(|r| r.cpu).sum::<f32>() + 0.0; // an empty sum is -0.0, which prints as "%-0"
+    push_event("fps", format!("FPS {:.0} → {}", ema, fps), format!("{ctx}. En yoğun: {}. Portik ve WebView: %{:.0} CPU.", names(&top.cpu, 3, true), portik), 0);
 }
 
 // ── Commands ────────────────────────────────────────────────────────────────────

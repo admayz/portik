@@ -44,9 +44,9 @@ export const readWeeks = async () => {
 export async function weeklyNotice() {
   const today = new Date();
   const monday = dayKey((today.getDay() + 6) % 7);
-  const shown = localStorage.getItem("nectar-week-notice");
+  const shown = localStorage.getItem("portik-week-notice");
   if (shown === monday) return;
-  localStorage.setItem("nectar-week-notice", monday);
+  localStorage.setItem("portik-week-notice", monday);
   if (!shown) return; // first week: nothing to report yet
   const { usage, input } = await readWeeks();
   const w = week(usage, input, (today.getDay() + 6) % 7 + 1); // the week that ended on Sunday

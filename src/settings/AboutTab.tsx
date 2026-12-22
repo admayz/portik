@@ -21,7 +21,7 @@ interface AboutTabProps {
   handleResetSettings: () => void;
   uninstallStatus: string;
   uninstallError?: string;
-  handleUninstallNectar: () => void;
+  handleUninstallPortik: () => void;
 }
 
 export function AboutTab({
@@ -42,7 +42,7 @@ export function AboutTab({
   handleResetSettings,
   uninstallStatus,
   uninstallError,
-  handleUninstallNectar,
+  handleUninstallPortik,
 }: AboutTabProps) {
   const t = useT();
 
@@ -127,7 +127,7 @@ export function AboutTab({
   return (
     <div className="about-tab-container">
       <div className="about-header">
-        <img src="/nectar.png" className="about-logo" alt="Portik Logo" />
+        <img src="/portik.png" className="about-logo" alt="Portik Logo" />
         <h1 className="about-title">Portik</h1>
         <p className="about-version">{t("about.version", { version: appVersion || "—" })}</p>
         <button
@@ -194,7 +194,7 @@ export function AboutTab({
           action
           divider={false}
           danger={uninstallStatus === "confirm" || uninstallStatus === "error"}
-          onClick={handleUninstallNectar}
+          onClick={handleUninstallPortik}
         />
       </div>
 

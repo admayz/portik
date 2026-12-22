@@ -11,8 +11,8 @@ type Turn = { role: "me" | "it"; text: string; failed?: boolean };
 
 // Kept here, not in the component, so closing the notch does not end the conversation.
 const load = <T,>(key: string, fallback: T): T => { try { return JSON.parse(localStorage.getItem(key) ?? "") as T; } catch { return fallback; } };
-let history: Turn[] = load("nectar-ask-turns", []);
-let session: string = load("nectar-ask-session", "");
+let history: Turn[] = load("portik-ask-turns", []);
+let session: string = load("portik-ask-session", "");
 let typed = "";
 // Something the notch was opened with: a selection to ask about, a text to translate, or a finished translation.
 export type Fill = { kind: "context" | "source" | "result"; text: string };
@@ -24,7 +24,7 @@ const CHOICES = LANGS.map((l) => ({ value: l, label: LANG_TR[l] }));
 const FROM = [{ value: "auto", label: LANG_TR.auto }, ...CHOICES];
 const TO = [{ value: "auto", label: "Otomatik (TR ⇄ EN)" }, ...CHOICES];
 // Chosen in Settings; empty means the built-in one.
-const model = () => localStorage.getItem("nectar-ask-model") || undefined;
+const model = () => localStorage.getItem("portik-ask-model") || undefined;
 let fromLang = "auto";
 let toLang = "auto";
 const LIMIT = 800;
@@ -48,7 +48,7 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
 
   useEffect(() => {
     history = turns;
-    localStorage.setItem("nectar-ask-turns", JSON.stringify(turns.slice(-30)));
+    localStorage.setItem("portik-ask-turns", JSON.stringify(turns.slice(-30)));
   }, [turns]);
   // Whatever the notch was opened with goes where it belongs.
   useEffect(() => {
@@ -106,7 +106,7 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
     setTurns((t) => [...t, { role: "me", text: context ? `«${context.slice(0, 60).replace(/\s+/g, " ")}${context.length > 60 ? "…" : ""}»  ${question}` : question }]);
     setBusy(true);
     const next = await invoke<{ text: string; session: string }>("ask_opencode", { prompt, session, model: model() }).then(
-      (a) => { session = a.session; localStorage.setItem("nectar-ask-session", JSON.stringify(session)); return { role: "it", text: a.text } as Turn; },
+      (a) => { session = a.session; localStorage.setItem("portik-ask-session", JSON.stringify(session)); return { role: "it", text: a.text } as Turn; },
       (e) => ({ role: "it", text: String(e), failed: true }) as Turn,
     );
     setTurns((t) => [...t, next]);
@@ -157,7 +157,7 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
         <span className={`ap-eyes${busy ? " on" : ""}`} aria-hidden="true"><i /><i /></span>
         <textarea ref={box} rows={1} spellCheck={false} value={draft} placeholder="Bir şey sor" onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} />
         <button onClick={addClipboard} aria-label="Panoyu ekle" title="Panodaki yazıyı ekle"><Clipboard size={16} /></button>
-        {turns.length > 0 && <button onClick={() => { setTurns([]); session = ""; localStorage.removeItem("nectar-ask-session"); }} aria-label="Sohbeti temizle" title="Sohbeti temizle"><Trash2 size={16} /></button>}
+        {turns.length > 0 && <button onClick={() => { setTurns([]); session = ""; localStorage.removeItem("portik-ask-session"); }} aria-label="Sohbeti temizle" title="Sohbeti temizle"><Trash2 size={16} /></button>}
         <button onClick={() => onTab("translate")} aria-label="Çeviri" title="Çeviri (Alt+Shift+Y)"><Languages size={17} /></button>
       </div>
       {context && <div className="ap-chip"><span>{context}</span><button onClick={() => setContext("")} aria-label="Kaldır"><X size={13} /></button></div>}

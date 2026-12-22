@@ -1,4 +1,4 @@
-//! Downloads: Mister Download Manager (GPL-3.0) runs without a window as the engine, Nectar draws it.
+//! Downloads: Mister Download Manager (GPL-3.0) runs without a window as the engine, Portik draws it.
 //! It is started when needed and stopped again once nothing is downloading and the window is closed.
 //! Talked to over its aria2-compatible RPC on this computer only.
 //!
@@ -54,13 +54,13 @@ fn browser_mode(app: &AppHandle) -> bool {
     data_dir(app).is_ok_and(|d| d.join("browser-on").exists())
 }
 
-/// The engine lives in an `mdm` folder next to Nectar.
+/// The engine lives in an `mdm` folder next to Portik.
 /// Phone access: the engine's web page, open to the home network (devices still pair with a code).
 fn phone_mode(app: &AppHandle) -> bool {
     data_dir(app).is_ok_and(|d| d.join("phone-on").exists())
 }
 
-/// The engine stays up while something outside Nectar may add downloads.
+/// The engine stays up while something outside Portik may add downloads.
 fn serving(app: &AppHandle) -> bool {
     browser_mode(app) || phone_mode(app)
 }
@@ -134,7 +134,7 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-/// Kept in a file, so a Nectar that restarted can still talk to the engine it left running.
+/// Kept in a file, so a Portik that restarted can still talk to the engine it left running.
 fn secret(app: &AppHandle) -> Result<String, String> {
     let file = data_dir(app)?.join("portik-secret");
     if let Some(s) = std::fs::read_to_string(&file).ok().filter(|s| s.len() == 32) {
@@ -240,7 +240,7 @@ fn waiting_for_start(app: &AppHandle) -> bool {
     !in_window(start, minutes(&q.stop), minutes(&now).unwrap_or(0))
 }
 
-/// A Windows scheduled task that wakes the computer at the start time (it runs nothing: the awake Nectar does the rest).
+/// A Windows scheduled task that wakes the computer at the start time (it runs nothing: the awake Portik does the rest).
 /// It exists only while the scheduler is on and "wake" is ticked.
 fn sync_wake(app: &AppHandle) {
     let q = queue(app);
@@ -353,7 +353,7 @@ fn scheduler(app: AppHandle) {
                     if inside != Some(inw) {
                         let first = inside.is_none();
                         inside = Some(inw);
-                        // A Nectar that just started does not resume what the person paused by hand.
+                        // A Portik that just started does not resume what the person paused by hand.
                         if inw {
                             hold_videos(false);
                             if !first && ensure(&app).is_ok() {
@@ -882,7 +882,7 @@ fn save_videos(app: &AppHandle) {
     let _ = std::fs::write(dir.join("videos.json"), serde_json::to_vec(&list).unwrap_or_default());
 }
 
-/// Videos left unfinished when Nectar closed start over (their tool cannot pick a half file up).
+/// Videos left unfinished when Portik closed start over (their tool cannot pick a half file up).
 fn restore_videos(app: &AppHandle) {
     let Ok(dir) = data_dir(app) else { return };
     let list: Vec<Spec> = std::fs::read(dir.join("videos.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
@@ -1024,7 +1024,7 @@ fn sort_outside(app: &AppHandle, secret: &str) {
 }
 
 /// Freezes or thaws a process and everything it started. Ending the tool would start the video over; this keeps its place.
-/// ponytail: kept only while Nectar runs, like the video job itself.
+/// ponytail: kept only while Portik runs, like the video job itself.
 fn suspend_tree(root: u32, on: bool) {
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
@@ -1208,7 +1208,7 @@ fn watch(app: AppHandle, secret: String) {
     });
 }
 
-/// An engine left running by the Nectar before this one is picked up again, so it still gets stopped.
+/// An engine left running by the Portik before this one is picked up again, so it still gets stopped.
 pub fn start(app: AppHandle) {
     held_load(&app);
     timed_load(&app);
@@ -1939,7 +1939,7 @@ fn start_timed(app: &AppHandle) {
 const VT: &str = "https://www.virustotal.com/api/v3/files/";
 
 fn vt_entry() -> Result<keyring::Entry, String> {
-    crate::utils::renamed_secret("com.admayz.portik", "com.kua8.nectar", "virustotal")
+    keyring::Entry::new("com.admayz.portik", "virustotal").map_err(|e| e.to_string())
 }
 
 #[tauri::command]

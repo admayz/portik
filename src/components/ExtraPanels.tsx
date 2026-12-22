@@ -164,8 +164,8 @@ export function SummaryPanel({ hour12, weather, battery, events }: {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-  const [note, setNote] = useState(() => localStorage.getItem("nectar-quick-note") ?? "");
-  const saveNote = (v: string) => { setNote(v); localStorage.setItem("nectar-quick-note", v); };
+  const [note, setNote] = useState(() => localStorage.getItem("portik-quick-note") ?? "");
+  const saveNote = (v: string) => { setNote(v); localStorage.setItem("portik-quick-note", v); };
   const next = events
     .filter((e) => e.end > now.getTime() && e.start < now.getTime() + 48 * 3600_000)
     .sort((a, b) => a.start - b.start)[0];
@@ -210,7 +210,7 @@ export function SummaryPanel({ hour12, weather, battery, events }: {
         )}
         <span className="sum-chip sum-event">
           {next
-            ? <><i style={{ background: next.color ?? "var(--nectar-accent, #0a84ff)" }} />{when(next)} · {next.title}</>
+            ? <><i style={{ background: next.color ?? "var(--portik-accent, #0a84ff)" }} />{when(next)} · {next.title}</>
             : "Yaklaşan etkinlik yok"}
         </span>
       </div>
@@ -312,7 +312,7 @@ export function useLyricsTranslation(title: string, artist: string, lyrics: Lyri
   useEffect(() => {
     if (!on || !lines?.length || lyricsTr.has(key)) return;
     lyricsTr.set(key, []);
-    invoke<string[]>("translate_lines", { lines, model: localStorage.getItem("nectar-ask-model") || undefined })
+    invoke<string[]>("translate_lines", { lines, model: localStorage.getItem("portik-ask-model") || undefined })
       .then((r) => lyricsTr.set(key, r), () => lyricsTr.delete(key))
       .then(() => setLoaded((n) => n + 1));
   }, [key, on, lines?.length]);

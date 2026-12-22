@@ -115,7 +115,7 @@ fn upload_files(app: AppHandle, paths: Vec<std::path::PathBuf>, days: u32) {
     });
 }
 
-/// A file Nectar made itself (a screen recording).
+/// A file Portik made itself (a screen recording).
 pub fn share_file(app: AppHandle, path: std::path::PathBuf, days: u32) {
     upload_files(app, vec![path], days);
 }

@@ -1,6 +1,6 @@
 //! FPS of the window in front, counted from DXGI and D3D9 "present" events (ETW), the same source PresentMon uses.
 //! Windows only lets administrators and the "Performance Log Users" group start such a trace, so without that
-//! membership the command reports `denied` and Nectar shows how to fix it. The trace runs only while a widget asks.
+//! membership the command reports `denied` and Portik shows how to fix it. The trace runs only while a widget asks.
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
@@ -150,7 +150,7 @@ fn manage() {
         *c = None;
     }
     set_state(|s| *s = Fps::default());
-    let consumer = std::thread::Builder::new().name("nectar-fps".into()).spawn(move || {
+    let consumer = std::thread::Builder::new().name("portik-fps".into()).spawn(move || {
         if let Err(e) = run_session() {
             set_state(|s| s.error = Some(e));
         }
@@ -187,7 +187,7 @@ pub fn get_fps() -> Fps {
     LAST_ASK.store(now_ms(), Ordering::Relaxed);
     // A trace that was refused is not retried on every poll; it is tried again once nobody has asked for a while.
     if !RUNNING.swap(true, Ordering::SeqCst) {
-        std::thread::Builder::new().name("nectar-fps-mgr".into()).spawn(manage).ok();
+        std::thread::Builder::new().name("portik-fps-mgr".into()).spawn(manage).ok();
     }
     STATE.lock().map(|s| s.clone()).unwrap_or_default()
 }

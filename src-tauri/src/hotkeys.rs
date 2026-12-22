@@ -9,16 +9,16 @@ use windows::Win32::UI::WindowsAndMessaging::{GetMessageW, PeekMessageW, PostThr
 use windows::Win32::Foundation::{LPARAM, WPARAM};
 
 const HOTKEYS: [(i32, &str, &str); 2] = [
-    (1, "nectar-notch-hotkey", "notch-hotkey-toggle"),
-    (2, "nectar-notch-cycle-hotkey", "notch-hotkey-cycle"),
+    (1, "portik-notch-hotkey", "notch-hotkey-toggle"),
+    (2, "portik-notch-cycle-hotkey", "notch-hotkey-cycle"),
 ];
 const RELOAD: u32 = WM_APP + 1;
 
 static THREAD_ID: AtomicU32 = AtomicU32::new(0);
 
 /// Opens the clipboard history: Alt and the key left of "1" (" on a Turkish keyboard, ` on a US one), unless
-/// `nectar-clipboard-hotkey` in the settings file names another shortcut.
-const CLIPBOARD: (i32, &str) = (3, "nectar-clipboard-hotkey");
+/// `portik-clipboard-hotkey` in the settings file names another shortcut.
+const CLIPBOARD: (i32, &str) = (3, "portik-clipboard-hotkey");
 
 fn register_clipboard(app: &AppHandle) {
     if crate::utils::get_setting_str(app, CLIPBOARD.1).is_some_and(|s| !s.trim().is_empty()) {
@@ -31,9 +31,9 @@ fn register_clipboard(app: &AppHandle) {
     }
 }
 
-/// Quick search: `nectar-search-hotkey` in the settings file, else Alt+Space, else (another launcher has it)
+/// Quick search: `portik-search-hotkey` in the settings file, else Alt+Space, else (another launcher has it)
 /// Shift+Alt+Space.
-const SEARCH: (i32, &str) = (4, "nectar-search-hotkey");
+const SEARCH: (i32, &str) = (4, "portik-search-hotkey");
 /// Screenshot: Print Screen and Alt+Shift+S. Both, because the Snipping Tool or Lightshot can swallow Print Screen
 /// even after it registers here (and Lightshot's Ctrl+Print Screen uploads the screen, so that one is left alone).
 const SHOT: i32 = 5;
@@ -77,14 +77,14 @@ fn register_or(app: &AppHandle, id: i32, setting: &str, what: &str, default: (HO
 fn register_shot(app: &AppHandle) {
     register_first(SHOT, "screenshot (Print Screen)", &[(HOT_KEY_MODIFIERS(0), VK_SNAPSHOT.0 as u32)]);
     let alt_shift = |c: char| (MOD_ALT | MOD_SHIFT, c as u32);
-    register_or(app, SHOT_ALT, "nectar-shot-hotkey", "screenshot (Alt+Shift+S)", alt_shift('S'));
-    register_or(app, COLOR, "nectar-color-hotkey", "colour picker (Alt+Shift+C)", alt_shift('C'));
-    register_or(app, TRANSLATE, "nectar-translate-hotkey", "screen translation (Alt+Shift+T)", alt_shift('T'));
-    register_or(app, TRANSLATE_SELECTION, "nectar-selection-hotkey", "selection translation (Alt+Shift+D)", alt_shift('D'));
-    register_or(app, RECORD, "nectar-record-hotkey", "screen recording (Alt+Shift+V)", alt_shift('V'));
-    register_or(app, DOWNLOADS, "nectar-downloads-hotkey", "downloads (Alt+Shift+I)", alt_shift('I'));
-    register_or(app, TYPED, "nectar-typed-hotkey", "typed translation (Alt+Shift+Y)", alt_shift('Y'));
-    register_or(app, ASK, "nectar-ask-hotkey", "asking a question (Alt+Shift+A)", alt_shift('A'));
+    register_or(app, SHOT_ALT, "portik-shot-hotkey", "screenshot (Alt+Shift+S)", alt_shift('S'));
+    register_or(app, COLOR, "portik-color-hotkey", "colour picker (Alt+Shift+C)", alt_shift('C'));
+    register_or(app, TRANSLATE, "portik-translate-hotkey", "screen translation (Alt+Shift+T)", alt_shift('T'));
+    register_or(app, TRANSLATE_SELECTION, "portik-selection-hotkey", "selection translation (Alt+Shift+D)", alt_shift('D'));
+    register_or(app, RECORD, "portik-record-hotkey", "screen recording (Alt+Shift+V)", alt_shift('V'));
+    register_or(app, DOWNLOADS, "portik-downloads-hotkey", "downloads (Alt+Shift+I)", alt_shift('I'));
+    register_or(app, TYPED, "portik-typed-hotkey", "typed translation (Alt+Shift+Y)", alt_shift('Y'));
+    register_or(app, ASK, "portik-ask-hotkey", "asking a question (Alt+Shift+A)", alt_shift('A'));
 }
 
 fn register(app: &AppHandle, id: i32, setting: &str) {

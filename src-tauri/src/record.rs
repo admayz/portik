@@ -1,7 +1,7 @@
 //! Screen recording: the chosen part of the screen, with the pointer and without sound, as an H.264 MP4 in
-//! Videos\Nectar. Frames are copied from the screen and handed to Windows' own encoder, so nothing is installed
+//! Videos\Portik. Frames are copied from the screen and handed to Windows' own encoder, so nothing is installed
 //! and nothing runs unless a recording does. A small window with a stop button stays out of the picture.
-//! ponytail: closing Nectar mid-recording leaves an unfinished file; finalise on exit if that ever matters.
+//! ponytail: closing Portik mid-recording leaves an unfinished file; finalise on exit if that ever matters.
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;

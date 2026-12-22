@@ -204,9 +204,9 @@ fn main() {
             focus_app_windows,
             close_window,
             end_task,
-            quit_nectar,
-            restart_nectar,
-            uninstall_nectar,
+            quit_portik,
+            restart_portik,
+            uninstall_portik,
             get_diagnostics,
             open_log_folder,
             set_hitbox_logging,
@@ -398,8 +398,8 @@ fn main() {
             // Crash-recovery: if a previous session was force-killed while the native
             // taskbar was hidden, restore it now. Runs before the frontend re-hides it
             // (init_dock fires after a delay), so the flag must be removed first.
-            if std::env::var_os("NECTAR_RESTARTING").is_some() {
-                std::env::remove_var("NECTAR_RESTARTING");
+            if std::env::var_os("PORTIK_RESTARTING").is_some() {
+                std::env::remove_var("PORTIK_RESTARTING");
                 RELAUNCHED.store(true, Ordering::Relaxed);
             } else if taskbar_marker_exists() {
                 RELAUNCHED.store(true, Ordering::Relaxed);
@@ -559,7 +559,7 @@ fn main() {
                             }
                             if let Some(w) = ah.get_webview_window("settings") { let _ = w.destroy(); }
                             if let Some(w) = ah.get_webview_window("calendar") { let _ = w.destroy(); }
-                            std::env::set_var("NECTAR_RESTARTING", "1");
+                            std::env::set_var("PORTIK_RESTARTING", "1");
                             close_single_instance_handles();
 
                             ah.restart();

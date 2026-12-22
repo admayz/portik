@@ -1,5 +1,5 @@
 /* Toolbox window, drawn like Settings: quiet sidebar with an accent bar, tinted icon tiles. Frame from Calendar.css. */
-.dt { --dt-line: rgba(128, 128, 128, 0.18); --dt-fill: rgba(128, 128, 128, 0.09); --dt-accent: var(--nectar-highlight, #5b8cff); }
+.dt { --dt-line: rgba(128, 128, 128, 0.18); --dt-fill: rgba(128, 128, 128, 0.09); --dt-accent: var(--portik-highlight, #5b8cff); }
 .dt-body { flex: 1; min-height: 0; display: flex; }
 .dt nav, .dt main { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--dt-line) transparent; }
 .dt nav { width: 196px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 14px; }

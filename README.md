@@ -12,7 +12,6 @@
 
 </div>
 
-Portik, [kua8/Nectar](https://github.com/kua8/Nectar) projesinin (1.14.0) üzerine kurulu kişisel bir sürümdür. Aşağıdaki "Bu sürümde eklenenler" bölümü Portik'e özeldir.
 
 ## Ekranlar
 
@@ -98,7 +97,7 @@ Alanı seçin, işaretleyin, kopyalayın ya da kaydedin.
 - Kopyalanan görüntü pano geçmişine de düşer.
 
 ### 🎬 Ekran kaydı
-`Alt` + `Shift` + `V`: alanı seçin, kayıt başlar (ya da ekran görüntüsü araç çubuğundaki kamera düğmesi). Aynı kısayol veya **Durdur** ile biter. Video `Videolar\Nectar` içine MP4 olarak kaydedilir; çıkan küçük pencereden 1 ya da 7 günlük bağlantı alınır. **Ses kaydedilmez**, en fazla 5 dakika.
+`Alt` + `Shift` + `V`: alanı seçin, kayıt başlar (ya da ekran görüntüsü araç çubuğundaki kamera düğmesi). Aynı kısayol veya **Durdur** ile biter. Video `Videolar\Portik` içine MP4 olarak kaydedilir; çıkan küçük pencereden 1 ya da 7 günlük bağlantı alınır. **Ses kaydedilmez**, en fazla 5 dakika.
 
 ### ⬇️ İndirmeler
 `Alt` + `Shift` + `I` (ya da aramada "indirmeler"): bağlantı ya da magnet yapıştırın, `.torrent` dosyası ekleyin. Liste ilerlemeyi ve hızı gösterir; duraklat, devam et, klasörde göster, listeden kaldır. İndirme sürerken çentiğin altında ince bir çizgi görünür, bitince kart çıkar. Dosyalar İndirilenler klasörüne gelir.
@@ -162,7 +161,7 @@ Betik Cloudflare'e giriş ister, depoyu ve [Worker](share/worker.js)'ı kurar, a
 
 ## Gizlilik
 
-Verileriniz `%APPDATA%\com.kua8.nectar` içinde, kendi bilgisayarınızda durur. İnternete çıkan özellikler:
+Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda durur. İnternete çıkan özellikler:
 - **Şarkı tanıma:** sesin parmak izini Shazam sunucusuna gönderir (sesin kendisini değil).
 - **Bağlantı al:** yalnız düğmeye bastığınızda seçtiğiniz görüntüyü kendi sunucunuza yükler; bağlantıyı bilen herkes görebilir.
 - **Çevir:** yalnız düğmeye bastığınızda, görüntüden okunan yazı kendi Worker'ınıza gider (görüntü gitmez).
@@ -181,7 +180,7 @@ bun install
 bun run tauri build --no-bundle
 ```
 
-Çıkan dosya: `src-tauri\target\release\nectar.exe`.
+Çıkan dosya: `src-tauri\target\release\portik.exe`.
 
 > Ayarlardaki **Auto Update** kapalı kalmalı: açılırsa bu çatalın üzerine resmi sürümü kurar.
 
@@ -201,11 +200,10 @@ bun scripts/clip-actions.check.ts
 
 ## Ayarlar
 
-`settings.json` içinden kısayollar değiştirilebilir: `nectar-search-hotkey`, `nectar-clipboard-hotkey`. Diğer ayarlar için [SETTINGS.md](SETTINGS.md).
+`settings.json` içinden kısayollar değiştirilebilir: `portik-search-hotkey`, `portik-clipboard-hotkey`. Diğer ayarlar için [SETTINGS.md](SETTINGS.md).
 
 ## Lisans ve teşekkür
 
 [GPLv3](LICENSE).
-- [Nectar](https://github.com/kua8/Nectar): kua8 ve katkıda bulunanlar
-- [Bloom](https://github.com/SehajveerSingh2005/bloom): Sehajveer Singh, Nectar'ın çıkış noktası
+- [Bloom](https://github.com/SehajveerSingh2005/bloom): Sehajveer Singh, Portik'ın çıkış noktası
 - [SongRec](https://github.com/marin-m/SongRec): şarkı tanıma algoritması (GPL-3.0)

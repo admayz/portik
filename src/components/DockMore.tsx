@@ -86,13 +86,13 @@ export function DesktopDots() {
 /* ── Focus mode ───────────────────────────────────────────────────── */
 
 /** Shared with the notch through localStorage (same origin): it skips cards, the dock skips badges. */
-export const focusOn = () => localStorage.getItem("nectar-focus") === "1";
+export const focusOn = () => localStorage.getItem("portik-focus") === "1";
 
 export function useFocus() {
   const [on, setOn] = useState(focusOn);
   const toggle = () => {
     const next = !on;
-    localStorage.setItem("nectar-focus", next ? "1" : "0");
+    localStorage.setItem("portik-focus", next ? "1" : "0");
     invoke("set_toasts_enabled", { enabled: !next }).catch(() => { });
     setOn(next);
   };
@@ -138,7 +138,7 @@ export const ToolIcons = { Camera, ClipboardList, Moon };
 export type FolderApp = { name: string; path: string; icon: string | null; args?: string; executable?: string };
 export type Folder = { id: string; name: string; apps: FolderApp[] };
 
-const FOLDERS_KEY = "nectar-dock-folders";
+const FOLDERS_KEY = "portik-dock-folders";
 
 export function useFolders() {
   const [folders, setFolders] = useState<Folder[]>(() => { try { return JSON.parse(localStorage.getItem(FOLDERS_KEY) || "[]"); } catch { return []; } });
@@ -202,7 +202,7 @@ export function FolderPopover({ folder, anchor, containerRef, onClose, onOpen, o
 
 /* ── Clock: month calendar + notification list ────────────────────── */
 
-const LOG_KEY = "nectar-dock-toast-log";
+const LOG_KEY = "portik-dock-toast-log";
 type Logged = ToastItem & { at: number };
 
 /** Every notification card the app showed, newest first. The dock window is always running, so it keeps its own log. */
@@ -301,7 +301,7 @@ const WIDGET_STYLES = [
   { id: "liquid", label: "Sıvı cam" },
   { id: "solid", label: "Düz" },
 ];
-const STYLE_KEY = "nectar-widget-style";
+const STYLE_KEY = "portik-widget-style";
 
 /** The widget library: pick the look once for every widget, then add widgets and drag them where you want. */
 export function WidgetsPopover({ anchor, containerRef, onClose }: { anchor: DOMRect; containerRef: RefObject<HTMLDivElement | null>; onClose: () => void }) {

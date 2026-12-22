@@ -104,7 +104,7 @@ fn create_task() -> bool {
     for unit in xml.encode_utf16() {
         bytes.extend_from_slice(&unit.to_le_bytes());
     }
-    let path = std::env::temp_dir().join("nectar-logon-task.xml");
+    let path = std::env::temp_dir().join("portik-logon-task.xml");
     if std::fs::write(&path, bytes).is_err() {
         return false;
     }
