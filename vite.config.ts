@@ -47,6 +47,7 @@ export default defineConfig(async () => ({
         clipboard: "clipboard.html",
         search: "search.html",
         translate: "translate.html",
+        devtools: "devtools.html",
         shot: "shot.html",
         downloads: "downloads.html",
       },

@@ -8,7 +8,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Activity, AlarmClock, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Globe, Languages, Link2, Pipette, QrCode, Search, TextQuote, Trash2, Video, Download } from "lucide-react";
+import { Activity, AlarmClock, Braces, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Globe, Languages, Link2, Pipette, QrCode, Search, TextQuote, Trash2, Video, Download } from "lucide-react";
 import { AppIcon } from "./components/AppIcon";
 import { initTheme } from "./theme";
 import { calculate, convertUnit, moneyQuestion, plain } from "./quickCalc";
@@ -48,6 +48,7 @@ const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["Dosya paylaş (1 gün)", "bağlantı yükle upload gönder", <FileUp size={18} />, () => invoke("share_pick", { days: 1 })],
   ["Dosya paylaş (7 gün)", "bağlantı yükle upload gönder", <FileUp size={18} />, () => invoke("share_pick", { days: 7 })],
   ["Paylaşımlarım", "bağlantı link paylaşım", <Link2 size={18} />, () => { localStorage.setItem("nectar-assistant-tab", "shares"); return invoke("open_assistant_window"); }],
+  ["Geliştirici araçları", "json base64 jwt hash uuid cron şifre parola lorem timestamp zaman devtools", <Braces size={18} />, () => invoke("open_devtools_window")],
   ["Sistem asistanı", "özet kullanım bellek temizlik", <Activity size={18} />, () => invoke("open_assistant_window")],
 ];
 

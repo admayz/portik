@@ -6,6 +6,55 @@
 import { uiLanguage } from "./i18n";
 
 const PAIRS = `
+Geliştirici araçları ~ Developer tools
+JSON, Base64, hash, UUID… ~ JSON, Base64, hash, UUID…
+Zaman damgası ~ Timestamp
+Şifre ~ Password
+Zaman damgası ya da tarih ~ Timestamp or date
+Şimdi ~ Now
+Tarih okunamadı ~ Could not read the date
+Yerel saat ~ Local time
+Saniye ~ Seconds
+Milisaniye ~ Milliseconds
+Cron ifadesi (5 ya da 6 bölüm) ~ Cron expression (5 or 6 fields)
+Tarih sayısı ~ Number of dates
+Açıklama ~ Description
+Sonraki zamanlar ~ Next times
+Kodla ~ Encode
+Çöz ~ Decode
+Girdi ~ Input
+Çıktı ~ Output
+Geçerli bir Base64 metni değil ~ Not valid Base64
+Belirteç ~ Token
+Geçerli bir JWT değil ~ Not a valid JWT
+Süresi dolmuş ~ Expired
+Geçerlilik sonu ~ Valid until
+İmza doğrulanmaz, yalnızca içerik çözülür. ~ The signature is not checked, only the contents are decoded.
+Başlık ~ Header
+Yük ~ Payload
+Girinti ~ Indent
+2 boşluk ~ 2 spaces
+4 boşluk ~ 4 spaces
+Sekme ~ Tab
+Tek satır ~ One line
+Anahtarları sırala ~ Sort keys
+Çok büyük sayılar yuvarlandı; çıktıyı kopyalamadan önce kontrol et. ~ Very large numbers were rounded; check the output before copying.
+Büyük harf ~ Uppercase
+Küçük harf ~ Lowercase
+Rakam ~ Digits
+Özel karakter ~ Symbols
+Uzunluk ~ Length
+Adet ~ Count
+Hariç tutulacak karakterler ~ Characters to leave out
+Yeniden oluştur ~ Generate again
+Parolalar ~ Passwords
+Kopyalanan parola pano geçmişine yazılmaz. ~ A copied password is not written to clipboard history.
+Tireli ~ Dashes
+Tür ~ Type
+Kelime ~ Words
+Cümle ~ Sentences
+Paragraf ~ Paragraphs
+'Lorem ipsum…' ile başla ~ Start with 'Lorem ipsum…'
 Yanıt okunamadı ~ Could not read the response
 Kullanıcı klasörü bulunamadı ~ User folder not found
 Claude Code girişi bulunamadı (Claude Code ile bir kez giriş yap) ~ Claude Code sign-in not found (sign in once with Claude Code)

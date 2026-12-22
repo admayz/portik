@@ -645,6 +645,22 @@ pub fn copy_to_clipboard(text: String) -> bool {
     ok
 }
 
+/// Like `copy_to_clipboard`, but marked so neither our history nor Windows' keeps it: for generated passwords.
+#[tauri::command]
+pub fn copy_secret(text: String) -> bool {
+    if !open() {
+        return false;
+    }
+    unsafe {
+        let _ = EmptyClipboard();
+        // The mark goes first: without it the text must not be there at all.
+        let ok = put(RegisterClipboardFormatW(w!("ExcludeClipboardContentFromMonitorProcessing")), &[0]).is_some()
+            && put(CF_UNICODETEXT, &wide_bytes(&text)).is_some();
+        let _ = CloseClipboard();
+        ok
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

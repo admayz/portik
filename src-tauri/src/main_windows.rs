@@ -366,6 +366,8 @@ fn main() {
             crate::cleanup::cleanup_scan,
             crate::cleanup::cleanup_run,
             crate::monitor::open_assistant_window,
+            on_demand_windows::open_devtools_window,
+            crate::clipboard::copy_secret,
             crate::claude_usage::open_claude_usage_window,
             crate::widgets::add_widget,
             crate::widgets::get_widget_page,

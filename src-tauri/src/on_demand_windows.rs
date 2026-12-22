@@ -14,6 +14,7 @@ pub const CLIPBOARD: &str = "clipboard";
 pub const SEARCH: &str = "search";
 pub const TRANSLATE: &str = "translate";
 pub const DOWNLOADS: &str = "downloads";
+pub const DEVTOOLS: &str = "devtools";
 /// The screenshot overlay: one whole screen.
 pub const SHOT: &str = "shot";
 
@@ -31,6 +32,7 @@ static SEARCH_BUILDING: AtomicBool = AtomicBool::new(false);
 static TRANSLATE_BUILDING: AtomicBool = AtomicBool::new(false);
 static DOWNLOADS_BUILDING: AtomicBool = AtomicBool::new(false);
 static SHOT_BUILDING: AtomicBool = AtomicBool::new(false);
+static DEVTOOLS_BUILDING: AtomicBool = AtomicBool::new(false);
 static WAITING_FOR_PAINT: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
 
 const PAINT_WAIT: Duration = Duration::from_millis(2500);
@@ -146,6 +148,16 @@ const DOWNLOADS_SPEC: Spec = Spec {
     min_height: 320.0,
 };
 
+const DEVTOOLS_SPEC: Spec = Spec {
+    label: DEVTOOLS,
+    url: "devtools.html",
+    title: "Portik developer tools",
+    width: 820.0,
+    height: 640.0,
+    min_width: 620.0,
+    min_height: 440.0,
+};
+
 fn spec_for(label: &str) -> Option<&'static Spec> {
     match label {
         SETTINGS => Some(&SETTINGS_SPEC),
@@ -157,6 +169,7 @@ fn spec_for(label: &str) -> Option<&'static Spec> {
         TRANSLATE => Some(&TRANSLATE_SPEC),
         SHOT => Some(&SHOT_SPEC),
         DOWNLOADS => Some(&DOWNLOADS_SPEC),
+        DEVTOOLS => Some(&DEVTOOLS_SPEC),
         _ => None,
     }
 }
@@ -172,6 +185,7 @@ fn building_flag(label: &str) -> Option<&'static AtomicBool> {
         TRANSLATE => Some(&TRANSLATE_BUILDING),
         SHOT => Some(&SHOT_BUILDING),
         DOWNLOADS => Some(&DOWNLOADS_BUILDING),
+        DEVTOOLS => Some(&DEVTOOLS_BUILDING),
         _ => None,
     }
 }
@@ -389,6 +403,11 @@ fn set_suspended(win: &WebviewWindow, suspend: bool) {
             let _ = core.Resume();
         }
     });
+}
+
+#[tauri::command]
+pub fn open_devtools_window(app: AppHandle) {
+    open(&app, DEVTOOLS);
 }
 
 /// A popup asking to be put away.
