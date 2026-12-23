@@ -6,6 +6,16 @@
 import { uiLanguage } from "./i18n";
 
 const PAIRS = `
+İndirme, ekran, çeviri ve diğer araçlar ~ Downloads, screen, translation and other tools
+Başlangıç, dil, saat ve bellek ~ Startup, language, clock and memory
+Tema, renk, saydamlık ve ölçek ~ Theme, colour, opacity and scale
+Sayfalar, müzik, takvim ve uyarılar ~ Pages, music, calendar and alerts
+Görünüm, davranış ve düğmeler ~ Look, behaviour and buttons
+Ses ve parlaklık göstergeleri ~ Volume and brightness indicators
+Sürüm, yedek ve sıfırlama ~ Version, backup and reset
+Günlükler ve sorun giderme ~ Logs and troubleshooting
+Parçalar ~ Parts
+Diğer ~ Other
 Araç ara ~ Search tools
 Dönüştür ~ Convert
 İncele ~ Inspect

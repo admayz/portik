@@ -1,6 +1,6 @@
 import "./uiEnglish";
 import './platform';
-import { StrictMode, useState, useEffect } from "react";
+import { StrictMode, useState, useEffect, Fragment } from "react";
 import { createRoot } from "react-dom/client";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
@@ -29,15 +29,15 @@ import "./Settings.css";
 
 const appWindow = getCurrentWebviewWindow();
 
-const TABS: { id: SettingsTab; labelKey: string; icon: typeof Settings }[] = [
-  { id: "tools", labelKey: "tabs.tools", icon: LayoutGrid },
-  { id: "general", labelKey: "tabs.general", icon: Settings },
-  { id: "appearance", labelKey: "tabs.appearance", icon: Palette },
-  { id: "notch", labelKey: "tabs.notch", icon: PanelTop },
-  { id: "dock", labelKey: "tabs.dock", icon: Monitor },
-  { id: "overlays", labelKey: "tabs.overlays", icon: Layers },
-  { id: "about", labelKey: "tabs.about", icon: Info },
-  { id: "diagnostics", labelKey: "tabs.diagnostics", icon: Bug },
+const TABS: { id: SettingsTab; labelKey: string; icon: typeof Settings; color: string; desc: string; group?: string }[] = [
+  { id: "tools", labelKey: "tabs.tools", icon: LayoutGrid, color: "#5b8cff", desc: "İndirme, ekran, çeviri ve diğer araçlar", group: "Portik" },
+  { id: "general", labelKey: "tabs.general", icon: Settings, color: "#94a3b8", desc: "Başlangıç, dil, saat ve bellek", group: "Uygulama" },
+  { id: "appearance", labelKey: "tabs.appearance", icon: Palette, color: "#f472b6", desc: "Tema, renk, saydamlık ve ölçek" },
+  { id: "notch", labelKey: "tabs.notch", icon: PanelTop, color: "#a78bfa", desc: "Sayfalar, müzik, takvim ve uyarılar", group: "Parçalar" },
+  { id: "dock", labelKey: "tabs.dock", icon: Monitor, color: "#34d399", desc: "Görünüm, davranış ve düğmeler" },
+  { id: "overlays", labelKey: "tabs.overlays", icon: Layers, color: "#fbbf24", desc: "Ses ve parlaklık göstergeleri" },
+  { id: "about", labelKey: "tabs.about", icon: Info, color: "#22d3ee", desc: "Sürüm, yedek ve sıfırlama", group: "Diğer" },
+  { id: "diagnostics", labelKey: "tabs.diagnostics", icon: Bug, color: "#f87171", desc: "Günlükler ve sorun giderme" },
 ];
 
 function SettingsApp() {
@@ -129,23 +129,31 @@ function SettingsApp() {
       <div className="settings-body">
         <div className="settings-sidebar">
           <SettingsSearchBox query={query} setQuery={setQuery} onEnter={() => hits[0] && pick(hits[0])} />
-          {TABS.map(({ id, labelKey, icon: Icon }) => (
-            <button
-              key={id}
-              className={`sidebar-tab ${activeTab === id || (id === "notch" && activeTab === "calendar-sync") ? "active" : ""}`}
-              onClick={() => setActiveTab(id)}
-            >
-              <div className="sidebar-tab-icon">
-                <Icon size={14} strokeWidth={1.5} />
-              </div>
-              <span>{t(labelKey)}</span>
-            </button>
+          {TABS.map(({ id, labelKey, icon: Icon, color, group }) => (
+            <Fragment key={id}>
+              {group && <h2 className="sidebar-group">{group}</h2>}
+              <button
+                className={`sidebar-tab ${activeTab === id || (id === "notch" && activeTab === "calendar-sync") ? "active" : ""}`}
+                style={{ ["--tool" as string]: color }}
+                onClick={() => setActiveTab(id)}
+              >
+                <div className="sidebar-tab-icon">
+                  <Icon size={14} strokeWidth={1.75} />
+                </div>
+                <span>{t(labelKey)}</span>
+              </button>
+            </Fragment>
           ))}
         </div>
 
         <div className="settings-content">
           {query.trim() && <SearchResults hits={hits} query={query} onPick={pick} />}
-          {!query.trim() && activeTab !== "calendar-sync" && <h1 className="page-title">{t(`tabs.${activeTab}`)}</h1>}
+          {!query.trim() && TABS.filter((tab) => tab.id === activeTab).map(({ id, labelKey, icon: Icon, color, desc }) => (
+            <header key={id} className="page-head" style={{ ["--tool" as string]: color }}>
+              <span className="page-tile"><Icon size={20} strokeWidth={1.75} /></span>
+              <div><h1 className="page-title">{t(labelKey)}</h1><p>{desc}</p></div>
+            </header>
+          ))}
           {!query.trim() && activeTab === "tools" && <ToolsTab />}
           {!query.trim() && activeTab === "general" && (
             <GeneralTab
