@@ -77,7 +77,7 @@ Sayfaların sırası ve kontrol merkezindeki düğmeler ayarlardan değiştirili
 
 ## Dock
 
-Görev çubuğunun yerine geçebilen geniş bir dock.
+Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava durumu, sanal masaüstleri, Başlat ve uygulamalar, sistem simgeleri, saat ve bildirimler.
 
 <img src="docs/screenshots/dock.png" width="860" alt="Dock" />
 

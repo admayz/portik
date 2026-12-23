@@ -77,7 +77,7 @@ The notch also shows cards on its own: track changed, download finished, microph
 
 ## Dock
 
-A wide dock that can replace the taskbar.
+A wide dock that can replace the taskbar: power button, weather, virtual desktops, Start and apps, system icons, clock and notifications.
 
 <img src="docs/screenshots/dock.png" width="860" alt="Dock" />
 
