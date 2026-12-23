@@ -2027,6 +2027,8 @@ pub fn save_pinned_apps(app: AppHandle, apps: Vec<AppInfo>) -> Result<(), String
     };
     let path = dir.join(file);
     if let Some(parent) = path.parent() { let _ = std::fs::create_dir_all(parent); }
+    // Never write over pins that cannot be read right now; a damaged file is set aside first.
+    crate::usage::read_checked::<Vec<AppInfo>>(&path)?;
     let content = serde_json::to_string(&apps).map_err(|e| e.to_string())?;
     crate::utils::write_atomic(&path, &content)
 }
@@ -2056,8 +2058,7 @@ pub async fn load_pinned_apps(app: AppHandle) -> Vec<AppInfo> {
                 *taskbar = Some(pins.clone());
             }
             let own = app.path().app_config_dir().ok()
-                .and_then(|dir| std::fs::read_to_string(dir.join(OWN_PINS)).ok())
-                .and_then(|content| serde_json::from_str::<Vec<AppInfo>>(&content).ok())
+                .map(|dir| crate::usage::read::<Vec<AppInfo>>(&dir.join(OWN_PINS)))
                 .unwrap_or_default();
             for app in own {
                 if !pins.iter().any(|p| same_pin(p, &app)) {
@@ -2083,8 +2084,8 @@ pub async fn load_pinned_apps(app: AppHandle) -> Vec<AppInfo> {
         }
     }
 
-    if let Ok(content) = std::fs::read_to_string(&path) {
-        if let Ok(apps) = serde_json::from_str(&content) { return apps; }
+    if let Some(apps) = crate::usage::read::<Option<Vec<AppInfo>>>(&path) {
+        return apps;
     }
 
     vec![
@@ -2474,7 +2475,15 @@ pub fn open_media_source_app() {
             Ok(m) => m,
             Err(_) => return,
         };
-        let session = match mgr.GetCurrentSession() {
+        // The player chosen in the notch, else the one Windows calls current.
+        let chosen = crate::services::SELECTED_MEDIA_SOURCE.lock().ok().and_then(|g| g.clone());
+        let chosen = chosen.and_then(|id| {
+            let sessions = mgr.GetSessions().ok()?;
+            (0..sessions.Size().ok()?)
+                .filter_map(|i| sessions.GetAt(i).ok())
+                .find(|s| s.SourceAppUserModelId().is_ok_and(|a| a.to_string() == id))
+        });
+        let session = match chosen.map_or_else(|| mgr.GetCurrentSession(), Ok) {
             Ok(s) => s,
             Err(_) => return,
         };
@@ -3200,12 +3209,13 @@ const MONITOR_TARGETING_KEYS: [&str; 5] = [
     "portik-dock-enabled",
 ];
 
+/// One writer of settings.json at a time, or two saves at once lose one of them.
+static SAVE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[tauri::command]
 pub fn save_setting(app: AppHandle, key: String, value: serde_json::Value) -> Result<(), String> {
     let path = app.path().app_config_dir().map_err(|e| e.to_string())?.join("settings.json");
     if let Some(parent) = path.parent() { let _ = std::fs::create_dir_all(parent); }
-    // One writer at a time, or two saves at once lose one of them.
-    static SAVE: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let settings = {
         let _one = SAVE.lock().unwrap_or_else(|e| e.into_inner());
         let mut settings = crate::utils::read_settings(&path)?;
@@ -3217,12 +3227,17 @@ pub fn save_setting(app: AppHandle, key: String, value: serde_json::Value) -> Re
     };
 
     let _ = app.emit("settings-changed", serde_json::json!({ "key": &key, "value": &settings[&key] }));
+    apply_side_effects(&app, &[&key], &settings);
+    Ok(())
+}
 
-    if key == "portik-scale" {
-        re_register_appbars(&app, &settings);
+/// What changed settings mean outside the windows: shortcuts, tray, agent hooks, reserved space, monitors.
+fn apply_side_effects(app: &AppHandle, keys: &[&str], settings: &HashMap<String, serde_json::Value>) {
+    if keys.contains(&"portik-scale") {
+        re_register_appbars(app, settings);
     }
 
-    if key == "portik-dock-reserve-space" {
+    if keys.contains(&"portik-dock-reserve-space") {
         for (label, win) in app.webview_windows() {
             if crate::state::is_dock_label(&label) && crate::state::get_flag(crate::state::dock_appbar_registered(), &label) {
                 register_dock_appbar(win);
@@ -3230,20 +3245,20 @@ pub fn save_setting(app: AppHandle, key: String, value: serde_json::Value) -> Re
         }
     }
 
-    if key == "portik-agent-api" {
-        let on = matches!(settings[&key].as_str(), Some("true")) || settings[&key].as_bool() == Some(true);
+    if keys.contains(&"portik-agent-api") {
+        let on = settings.get("portik-agent-api").is_some_and(|v| v.as_str() == Some("true") || v.as_bool() == Some(true));
         std::thread::spawn(move || crate::agent_api::set_hooks(on));
     }
 
-    if key.ends_with("-hotkey") {
+    if keys.iter().any(|k| k.ends_with("-hotkey")) {
         crate::hotkeys::reload();
     }
 
-    if key == "portik-language" {
-        crate::i18n::refresh_tray_labels(&app);
+    if keys.contains(&"portik-language") {
+        crate::i18n::refresh_tray_labels(app);
     }
 
-    if MONITOR_TARGETING_KEYS.contains(&key.as_str()) {
+    if keys.iter().any(|k| MONITOR_TARGETING_KEYS.contains(k)) {
         let app_clone = app.clone();
         tauri::async_runtime::spawn(async move {
             crate::monitors::sync_monitor_windows(&app_clone);
@@ -3259,8 +3274,6 @@ pub fn save_setting(app: AppHandle, key: String, value: serde_json::Value) -> Re
             change_notch_mode(app_clone.clone(), notch_mode).await;
         });
     }
-
-    Ok(())
 }
 
 #[tauri::command]
@@ -4090,18 +4103,27 @@ pub fn import_settings(app: AppHandle, settings: String) -> Result<(), String> {
     }
 
     let content = serde_json::to_string_pretty(&imported).map_err(|e| e.to_string())?;
-    crate::utils::write_atomic(&path, &content)?;
-
-    crate::utils::replace_settings_cache(imported.clone());
+    let before = {
+        let _one = SAVE.lock().unwrap_or_else(|e| e.into_inner());
+        let before = crate::utils::read_settings(&path)?;
+        crate::utils::write_atomic(&path, &content)?;
+        crate::utils::replace_settings_cache(imported.clone());
+        before
+    };
 
     // Broadcast changes for every imported key so all windows re-sync
     for (key, value) in &imported {
         let _ = app.emit("settings-changed", serde_json::json!({ "key": key, "value": value }));
     }
 
-    if imported.get("portik-scale").is_some() {
-        re_register_appbars(&app, &imported);
+    // Settings the import does not have go back to their defaults: the windows forget their own copy.
+    let removed: Vec<&String> = before.keys().filter(|k| !imported.contains_key(*k)).collect();
+    for key in &removed {
+        let _ = app.emit("settings-external-changed", serde_json::json!({ "key": key, "value": null }));
     }
+
+    let changed: Vec<&str> = imported.iter().filter(|(k, v)| before.get(*k) != Some(*v)).map(|(k, _)| k).chain(removed).map(String::as_str).collect();
+    apply_side_effects(&app, &changed, &imported);
 
     Ok(())
 }
@@ -4204,6 +4226,9 @@ pub fn setup_settings_watcher(app: AppHandle) {
                             (changed, removed)
                         };
                         // Lock dropped — safe to emit without blocking save_setting
+                        if changed.iter().map(|(k, _)| k).chain(&removed).any(|k| k.ends_with("-hotkey")) {
+                            crate::hotkeys::reload();
+                        }
                         for (key, value) in &changed {
                             let _ = app.emit(
                                 "settings-external-changed",
@@ -4656,8 +4681,10 @@ pub fn set_live_thumbnails_opacity(opacity: u8) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn clear_live_thumbnails() -> Result<(), String> {
-    crate::live_preview::clear_all_thumbnails()
+pub fn clear_live_thumbnails(window: tauri::Window) -> Result<(), String> {
+    // Only this dock's previews: another monitor's dock keeps its own.
+    let dest = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
+    crate::live_preview::set_live_thumbnails(dest, Vec::new(), false).map(|_| ())
 }
 
 #[tauri::command]

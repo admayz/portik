@@ -3,6 +3,7 @@ import "./uiEnglish";
 import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { Boundary } from "./components/Boundary";
 import { FileTile } from "./components/FileTile";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
@@ -726,9 +727,16 @@ function Downloads() {
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const file = useRef<HTMLInputElement>(null);
+  const readError = useRef("");
 
   const read = useCallback(
-    () => invoke<Item[]>("downloads_list").then((l) => { setItems(l); }).catch((e) => setError(String(e))),
+    () => invoke<Item[]>("downloads_list").then((l) => {
+      setItems(l);
+      // Only its own message goes away; one about something the user did stays.
+      const old = readError.current;
+      readError.current = "";
+      if (old) setError((now) => (now === old ? "" : now));
+    }).catch((e) => { readError.current = String(e); setError(String(e)); }),
     [],
   );
   // Once a second, only while the window is on screen: a hidden one must not keep the engine awake.
@@ -904,4 +912,4 @@ function Root() {
   return <Downloads />;
 }
 
-createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><Root /></StrictMode>);
+createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><Boundary><Root /></Boundary></StrictMode>);

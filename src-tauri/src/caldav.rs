@@ -179,7 +179,26 @@ async fn dav(
     if !status.is_success() {
         return Err(format!("The server answered {} at {}.", status.as_u16(), url));
     }
-    resp.text().await.map_err(|e| e.to_string())
+    match read_limited(resp).await? {
+        Some(bytes) => Ok(String::from_utf8_lossy(&bytes).into_owned()),
+        None => Err("The server's answer is too large.".to_string()),
+    }
+}
+
+const MAX_BYTES: usize = 15 * 1024 * 1024;
+/// Most events kept from one account or link.
+pub const MAX_EVENTS: usize = 20_000;
+
+/// The body, or None as soon as it passes the limit, so an endless answer never fills the memory.
+pub async fn read_limited(mut resp: reqwest::Response) -> Result<Option<Vec<u8>>, String> {
+    let mut body = Vec::new();
+    while let Some(chunk) = resp.chunk().await.map_err(|e| e.to_string())? {
+        if body.len() + chunk.len() > MAX_BYTES {
+            return Ok(None);
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(Some(body))
 }
 
 fn href_inside(doc: &roxmltree::Document, parent: &str) -> Option<String> {
@@ -441,6 +460,10 @@ pub async fn fetch_all(creds: &Creds) -> Result<(Vec<CalInfo>, Vec<CalEvent>), S
             Ok(mut list) => {
                 succeeded += 1;
                 events.append(&mut list);
+                if events.len() >= MAX_EVENTS {
+                    events.truncate(MAX_EVENTS);
+                    break;
+                }
             }
             Err(e) if e == AUTH_ERROR => return Err(e),
             Err(e) => last_error = Some(e),

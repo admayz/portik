@@ -87,11 +87,18 @@ fn properties() -> Vec<u64> {
     buf
 }
 
-fn stop_session() {
+pub fn stop_session() {
     let name: Vec<u16> = SESSION.encode_utf16().chain([0]).collect();
     let mut props = properties();
     unsafe {
         let _ = ControlTraceW(CONTROLTRACE_HANDLE { Value: 0 }, PCWSTR(name.as_ptr()), props.as_mut_ptr() as *mut EVENT_TRACE_PROPERTIES, EVENT_TRACE_CONTROL_STOP);
+    }
+}
+
+/// Called when Portik quits: a trace belongs to Windows, not to the process, and would otherwise keep running.
+pub fn shutdown() {
+    if RUNNING.load(Ordering::SeqCst) {
+        stop_session();
     }
 }
 
@@ -178,6 +185,11 @@ fn manage() {
     while !done.load(Ordering::SeqCst) {
         stop_session();
         std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    // Refused: hold RUNNING until nobody asks any more, so that polls do not start a new attempt each time.
+    let failed = STATE.lock().is_ok_and(|s| s.error.is_some());
+    while failed && now_ms() - LAST_ASK.load(Ordering::Relaxed) <= IDLE_STOP_MS {
+        std::thread::sleep(std::time::Duration::from_secs(5));
     }
     RUNNING.store(false, Ordering::SeqCst);
 }

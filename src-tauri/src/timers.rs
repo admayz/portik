@@ -27,7 +27,7 @@ fn list() -> std::sync::MutexGuard<'static, Vec<Timer>> {
 fn changed(app: &AppHandle) {
     let timers = list().clone();
     if let Ok(dir) = app.path().app_data_dir() {
-        let _ = std::fs::write(dir.join("timers.json"), serde_json::to_vec(&timers).unwrap_or_default());
+        crate::usage::write(&dir.join("timers.json"), &timers);
     }
     let _ = app.emit("timers", &timers);
     let mut running = RUNNING.lock().unwrap_or_else(|e| e.into_inner());

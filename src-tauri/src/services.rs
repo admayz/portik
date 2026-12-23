@@ -1,10 +1,10 @@
-use std::sync::{atomic::{AtomicBool, AtomicU8, AtomicI64, AtomicI32, Ordering}, Mutex, OnceLock};
+use std::sync::{atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicI64, AtomicI32, Ordering}, Mutex, OnceLock};
 use std::sync::mpsc::{channel, Sender};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::core::BOOL;
-use windows::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, IsWindowVisible, GetWindowLongW, GWL_EXSTYLE, WS_EX_TOOLWINDOW, WH_MOUSE_LL, MSLLHOOKSTRUCT, WM_MOUSEMOVE, WM_LBUTTONDOWN, SetWindowsHookExW, CallNextHookEx};
+use windows::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, IsWindowVisible, GetWindowLongW, GWL_EXSTYLE, WS_EX_TOOLWINDOW, WH_KEYBOARD_LL, WH_MOUSE_LL, MSLLHOOKSTRUCT, WM_MOUSEMOVE, WM_LBUTTONDOWN, SetWindowsHookExW, CallNextHookEx};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_NAME_WIN32};
 use windows::Win32::Foundation::CloseHandle;
@@ -53,46 +53,71 @@ const START_TAP_GRACE_MS: i64 = 700;
 /// Unassigned virtual key used as the mask key (see send_start_menu_mask).
 const MASK_VK: u16 = 0xE8;
 
-static KEYBOARD_HOOK: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
-static MOUSE_HOOK_THREAD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-const MOUSE_HOOK_PAUSE: u32 = windows::Win32::UI::WindowsAndMessaging::WM_APP + 10;
+static KEYBOARD_HOOK_THREAD: AtomicU32 = AtomicU32::new(0);
+static MOUSE_HOOK_THREAD: AtomicU32 = AtomicU32::new(0);
+/// Game mode removed the input hooks and hid the panels.
+static HOOKS_PAUSED: AtomicBool = AtomicBool::new(false);
+const HOOK_PAUSE: u32 = windows::Win32::UI::WindowsAndMessaging::WM_APP + 10;
 
-/// Must run on the main thread, which owns the keyboard hook.
 pub fn set_input_hooks_paused(paused: bool) {
-    use windows::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, UnhookWindowsHookEx, HHOOK};
-    let thread = MOUSE_HOOK_THREAD.load(Ordering::SeqCst);
-    if thread != 0 {
-        unsafe {
-            let _ = PostThreadMessageW(thread, MOUSE_HOOK_PAUSE, windows::Win32::Foundation::WPARAM(paused as usize), windows::Win32::Foundation::LPARAM(0));
-        }
-    }
-    if paused {
-        let hook = KEYBOARD_HOOK.swap(0, Ordering::SeqCst);
-        if hook != 0 {
-            let _ = unsafe { UnhookWindowsHookEx(HHOOK(hook as *mut _)) };
-        }
-    } else if KEYBOARD_HOOK.load(Ordering::SeqCst) == 0 {
-        if let Some(app) = KEYBOARD_HOOK_APP_HANDLE.get().cloned() {
-            WIN_KEY_DOWN.store(false, Ordering::Relaxed);
-            setup_keyboard_hook(app);
+    use windows::Win32::UI::WindowsAndMessaging::PostThreadMessageW;
+    HOOKS_PAUSED.store(paused, Ordering::SeqCst);
+    for id in [&KEYBOARD_HOOK_THREAD, &MOUSE_HOOK_THREAD] {
+        let thread = id.load(Ordering::SeqCst);
+        if thread != 0 {
+            let _ = unsafe { PostThreadMessageW(thread, HOOK_PAUSE, WPARAM(paused as usize), LPARAM(0)) };
         }
     }
 }
 
-pub fn setup_keyboard_hook(app: AppHandle) -> Option<windows::Win32::UI::WindowsAndMessaging::HHOOK> {
-    let _ = KEYBOARD_HOOK_APP_HANDLE.set(app);
-    unsafe {
-        match windows::Win32::UI::WindowsAndMessaging::SetWindowsHookExA(windows::Win32::UI::WindowsAndMessaging::WH_KEYBOARD_LL, Some(keyboard_hook_proc), None, 0) {
-            Ok(h) => {
-                KEYBOARD_HOOK.store(h.0 as isize, Ordering::SeqCst);
-                Some(h)
-            }
-            Err(e) => {
-                crate::diagnostics::log(&format!("keyboard hook install failed: {e}"));
-                None
+/// Runs a low-level hook on its own message loop: Windows calls it on the installing thread, so a busy
+/// main thread would hold up all input and could get the hook removed.
+fn start_hook_thread(
+    name: &'static str,
+    kind: windows::Win32::UI::WindowsAndMessaging::WINDOWS_HOOK_ID,
+    proc: windows::Win32::UI::WindowsAndMessaging::HOOKPROC,
+    thread_id: &'static AtomicU32,
+) {
+    let _ = std::thread::Builder::new().name(name.into()).spawn(move || unsafe {
+        use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GetMessageW, TranslateMessage, UnhookWindowsHookEx, MSG};
+        let install = || {
+            SetWindowsHookExW(kind, proc, None, 0)
+                .inspect_err(|e| crate::diagnostics::log(&format!("{name} install failed: {e}")))
+                .ok()
+        };
+        let mut hook = install();
+        thread_id.store(windows::Win32::System::Threading::GetCurrentThreadId(), Ordering::SeqCst);
+        // A pause that came before the id was known had nobody to post to.
+        if HOOKS_PAUSED.load(Ordering::SeqCst) {
+            if let Some(current) = hook.take() {
+                let _ = UnhookWindowsHookEx(current);
             }
         }
-    }
+        let mut msg = MSG::default();
+        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            if msg.hwnd.is_invalid() && msg.message == HOOK_PAUSE {
+                if msg.wParam.0 == 1 {
+                    if let Some(current) = hook.take() {
+                        let _ = UnhookWindowsHookEx(current);
+                    }
+                } else if hook.is_none() {
+                    if kind == WH_KEYBOARD_LL {
+                        // The key releases went unseen while paused.
+                        WIN_KEY_DOWN.store(false, Ordering::Relaxed);
+                    }
+                    hook = install();
+                }
+                continue;
+            }
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    });
+}
+
+pub fn setup_keyboard_hook(app: AppHandle) {
+    let _ = KEYBOARD_HOOK_APP_HANDLE.set(app);
+    start_hook_thread("keyboard-hook", WH_KEYBOARD_LL, Some(keyboard_hook_proc), &KEYBOARD_HOOK_THREAD);
 }
 
 /// Top-row digits 1-9 to a zero-based dock slot.
@@ -167,6 +192,7 @@ unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: windows::Win32::
     use windows::Win32::UI::WindowsAndMessaging::{KBDLLHOOKSTRUCT, WM_KEYDOWN, WM_SYSKEYDOWN, WM_KEYUP, WM_SYSKEYUP, LLKHF_INJECTED};
     use windows::Win32::UI::Input::KeyboardAndMouse::{VK_VOLUME_MUTE, VK_VOLUME_UP, VK_VOLUME_DOWN, VK_LWIN, VK_RWIN, VIRTUAL_KEY};
     if code >= 0 {
+        resume_visibility_ticks();
         let kb = *(lparam.0 as *const KBDLLHOOKSTRUCT);
         let vk_code = VIRTUAL_KEY(kb.vkCode as u16);
         let is_down = wparam.0 == WM_KEYDOWN as usize || wparam.0 == WM_SYSKEYDOWN as usize;
@@ -209,7 +235,8 @@ unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: windows::Win32::
                         if !WIN_B_HELD.swap(true, Ordering::Relaxed) {
                             send_start_menu_mask();
                             if let Some(app) = KEYBOARD_HOOK_APP_HANDLE.get().cloned() {
-                                crate::commands::open_tray_window(app);
+                                // It asks the main thread for window state, which the hook must not wait for.
+                                std::thread::spawn(move || crate::commands::open_tray_window(app));
                             }
                         }
                         return windows::Win32::Foundation::LRESULT(1);
@@ -284,14 +311,27 @@ use crate::types::*;
 use crate::state::*;
 use crate::utils::*;
 
+/// Runs on the main thread, at startup and again when Explorer restarts (TaskbarCreated).
 pub fn setup_taskbar_hook() {
+    use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowA, EVENT_OBJECT_SHOW, EVENT_OBJECT_LOCATIONCHANGE, WINEVENT_OUTOFCONTEXT};
+    static SHOW_HOOK: std::sync::Once = std::sync::Once::new();
+    static LOCATION_HOOK: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
     unsafe {
-        use windows::Win32::UI::Accessibility::SetWinEventHook;
-        use windows::Win32::UI::WindowsAndMessaging::{EVENT_OBJECT_SHOW, EVENT_OBJECT_LOCATIONCHANGE, WINEVENT_OUTOFCONTEXT};
-
-        // Hook both "Show" and "Location Change" (happen when maximizing/switching apps)
-        let _show_hook = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, None, Some(taskbar_event_proc), 0, 0, WINEVENT_OUTOFCONTEXT);
-        let _loc_hook = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, None, Some(taskbar_event_proc), 0, 0, WINEVENT_OUTOFCONTEXT);
+        SHOW_HOOK.call_once(|| {
+            SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, None, Some(taskbar_event_proc), 0, 0, WINEVENT_OUTOFCONTEXT);
+        });
+        let old = LOCATION_HOOK.swap(0, Ordering::Relaxed);
+        if old != 0 {
+            let _ = UnhookWinEvent(HWINEVENTHOOK(old as *mut _));
+        }
+        // Location changes fire for every moving window and caret on the desktop, so only Explorer's are listened to.
+        let Ok(tray) = FindWindowA(windows::core::PCSTR(c"Shell_TrayWnd".as_ptr() as *const u8), windows::core::PCSTR::null()) else { return };
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(tray, Some(&mut pid));
+        if pid == 0 { return; }
+        let hook = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, None, Some(taskbar_event_proc), pid, 0, WINEVENT_OUTOFCONTEXT);
+        LOCATION_HOOK.store(hook.0 as isize, Ordering::Relaxed);
     }
 }
 
@@ -300,7 +340,17 @@ static LAST_WINDOW_CHANGE_MS: AtomicI64 = AtomicI64::new(0);
 pub static SELECTED_MEDIA_SOURCE: Mutex<Option<String>> = Mutex::new(None);
 static ACTIVE_MEDIA_SOURCE: Mutex<String> = Mutex::new(String::new());
 pub static LAST_MEDIA: Mutex<Option<crate::types::MediaInfo>> = Mutex::new(None);
-pub static MEDIA_REFRESH: AtomicBool = AtomicBool::new(false);
+static MEDIA_THREAD: OnceLock<std::thread::Thread> = OnceLock::new();
+pub static MEDIA_REFRESH: MediaRefresh = MediaRefresh;
+
+/// Shaped like the flag it replaced, but setting it wakes the media thread directly.
+pub struct MediaRefresh;
+
+impl MediaRefresh {
+    pub fn store(&self, _: bool, _: Ordering) {
+        if let Some(t) = MEDIA_THREAD.get() { t.unpark(); }
+    }
+}
 
 fn media_app_name(source_id: &str) -> String {
     let id = source_id.rsplit('!').next().unwrap_or(source_id);
@@ -411,6 +461,7 @@ unsafe extern "system" fn window_change_event_proc(
 
     use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GA_ROOT};
     if id_object != 0 || id_child != 0 || GetAncestor(hwnd, GA_ROOT) != hwnd { return; }
+    if event != windows::Win32::UI::WindowsAndMessaging::EVENT_OBJECT_CREATE { mark_windows_changed(); }
 
     // Skip tool windows (docks, trays, etc.)
     let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
@@ -477,6 +528,7 @@ unsafe extern "system" fn focus_event_proc(
 ) {
     if hwnd.0.is_null() { return; }
     // Wake the visibility loop now so Start/Search reveals the dock without waiting for the next tick.
+    VISIBILITY_DIRTY.store(true, Ordering::SeqCst);
     if let Some(t) = VISIBILITY_THREAD.get() { t.unpark(); }
     // Foreground moved — e.g. Snipping Tool opened/closed or got minimised.
     CAPTURE_RECHECK.store(true, Ordering::Relaxed);
@@ -495,6 +547,7 @@ unsafe extern "system" fn focus_event_proc(
     if let Some(map) = crate::state::FOCUS_TIMESTAMPS.get() {
         if let Ok(mut guard) = map.lock() {
             guard.insert(hwnd_raw, crate::utils::get_now_ms());
+            guard.retain(|&k, _| IsWindow(Some(HWND(k as *mut _))).as_bool());
         }
     }
 
@@ -529,11 +582,7 @@ unsafe extern "system" fn focus_event_proc(
         let _guard = ThumbnailCaptureGuard;
 
         if let Some(img) = crate::utils::capture_hwnd_to_base64(hwnd, 480, 300) {
-            if let Some(cache) = crate::state::THUMBNAIL_CACHE.get() {
-                if let Ok(mut guard) = cache.lock() {
-                    guard.insert(hwnd_raw, (img, crate::utils::get_now_ms()));
-                }
-            }
+            crate::utils::cache_thumbnail(hwnd_raw, img);
         }
     });
 }
@@ -558,6 +607,7 @@ unsafe extern "system" fn thumbnail_capture_proc(
     _ms_event_time: u32,
 ) {
     if hwnd.0.is_null() { return; }
+    mark_windows_changed();
 
     // Only restore matters. On minimize start the window is mid-animation and
     // PrintWindow can grab a black frame over a good thumbnail.
@@ -596,17 +646,7 @@ unsafe extern "system" fn thumbnail_capture_proc(
 
         let hwnd = HWND(hwnd_raw as *mut _);
         if let Some(img) = crate::utils::capture_hwnd_to_base64(hwnd, 480, 300) {
-            if let Some(cache) = crate::state::THUMBNAIL_CACHE.get() {
-                if let Ok(mut guard) = cache.lock() {
-                    guard.insert(hwnd_raw, (img, crate::utils::get_now_ms()));
-                    if guard.len() > 15 {
-                        use windows::Win32::UI::WindowsAndMessaging::IsWindow;
-                        guard.retain(|&k, _| {
-                            unsafe { IsWindow(Some(HWND(k as *mut _))).as_bool() }
-                        });
-                    }
-                }
-            }
+            crate::utils::cache_thumbnail(hwnd_raw, img);
         }
     });
 }
@@ -615,12 +655,12 @@ unsafe extern "system" fn taskbar_event_proc(
     _h_win_event_hook: windows::Win32::UI::Accessibility::HWINEVENTHOOK,
     _event: u32,
     hwnd: HWND,
-    _id_object: i32,
+    id_object: i32,
     _id_child: i32,
     _dw_event_thread: u32,
     _dwms_event_time: u32,
 ) {
-    if NATIVE_TASKBAR_HIDDEN.load(Ordering::Relaxed) {
+    if id_object == 0 && NATIVE_TASKBAR_HIDDEN.load(Ordering::Relaxed) {
         let mut class_name = [0u8; 256];
         let len = windows::Win32::UI::WindowsAndMessaging::GetClassNameA(hwnd, &mut class_name);
         let class_str = std::str::from_utf8(&class_name[..len as usize]).unwrap_or("");
@@ -660,11 +700,33 @@ fn microphone_blocked() -> bool {
     })
 }
 
-fn audio_visualization_wanted(app: &AppHandle) -> bool {
+fn visualizer_enabled(app: &AppHandle) -> bool {
     let setting = crate::utils::get_setting_str(app, "portik-media-visualizer-enabled")
         .or_else(|| crate::utils::get_setting_str(app, "portik-visualizer-enabled"));
-    ANY_MEDIA_PLAYING.load(Ordering::Relaxed)
-        && setting.as_deref() != Some("false")
+    setting.as_deref() != Some("false")
+}
+
+/// Something is playing and at least one notch is on screen to draw it.
+fn visualizer_visible() -> bool {
+    ANY_MEDIA_PLAYING.load(Ordering::Relaxed) && !HOOKS_PAUSED.load(Ordering::Relaxed) && any_notch_shown()
+}
+
+/// `f32` samples, as opposed to integers, in a shared-mode mix format.
+unsafe fn is_float_format(format: *const windows::Win32::Media::Audio::WAVEFORMATEX) -> bool {
+    use windows::Win32::Media::Audio::WAVEFORMATEXTENSIBLE;
+    const IEEE_FLOAT: u16 = 3;
+    const EXTENSIBLE: u16 = 0xFFFE;
+    let tag = (*format).wFormatTag;
+    tag == IEEE_FLOAT
+        || (tag == EXTENSIBLE && (*format).cbSize >= 22 && {
+            let sub = (*(format as *const WAVEFORMATEXTENSIBLE)).SubFormat;
+            sub.data1 == IEEE_FLOAT as u32
+        })
+}
+
+fn audio_visualization_wanted(app: &AppHandle) -> bool {
+    visualizer_visible()
+        && visualizer_enabled(app)
         && !AUDIO_CAPTURE_REFUSED.load(Ordering::Relaxed)
         && !microphone_blocked()
 }
@@ -681,6 +743,7 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
         };
         unsafe {
             let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+            let _ = VISUALIZER_THREAD.set(std::thread::current());
 
             const NUM_BANDS: usize = 5;
             let mut max_band_energies = [0.01f32; NUM_BANDS];
@@ -689,7 +752,8 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
             let mut failures = 0u32;
             loop {
                 if !audio_visualization_wanted(&app_handle) {
-                    std::thread::sleep(std::time::Duration::from_millis(1000));
+                    // Cut short when a notch slides back in.
+                    std::thread::park_timeout(std::time::Duration::from_millis(1000));
                     continue;
                 }
                 let result: Result<(), String> = (|| {
@@ -714,6 +778,7 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                     
                     let channels = (*format_ptr).nChannels as usize;
                     let bits_per_sample = (*format_ptr).wBitsPerSample;
+                    let is_float = is_float_format(format_ptr);
                     let bytes_per_sample = (bits_per_sample / 8) as usize;
 
                     
@@ -752,16 +817,23 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                     let mut idle_since = std::time::Instant::now();
                     let mut last_emit: Option<std::time::Instant> = None;
                     loop {
-                        let idle = !ANY_MEDIA_PLAYING.load(Ordering::Relaxed);
+                        let idle = !visualizer_visible();
                         if !idle {
                             idle_since = std::time::Instant::now();
                         } else if idle_since.elapsed() > std::time::Duration::from_secs(15) {
                             return Ok(());
                         }
-                        std::thread::sleep(std::time::Duration::from_millis(if idle { 200 } else { 32 }));
+                        if idle {
+                            std::thread::park_timeout(std::time::Duration::from_millis(200));
+                        } else {
+                            std::thread::sleep(std::time::Duration::from_millis(32));
+                        }
 
                         if last_device_check.elapsed().as_secs() >= 2 {
                             last_device_check = std::time::Instant::now();
+                            if !visualizer_enabled(&app_handle) {
+                                return Ok(());
+                            }
                             if let Ok(new_device) = enumerator.GetDefaultAudioEndpoint(eRender, eConsole) {
                                 if let Ok(new_id) = new_device.GetId() {
                                     let new_str = windows::core::PCWSTR::from_raw(new_id.0).to_string().unwrap_or_default();
@@ -773,8 +845,8 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                             }
                         }
                         
-                        // Skip all heavy processing if nothing is playing
-                        if !ANY_MEDIA_PLAYING.load(Ordering::Relaxed) {
+                        // Skip all heavy processing if nothing is playing or nobody can see it
+                        if idle {
                             // Still gotta clear the buffer to avoid lag when it starts
                             loop {
                                 let len = match capture_client.GetNextPacketSize() {
@@ -818,22 +890,17 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                                 let stride = channels * bytes_per_sample;
                                 for frame in 0..num_frames as usize {
                                     let frame_offset = frame * stride;
-                                    let mut sample_val: i64 = 0;
+                                    let mut sum = 0.0f32;
                                     for ch in 0..channels {
-                                        let sample_offset = frame_offset + ch * bytes_per_sample;
-                                        let sample: i64 = match bytes_per_sample {
-                                            2 => *(data_ptr.add(sample_offset) as *const i16) as i64,
-                                            4 => *(data_ptr.add(sample_offset) as *const i32) as i64,
-                                            _ => 0,
+                                        let sample = data_ptr.add(frame_offset + ch * bytes_per_sample);
+                                        sum += match bytes_per_sample {
+                                            2 => *(sample as *const i16) as f32 / 32768.0,
+                                            4 if is_float => *(sample as *const f32),
+                                            4 => *(sample as *const i32) as f32 / 2147483648.0,
+                                            _ => 0.0,
                                         };
-                                        sample_val = sample_val.wrapping_add(sample);
                                     }
-                                    sample_val /= channels as i64;
-                                    let normalized = match bytes_per_sample {
-                                        2 => (sample_val as f32) / 32768.0,
-                                        4 => (sample_val as f32) / 2147483648.0,
-                                        _ => 0.0,
-                                    };
+                                    let normalized = sum / channels as f32;
                                     if buffer_pos < FFT_SIZE {
                                         let window = 0.5 * (1.0 - (2.0 * std::f32::consts::PI * buffer_pos as f32 / FFT_SIZE as f32).cos());
                                         fft_buffer[buffer_pos] = normalized * window;
@@ -899,6 +966,11 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                     }
                 })();
 
+                // Stopped on purpose (paused, hidden or turned off): start again as soon as it is wanted.
+                if result.is_ok() {
+                    failures = 0;
+                    continue;
+                }
                 if let Err(e) = &result {
                     if e.contains("0x80070005") {
                         AUDIO_CAPTURE_REFUSED.store(true, Ordering::Relaxed);
@@ -917,23 +989,41 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
     });
 }
 
-pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
-    let (tx, rx) = channel::<SystemCommand>();
+static MEDIA_MANAGER: Mutex<Option<windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager>> = Mutex::new(None);
+
+/// Wakes the system worker when the output's volume or mute changes, so it doesn't have to poll quickly.
+#[windows::core::implement(windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolumeCallback)]
+struct VolumeWatch(Sender<Option<SystemCommand>>);
+
+impl windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolumeCallback_Impl for VolumeWatch_Impl {
+    fn OnNotify(&self, _: *mut windows::Win32::Media::Audio::AUDIO_VOLUME_NOTIFICATION_DATA) -> windows::core::Result<()> {
+        let _ = self.0.send(None);
+        Ok(())
+    }
+}
+
+pub fn setup_system_worker(app_handle: AppHandle) -> CommandSender {
+    let (tx, rx) = channel::<Option<SystemCommand>>();
+    let tx = CommandSender(tx);
+    let volume_tx = tx.0.clone();
     let handle_system = app_handle.clone();
     std::thread::spawn(move || {
         use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED, CoCreateInstance, CLSCTX_ALL, CoTaskMemFree};
         use windows::Win32::Media::Audio::{IMMDeviceEnumerator, eRender, eConsole};
-        use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
-        use windows::Media::Control::{GlobalSystemMediaTransportControlsSessionManager, GlobalSystemMediaTransportControlsSessionPlaybackStatus};
-        use base64::{Engine as _, engine::general_purpose};
-        use windows::Storage::Streams::DataReader;
+        use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioEndpointVolumeCallback};
 
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
             let enumerator = CoCreateInstance::<_, IMMDeviceEnumerator>(&windows::Win32::Media::Audio::MMDeviceEnumerator, None, CLSCTX_ALL).ok();
             let mut device = enumerator.as_ref().and_then(|e| e.GetDefaultAudioEndpoint(eRender, eConsole).ok());
             let mut audio_endpoint_volume: Option<IAudioEndpointVolume> = device.as_ref().and_then(|d| d.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None).ok());
-            
+            let watch_volume = |volume: Option<&IAudioEndpointVolume>| -> Option<IAudioEndpointVolumeCallback> {
+                let callback: IAudioEndpointVolumeCallback = VolumeWatch(volume_tx.clone()).into();
+                volume?.RegisterControlChangeNotify(&callback).ok()?;
+                Some(callback)
+            };
+            let mut volume_watch = watch_volume(audio_endpoint_volume.as_ref());
+
             let mut current_device_id = String::new();
             if let Some(ref d) = device {
                 if let Ok(id) = d.GetId() {
@@ -942,15 +1032,11 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                 }
             }
 
-            let mut manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().and_then(|op| op.get()).ok();
-            let mut last_processed_media = std::time::Instant::now();
             let mut last_device_check = std::time::Instant::now();
-            #[allow(clippy::type_complexity)]
-            let mut last_emitted_info: Option<(String, String, bool, bool, Option<String>, i64, i64)> = None;
-            let mut art_attempts: (String, u32) = (String::new(), 0);
             let mut last_volume: f32 = -1.0;
-            let mut last_sessions_json = String::new();
             let mut last_muted: bool = false;
+            let mut last_volume_emit = std::time::Instant::now();
+            let mut osd_rehide_at: Option<std::time::Instant> = None;
 
             // Only hide the native flyout when our overlay replaces it.
             let hide_osd = |overlay_key: &str| {
@@ -960,6 +1046,8 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                 if let Ok(hwnd1) = FindWindowA(class1, windows::core::PCSTR::null()) { let _ = ShowWindow(hwnd1, SW_HIDE); }
             };
 
+            // Volume changes wake the loop, idle polling is only a fallback.
+            const WATCHED_POLL: std::time::Duration = std::time::Duration::from_millis(1000);
             const IDLE_POLL: std::time::Duration = std::time::Duration::from_millis(200);
             const ACTIVE_POLL: std::time::Duration = std::time::Duration::from_millis(64);
 
@@ -976,8 +1064,12 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                                 CoTaskMemFree(Some(id.0 as *const _));
                                 if new_id != current_device_id || audio_endpoint_volume.is_none() {
                                     current_device_id = new_id;
+                                    if let (Some(volume), Some(callback)) = (&audio_endpoint_volume, &volume_watch) {
+                                        let _ = volume.UnregisterControlChangeNotify(callback);
+                                    }
                                     device = Some(new_device);
                                     audio_endpoint_volume = device.as_ref().and_then(|d| d.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None).ok());
+                                    volume_watch = watch_volume(audio_endpoint_volume.as_ref());
                                     // Reset last_volume to force an update event
                                     last_volume = -1.0;
                                 }
@@ -986,26 +1078,29 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                     }
                 }
 
-                if manager.is_none() { manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().and_then(|op| op.get()).ok(); }
-
-                let mut pending: Option<SystemCommand> = None;
+                let mut commands: Vec<SystemCommand> = Vec::new();
+                let mut notified = false;
                 let wait = if active_until.elapsed() < std::time::Duration::from_secs(2) {
                     ACTIVE_POLL
+                } else if volume_watch.is_some() {
+                    WATCHED_POLL
                 } else {
                     IDLE_POLL
                 };
                 match rx.recv_timeout(wait) {
                     Ok(cmd) => {
                         active_until = std::time::Instant::now();
-                        pending = Some(cmd);
+                        notified = cmd.is_none();
+                        commands.extend(cmd);
                     }
                     Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
                     Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
                 }
 
-                let mut commands: Vec<SystemCommand> = Vec::new();
-                if let Some(cmd) = pending { commands.push(cmd); }
-                while let Ok(cmd) = rx.try_recv() { commands.push(cmd); }
+                while let Ok(cmd) = rx.try_recv() { commands.extend(cmd); }
+                // Dragging a volume slider notifies far more often than it is worth redrawing; the active poll sends the last value.
+                let hold_volume = notified && commands.is_empty() && last_volume_emit.elapsed() < std::time::Duration::from_millis(50);
+                let manager = if commands.is_empty() { None } else { MEDIA_MANAGER.lock().ok().and_then(|m| m.clone()) };
                 for cmd in commands {
                     active_until = std::time::Instant::now();
                     // Only the volume commands need the audio endpoint, the rest must work with no output device.
@@ -1056,155 +1151,183 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                 if let Some(ref aev) = audio_endpoint_volume {
                     if let (Ok(vol), Ok(muted)) = (aev.GetMasterVolumeLevelScalar(), aev.GetMute()) {
                         let is_muted: bool = muted.into();
-                        if (vol - last_volume).abs() > 0.001 || is_muted != last_muted {
+                        if !hold_volume && ((vol - last_volume).abs() > 0.001 || is_muted != last_muted) {
+                            last_volume_emit = std::time::Instant::now();
                             last_volume = vol; last_muted = is_muted;
                             crate::state::CURRENT_VOLUME.store((vol * 100.0) as u32, Ordering::Relaxed);
                             let _ = handle_system.emit("volume-change", VolumeChangeEvent { volume: vol, is_muted });
                             hide_osd("portik-volume-overlay-enabled");
+                            // The notification can arrive before Windows shows its own flyout.
+                            osd_rehide_at = Some(last_volume_emit + std::time::Duration::from_millis(150));
                         }
                     }
                 }
-                if last_processed_media.elapsed().as_millis() >= 2000 || MEDIA_REFRESH.swap(false, Ordering::Relaxed) {
-                    last_processed_media = std::time::Instant::now();
-                    let mut best_info: Option<MediaInfo> = None;
-                    if let Some(ref mgr) = manager {
-                        if let Ok(sessions) = mgr.GetSessions() {
-                            let mut entries: Vec<(u32, String, String, bool)> = Vec::new();
-                            for i in 0..sessions.Size().unwrap_or(0) {
-                                if let Ok(session) = sessions.GetAt(i) {
-                                    let title = session
-                                        .TryGetMediaPropertiesAsync()
-                                        .and_then(|op| op.get())
-                                        .and_then(|p| p.Title())
-                                        .map(|t| t.to_string())
-                                        .unwrap_or_default();
-                                    if title.is_empty() || is_live_stream(&title) { continue; }
-                                    let id = session.SourceAppUserModelId().map(|s| s.to_string()).unwrap_or_default();
-                                    let playing = session.GetPlaybackInfo().ok().and_then(|p| p.PlaybackStatus().ok()) == Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
-                                    entries.push((i, id, title, playing));
-                                }
-                            }
-                            let selected = SELECTED_MEDIA_SOURCE.lock().ok().and_then(|g| g.clone());
-                            let chosen_i = selected
-                                .and_then(|id| entries.iter().find(|e| e.1 == id).map(|e| e.0))
-                                .or_else(|| entries.iter().find(|e| e.3).map(|e| e.0))
-                                .or_else(|| entries.first().map(|e| e.0));
-                            let active_id = entries.iter().find(|e| Some(e.0) == chosen_i).map(|e| e.1.clone()).unwrap_or_default();
-                            if let Ok(mut g) = ACTIVE_MEDIA_SOURCE.lock() { *g = active_id.clone(); }
-                            let list: Vec<serde_json::Value> = entries
-                                .iter()
-                                .map(|e| serde_json::json!({ "id": e.1, "name": media_app_name(&e.1), "title": e.2, "is_playing": e.3, "active": e.1 == active_id }))
-                                .collect();
-                            let list_json = serde_json::to_string(&list).unwrap_or_default();
-                            if list_json != last_sessions_json {
-                                let _ = handle_system.emit("media-sessions", list);
-                                last_sessions_json = list_json;
-                            }
-                            for i in 0..sessions.Size().unwrap_or(0) {
-                                if Some(i) != chosen_i { continue; }
-                                if let Ok(session) = sessions.GetAt(i) {
-                                    let is_playing = session.GetPlaybackInfo().ok().and_then(|p| p.PlaybackStatus().ok()) == Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
-                                    if let Ok(props) = session.TryGetMediaPropertiesAsync().and_then(|op| op.get()) {
-                                        let title = props.Title().unwrap_or_default().to_string();
-                                        if !title.is_empty() {
-                                            let artist = props.Artist().unwrap_or_default().to_string();
-                                            let mut artwork = None;
-                                            let mut got_art_from_cache = false;
-                                            let track_key = format!("{}|{}", title, artist);
-                                            if art_attempts.0 != track_key {
-                                                art_attempts = (track_key, 0);
-                                            }
-                                            if let Some((ref last_title, ref last_artist, _, _, ref last_art, _, _)) = last_emitted_info {
-                                                // A track whose artwork failed to load is retried every poll at first, then every 15th poll, the player may not have it ready yet
-                                                let retry_due = art_attempts.1 < 8 || (art_attempts.1 - 8) % 15 == 0;
-                                                if last_title == &title && last_artist == &artist && (last_art.is_some() || !retry_due) {
-                                                    artwork = last_art.as_ref().map(|art| vec![art.clone()]);
-                                                    got_art_from_cache = true;
-                                                    if last_art.is_none() {
-                                                        art_attempts.1 += 1;
-                                                    }
-                                                }
-                                            }
-
-                                            if !got_art_from_cache {
-                                                artwork = (|| -> Option<Vec<String>> {
-                                                    let stream = props.Thumbnail().ok()?.OpenReadAsync().ok()?.get().ok()?;
-                                                    let content_type = stream.ContentType().ok()?.to_string().split(',').next().unwrap_or("image/jpeg").trim().to_string();
-                                                    let reader = DataReader::CreateDataReader(&stream).ok()?;
-                                                    let mut all_bytes = Vec::new();
-                                                    let chunk_size = 65536u32;
-                                                    loop {
-                                                        let loaded = reader.LoadAsync(chunk_size).ok()?.get().ok()?;
-                                                        if loaded == 0 { break; }
-                                                        let mut chunk = vec![0u8; loaded as usize];
-                                                        reader.ReadBytes(&mut chunk).ok()?;
-                                                        all_bytes.extend_from_slice(&chunk);
-                                                    }
-                                                    if all_bytes.is_empty() { return None; }
-                                                    Some(vec![format!("data:{};base64,{}", content_type, general_purpose::STANDARD.encode(all_bytes))])
-                                                })();
-                                                if artwork.is_none() {
-                                                    art_attempts.1 += 1;
-                                                }
-                                            }
-
-                                            // Extract timeline properties for progress bar
-                                            let (position_ms, duration_ms, seek_enabled) = {
-                                                let defaults = (0i64, 0i64, false);
-                                                match session.GetTimelineProperties() {
-                                                    Ok(timeline) => {
-                                                        let start = timeline.StartTime().map(|t| t.Duration / 10_000).unwrap_or(0);
-                                                        let end = timeline.EndTime().map(|t| t.Duration / 10_000).unwrap_or(0);
-                                                        let pos = timeline.Position().map(|t| t.Duration / 10_000).unwrap_or(0);
-                                                        let dur = (end - start).max(0);
-                                                        // If duration is 0 but position > 0, some players don't report start/end
-                                                        // but still track position — use position as fallback duration indicator
-                                                        let effective_dur = if dur > 0 { dur } else { 0 };
-                                                        // Check if seeking is supported
-                                                        let seek = session.GetPlaybackInfo().ok()
-                                                            .and_then(|pi| pi.Controls().ok())
-                                                            .map(|c| c.IsPlaybackPositionEnabled().unwrap_or(false))
-                                                            .unwrap_or(false);
-                                                        (pos, effective_dur, seek)
-                                                    }
-                                                    Err(_) => defaults,
-                                                }
-                                            };
-
-                                            let now_ms = std::time::SystemTime::now()
-                                                .duration_since(std::time::UNIX_EPOCH)
-                                                .map(|d| d.as_millis() as u64)
-                                                .unwrap_or(0);
-                                            let info = MediaInfo { title, artist, is_playing, has_media: true, artwork, position_ms, duration_ms, seek_enabled, position_updated_at: now_ms, source_id: active_id.clone() };
-                                            if is_playing { best_info = Some(info); break; } else if best_info.is_none() { best_info = Some(info); }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    let current = best_info.unwrap_or(MediaInfo { title: "".into(), artist: "".into(), is_playing: false, has_media: false, artwork: None, position_ms: 0, duration_ms: 0, seek_enabled: false, position_updated_at: 0, source_id: String::new() });
-                    let art_str = current.artwork.as_ref().and_then(|a| a.first()).cloned();
-                    if last_emitted_info.as_ref().is_none_or(|(t, a, p, h, art, pos, _dur)| {
-                        t != &current.title || a != &current.artist || p != &current.is_playing || h != &current.has_media || art != &art_str ||
-                        // For position: emit if >1s difference (avoid spamming on every poll)
-                        (*pos - current.position_ms).abs() > 1000
-                    }) {
-                        let art_is_new = last_emitted_info.as_ref().is_none_or(|(_, _, _, _, art, _, _)| art != &art_str);
-                        let mut payload = current.clone();
-                        if !art_is_new {
-                            payload.artwork = None;
-                        }
-                        if let Ok(mut last) = LAST_MEDIA.lock() {
-                            *last = Some(current.clone());
-                        }
-                        let _ = handle_system.emit("media-update", payload);
-                        ANY_MEDIA_PLAYING.store(current.is_playing, Ordering::Relaxed);
-                        last_emitted_info = Some((current.title, current.artist, current.is_playing, current.has_media, art_str, current.position_ms, current.duration_ms));
-                    }
+                if osd_rehide_at.is_some_and(|at| std::time::Instant::now() >= at) {
+                    osd_rehide_at = None;
+                    hide_osd("portik-volume-overlay-enabled");
                 }
             }
         }
+    });
+
+    // A media app that stops answering blocks these calls, so they never share a thread with the volume keys.
+    let handle_system = app_handle.clone();
+    std::thread::spawn(move || {
+        use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+        use windows::Media::Control::{GlobalSystemMediaTransportControlsSessionManager, GlobalSystemMediaTransportControlsSessionPlaybackStatus};
+        use base64::{Engine as _, engine::general_purpose};
+        use windows::Storage::Streams::DataReader;
+
+        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        let _ = MEDIA_THREAD.set(std::thread::current());
+        let mut manager = None;
+        #[allow(clippy::type_complexity)]
+        let mut last_emitted_info: Option<(String, String, bool, bool, Option<String>, i64, i64)> = None;
+        let mut art_attempts: (String, u32) = (String::new(), 0);
+        let mut last_sessions_json = String::new();
+        loop {
+            // MEDIA_REFRESH cuts the wait short. It comes first so the windows are listening by the first poll.
+            std::thread::park_timeout(Duration::from_millis(2000));
+            if manager.is_none() {
+                manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().and_then(|op| op.get()).ok();
+                if let Ok(mut shared) = MEDIA_MANAGER.lock() { *shared = manager.clone(); }
+            }
+            let mut best_info: Option<MediaInfo> = None;
+            if let Some(ref mgr) = manager {
+                if let Ok(sessions) = mgr.GetSessions() {
+                    let mut entries: Vec<(u32, String, String, bool)> = Vec::new();
+                    for i in 0..sessions.Size().unwrap_or(0) {
+                        if let Ok(session) = sessions.GetAt(i) {
+                            let title = session
+                                .TryGetMediaPropertiesAsync()
+                                .and_then(|op| op.get())
+                                .and_then(|p| p.Title())
+                                .map(|t| t.to_string())
+                                .unwrap_or_default();
+                            if title.is_empty() || is_live_stream(&title) { continue; }
+                            let id = session.SourceAppUserModelId().map(|s| s.to_string()).unwrap_or_default();
+                            let playing = session.GetPlaybackInfo().ok().and_then(|p| p.PlaybackStatus().ok()) == Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
+                            entries.push((i, id, title, playing));
+                        }
+                    }
+                    let selected = SELECTED_MEDIA_SOURCE.lock().ok().and_then(|g| g.clone());
+                    let chosen_i = selected
+                        .and_then(|id| entries.iter().find(|e| e.1 == id).map(|e| e.0))
+                        .or_else(|| entries.iter().find(|e| e.3).map(|e| e.0))
+                        .or_else(|| entries.first().map(|e| e.0));
+                    let active_id = entries.iter().find(|e| Some(e.0) == chosen_i).map(|e| e.1.clone()).unwrap_or_default();
+                    if let Ok(mut g) = ACTIVE_MEDIA_SOURCE.lock() { *g = active_id.clone(); }
+                    let list: Vec<serde_json::Value> = entries
+                        .iter()
+                        .map(|e| serde_json::json!({ "id": e.1, "name": media_app_name(&e.1), "title": e.2, "is_playing": e.3, "active": e.1 == active_id }))
+                        .collect();
+                    let list_json = serde_json::to_string(&list).unwrap_or_default();
+                    if list_json != last_sessions_json {
+                        let _ = handle_system.emit("media-sessions", list);
+                        last_sessions_json = list_json;
+                    }
+                    for i in 0..sessions.Size().unwrap_or(0) {
+                        if Some(i) != chosen_i { continue; }
+                        if let Ok(session) = sessions.GetAt(i) {
+                            let is_playing = session.GetPlaybackInfo().ok().and_then(|p| p.PlaybackStatus().ok()) == Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
+                            if let Ok(props) = session.TryGetMediaPropertiesAsync().and_then(|op| op.get()) {
+                                let title = props.Title().unwrap_or_default().to_string();
+                                if !title.is_empty() {
+                                    let artist = props.Artist().unwrap_or_default().to_string();
+                                    let mut artwork = None;
+                                    let mut got_art_from_cache = false;
+                                    let track_key = format!("{}|{}", title, artist);
+                                    if art_attempts.0 != track_key {
+                                        art_attempts = (track_key, 0);
+                                    }
+                                    if let Some((ref last_title, ref last_artist, _, _, ref last_art, _, _)) = last_emitted_info {
+                                        // A track whose artwork failed to load is retried every poll at first, then every 15th poll, the player may not have it ready yet
+                                        let retry_due = art_attempts.1 < 8 || (art_attempts.1 - 8) % 15 == 0;
+                                        if last_title == &title && last_artist == &artist && (last_art.is_some() || !retry_due) {
+                                            artwork = last_art.as_ref().map(|art| vec![art.clone()]);
+                                            got_art_from_cache = true;
+                                            if last_art.is_none() {
+                                                art_attempts.1 += 1;
+                                            }
+                                        }
+                                    }
+
+                                    if !got_art_from_cache {
+                                        artwork = (|| -> Option<Vec<String>> {
+                                            let stream = props.Thumbnail().ok()?.OpenReadAsync().ok()?.get().ok()?;
+                                            let content_type = stream.ContentType().ok()?.to_string().split(',').next().unwrap_or("image/jpeg").trim().to_string();
+                                            let reader = DataReader::CreateDataReader(&stream).ok()?;
+                                            let mut all_bytes = Vec::new();
+                                            let chunk_size = 65536u32;
+                                            loop {
+                                                let loaded = reader.LoadAsync(chunk_size).ok()?.get().ok()?;
+                                                if loaded == 0 { break; }
+                                                let mut chunk = vec![0u8; loaded as usize];
+                                                reader.ReadBytes(&mut chunk).ok()?;
+                                                all_bytes.extend_from_slice(&chunk);
+                                            }
+                                            if all_bytes.is_empty() { return None; }
+                                            Some(vec![format!("data:{};base64,{}", content_type, general_purpose::STANDARD.encode(all_bytes))])
+                                        })();
+                                        if artwork.is_none() {
+                                            art_attempts.1 += 1;
+                                        }
+                                    }
+
+                                    // Extract timeline properties for progress bar
+                                    let (position_ms, duration_ms, seek_enabled) = {
+                                        let defaults = (0i64, 0i64, false);
+                                        match session.GetTimelineProperties() {
+                                            Ok(timeline) => {
+                                                let start = timeline.StartTime().map(|t| t.Duration / 10_000).unwrap_or(0);
+                                                let end = timeline.EndTime().map(|t| t.Duration / 10_000).unwrap_or(0);
+                                                let pos = timeline.Position().map(|t| t.Duration / 10_000).unwrap_or(0);
+                                                let dur = (end - start).max(0);
+                                                // If duration is 0 but position > 0, some players don't report start/end
+                                                // but still track position — use position as fallback duration indicator
+                                                let effective_dur = if dur > 0 { dur } else { 0 };
+                                                // Check if seeking is supported
+                                                let seek = session.GetPlaybackInfo().ok()
+                                                    .and_then(|pi| pi.Controls().ok())
+                                                    .map(|c| c.IsPlaybackPositionEnabled().unwrap_or(false))
+                                                    .unwrap_or(false);
+                                                (pos, effective_dur, seek)
+                                            }
+                                            Err(_) => defaults,
+                                        }
+                                    };
+
+                                    let now_ms = std::time::SystemTime::now()
+                                        .duration_since(std::time::UNIX_EPOCH)
+                                        .map(|d| d.as_millis() as u64)
+                                        .unwrap_or(0);
+                                    let info = MediaInfo { title, artist, is_playing, has_media: true, artwork, position_ms, duration_ms, seek_enabled, position_updated_at: now_ms, source_id: active_id.clone() };
+                                    if is_playing { best_info = Some(info); break; } else if best_info.is_none() { best_info = Some(info); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let current = best_info.unwrap_or(MediaInfo { title: "".into(), artist: "".into(), is_playing: false, has_media: false, artwork: None, position_ms: 0, duration_ms: 0, seek_enabled: false, position_updated_at: 0, source_id: String::new() });
+            let art_str = current.artwork.as_ref().and_then(|a| a.first()).cloned();
+            if last_emitted_info.as_ref().is_none_or(|(t, a, p, h, art, pos, _dur)| {
+                t != &current.title || a != &current.artist || p != &current.is_playing || h != &current.has_media || art != &art_str ||
+                // For position: emit if >1s difference (avoid spamming on every poll)
+                (*pos - current.position_ms).abs() > 1000
+            }) {
+                let art_is_new = last_emitted_info.as_ref().is_none_or(|(_, _, _, _, art, _, _)| art != &art_str);
+                let mut payload = current.clone();
+                if !art_is_new {
+                    payload.artwork = None;
+                }
+                if let Ok(mut last) = LAST_MEDIA.lock() {
+                    *last = Some(current.clone());
+                }
+                let _ = handle_system.emit("media-update", payload);
+                ANY_MEDIA_PLAYING.store(current.is_playing, Ordering::Relaxed);
+                last_emitted_info = Some((current.title, current.artist, current.is_playing, current.has_media, art_str, current.position_ms, current.duration_ms));
+            }        }
     });
 
     let handle_brightness = app_handle.clone();
@@ -1262,7 +1385,10 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
         let my_process_id = std::process::id();
         let mut last_monitor_update = Instant::now() - Duration::from_secs(5);
         let mut cached_scale = 1.0f64;
-        
+        let mut last_look = None;
+        let mut last_change = Instant::now();
+        let mut last_full_pass = Instant::now();
+
         loop {
             if SHUTTING_DOWN.load(Ordering::Relaxed) {
                 std::thread::sleep(std::time::Duration::from_millis(150));
@@ -1306,6 +1432,32 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                         break;
                     }
                 }
+
+                // Everything below enumerates windows and waits on the main thread, so while nothing changes it
+                // runs once a second. This cheap look still happens on every tick.
+                let mut look_rect = RECT::default();
+                let _ = GetWindowRect(hwnd, &mut look_rect);
+                let look = Some((
+                    hwnd.0 as isize,
+                    (look_rect.left, look_rect.top, look_rect.right, look_rect.bottom),
+                    GetWindowLongW(hwnd, GWL_STYLE),
+                    GetWindowLongW(hwnd, GWL_EXSTYLE),
+                    // With the shell in front, the pointer decides which monitor counts as focused.
+                    if is_known_shell { cursor_monitor_origin() } else { None },
+                    panel_state_hash(),
+                ));
+                let start_tapped = now_ms() - START_TAP_MS.load(Ordering::Relaxed) < START_TAP_GRACE_MS + 300;
+                if VISIBILITY_DIRTY.swap(false, Ordering::SeqCst) || start_tapped || look != last_look {
+                    last_look = look;
+                    last_change = now;
+                }
+                // Keep looking closely for a moment after a change, windows animate into place.
+                if last_change.elapsed() > Duration::from_millis(1500) && last_full_pass.elapsed() < Duration::from_millis(950) {
+                    capture_ui_tick(&handle_visibility);
+                    wait_visibility_tick(last_change);
+                    continue;
+                }
+                last_full_pass = now;
 
                 let mut should_overlap = false;
                 let mut should_notch_overlap = false;
@@ -1657,24 +1809,8 @@ pub fn setup_system_worker(app_handle: AppHandle) -> Sender<SystemCommand> {
                 }
             }
 
-            // Capture UI state is event-driven: WinEvent callbacks set the
-            // recheck flag on top-level window show/hide/destroy and foreground
-            // changes, so the scan below only runs when something changed
-            // (throttled to coalesce bursts of window events).
-            let scan_now = now_ms();
-            if CAPTURE_RECHECK.load(Ordering::Relaxed)
-                && scan_now - CAPTURE_LAST_SCAN_MS.load(Ordering::Relaxed) >= 400
-            {
-                CAPTURE_RECHECK.store(false, Ordering::Relaxed);
-                CAPTURE_LAST_SCAN_MS.store(scan_now, Ordering::Relaxed);
-                let active = is_capture_ui_present();
-                if active != CAPTURE_UI_ACTIVE.load(Ordering::Relaxed) {
-                    CAPTURE_UI_ACTIVE.store(active, Ordering::Relaxed);
-                    apply_capture_ui_state(&handle_visibility, active);
-                }
-            }
-            // Ticks every 150 ms, or sooner when focus_event_proc unparks it.
-            std::thread::park_timeout(std::time::Duration::from_millis(150));
+            capture_ui_tick(&handle_visibility);
+            wait_visibility_tick(last_change);
         }
     });
 
@@ -1811,27 +1947,30 @@ fn set_physical_monitors_brightness(brightness: u32, only: Option<String>) -> (u
 }
 
 /// Keeps external monitors working when the laptop WMI setup fails.
-fn external_brightness_only(rx: std::sync::mpsc::Receiver<u32>) {
+fn external_brightness_only(rx: std::sync::mpsc::Receiver<BrightnessJob>) {
     crate::diagnostics::log("brightness: WMI unavailable, controlling external monitors only");
-    while let Ok(mut brightness) = rx.recv() {
-        while let Ok(newer) = rx.try_recv() {
-            brightness = newer;
-        }
-        let only = match crate::monitor_brightness::take_target() {
-            Some(crate::monitor_brightness::Target::Internal) => continue,
-            Some(crate::monitor_brightness::Target::External(id)) => Some(id),
-            None => None,
-        };
-        let (found, applied) = set_physical_monitors_brightness(brightness.min(100), only);
-        if found > 0 && applied == 0 {
-            crate::diagnostics::log(&format!("brightness: {found} external monitor(s) found, none accepted {brightness}"));
+    while let Ok(first) = rx.recv() {
+        for (brightness, target) in crate::monitor_brightness::drain_jobs(first, &rx) {
+            write_external_brightness(brightness.min(100), target);
         }
     }
 }
 
+fn write_external_brightness(brightness: u32, target: Option<crate::monitor_brightness::Target>) {
+    let only = match target {
+        Some(crate::monitor_brightness::Target::Internal) => return,
+        Some(crate::monitor_brightness::Target::External(id)) => Some(id),
+        None => None,
+    };
+    let (found, applied) = set_physical_monitors_brightness(brightness, only);
+    if found > 0 && applied == 0 {
+        crate::diagnostics::log(&format!("brightness: {found} external monitor(s) found, none accepted {brightness}"));
+    }
+}
+
 pub fn setup_brightness_worker() {
-    let (tx, rx) = channel::<u32>();
-    let _ = BRIGHTNESS_SENDER.set(tx);
+    let (tx, rx) = channel::<BrightnessJob>();
+    let _ = BRIGHTNESS_SENDER.set(BrightnessSender(tx));
     std::thread::spawn(move || unsafe {
         // Direct WMI COM + DXVA2 implementation (zero child processes spawned).
         use windows::Win32::System::Com::{
@@ -1884,50 +2023,48 @@ pub fn setup_brightness_worker() {
             in_cls
         };
 
-        while let Ok(mut brightness) = rx.recv() {
-            // A drag queues a value per event and each write is slow, only the latest matters.
-            while let Ok(newer) = rx.try_recv() {
-                brightness = newer;
-            }
-            let brightness = brightness.min(100);
-            // None = every screen (the old behaviour); otherwise the write is aimed at the laptop panel or one monitor.
-            let target = crate::monitor_brightness::take_target();
-            let wmi_wanted = !matches!(target, Some(crate::monitor_brightness::Target::External(_)));
-            // 1. Laptop internal panel via WMI WmiMonitorBrightnessMethods
-            let wql = windows::core::BSTR::from("WQL");
-            let q = windows::core::BSTR::from("SELECT * FROM WmiMonitorBrightnessMethods");
-            if let Some(enum_obj) = if wmi_wanted { services.ExecQuery(&wql, &q, WBEM_GENERIC_FLAG_TYPE(0), None).ok() } else { None } {
-                let mut row = [None::<IWbemClassObject>; 1];
-                let mut returned = 0u32;
-                while enum_obj.Next(-1i32, &mut row, &mut returned).is_ok() && returned > 0 {
-                    if let Some(obj) = row[0].take() {
-                        let mut var = VARIANT::default();
-                        if obj.Get(windows::core::w!("__RELPATH"), 0i32, &mut var, None, None).is_ok() {
-                            let relpath_str = var.Anonymous.Anonymous.Anonymous.bstrVal.to_string();
-                            let _ = VariantClear(&mut var);
-                            if !relpath_str.is_empty() {
-                                let obj_path = windows::core::BSTR::from(relpath_str.as_str());
-                                let method_name = windows::core::BSTR::from("WmiSetBrightness");
+        while let Ok(first) = rx.recv() {
+            // A drag queues a value per event and each write is slow, only the latest per screen matters.
+            for (brightness, target) in crate::monitor_brightness::drain_jobs(first, &rx) {
+                let brightness = brightness.min(100);
+                // None = every screen (the old behaviour); otherwise the write is aimed at the laptop panel or one monitor.
+                let wmi_wanted = !matches!(target, Some(crate::monitor_brightness::Target::External(_)));
+                // 1. Laptop internal panel via WMI WmiMonitorBrightnessMethods
+                let wql = windows::core::BSTR::from("WQL");
+                let q = windows::core::BSTR::from("SELECT * FROM WmiMonitorBrightnessMethods");
+                if let Some(enum_obj) = if wmi_wanted { services.ExecQuery(&wql, &q, WBEM_GENERIC_FLAG_TYPE(0), None).ok() } else { None } {
+                    let mut row = [None::<IWbemClassObject>; 1];
+                    let mut returned = 0u32;
+                    while enum_obj.Next(-1i32, &mut row, &mut returned).is_ok() && returned > 0 {
+                        if let Some(obj) = row[0].take() {
+                            let mut var = VARIANT::default();
+                            if obj.Get(windows::core::w!("__RELPATH"), 0i32, &mut var, None, None).is_ok() {
+                                let relpath_str = var.Anonymous.Anonymous.Anonymous.bstrVal.to_string();
+                                let _ = VariantClear(&mut var);
+                                if !relpath_str.is_empty() {
+                                    let obj_path = windows::core::BSTR::from(relpath_str.as_str());
+                                    let method_name = windows::core::BSTR::from("WmiSetBrightness");
 
-                                {
-                                    if let Some(ref in_cls) = set_brightness_params {
-                                        if let Ok(in_params) = in_cls.SpawnInstance(0i32) {
-                                            let mut b_var = VARIANT::default();
-                                            let b_anon = &mut b_var.Anonymous.Anonymous;
-                                            b_anon.vt = VARENUM(17); // VT_UI1
-                                            b_anon.Anonymous.bVal = brightness as u8;
-                                            let _ = in_params.Put(windows::core::w!("Brightness"), 0i32, &b_var, 0);
+                                    {
+                                        if let Some(ref in_cls) = set_brightness_params {
+                                            if let Ok(in_params) = in_cls.SpawnInstance(0i32) {
+                                                let mut b_var = VARIANT::default();
+                                                let b_anon = &mut b_var.Anonymous.Anonymous;
+                                                b_anon.vt = VARENUM(17); // VT_UI1
+                                                b_anon.Anonymous.bVal = brightness as u8;
+                                                let _ = in_params.Put(windows::core::w!("Brightness"), 0i32, &b_var, 0);
 
-                                            let mut t_var = VARIANT::default();
-                                            let t_anon = &mut t_var.Anonymous.Anonymous;
-                                            t_anon.vt = VARENUM(3); // VT_I4
-                                            t_anon.Anonymous.lVal = 0i32;
-                                            let _ = in_params.Put(windows::core::w!("Timeout"), 0i32, &t_var, 0);
+                                                let mut t_var = VARIANT::default();
+                                                let t_anon = &mut t_var.Anonymous.Anonymous;
+                                                t_anon.vt = VARENUM(3); // VT_I4
+                                                t_anon.Anonymous.lVal = 0i32;
+                                                let _ = in_params.Put(windows::core::w!("Timeout"), 0i32, &t_var, 0);
 
-                                            let _ = services.ExecMethod(
-                                                &obj_path, &method_name, WBEM_GENERIC_FLAG_TYPE(0), None,
-                                                Some(&in_params), None, None,
-                                            );
+                                                let _ = services.ExecMethod(
+                                                    &obj_path, &method_name, WBEM_GENERIC_FLAG_TYPE(0), None,
+                                                    Some(&in_params), None, None,
+                                                );
+                                            }
                                         }
                                     }
                                 }
@@ -1935,20 +2072,10 @@ pub fn setup_brightness_worker() {
                         }
                     }
                 }
+
+                // 2. Desktop external monitor via Physical Monitor API (DXVA2 DDC/CI)
+                write_external_brightness(brightness, target);
             }
-
-            // 2. Desktop external monitor via Physical Monitor API (DXVA2 DDC/CI)
-            let only = match target {
-                Some(crate::monitor_brightness::Target::Internal) => continue,
-                Some(crate::monitor_brightness::Target::External(id)) => Some(id),
-                None => None,
-            };
-            let (found, applied) = set_physical_monitors_brightness(brightness, only);
-            if found > 0 && applied == 0 {
-                crate::diagnostics::log(&format!("brightness: {found} external monitor(s) found, none accepted {brightness}"));
-            }
-
-
         }
         let _ = CoUninitialize();
     });
@@ -1992,6 +2119,76 @@ static CAPTURE_RECHECK: AtomicBool = AtomicBool::new(true);
 /// Visibility/overlap loop thread, unparked on foreground changes.
 static VISIBILITY_THREAD: OnceLock<std::thread::Thread> = OnceLock::new();
 static CAPTURE_LAST_SCAN_MS: AtomicI64 = AtomicI64::new(0);
+/// A window event arrived, so the next tick does a full pass.
+static VISIBILITY_DIRTY: AtomicBool = AtomicBool::new(true);
+/// The visibility loop is in its long idle wait.
+static VISIBILITY_IDLE: AtomicBool = AtomicBool::new(false);
+
+/// Ends the long idle wait. Does nothing during normal ticks, so bursts of events can't speed the loop up.
+fn resume_visibility_ticks() {
+    if VISIBILITY_IDLE.load(Ordering::SeqCst) && VISIBILITY_IDLE.swap(false, Ordering::SeqCst) {
+        if let Some(t) = VISIBILITY_THREAD.get() { t.unpark(); }
+    }
+}
+
+fn mark_windows_changed() {
+    VISIBILITY_DIRTY.store(true, Ordering::SeqCst);
+    resume_visibility_ticks();
+}
+
+/// No keyboard or mouse input for a few seconds.
+fn user_idle() -> bool {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    let mut info = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    unsafe { GetLastInputInfo(&mut info).as_bool() && GetTickCount().wrapping_sub(info.dwTime) > 3000 }
+}
+
+/// Ticks every 150 ms, or sooner when focus_event_proc unparks it. With no input and no window changes it
+/// waits a second; the input hooks and window events cut that short.
+fn wait_visibility_tick(last_change: Instant) {
+    if last_change.elapsed() > Duration::from_secs(3) && user_idle() {
+        VISIBILITY_IDLE.store(true, Ordering::SeqCst);
+        // An event that came just before the store saw no idle wait to end.
+        if !VISIBILITY_DIRTY.load(Ordering::SeqCst) {
+            std::thread::park_timeout(Duration::from_millis(1000));
+        }
+        VISIBILITY_IDLE.store(false, Ordering::SeqCst);
+    } else {
+        std::thread::park_timeout(Duration::from_millis(150));
+    }
+}
+
+/// Changes when a dock or notch reports a new size or its overlap state is reset.
+fn panel_state_hash() -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::hash::DefaultHasher::new();
+    for map in [dock_overlap_rects(), dock_rects(), notch_rects()] {
+        if let Ok(m) = map.lock() {
+            for (label, r) in m.iter() { (label, r.x, r.y, r.width, r.height).hash(&mut h); }
+        }
+    }
+    for map in [dock_overlap(), notch_overlap()] {
+        if let Ok(m) = map.lock() {
+            for entry in m.iter() { entry.hash(&mut h); }
+        }
+    }
+    h.finish()
+}
+
+/// Looks for a screen-capture UI, but only after a window event (at most every 400 ms).
+fn capture_ui_tick(app: &AppHandle) {
+    let now = now_ms();
+    if !CAPTURE_RECHECK.load(Ordering::Relaxed) || now - CAPTURE_LAST_SCAN_MS.load(Ordering::Relaxed) < 400 {
+        return;
+    }
+    CAPTURE_RECHECK.store(false, Ordering::Relaxed);
+    CAPTURE_LAST_SCAN_MS.store(now, Ordering::Relaxed);
+    let active = is_capture_ui_present();
+    if active != CAPTURE_UI_ACTIVE.swap(active, Ordering::Relaxed) {
+        apply_capture_ui_state(app, active);
+    }
+}
 
 pub fn now_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as i64
@@ -2184,37 +2381,6 @@ fn start_mouse_worker(app_handle: AppHandle) {
     }
 }
 
-fn start_mouse_hook_thread() {
-    let _ = std::thread::Builder::new().name("mouse-hook".into()).spawn(|| unsafe {
-        use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GetMessageW, TranslateMessage, UnhookWindowsHookEx, MSG};
-        let install = || {
-            SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook_proc), None, 0)
-                .inspect_err(|e| crate::diagnostics::log(&format!("mouse hook install failed: {e}")))
-                .ok()
-        };
-        let mut hook = install();
-        if hook.is_none() {
-            return;
-        }
-        MOUSE_HOOK_THREAD.store(windows::Win32::System::Threading::GetCurrentThreadId(), Ordering::SeqCst);
-        let mut msg = MSG::default();
-        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
-            if msg.hwnd.is_invalid() && msg.message == MOUSE_HOOK_PAUSE {
-                if msg.wParam.0 == 1 {
-                    if let Some(current) = hook.take() {
-                        let _ = UnhookWindowsHookEx(current);
-                    }
-                } else if hook.is_none() {
-                    hook = install();
-                }
-                continue;
-            }
-            let _ = TranslateMessage(&msg);
-            DispatchMessageW(&msg);
-        }
-    });
-}
-
 /// Mixer bounds (notch + panel) in physical pixels, converted from the overlay's CSS px.
 fn volume_mixer_physical_rect_for(app: &AppHandle) -> Option<(i32, i32, i32, i32)> {
     let (x, y, width, height) = (*crate::state::VOLUME_MIXER_RECT.lock().ok()?)?;
@@ -2234,7 +2400,7 @@ fn volume_mixer_physical_rect_for(app: &AppHandle) -> Option<(i32, i32, i32, i32
 /// open. This closes the card once the cursor is off it.
 fn setup_volume_mixer_watchdog(app_handle: AppHandle) {
     std::thread::spawn(move || loop {
-        std::thread::sleep(Duration::from_millis(200));
+        std::thread::sleep(Duration::from_millis(if user_idle() { 1000 } else { 200 }));
         if SHUTTING_DOWN.load(Ordering::Relaxed) {
             continue;
         }
@@ -2279,10 +2445,11 @@ fn setup_volume_mixer_watchdog(app_handle: AppHandle) {
 pub fn setup_mouse_hook(app_handle: AppHandle) {
     setup_volume_mixer_watchdog(app_handle.clone());
     start_mouse_worker(app_handle);
-    start_mouse_hook_thread();
+    start_hook_thread("mouse-hook", WH_MOUSE_LL, Some(mouse_hook_proc), &MOUSE_HOOK_THREAD);
 }
 
 unsafe extern "system" fn mouse_hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> windows::Win32::Foundation::LRESULT {
+    if code >= 0 { resume_visibility_ticks(); }
     if code >= 0 && wparam.0 == WM_MOUSEMOVE as usize && !SHUTTING_DOWN.load(Ordering::Relaxed) {
         crate::diagnostics::HOOK_EVENTS.fetch_add(1, Ordering::Relaxed);
         crate::diagnostics::HOOK_LAST_EVENT_MS.store(now_ms(), Ordering::Relaxed);
@@ -4106,6 +4273,15 @@ unsafe extern "system" fn display_monitor_proc(
     const WM_DWMCOLORIZATIONCOLORCHANGED: u32 = 0x0320;
     const WM_SETTINGCHANGE: u32 = 0x001A;
 
+    static TASKBAR_CREATED: OnceLock<u32> = OnceLock::new();
+    if msg == *TASKBAR_CREATED.get_or_init(|| RegisterWindowMessageW(windows::core::w!("TaskbarCreated"))) {
+        // Explorer restarted under a new process id.
+        if let Some(app) = DISPLAY_MONITOR_HANDLE.get() {
+            let _ = app.run_on_main_thread(setup_taskbar_hook);
+        }
+        return LRESULT(0);
+    }
+
     match msg {
         WM_DISPLAYCHANGE => {
             let now = get_now_ms();
@@ -4344,6 +4520,18 @@ mod tests {
         assert!(!is_windows_shell_launcher_process(r"C:\Windows\explorer.exe"));
         assert!(!is_windows_shell_launcher_process(r"C:\Tools\SearchAppHelper.exe"));
         assert!(!is_windows_shell_launcher_process(r"C:\Program Files\Portik\portik.exe"));
+    }
+
+    #[test]
+    fn float_mix_formats_are_recognized() {
+        use windows::Win32::Media::Audio::{WAVEFORMATEX, WAVEFORMATEXTENSIBLE};
+        let mut ext = WAVEFORMATEXTENSIBLE::default();
+        ext.Format = WAVEFORMATEX { wFormatTag: 0xFFFE, cbSize: 22, ..Default::default() };
+        let is_float = |f: &WAVEFORMATEXTENSIBLE| unsafe { super::is_float_format(f as *const _ as *const WAVEFORMATEX) };
+        ext.SubFormat = windows::core::GUID::from_u128(0x00000003_0000_0010_8000_00aa00389b71);
+        assert!(is_float(&ext));
+        ext.SubFormat = windows::core::GUID::from_u128(0x00000001_0000_0010_8000_00aa00389b71);
+        assert!(!is_float(&ext));
     }
 
     #[test]

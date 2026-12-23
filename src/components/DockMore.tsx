@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { Activity, Bot, Container, TrendingUp, Calendar, Camera, Gauge, ListChecks, Timer, Clock, CloudSun, Cpu, Music, NotebookPen, Trash2, ClipboardList, Droplets, Moon, Plus, Headphones, Gamepad2, AudioLines } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 import { motion } from "framer-motion";
-import { openToast, type ToastItem } from "./ExtraPanels";
+import { openToast, useKeyboardHold, type ToastItem } from "./ExtraPanels";
+import { readArray } from "../stored";
 import { getWeatherIcon, WMO_CODES } from "../hooks/useWeather";
 import { DockPop } from "./DockStatus";
 import { ToastIcon } from "./AppIcon";
@@ -146,12 +147,14 @@ export type Folder = { id: string; name: string; apps: FolderApp[] };
 
 const FOLDERS_KEY = "portik-dock-folders";
 
+const readFolders = () => readArray<Folder>(FOLDERS_KEY).filter((f) => Array.isArray(f.apps));
+
 export function useFolders() {
-  const [folders, setFolders] = useState<Folder[]>(() => { try { return JSON.parse(localStorage.getItem(FOLDERS_KEY) || "[]"); } catch { return []; } });
+  const [folders, setFolders] = useState(readFolders);
   // Another monitor's dock changed them: read again rather than write the old list over it.
   useEffect(() => {
     const changed = (e: StorageEvent) => {
-      if (e.key === FOLDERS_KEY) try { setFolders(JSON.parse(e.newValue || "[]")); } catch { /* keep ours */ }
+      if (e.key === FOLDERS_KEY) setFolders(readFolders());
     };
     window.addEventListener("storage", changed);
     return () => window.removeEventListener("storage", changed);
@@ -162,15 +165,16 @@ export function useFolders() {
     setFolders(kept);
   };
   const same = (a: FolderApp, b: FolderApp) => a.path.toLowerCase() === b.path.toLowerCase() && (a.args ?? "") === (b.args ?? "");
+  // Each change starts from the stored list: a popover that is closing still holds an older one.
   return {
     folders,
     add: (folderId: string | null, app: FolderApp) => {
-      const without = folders.map((f) => ({ ...f, apps: f.apps.filter((a) => !same(a, app)) }));
+      const without = readFolders().map((f) => ({ ...f, apps: f.apps.filter((a) => !same(a, app)) }));
       if (folderId) save(without.map((f) => (f.id === folderId ? { ...f, apps: [...f.apps, app] } : f)));
       else save([...without, { id: String(Date.now()), name: "Klasör", apps: [app] }]);
     },
-    remove: (folderId: string, app: FolderApp) => save(folders.map((f) => (f.id === folderId ? { ...f, apps: f.apps.filter((a) => !same(a, app)) } : f))),
-    rename: (folderId: string, name: string) => save(folders.map((f) => (f.id === folderId ? { ...f, name: name.trim() || f.name } : f))),
+    remove: (folderId: string, app: FolderApp) => save(readFolders().map((f) => (f.id === folderId ? { ...f, apps: f.apps.filter((a) => !same(a, app)) } : f))),
+    rename: (folderId: string, name: string) => save(readFolders().map((f) => (f.id === folderId ? { ...f, name: name.trim() || f.name } : f))),
   };
 }
 
@@ -187,13 +191,21 @@ export function FolderPopover({ folder, anchor, containerRef, onClose, onOpen, o
   folder: Folder; anchor: DOMRect; containerRef: RefObject<HTMLDivElement | null>; onClose: () => void;
   onOpen: (a: FolderApp) => void; onRemove: (a: FolderApp) => void; onRename: (name: string) => void;
 }) {
+  const hold = useKeyboardHold();
+  // Closing the popover unmounts the field without a blur, so what was typed is saved here.
+  const draft = useRef<string | null>(null);
+  const rename = useRef(onRename);
+  rename.current = onRename;
+  const commit = () => { if (draft.current !== null) rename.current(draft.current); draft.current = null; };
+  useEffect(() => commit, []);
   return (
     <DockPop anchor={anchor} containerRef={containerRef} onClose={onClose} className="ds-folder" side="center">
       <input
         className="fd-name"
         defaultValue={folder.name}
-        onFocus={() => invoke("set_window_keyboard_focus", { enabled: true }).catch(() => { })}
-        onBlur={(e) => { onRename(e.target.value); invoke("set_window_keyboard_focus", { enabled: false }).catch(() => { }); }}
+        onChange={(e) => { draft.current = e.target.value; }}
+        onFocus={() => hold(true)}
+        onBlur={() => { commit(); hold(false); }}
         onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
       />
       <div className="fd-grid">
@@ -216,20 +228,17 @@ export function FolderPopover({ folder, anchor, containerRef, onClose, onOpen, o
 
 /* ── Clock: month calendar + notification list ────────────────────── */
 
-const LOG_KEY = "portik-dock-toast-log";
+// Notification texts can hold one-time codes: the list lives in memory only. Older versions wrote it to disk.
+localStorage.removeItem("portik-dock-toast-log");
 type Logged = ToastItem & { at: number };
 
 /** Every notification card the app showed, newest first. The dock window is always running, so it keeps its own log. */
 export function useToastLog() {
-  const [log, setLog] = useState<Logged[]>(() => { try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch { return []; } });
+  const [log, setLog] = useState<Logged[]>([]);
   const [seen, setSeen] = useState(0);
   useEffect(() => {
     const un = listen<ToastItem>("notification-toast", (e) => {
-      setLog((l) => {
-        const next = [{ ...e.payload, at: Date.now() }, ...l].slice(0, 30);
-        localStorage.setItem(LOG_KEY, JSON.stringify(next.map(({ icon: _i, ...rest }) => rest)));
-        return next;
-      });
+      setLog((l) => [{ ...e.payload, at: Date.now() }, ...l].slice(0, 30));
     });
     return () => { un.then((f) => f()); };
   }, []);
@@ -237,7 +246,7 @@ export function useToastLog() {
     log,
     unseen: Math.max(0, log.filter((x) => x.at > seen).length),
     markSeen: () => setSeen(Date.now()),
-    clear: () => { localStorage.removeItem(LOG_KEY); setLog([]); },
+    clear: () => setLog([]),
   };
 }
 

@@ -49,7 +49,7 @@ export function useSettingsSync(
 
         if (value !== null) {
           localStorage.setItem(key, String(value));
-        } else {
+        } else if (key !== "portik-snippets") { // the user's own texts outlive a reset or an import without them
           localStorage.removeItem(key);
         }
 

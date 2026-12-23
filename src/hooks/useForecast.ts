@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { resolveLocation } from "./useWeather";
 
 export type Forecast = {
@@ -45,7 +46,20 @@ export function useForecast() {
     };
     load();
     const id = setInterval(load, 30 * 60 * 1000);
-    return () => clearInterval(id);
+    // Again when the connection comes back, and when the place or the unit is changed in Settings.
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    const again = () => { clearTimeout(soon); soon = setTimeout(load, 500); };
+    window.addEventListener("online", again);
+    const un = [
+      listen<{ key: string }>("settings-changed", (e) => { if (/^portik-(temp-unit|weather-(city|lat|lon))$/.test(e.payload.key)) again(); }),
+      listen("weather-refresh", again),
+    ];
+    return () => {
+      clearInterval(id);
+      clearTimeout(soon);
+      window.removeEventListener("online", again);
+      un.forEach((u) => u.then((f) => f()));
+    };
   }, []);
   return f;
 }

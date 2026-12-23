@@ -15,6 +15,7 @@ import { SongPanel } from "./components/SongPanel";
 import { agentStep, clock, type AgentActivity } from "./components/AgentStatus";
 import { useT } from "./i18n";
 import { useWeather } from "./hooks/useWeather";
+import { readArray } from "./stored";
 
 const params = new URLSearchParams(location.search);
 const kind = params.get("kind") ?? "clock";
@@ -325,7 +326,7 @@ type TodoItem = { t: string; done: boolean };
 
 function Todo() {
   const key = `portik-widget-todo-${id}`;
-  const [items, setItems] = useState<TodoItem[]>(() => { try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; } });
+  const [items, setItems] = useState(() => readArray<TodoItem>(key));
   const [draft, setDraft] = useState("");
   const save = (next: TodoItem[]) => { setItems(next); localStorage.setItem(key, JSON.stringify(next)); };
   return (

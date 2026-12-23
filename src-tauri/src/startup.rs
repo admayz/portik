@@ -146,7 +146,9 @@ pub fn migrate(app: &AppHandle) {
         return;
     }
     if let (Some(command), Ok(exe)) = (task_command(), std::env::current_exe()) {
-        if !command.eq_ignore_ascii_case(&exe.to_string_lossy()) && create_task() {
+        // schtasks answers in the console code page, so letters outside ASCII arrive damaged: compare the rest.
+        let ascii = |s: &str| s.chars().filter(char::is_ascii).collect::<String>().to_ascii_lowercase();
+        if ascii(&command) != ascii(&exe.to_string_lossy()) && create_task() {
             crate::diagnostics::log("startup: pointed the logon task at this Portik");
         }
         return;

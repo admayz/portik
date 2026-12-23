@@ -3,7 +3,7 @@ import { ToastIcon } from "./AppIcon";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { motion } from "framer-motion";
 import { MicVocal, type LucideProps, Sun, SunDim, Volume, Volume1, Volume2, VolumeX, BatteryCharging, BatteryMedium, Bell, LayoutDashboard, CalendarDays, ClipboardList, Cpu, Inbox, LayoutGrid, Music, SlidersHorizontal, MessageCircle, Languages } from "lucide-react";
 
@@ -150,6 +150,17 @@ export function ClipboardPanel() {
   );
 }
 
+/** Gives this window the keyboard while a field is focused. A field that is unmounted gets no blur, so that lets go too. */
+export function useKeyboardHold() {
+  const held = useRef(false);
+  const hold = (enabled: boolean) => {
+    held.current = enabled;
+    invoke("set_window_keyboard_focus", { enabled }).catch(() => { });
+  };
+  useEffect(() => () => { if (held.current) hold(false); }, []);
+  return hold;
+}
+
 type IconT = ComponentType<LucideProps>;
 type Ev = { title: string; start: number; end: number; allDay: boolean; color: string | null };
 
@@ -164,6 +175,7 @@ export function SummaryPanel({ hour12, weather, battery, events }: {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
+  const hold = useKeyboardHold();
   const [note, setNote] = useState(() => localStorage.getItem("portik-quick-note") ?? "");
   const saveNote = (v: string) => { setNote(v); localStorage.setItem("portik-quick-note", v); };
   const next = events
@@ -198,8 +210,8 @@ export function SummaryPanel({ hour12, weather, battery, events }: {
         placeholder="Hızlı not…"
         spellCheck={false}
         onChange={(e) => saveNote(e.target.value)}
-        onFocus={() => invoke("set_window_keyboard_focus", { enabled: true }).catch(() => { })}
-        onBlur={() => invoke("set_window_keyboard_focus", { enabled: false }).catch(() => { })}
+        onFocus={() => hold(true)}
+        onBlur={() => hold(false)}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") (e.target as HTMLInputElement).blur(); }}
       />
       <div className="sum-chips">
@@ -257,7 +269,8 @@ async function fetchLyrics(title: string, artist: string, durationMs: number): P
   let d: any = r.ok ? await r.json() : null;
   if (!d) {
     r = await fetch(`https://lrclib.net/api/search?${new URLSearchParams({ q: `${artist} ${title}` })}`);
-    const list = r.ok ? await r.json() : [];
+    if (!r.ok) throw new Error(`lyrics: ${r.status}`); // a server error is not "no lyrics"
+    const list = await r.json();
     d = Array.isArray(list) ? list.find((x: any) => x.syncedLyrics) ?? list[0] : null;
   }
   if (!d || d.instrumental) return null;
@@ -269,13 +282,19 @@ async function fetchLyrics(title: string, artist: string, durationMs: number): P
 export function useLyrics(title: string, artist: string, durationMs: number, on = true): Lyrics | undefined {
   const key = `${artist}\u0000${title}`;
   const [, setLoaded] = useState(0);
+  // Only an answer is remembered; a failed request is tried again the next time the lyrics are looked at.
+  const [failed, setFailed] = useState("");
   useEffect(() => {
     if (!on || lyricsCache.has(key)) return;
-    fetchLyrics(title, artist, durationMs)
-      .catch(() => null)
-      .then((l) => { lyricsCache.set(key, l); setLoaded((n) => n + 1); });
+    setFailed("");
+    let live = true;
+    fetchLyrics(title, artist, durationMs).then(
+      (l) => { lyricsCache.set(key, l); setLoaded((n) => n + 1); },
+      () => { if (live) setFailed(key); },
+    );
+    return () => { live = false; };
   }, [key, on]);
-  return lyricsCache.get(key);
+  return lyricsCache.has(key) ? lyricsCache.get(key) : failed === key ? null : undefined;
 }
 
 type Playback = { positionMs: number; updatedAt: number; playing: boolean };

@@ -1,10 +1,34 @@
 use std::sync::{atomic::{AtomicBool, AtomicU32, AtomicI64}, Mutex, OnceLock};
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{SendError, Sender};
 use std::collections::HashMap;
 use crate::types::{SystemCommand, IntRect, AppInfo};
 use tauri::{AppHandle, PhysicalPosition, PhysicalSize};
 
-pub static COMMAND_SENDER: OnceLock<Sender<SystemCommand>> = OnceLock::new();
+/// Queue of the system worker. `None` only tells it to read the volume again.
+#[derive(Clone)]
+pub struct CommandSender(pub Sender<Option<SystemCommand>>);
+
+impl CommandSender {
+    pub fn send(&self, cmd: SystemCommand) -> Result<(), SendError<Option<SystemCommand>>> {
+        self.0.send(Some(cmd))
+    }
+}
+
+/// A brightness value and the screen it is for (None = every screen).
+pub type BrightnessJob = (u32, Option<crate::monitor_brightness::Target>);
+
+pub struct BrightnessSender(pub Sender<BrightnessJob>);
+
+impl BrightnessSender {
+    /// Every screen.
+    pub fn send(&self, value: u32) -> Result<(), SendError<BrightnessJob>> {
+        self.0.send((value, None))
+    }
+}
+
+pub static COMMAND_SENDER: OnceLock<CommandSender> = OnceLock::new();
+/// Audio visualizer thread, unparked when a notch comes back on screen.
+pub static VISUALIZER_THREAD: OnceLock<std::thread::Thread> = OnceLock::new();
 pub static NATIVE_TASKBAR_HIDDEN: AtomicBool = AtomicBool::new(false);
 /// Set first on every quit/restart path. Window calls while the webviews are torn down panic
 /// ("already mutably borrowed"), so hooks and loops stand down once it's set.
@@ -56,6 +80,9 @@ pub fn get_flag(map: &'static Mutex<HashMap<String, bool>>, label: &str) -> bool
 pub fn set_flag(map: &'static Mutex<HashMap<String, bool>>, label: &str, value: bool) {
     if let Ok(mut m) = map.lock() {
         m.insert(label.to_string(), value);
+    }
+    if !value && std::ptr::eq(map, notch_hidden()) {
+        if let Some(t) = VISUALIZER_THREAD.get() { t.unpark(); }
     }
 }
 
@@ -143,7 +170,7 @@ pub static ICON_CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new(
 pub static INSTALLED_APPS_CACHE: OnceLock<Mutex<Vec<AppInfo>>> = OnceLock::new();
 pub static IS_SCANNING: AtomicBool = AtomicBool::new(false);
 
-pub static BRIGHTNESS_SENDER: OnceLock<Sender<u32>> = OnceLock::new();
+pub static BRIGHTNESS_SENDER: OnceLock<BrightnessSender> = OnceLock::new();
 pub static CURRENT_BRIGHTNESS: AtomicU32 = AtomicU32::new(50);
 pub static CURRENT_VOLUME: AtomicU32 = AtomicU32::new(50);
 pub static LAST_BRIGHTNESS_CHANGE: AtomicI64 = AtomicI64::new(0);
@@ -186,6 +213,12 @@ pub static PROCESS_NAME_CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLo
 pub static THUMBNAIL_CACHE: OnceLock<Mutex<HashMap<isize, (String, i64)>>> = OnceLock::new();
 pub static FOCUS_TIMESTAMPS: OnceLock<Mutex<HashMap<isize, i64>>> = OnceLock::new();
 pub static SETTINGS_CACHE: OnceLock<Mutex<HashMap<String, serde_json::Value>>> = OnceLock::new();
+
+/// False once every notch reported itself off screen.
+pub fn any_notch_shown() -> bool {
+    let labels: Vec<String> = main_window_rects().lock().map(|m| m.keys().cloned().collect()).unwrap_or_default();
+    labels.is_empty() || labels.iter().any(|label| !get_flag(notch_hidden(), label))
+}
 
 /// Rect to test window overlap against: the expanded footprint, or the live rect before one is known.
 pub fn dock_overlap_rect(label: &str) -> Option<IntRect> {

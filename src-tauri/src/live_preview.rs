@@ -22,13 +22,15 @@ pub struct LiveThumbnailTarget {
 #[derive(Debug)]
 struct ThumbnailRecord {
     handle: isize,
-    dest_hwnd: isize,
     rect: RECT,
 }
 
-static ACTIVE_THUMBNAILS: OnceLock<Mutex<HashMap<isize, ThumbnailRecord>>> = OnceLock::new();
+/// Keyed by (dock window, shown window): docks on several monitors can show the same window at once.
+type Thumbnails = HashMap<(isize, isize), ThumbnailRecord>;
 
-fn get_map() -> &'static Mutex<HashMap<isize, ThumbnailRecord>> {
+static ACTIVE_THUMBNAILS: OnceLock<Mutex<Thumbnails>> = OnceLock::new();
+
+fn get_map() -> &'static Mutex<Thumbnails> {
     ACTIVE_THUMBNAILS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
@@ -52,6 +54,7 @@ fn fit_rect(handle: isize, dest: RECT) -> RECT {
     RECT { left, top, right: left + w, bottom: top + h }
 }
 
+/// Shows exactly `targets` in this dock; an empty list takes away its thumbnails and leaves other docks alone.
 pub fn set_live_thumbnails(
     dest_hwnd_val: isize,
     targets: Vec<LiveThumbnailTarget>,
@@ -71,19 +74,16 @@ pub fn set_live_thumbnails(
     let mut map = get_map().lock().map_err(|e| e.to_string())?;
     let target_hwnds: std::collections::HashSet<isize> = targets.iter().map(|t| t.hwnd).collect();
 
-    let to_remove: Vec<isize> = map
-        .keys()
-        .copied()
-        .filter(|k| !target_hwnds.contains(k))
-        .collect();
-
-    for src_hwnd_val in to_remove {
-        if let Some(record) = map.remove(&src_hwnd_val) {
+    map.retain(|&(dest, src), record| {
+        // Another dock's entries stay, unless that dock's window is gone.
+        let keep = if dest == dest_hwnd_val { target_hwnds.contains(&src) } else { unsafe { IsWindow(Some(HWND(dest as *mut _))) }.as_bool() };
+        if !keep {
             unsafe {
                 let _ = DwmUnregisterThumbnail(record.handle);
             }
         }
-    }
+        keep
+    });
 
     let mut successfully_active = Vec::new();
 
@@ -108,10 +108,9 @@ pub fn set_live_thumbnails(
             bottom: target.y + target.height.max(1),
         };
 
-        if let Some(existing) = map.get_mut(&target.hwnd) {
+        if let Some(existing) = map.get_mut(&(dest_hwnd_val, target.hwnd)) {
             let fitted = fit_rect(existing.handle, rc_dest);
-            if existing.rect != fitted || existing.dest_hwnd != dest_hwnd_val {
-                existing.dest_hwnd = dest_hwnd_val;
+            if existing.rect != fitted {
                 existing.rect = fitted;
                 let props = DWM_THUMBNAIL_PROPERTIES {
                     dwFlags: DWM_TNP_RECTDESTINATION | DWM_TNP_VISIBLE | DWM_TNP_OPACITY | DWM_TNP_SOURCECLIENTAREAONLY,
@@ -148,10 +147,9 @@ pub fn set_live_thumbnails(
                         };
                         let _ = DwmUpdateThumbnailProperties(handle, &props);
                         map.insert(
-                            target.hwnd,
+                            (dest_hwnd_val, target.hwnd),
                             ThumbnailRecord {
                                 handle,
-                                dest_hwnd: dest_hwnd_val,
                                 rect: fitted,
                             },
                         );
@@ -184,12 +182,3 @@ pub fn set_opacity(opacity: u8) -> Result<(), String> {
     Ok(())
 }
 
-pub fn clear_all_thumbnails() -> Result<(), String> {
-    let mut map = get_map().lock().map_err(|e| e.to_string())?;
-    for (_, record) in map.drain() {
-        unsafe {
-            let _ = DwmUnregisterThumbnail(record.handle);
-        }
-    }
-    Ok(())
-}

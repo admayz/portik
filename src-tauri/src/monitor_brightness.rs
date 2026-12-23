@@ -3,7 +3,9 @@
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::Receiver;
 use std::sync::Mutex;
+use crate::state::BrightnessJob;
 use tauri::{AppHandle, Emitter};
 use windows::core::{BOOL, PCWSTR};
 use windows::Win32::Foundation::{LPARAM, POINT, RECT};
@@ -20,20 +22,20 @@ pub enum Target {
     External(String),
 }
 
-static TARGET: Mutex<Option<Target>> = Mutex::new(None);
 /// Set by the WMI poller: true when the laptop panel answers WmiMonitorBrightness.
 pub static WMI_OK: AtomicBool = AtomicBool::new(false);
 /// Last known level per external monitor, so a key press does not need a slow DDC read first.
 static CACHE: Mutex<Option<HashMap<String, u32>>> = Mutex::new(None);
 
-pub fn aim(target: Option<Target>) {
-    if let Ok(mut t) = TARGET.lock() {
-        *t = target;
+/// The first job plus everything queued behind it, keeping only the newest value per screen.
+pub fn drain_jobs(first: BrightnessJob, rx: &Receiver<BrightnessJob>) -> Vec<BrightnessJob> {
+    let mut jobs = vec![first];
+    while let Ok((value, target)) = rx.try_recv() {
+        // A value for every screen replaces whatever was queued for single ones.
+        jobs.retain(|(_, t)| target.is_some() && *t != target);
+        jobs.push((value, target));
     }
-}
-
-pub fn take_target() -> Option<Target> {
-    TARGET.lock().ok().and_then(|mut t| t.take())
+    jobs
 }
 
 #[derive(Serialize, Clone)]
@@ -167,15 +169,15 @@ pub fn list() -> Vec<MonBrightness> {
 pub fn apply(app: &AppHandle, id: &str, internal: bool, value: u32) {
     let value = value.min(100);
     crate::state::LAST_BRIGHTNESS_CHANGE.store(crate::utils::get_now_ms(), Ordering::Relaxed);
-    if internal {
+    let target = if internal {
         crate::state::CURRENT_BRIGHTNESS.store(value, Ordering::Relaxed);
-        aim(Some(Target::Internal));
+        Target::Internal
     } else {
         remember(id, value);
-        aim(Some(Target::External(id.to_string())));
-    }
+        Target::External(id.to_string())
+    };
     if let Some(tx) = crate::state::BRIGHTNESS_SENDER.get() {
-        let _ = tx.send(value);
+        let _ = tx.0.send((value, Some(target)));
     }
     let _ = app.emit("monitor-brightness", serde_json::json!({ "id": id, "brightness": value }));
 }
@@ -220,9 +222,13 @@ mod tests {
     }
 
     #[test]
-    fn target_is_taken_once() {
-        super::aim(Some(super::Target::External("x".into())));
-        assert_eq!(super::take_target(), Some(super::Target::External("x".into())));
-        assert_eq!(super::take_target(), None);
+    fn queued_values_merge_per_screen() {
+        let one = || Some(super::Target::External("1".into()));
+        let two = || Some(super::Target::External("2".into()));
+        let (tx, rx) = std::sync::mpsc::channel();
+        for job in [(20, two()), (30, one())] { tx.send(job).unwrap(); }
+        assert_eq!(super::drain_jobs((10, one()), &rx), vec![(20, two()), (30, one())]);
+        for job in [(40, None), (50, one())] { tx.send(job).unwrap(); }
+        assert_eq!(super::drain_jobs((10, two()), &rx), vec![(40, None), (50, one())]);
     }
 }

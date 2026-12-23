@@ -18,7 +18,7 @@ use windows::Win32::System::Ole::{
     CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE,
 };
 use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
-use windows::Win32::UI::Shell::{DragFinish, DragQueryFileW, HDROP};
+use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
 use windows::Win32::UI::WindowsAndMessaging::EnumChildWindows;
 const MAX_TEXT_UNITS: usize = 1 << 17;
 struct TargetStore(#[allow(dead_code)] Vec<IDropTarget>);
@@ -26,7 +26,7 @@ unsafe impl Send for TargetStore {}
 
 static SHELF_DROP_TARGETS: Mutex<Option<TargetStore>> = Mutex::new(None);
 enum DragPayload {
-    Files(Vec<String>, HDROP),
+    Files(Vec<String>),
     Text(String),
 }
 
@@ -42,12 +42,12 @@ struct ShelfDropTarget {
 
 impl ShelfDropTarget {
     unsafe fn extract(data: &IDataObject) -> Option<DragPayload> {
-        if let Some((paths, hdrop)) = unsafe { Self::extract_files(data) } {
-            return Some(DragPayload::Files(paths, hdrop));
+        if let Some(paths) = unsafe { Self::extract_files(data) } {
+            return Some(DragPayload::Files(paths));
         }
         unsafe { Self::extract_text(data) }.map(DragPayload::Text)
     }
-    unsafe fn extract_files(data: &IDataObject) -> Option<(Vec<String>, HDROP)> {
+    unsafe fn extract_files(data: &IDataObject) -> Option<Vec<String>> {
         let format = FORMATETC {
             cfFormat: CF_HDROP.0,
             ptd: std::ptr::null_mut(),
@@ -55,13 +55,9 @@ impl ShelfDropTarget {
             lindex: -1,
             tymed: TYMED_HGLOBAL.0 as u32,
         };
-        let medium = data.GetData(&format).ok()?;
+        let mut medium = data.GetData(&format).ok()?;
         let hdrop = HDROP(medium.u.hGlobal.0 as _);
         let count = DragQueryFileW(hdrop, 0xFFFFFFFF, None);
-        if count == 0 {
-            unsafe { DragFinish(hdrop) };
-            return None;
-        }
         let mut paths = Vec::with_capacity(count as usize);
         for i in 0..count {
             let len = DragQueryFileW(hdrop, i, None) as usize;
@@ -69,7 +65,9 @@ impl ShelfDropTarget {
             DragQueryFileW(hdrop, i, Some(&mut buf));
             paths.push(String::from_utf16_lossy(&buf[..len]));
         }
-        Some((paths, hdrop))
+        // Not DragFinish: the memory may belong to the program being dragged from.
+        ReleaseStgMedium(&mut medium);
+        (!paths.is_empty()).then_some(paths)
     }
     unsafe fn extract_text(data: &IDataObject) -> Option<String> {
         let format = FORMATETC {
@@ -132,11 +130,6 @@ impl IDropTarget_Impl for ShelfDropTarget_Impl {
             let has_files = pdata
                 .as_ref()
                 .and_then(|data| unsafe { ShelfDropTarget::extract(data) })
-                .map(|payload| {
-                    if let DragPayload::Files(_, hdrop) = payload {
-                        unsafe { DragFinish(hdrop) };
-                    }
-                })
                 .is_some();
             unsafe {
                 *self.enter_valid.get() = has_files;
@@ -168,12 +161,11 @@ impl IDropTarget_Impl for ShelfDropTarget_Impl {
 
         let point = unsafe { self.client_point(pt) };
         match payload {
-            DragPayload::Files(paths, hdrop) => {
+            DragPayload::Files(paths) => {
                 let _ = self.app.emit(
                     "shelf-drag-enter",
                     serde_json::json!({ "label": self.label, "paths": paths, "position": { "x": point.x, "y": point.y } }),
                 );
-                unsafe { DragFinish(hdrop) };
             }
             DragPayload::Text(text) => {
                 let _ = self.app.emit(
@@ -226,10 +218,9 @@ impl IDropTarget_Impl for ShelfDropTarget_Impl {
                 *effect = DROPEFFECT_NONE;
             }
             // Files dropped on the dock: the page decides (the Recycle Bin button takes them).
-            if let Some((paths, hdrop)) = pdata.as_ref().and_then(|data| unsafe { ShelfDropTarget::extract_files(data) }) {
+            if let Some(paths) = pdata.as_ref().and_then(|data| unsafe { ShelfDropTarget::extract_files(data) }) {
                 let point = unsafe { self.client_point(_pt) };
                 let _ = self.app.emit_to(self.label.as_str(), "dock-file-drop", serde_json::json!({ "x": point.x, "y": point.y, "paths": paths }));
-                unsafe { DragFinish(hdrop) };
             }
             let _ = self.app.emit_to(self.label.as_str(), "dock-file-drag-end", ());
             return Ok(());
@@ -240,11 +231,10 @@ impl IDropTarget_Impl for ShelfDropTarget_Impl {
                 .as_ref()
                 .and_then(|data| unsafe { ShelfDropTarget::extract(data) });
             match payload {
-                Some(DragPayload::Files(paths, hdrop)) => {
+                Some(DragPayload::Files(paths)) => {
                     let _ = self
                         .app
                         .emit("shelf-drag-drop", serde_json::json!({ "label": self.label, "paths": paths }));
-                    unsafe { DragFinish(hdrop) };
                 }
                 Some(DragPayload::Text(text)) => {
                     let _ = self

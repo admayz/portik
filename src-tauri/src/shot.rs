@@ -173,6 +173,7 @@ fn pin_at(app: AppHandle, png: Vec<u8>, at: (i32, i32)) {
     // Building a window from inside a command deadlocks on Windows.
     tauri::async_runtime::spawn(async move {
         let built = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App("shot.html".into()))
+            .additional_browser_args(crate::webview_args::get())
             .title("Portik pin")
             .decorations(false)
             .resizable(false)

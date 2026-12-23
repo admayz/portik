@@ -62,12 +62,23 @@ type Session = { pid: number; process_path: string | null; volume: number };
 export function useWheelVolume() {
   const [flash, setFlash] = useState<{ key: string; v: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const wheel = useRef({ key: "", acc: 0 });
+  const last = useRef({ key: "", v: 0, at: 0 });
   const onWheel = async (key: string, app: AppLike, deltaY: number) => {
+    // A touchpad sends dozens of small steps where a wheel sends one of 100.
+    if (wheel.current.key !== key) wheel.current = { key, acc: 0 };
+    wheel.current.acc += deltaY;
+    const steps = Math.trunc(wheel.current.acc / 100);
+    if (!steps) return;
+    wheel.current.acc -= steps * 100;
     const sessions = await invoke<Session[]>("get_audio_sessions").catch(() => [] as Session[]);
     const exe = exeOf(app);
     const s = sessions.find((x) => x.process_path && (norm(x.process_path) === norm(app.path) || norm(x.process_path).endsWith("\\" + exe)));
     if (!s) return;
-    const v = Math.round(Math.min(1, Math.max(0, s.volume + (deltaY < 0 ? 0.05 : -0.05))) * 100) / 100;
+    // Mid-scroll the level just set counts: the sessions were read before it reached Windows.
+    const from = last.current.key === key && Date.now() - last.current.at < 1000 ? last.current.v : s.volume;
+    const v = Math.round(Math.min(1, Math.max(0, from - steps * 0.05)) * 100) / 100;
+    last.current = { key, v, at: Date.now() };
     invoke("set_app_volume", { pid: s.pid, volume: v }).catch(() => { });
     setFlash({ key, v });
     clearTimeout(timer.current);

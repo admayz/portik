@@ -307,8 +307,8 @@ fn describe_elements(automation: &IUIAutomation, root: &IUIAutomationElement) ->
         for i in 0..count.min(40) {
             if let Ok(el) = all.GetElement(i) {
                 let id = el.CurrentAutomationId().map(|s| s.to_string()).unwrap_or_default();
-                let name = el.CurrentName().map(|s| s.to_string()).unwrap_or_default();
-                parts.push(format!("{id}|{name}"));
+                // Ids only: names hold window titles and account names, and this goes into the log.
+                if !id.is_empty() { parts.push(id); }
             }
         }
         format!("count={count} [{}]", parts.join("; "))
@@ -478,6 +478,11 @@ pub fn open_native_tray(anchor: Option<(i32, i32)>) {
     }
 
     if hidden {
+        // Quitting gave the taskbar back while the flyout was open, so leave it visible.
+        if crate::state::SHUTTING_DOWN.load(Ordering::SeqCst) {
+            unsafe { SetWindowLongA(tray, GWL_EXSTYLE, original_ex); }
+            return;
+        }
         unsafe {
             let _ = ShowWindow(tray, SW_HIDE);
             SetWindowLongA(tray, GWL_EXSTYLE, original_ex);
@@ -523,12 +528,14 @@ pub fn schedule_taskbar_layout_refresh() {
             }
         }
         std::thread::sleep(std::time::Duration::from_millis(500));
+        let quitting = crate::state::SHUTTING_DOWN.load(Ordering::SeqCst);
         for &(hwnd, ex) in &originals {
             unsafe {
-                let _ = ShowWindow(hwnd, SW_HIDE);
+                if !quitting { let _ = ShowWindow(hwnd, SW_HIDE); }
                 SetWindowLongA(hwnd, GWL_EXSTYLE, ex);
             }
         }
+        if quitting { return; }
         crate::utils::set_taskbar_visibility(false, false);
         crate::state::NATIVE_TASKBAR_HIDDEN.store(true, Ordering::SeqCst);
     });

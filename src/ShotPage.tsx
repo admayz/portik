@@ -5,6 +5,7 @@ import "./uiEnglish";
 import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { Boundary } from "./components/Boundary";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -476,4 +477,4 @@ function Recording() {
 
 const appWindow = getCurrentWebviewWindow();
 document.addEventListener("contextmenu", (e) => e.preventDefault());
-createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode>{appWindow.label === "rec" ? <Recording /> : appWindow.label.startsWith("pin-") ? <Pinned /> : <Shot />}</StrictMode>);
+createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><Boundary>{appWindow.label === "rec" ? <Recording /> : appWindow.label.startsWith("pin-") ? <Pinned /> : <Shot />}</Boundary></StrictMode>);

@@ -286,8 +286,8 @@ function UpdateActivity() {
     <div className="update-activity">
       <motion.div
         className="update-activity-glow"
-        animate={{ opacity: [0.5, 1, 0.5], scale: [0.9, 1, 0.9] }}
-        transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+        animate={{ opacity: [1, 0.5, 1], scale: [1, 0.9, 1] }}
+        transition={{ duration: 1.6, repeat: 3, ease: "easeInOut" }}
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#32D74B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 5v11" />
@@ -875,7 +875,9 @@ function App() {
     }
     let cancelled = false;
     artTheme(albumArtUrl).then((theme) => {
-      musicThemeCache.current.set(albumArtUrl, theme);
+      const cache = musicThemeCache.current;
+      cache.set(albumArtUrl, theme);
+      if (cache.size > 20) cache.delete(cache.keys().next().value!); // the keys are whole pictures
       if (!cancelled) setMusicTheme(theme);
     });
     return () => {
@@ -1408,7 +1410,9 @@ function App() {
   // A running Pomodoro swaps between focus and break until it is reset.
   const [pomodoro, setPomodoro] = useState<{ work: number; rest: number; onBreak: boolean } | null>(null);
 
+  const [countdown, setCountdown] = useState(0); // goes up with every new countdown, also one started over a running one
   const runCountdown = (seconds: number) => {
+    setCountdown((n) => n + 1);
     // Unlock audio on this click so the chime can play later.
     getTimerChimeCtx();
     setTimerTotalSeconds(seconds);
@@ -1464,8 +1468,10 @@ function App() {
 
   useEffect(() => {
     if (isTimerRunning && timerSeconds > 0) {
+      // Counts to a moment, not in ticks, which stop while the computer sleeps.
+      const endAt = Date.now() + timerSeconds * 1000;
       timerIntervalRef.current = setInterval(() => {
-        setTimerSeconds(s => s - 1);
+        setTimerSeconds(Math.max(0, Math.ceil((endAt - Date.now()) / 1000)));
       }, 1000);
     } else if (isTimerRunning && timerSeconds === 0) {
       setIsTimerRunning(false);
@@ -1474,7 +1480,7 @@ function App() {
     return () => {
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     };
-  }, [isTimerRunning, timerSeconds === 0]);
+  }, [isTimerRunning, timerSeconds === 0, countdown]);
 
   // On finish: chime, and peek the notch.
   const prevTimerFinishedRef = useRef(false);
@@ -1722,9 +1728,9 @@ function App() {
     return () => clearInterval(interval);
   }, []);
 
-  // Live numbers only while something shows them (notch open, or a metric widget on it); otherwise a slow
-  // sample is enough for the high-load alerts.
-  const metricsFast = isHovered || [...statusWidgets.left, ...statusWidgets.right].some((w) => ["cpu", "ram", "disk", "net"].includes(w));
+  // Live numbers only while the notch is open, the only time they show; otherwise a slow sample is enough for
+  // the high-load alerts.
+  const metricsFast = isHovered;
   useEffect(() => {
     interface SystemMetrics {
       cpu: number;
@@ -1793,7 +1799,7 @@ function App() {
     return () => clearTimeout(t);
   }, [windowLabel]);
 
-  const pingActive = statusWidgets.left.includes("ping") || statusWidgets.right.includes("ping");
+  const pingActive = isHovered && (statusWidgets.left.includes("ping") || statusWidgets.right.includes("ping"));
   useEffect(() => {
     if (!pingActive) return;
     const measure = () => invoke<number | null>("get_ping_ms").then(setPingMs).catch(() => setPingMs(null));

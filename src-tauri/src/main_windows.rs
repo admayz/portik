@@ -34,7 +34,7 @@ fn main() {
     diagnostics::init();
 
     memory_saver::init();
-    webview_args::apply();
+    webview_args::drop_inherited();
 
     unsafe {
         let _ = SetConsoleCtrlHandler(Some(ctrl_handler), true);
@@ -78,7 +78,7 @@ fn main() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![]),
         ))
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(guarded(tauri::generate_handler![
             hide_native_osd,
             setup_shelf_drop,
             shelf_thumbnail,
@@ -389,7 +389,7 @@ fn main() {
             crate::widgets::remove_widget,
             crate::widgets::save_widget_pos,
             toggle_mute
-        ])
+        ]))
         .setup(|app| {
             startup::mark("setup started");
             crate::utils::init_settings_cache(app.handle());
@@ -587,7 +587,7 @@ fn main() {
             }
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context())
         .expect("error while building tauri application");
     app.run(|_, event| {
         if let tauri::RunEvent::Exit = event {
@@ -597,4 +597,47 @@ fn main() {
 
         }
     });
+}
+
+/// The app's config with this run's browser flags on every configured window (monitor copies come from it too).
+fn context() -> tauri::Context<tauri::Wry> {
+    let mut context = tauri::generate_context!();
+    for window in &mut context.config_mut().app.windows {
+        window.additional_browser_args = Some(webview_args::get().to_string());
+    }
+    context
+}
+
+/// Commands that start programs, end them or delete things. The windows that only show something (screen
+/// capture, pins, translation, calendar, usage) never need them, so a script that got into one cannot.
+fn refused(window: &str, command: &str) -> bool {
+    let shows_only = matches!(window, "shot" | "translate" | "calendar" | "claude-usage" | "rec") || window.starts_with("pin-");
+    shows_only
+        && matches!(
+            command,
+            "open_app" | "launch_new_instance" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
+        )
+}
+
+fn guarded(
+    handler: impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static,
+) -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        if refused(invoke.message.webview_ref().label(), invoke.message.command()) {
+            invoke.resolver.reject("not allowed from this window");
+            return true;
+        }
+        handler(invoke)
+    }
+}
+
+#[cfg(test)]
+mod guard_tests {
+    #[test]
+    fn viewers_cannot_start_programs_but_the_dock_can() {
+        assert!(super::refused("pin-3", "open_app"));
+        assert!(super::refused("shot", "end_task"));
+        assert!(!super::refused("dock", "open_app"));
+        assert!(!super::refused("translate", "clip_paste_text"));
+    }
 }

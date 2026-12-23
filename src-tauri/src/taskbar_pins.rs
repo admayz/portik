@@ -31,19 +31,20 @@ fn lnk_files() -> Vec<PathBuf> {
 
 fn web_app_shortcut_candidates() -> Vec<PathBuf> {
     let mut out = lnk_files();
-    let mut dirs: Vec<PathBuf> = Vec::new();
+    let mut dirs: Vec<(PathBuf, u32)> = Vec::new();
     if let Ok(appdata) = std::env::var("APPDATA") {
-        dirs.push(Path::new(&appdata).join(r"Microsoft\Windows\Start Menu\Programs"));
+        dirs.push((Path::new(&appdata).join(r"Microsoft\Windows\Start Menu\Programs"), 0));
     }
     if let Ok(profile) = std::env::var("USERPROFILE") {
-        dirs.push(Path::new(&profile).join("Desktop"));
+        dirs.push((Path::new(&profile).join("Desktop"), 0));
     }
-    while let Some(dir) = dirs.pop() {
+    while let Some((dir, depth)) = dirs.pop() {
         let Ok(read) = std::fs::read_dir(&dir) else { continue };
         for entry in read.flatten() {
             let p = entry.path();
-            if p.is_dir() {
-                dirs.push(p);
+            // file_type() does not follow junctions, which can point at a whole drive or back at a parent.
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                if depth < 4 { dirs.push((p, depth + 1)); }
             } else if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("lnk")) {
                 out.push(p);
             }

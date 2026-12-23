@@ -14,6 +14,8 @@ pub const LOOKBACK_DAYS: i64 = 35;
 pub const LOOKAHEAD_DAYS: i64 = 95;
 
 static SYNCING: AtomicBool = AtomicBool::new(false);
+/// Held while the cache file is read, changed and written back.
+static STORE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static LAST_ATTEMPT_MS: AtomicI64 = AtomicI64::new(0);
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -197,12 +199,14 @@ pub fn emit_state(app: &AppHandle) -> CalendarState {
 }
 
 pub fn put_source(app: &AppHandle, key: &str, data: SourceData) {
+    let _one = STORE.lock().unwrap_or_else(|e| e.into_inner());
     let mut store = read_store(app);
     store.sources.insert(key.to_string(), data);
     write_store(app, &store);
 }
 
 pub fn drop_source(app: &AppHandle, key: &str) {
+    let _one = STORE.lock().unwrap_or_else(|e| e.into_inner());
     let mut store = read_store(app);
     if store.sources.remove(key).is_some() {
         write_store(app, &store);
@@ -233,35 +237,44 @@ async fn sync(app: &AppHandle, background: bool) -> Result<CalendarState, String
     }
     LAST_ATTEMPT_MS.store(now_ms(), Ordering::Relaxed);
 
-    let mut store = read_store(app);
+    let before = read_store(app);
+    let mut results = Vec::new();
 
     for account in &accounts {
         let Some(creds) = crate::caldav::stored_credentials(account) else { continue };
-        let auth_failed = store
+        let auth_failed = before
             .sources
             .get(&account.id)
             .and_then(|s| s.error.as_deref())
             == Some(crate::caldav::AUTH_ERROR);
         if !(background && auth_failed) {
             let result = crate::caldav::fetch_all(&creds).await;
-            record(&mut store, account.id.clone(), result);
+            results.push((account.id.clone(), result));
         }
     }
 
     for link in &links {
         let result = crate::ics::fetch_link(app, link).await.map(|events| (Vec::new(), events));
-        record(&mut store, link_key(&link.id), result);
+        results.push((link_key(&link.id), result));
     }
 
+    // Calendars may have been added or removed during the downloads, so start from what is saved now. The lists are read
+    // after the store: a new calendar's list entry is written before its events.
+    let one = STORE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut store = read_store(app);
     let wanted: Vec<String> = crate::caldav::list_accounts(app)
         .into_iter()
         .map(|a| a.id)
-        .chain(links.iter().map(|l| link_key(&l.id)))
+        .chain(crate::ics::list_links(app).iter().map(|l| link_key(&l.id)))
         .collect();
+    for (key, result) in results {
+        record(&mut store, key, result);
+    }
     store.sources.retain(|key, _| wanted.contains(key));
+    write_store(app, &store);
+    drop(one);
 
     SYNCING.store(false, Ordering::SeqCst);
-    write_store(app, &store);
     let state = state_from(app, &store);
     let _ = app.emit("caldav-updated", &state);
     Ok(state)

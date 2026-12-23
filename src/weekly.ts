@@ -46,9 +46,10 @@ export async function weeklyNotice() {
   const monday = dayKey((today.getDay() + 6) % 7);
   const shown = localStorage.getItem("portik-week-notice");
   if (shown === monday) return;
-  localStorage.setItem("portik-week-notice", monday);
-  if (!shown) return; // first week: nothing to report yet
+  const done = () => localStorage.setItem("portik-week-notice", monday);
+  if (!shown) return done(); // first week: nothing to report yet
   const { usage, input } = await readWeeks();
+  done(); // only once the numbers could be read; a failure tries again at the next start
   const w = week(usage, input, (today.getDay() + 6) % 7 + 1); // the week that ended on Sunday
   if (w.secs < 600) return;
   await emit("notification-toast", { app: "Haftalık özet", title: `Geçen hafta ${span(w.secs)}`, body: `En çok: ${w.apps[0].name} (${span(w.apps[0].secs)}). Ayrıntı: Sistem asistanı → Özet`, icon: null, aumid: "" });

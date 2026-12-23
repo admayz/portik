@@ -604,6 +604,8 @@ Dosya paylaş (7 gün) ~ Share a file (7 days)
 Paylaşımlarım ~ My shares
 Bu paylaşımı sil ~ Delete this share
 Sunucudan kaldırır ~ Removes it from the server
+Emin misin? Silmek için tekrar Enter ~ Sure? Press Enter again to delete
+Uzun yazı: yalnızca ilk 5000 harf kaydedilir ~ Long text: only the first 5000 characters are saved
 Enter: kopyala ~ Enter: copy
 Güncel kur · Enter: kopyala ~ Current rate · Enter: copy
 {}'de uyar · Enter: kur ~ Alert at {} · Enter: set

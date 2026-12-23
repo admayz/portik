@@ -1042,8 +1042,8 @@ pub fn shelf_drag_icon() -> Option<String> {
 }
 
 #[tauri::command]
-pub fn shelf_text_file(text: String) -> Option<String> {
-    let dir = std::env::temp_dir().join("portik-shelf");
+pub fn shelf_text_file(app: AppHandle, text: String) -> Option<String> {
+    let dir = app.path().app_cache_dir().ok()?.join("shelf");
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join(format!("text-{}.txt", crate::utils::get_now_ms()));
     std::fs::write(&path, text).ok()?;

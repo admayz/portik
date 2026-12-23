@@ -9,12 +9,11 @@ use rrule::{RRuleSet, Tz as RTz};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-use crate::caldav::{error_chain, unescape, unfold};
+use crate::caldav::{error_chain, read_limited, unescape, unfold, MAX_EVENTS};
 use crate::calendar_sync::{self, link_key, CalEvent, SourceData, LOOKAHEAD_DAYS, LOOKBACK_DAYS};
 
 const KEYRING_SERVICE: &str = "Portik Calendar Link";
 const LINKS_FILE: &str = "calendar_links.json";
-const MAX_BYTES: usize = 15 * 1024 * 1024;
 const MAX_LINKS: usize = 12;
 const MAX_OCCURRENCES: u16 = 1500;
 const DAY_MS: i64 = 86_400_000;
@@ -186,13 +185,7 @@ async fn download(url: &Url) -> Result<String, String> {
         404 | 410 => return Err("That link doesn't exist anymore. Create a new one and add it again.".to_string()),
         code => return Err(format!("The server answered {}.", code)),
     }
-    if resp.content_length().map(|n| n as usize > MAX_BYTES).unwrap_or(false) {
-        return Err("That calendar file is too large.".to_string());
-    }
-    let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
-    if bytes.len() > MAX_BYTES {
-        return Err("That calendar file is too large.".to_string());
-    }
+    let bytes = read_limited(resp).await?.ok_or("That calendar file is too large.")?;
     let text = String::from_utf8_lossy(&bytes).into_owned();
     if !text.contains("BEGIN:VCALENDAR") {
         return Err("That link didn't return a calendar file. Use the .ics / iCal link, not a web page.".to_string());
@@ -483,6 +476,9 @@ pub fn events_from_ics(ics: &str, calendar: &str, color: &Option<String>, from: 
 
     let mut events = Vec::new();
     for raw in &components {
+        if events.len() >= MAX_EVENTS {
+            break;
+        }
         if raw.status == "CANCELLED" {
             continue;
         }

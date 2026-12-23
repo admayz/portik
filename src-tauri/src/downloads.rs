@@ -48,6 +48,8 @@ const NO_WINDOW: u32 = 0x0800_0000;
 
 static ENGINE: Mutex<Option<Child>> = Mutex::new(None);
 static WATCHING: AtomicBool = AtomicBool::new(false);
+/// The engine was stopped on purpose, so its silence is no hiccup.
+static STOPPED: AtomicBool = AtomicBool::new(false);
 
 /// Browser mode is a file in the engine's data folder, so it survives restarts.
 fn browser_mode(app: &AppHandle) -> bool {
@@ -73,6 +75,34 @@ fn remote_env(app: &AppHandle) -> [(&'static str, &'static str); 2] {
 const WEB_PORT: u16 = 8463;
 /// Where the bridge listens, while it does.
 static BRIDGE: Mutex<Option<std::net::SocketAddr>> = Mutex::new(None);
+/// Addresses with a listener still open: one whose address went away stays until its next connection.
+static LISTENING: Mutex<Vec<std::net::SocketAddr>> = Mutex::new(Vec::new());
+const MAX_PHONE_CONNECTIONS: usize = 64;
+/// A connection with nothing sent either way for this long is closed.
+const PHONE_IDLE: Duration = Duration::from_secs(5 * 60);
+
+/// `std::io::copy` that gives up when nothing moved in either direction (`moved` is shared by both) for `idle`.
+fn copy_until_idle(from: &mut std::net::TcpStream, to: &mut std::net::TcpStream, moved: &Mutex<std::time::Instant>, idle: Duration) {
+    use std::io::{ErrorKind, Read, Write};
+    let mut buf = [0u8; 16 * 1024];
+    loop {
+        match from.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                if to.write_all(&buf[..n]).is_err() {
+                    break;
+                }
+                if let Ok(mut m) = moved.lock() {
+                    *m = std::time::Instant::now();
+                }
+            }
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock) && moved.lock().is_ok_and(|m| m.elapsed() < idle) => {}
+            Err(_) => break,
+        }
+    }
+    let _ = to.shutdown(std::net::Shutdown::Write);
+}
 
 /// This computer's address on the home network (never a public one).
 fn lan_ip() -> Option<std::net::Ipv4Addr> {
@@ -89,18 +119,33 @@ fn lan_ip() -> Option<std::net::Ipv4Addr> {
 fn bridge(listener: std::net::TcpListener, target: std::net::SocketAddr, on: impl Fn(std::net::SocketAddr) -> bool + Send + 'static) {
     std::thread::spawn(move || {
         let Ok(here) = listener.local_addr() else { return };
-        for client in listener.incoming().flatten() {
+        let open = std::sync::Arc::new(()); // held by the two threads of every connection
+        // A listener that fails is left; the scheduler opens it again.
+        while let Ok((client, _)) = listener.accept() {
             if !on(here) {
                 break;
             }
+            if std::sync::Arc::strong_count(&open) > MAX_PHONE_CONNECTIONS * 2 {
+                continue;
+            }
             let Ok(server) = std::net::TcpStream::connect(target) else { continue };
+            for s in [&client, &server] {
+                let _ = s.set_read_timeout(Some(PHONE_IDLE));
+                let _ = s.set_write_timeout(Some(PHONE_IDLE));
+            }
+            let moved = std::sync::Arc::new(Mutex::new(std::time::Instant::now()));
             for (from, to) in [(client.try_clone(), server.try_clone()), (server.try_clone(), client.try_clone())] {
                 let (Ok(mut from), Ok(mut to)) = (from, to) else { continue };
+                let (open, moved) = (open.clone(), moved.clone());
                 std::thread::spawn(move || {
-                    let _ = std::io::copy(&mut from, &mut to);
-                    let _ = to.shutdown(std::net::Shutdown::Write);
+                    let _open = open;
+                    copy_until_idle(&mut from, &mut to, &moved, PHONE_IDLE);
                 });
             }
+        }
+        drop(listener);
+        if let Ok(mut l) = LISTENING.lock() {
+            l.retain(|a| *a != here);
         }
     });
 }
@@ -109,14 +154,22 @@ fn bridge(listener: std::net::TcpListener, target: std::net::SocketAddr, on: imp
 fn sync_bridge(app: &AppHandle) -> Result<Option<String>, String> {
     let mut current = BRIDGE.lock().map_err(|e| e.to_string())?;
     let want = if phone_mode(app) { Some(std::net::SocketAddr::from((lan_ip().ok_or("Ev ağı bağlantısı bulunamadı")?, WEB_PORT))) } else { None };
-    if *current != want {
+    let listening = |a: &std::net::SocketAddr| LISTENING.lock().is_ok_and(|l| l.contains(a));
+    if *current != want || want.is_some_and(|a| !listening(&a)) {
         // The old listener leaves on its next connection, so give it one.
         if let Some(old) = current.take() {
             let _ = std::net::TcpStream::connect_timeout(&old, Duration::from_millis(500));
         }
         if let Some(addr) = want {
+            if listening(&addr) {
+                *current = Some(addr); // back on a network it was on before: that listener serves again
+                return Ok(Some(format!("https://{addr}/")));
+            }
             let listener = std::net::TcpListener::bind(addr).map_err(|e| format!("Ağ kapısı açılamadı: {e}"))?;
             *current = Some(addr);
+            if let Ok(mut l) = LISTENING.lock() {
+                l.push(addr);
+            }
             bridge(listener, std::net::SocketAddr::from(([127, 0, 0, 1], WEB_PORT)), |here| BRIDGE.lock().is_ok_and(|b| *b == Some(here)));
         }
     }
@@ -188,6 +241,7 @@ fn ensure(app: &AppHandle) -> Result<String, String> {
         }
         apply_limits(app, &secret);
     }
+    STOPPED.store(false, Ordering::SeqCst);
     drop(engine);
     watch(app.clone(), secret.clone());
     Ok(secret)
@@ -343,6 +397,10 @@ fn scheduler(app: AppHandle) {
         let mut busy_since: Option<u64> = None; // finished downloads counted when work began
         loop {
             std::thread::sleep(Duration::from_secs(15));
+            // The network may come up after Portik, or give this computer another address.
+            if phone_mode(&app) {
+                let _ = sync_bridge(&app);
+            }
             start_timed(&app);
             let q = queue(&app);
             let Ok(secret) = secret(&app) else { continue };
@@ -604,6 +662,7 @@ pub async fn downloads_details(app: AppHandle, gid: String) -> Result<Value, Str
 /// Asks the engine to save and leave; ends it if it doesn't.
 fn stop(app: &AppHandle) {
     let Ok(mut engine) = ENGINE.lock() else { return };
+    STOPPED.store(true, Ordering::SeqCst);
     if let (Some(exe), Ok(dir)) = (engine_exe(), data_dir(app)) {
         let _ = Command::new(exe).arg("/exit").env("MDM_DATA_DIR", dir).creation_flags(NO_WINDOW).status();
     }
@@ -1190,12 +1249,21 @@ fn watch(app: AppHandle, secret: String) {
     }
     std::thread::spawn(move || {
         let mut idle = 0;
+        let mut failures = 0;
         let mut first = true;
         let mut recorded = std::collections::HashSet::new();
         let mut warned = std::collections::HashSet::new();
         loop {
             std::thread::sleep(Duration::from_secs(1));
-            let Ok(active) = call(&secret, "aria2.tellActive", vec![json!(["gid", "completedLength", "totalLength", "downloadSpeed", "seeder", "files"])]) else { break };
+            let Ok(active) = call(&secret, "aria2.tellActive", vec![json!(["gid", "completedLength", "totalLength", "downloadSpeed", "seeder", "files"])]) else {
+                // One slow or failed answer is no reason to leave; an engine that was stopped is.
+                failures += 1;
+                if failures >= 5 || STOPPED.load(Ordering::SeqCst) {
+                    break;
+                }
+                continue;
+            };
+            failures = 0;
             let downloading: Vec<&Value> = active.as_array().map(|a| a.iter().filter(|d| d["seeder"] != "true").collect()).unwrap_or_default();
             let sum = |key: &str| downloading.iter().map(|d| number(&d[key])).sum::<u64>();
             let (done, total) = (sum("completedLength"), sum("totalLength"));
@@ -1225,6 +1293,10 @@ fn watch(app: AppHandle, secret: String) {
         }
         let _ = app.emit("downloads-progress", json!({ "count": 0, "pct": 0, "speed": 0 }));
         WATCHING.store(false, Ordering::SeqCst);
+        // Started again while this was on its way out: that start found a watcher and added none.
+        if !STOPPED.load(Ordering::SeqCst) && call(&secret, "aria2.getVersion", vec![]).is_ok() {
+            watch(app, secret);
+        }
     });
 }
 
@@ -2171,13 +2243,20 @@ fn kind_of(path: &str) -> Option<&'static str> {
     })
 }
 
+/// Limits for reading a page, so a hostile one cannot keep a thread busy: addresses kept, addresses looked at, longest address.
+const MAX_LINKS: usize = 5000;
+const MAX_FOUND: usize = 20_000;
+const MAX_ADDRESS: usize = 4096;
+/// Most entries offered from a page.
+const MAX_GRAB: usize = 500;
+
 /// Every address in a page or a pasted text: in href/src attributes (made absolute against `base`) and written out in full.
 fn links_in(text: &str, base: Option<&reqwest::Url>) -> Vec<reqwest::Url> {
     let mut found: Vec<String> = Vec::new();
     let lower = text.to_ascii_lowercase();
     for attr in ["href=", "src=", "data-src=", "data-url=", "content="] {
         let mut from = 0;
-        while let Some(i) = lower[from..].find(attr) {
+        while let Some(i) = lower[from..].find(attr).filter(|_| found.len() < MAX_FOUND) {
             let start = from + i + attr.len();
             from = start;
             let rest = &text[start..];
@@ -2188,24 +2267,32 @@ fn links_in(text: &str, base: Option<&reqwest::Url>) -> Vec<reqwest::Url> {
         }
     }
     let mut from = 0;
-    while let Some(i) = text[from..].find("http") {
+    while let Some(i) = text[from..].find("http").filter(|_| found.len() < MAX_FOUND) {
         let start = from + i;
         from = start + 4;
         let rest = &text[start..];
         if rest.starts_with("http://") || rest.starts_with("https://") {
-            let end = rest.find(|c: char| c.is_whitespace() || "\"'<>)\\".contains(c)).unwrap_or(rest.len());
+            let end = rest.char_indices().take(MAX_ADDRESS).find(|(_, c)| c.is_whitespace() || "\"'<>)\\".contains(*c)).map(|(i, _)| i);
+            let Some(end) = end.or_else(|| (rest.len() <= MAX_ADDRESS).then_some(rest.len())) else {
+                found.push(String::new()); // too long to be an address, but it counts
+                continue;
+            };
             found.push(rest[..end].trim_end_matches([',', '.', ';']).replace("&amp;", "&"));
         }
     }
     let mut out: Vec<reqwest::Url> = Vec::new();
-    for f in found {
+    let mut seen = std::collections::HashSet::new();
+    for f in found.iter().filter(|f| !f.is_empty()) {
+        if out.len() >= MAX_LINKS {
+            break;
+        }
         let url = match base {
             Some(b) => b.join(f.trim()),
             None => reqwest::Url::parse(f.trim()),
         };
         if let Ok(mut u) = url {
             u.set_fragment(None);
-            if matches!(u.scheme(), "http" | "https") && !out.contains(&u) {
+            if matches!(u.scheme(), "http" | "https") && seen.insert(u.clone()) {
                 out.push(u);
             }
         }
@@ -2218,16 +2305,18 @@ fn anchors(html: &str, base: &reqwest::Url) -> Vec<(reqwest::Url, String)> {
     let lower = html.to_ascii_lowercase();
     let mut out = Vec::new();
     let mut from = 0;
-    while let Some(i) = lower[from..].find("<a ") {
+    while let Some(i) = lower[from..].find("<a ").filter(|_| out.len() < MAX_LINKS) {
         let start = from + i;
         from = start + 3;
-        let Some(tag_end) = lower[start..].find('>').map(|e| start + e) else { break };
+        // A link ends where the next one begins, closed or not; every part of the page is then read once.
+        let limit = lower[from..].find("<a ").map_or(html.len(), |n| from + n);
+        let Some(tag_end) = lower[start..limit].find('>').map(|e| start + e) else { continue };
         let tag = &html[start..tag_end];
         let Some(h) = tag.to_ascii_lowercase().find("href=") else { continue };
         let rest = &tag[h + 5..];
         let Some(q) = rest.chars().next().filter(|c| *c == '"' || *c == '\'') else { continue };
         let Some(end) = rest[1..].find(q) else { continue };
-        let close = lower[tag_end..].find("</a>").map_or(html.len(), |c| tag_end + c);
+        let close = lower[tag_end..limit].find("</a>").map_or(limit, |c| tag_end + c);
         let mut text = String::new();
         let mut in_tag = false;
         for c in html[tag_end + 1..close].chars() {
@@ -2251,11 +2340,11 @@ fn anchors(html: &str, base: &reqwest::Url) -> Vec<(reqwest::Url, String)> {
 fn magnets_in(text: &str) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
     let mut from = 0;
-    while let Some(i) = text[from..].find("magnet:?") {
+    while let Some(i) = text[from..].find("magnet:?").filter(|_| out.len() < MAX_GRAB) {
         let start = from + i;
-        from = start + 8;
         let rest = &text[start..];
         let end = rest.find(|c: char| c.is_whitespace() || "\"'<>".contains(c)).unwrap_or(rest.len());
+        from = start + end;
         let link = rest[..end].replace("&amp;", "&");
         let name = link.split('&').find_map(|p| p.strip_prefix("dn=").or_else(|| p.strip_prefix("magnet:?dn="))).map(|n| n.replace('+', " ")).unwrap_or_else(|| "magnet".into());
         if !out.iter().any(|(l, _)| *l == link) {
@@ -2289,6 +2378,9 @@ pub async fn downloads_grab(input: String) -> Result<Vec<Value>, String> {
         // Links to other sites with their words (a "Click Here" that leads to a short link): to open, not to download.
         if let Some(b) = &base {
             for (u, label) in anchors(&text, b) {
+                if extra.len() >= MAX_GRAB {
+                    break;
+                }
                 if label.is_empty() || kind_of(u.path()).is_some() || u.host_str() == b.host_str() || !matches!(u.scheme(), "http" | "https") || extra.iter().any(|e| e["url"] == u.as_str()) {
                     continue;
                 }
@@ -2303,7 +2395,7 @@ pub async fn downloads_grab(input: String) -> Result<Vec<Value>, String> {
                 Some(json!({ "url": u.as_str(), "name": name, "kind": kind }))
             })
             .chain(extra)
-            .take(500)
+            .take(MAX_GRAB)
             .collect();
         if out.is_empty() {
             return Err(if single { "Bu sayfada indirilebilecek dosya bulunamadı" } else { "Metinde bağlantı bulunamadı" }.into());
@@ -2558,6 +2650,32 @@ mod tests {
         assert_eq!(super::magnets_in(page)[0], ("magnet:?xt=urn:btih:AAAA&dn=Some+Game&tr=udp".to_string(), "Some Game".to_string()));
         assert_eq!(super::kind_of("/x/y.MKV"), Some("video"));
         assert_eq!(super::kind_of("/x/y"), None);
+    }
+
+    #[test]
+    fn a_hostile_page_is_read_quickly() {
+        let base = reqwest::Url::parse("https://example.com/").unwrap();
+        let start = std::time::Instant::now();
+        for piece in ["<a ", "<a href='x'>", "http://", "http://[", "magnet:?", "href='", "src=\"a\" "] {
+            let page = piece.repeat(2_000_000 / piece.len());
+            assert!(super::links_in(&page, Some(&base)).len() <= super::MAX_LINKS);
+            assert!(super::anchors(&page, &base).len() <= super::MAX_LINKS);
+            assert!(super::magnets_in(&page).len() <= super::MAX_GRAB);
+        }
+        assert!(start.elapsed().as_secs() < 30, "{:?}", start.elapsed());
+    }
+
+    #[test]
+    fn a_silent_connection_is_closed() {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let _quiet = std::net::TcpStream::connect(server.local_addr().unwrap()).unwrap();
+        let (mut from, _) = server.accept().unwrap();
+        let mut to = from.try_clone().unwrap();
+        let idle = std::time::Duration::from_millis(200);
+        from.set_read_timeout(Some(idle)).unwrap();
+        let start = std::time::Instant::now();
+        super::copy_until_idle(&mut from, &mut to, &std::sync::Mutex::new(start), idle);
+        assert!(start.elapsed().as_secs() < 5);
     }
 
     #[test]

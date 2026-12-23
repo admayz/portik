@@ -312,6 +312,15 @@ pub fn set_taskbar_visibility(visible: bool, always_on_top: bool) {
     }
 }
 
+/// Stores a window's thumbnail and drops those of closed windows.
+pub fn cache_thumbnail(hwnd: isize, img: String) {
+    use windows::Win32::UI::WindowsAndMessaging::IsWindow;
+    if let Some(mut cache) = crate::state::THUMBNAIL_CACHE.get().and_then(|c| c.lock().ok()) {
+        cache.insert(hwnd, (img, get_now_ms()));
+        cache.retain(|&k, _| unsafe { IsWindow(Some(HWND(k as *mut _))) }.as_bool());
+    }
+}
+
 pub fn exe_description(path: &str) -> Option<String> {
     use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
     static CACHE: OnceLock<std::sync::Mutex<std::collections::HashMap<String, Option<String>>>> = OnceLock::new();
@@ -338,11 +347,14 @@ pub fn exe_description(path: &str) -> Option<String> {
                     let ok = VerQueryValueW(buf.as_ptr() as *const _, windows::core::PCWSTR(sub_w.as_ptr()), &mut ptr, &mut len);
                     if ok.as_bool() && !ptr.is_null() && len > 0 { Some((ptr, len)) } else { None }
                 };
-                query("\\VarFileInfo\\Translation").and_then(|(ptr, _)| {
+                query("\\VarFileInfo\\Translation").filter(|&(_, len)| len >= 4).and_then(|(ptr, _)| {
                     let lang = *(ptr as *const u16);
                     let codepage = *(ptr as *const u16).add(1);
-                    let (desc, _) = query(&format!("\\StringFileInfo\\{:04x}{:04x}\\FileDescription", lang, codepage))?;
-                    let s = String::from_utf16_lossy(windows::core::PCWSTR(desc as *const u16).as_wide()).trim().to_string();
+                    let (desc, len) = query(&format!("\\StringFileInfo\\{:04x}{:04x}\\FileDescription", lang, codepage))?;
+                    // The terminator may be missing in a malformed file, so stay within the reported length and the buffer.
+                    let room = (buf.as_ptr() as usize + buf.len()).saturating_sub(desc as usize) / 2;
+                    let text = std::slice::from_raw_parts(desc as *const u16, (len as usize).min(room));
+                    let s = String::from_utf16_lossy(text.split(|&c| c == 0).next().unwrap_or(&[])).trim().to_string();
                     if s.is_empty() { None } else { Some(s) }
                 })
             }

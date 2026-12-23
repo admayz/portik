@@ -22,8 +22,9 @@ function Thumb({ link }: { link: string }) {
   useEffect(() => {
     if (fileName(link)) return; // only pictures have a preview
     let url = "";
-    invoke<ArrayBuffer>("share_image", { link }).then((b) => setSrc((url = URL.createObjectURL(new Blob([b], { type: "image/png" }))))).catch(() => { });
-    return () => { if (url) URL.revokeObjectURL(url); };
+    let gone = false;
+    invoke<ArrayBuffer>("share_image", { link }).then((b) => { if (!gone) setSrc((url = URL.createObjectURL(new Blob([b], { type: "image/png" })))); }).catch(() => { });
+    return () => { gone = true; if (url) URL.revokeObjectURL(url); };
   }, [link]);
   return src ? <img src={src} alt="" /> : <span>{fileName(link) && <File size={20} />}</span>;
 }

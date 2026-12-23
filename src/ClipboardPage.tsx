@@ -3,6 +3,7 @@ import "./uiEnglish";
 import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { Boundary } from "./components/Boundary";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
@@ -32,8 +33,14 @@ const thumbs = new Map<number, Promise<string | null>>();
 function Thumb({ id }: { id: number }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
-    if (!thumbs.has(id)) thumbs.set(id, invoke<string | null>("clip_thumb", { id }));
-    thumbs.get(id)!.then(setSrc).catch(() => { });
+    let ask = thumbs.get(id);
+    if (!ask) {
+      thumbs.set(id, (ask = invoke<string | null>("clip_thumb", { id })));
+      if (thumbs.size > 200) thumbs.delete(thumbs.keys().next().value!);
+      // A picture that is not there now may be the next time.
+      ask.then((t) => { if (!t) thumbs.delete(id); }, () => thumbs.delete(id));
+    }
+    ask.then(setSrc).catch(() => { });
   }, [id]);
   return <div className="cb-shot">{src && <img src={src} alt="" draggable={false} />}</div>;
 }
@@ -212,4 +219,4 @@ function Root() {
   return <Clipboard />;
 }
 
-createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><Root /></StrictMode>);
+createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><Boundary><Root /></Boundary></StrictMode>);

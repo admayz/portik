@@ -414,7 +414,9 @@ export function useWeather(enabled: boolean) {
     doFetch(false);
 
     const interval = setVisibleInterval(() => doFetch(false), REFRESH_INTERVAL_MS);
-    return () => clearInterval(interval);
+    const online = () => doFetch(false);
+    window.addEventListener("online", online);
+    return () => { clearInterval(interval); window.removeEventListener("online", online); };
   }, [enabled, doFetch]);
 
   // Re-fetch when temperature unit changes (without resetting interval)

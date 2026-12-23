@@ -192,6 +192,7 @@ fn building_flag(label: &str) -> Option<&'static AtomicBool> {
 
 fn build(app: &AppHandle, spec: &Spec) -> Option<WebviewWindow> {
     let mut builder = WebviewWindowBuilder::new(app, spec.label, WebviewUrl::App(spec.url.into()))
+        .additional_browser_args(crate::webview_args::get())
         .title(spec.title)
         .inner_size(spec.width, spec.height)
         .min_inner_size(spec.min_width, spec.min_height)

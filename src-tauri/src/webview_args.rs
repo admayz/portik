@@ -51,8 +51,16 @@ pub fn arguments() -> String {
     args
 }
 
-pub fn apply() {
-    std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", arguments());
+/// The flags for every window of this run. All must pass the same string: they share one data folder.
+pub fn get() -> &'static str {
+    static ARGS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    ARGS.get_or_init(arguments)
+}
+
+/// Earlier builds passed the flags in an environment variable, which every program opened from Portik
+/// inherited. One left over from before a restart would also override these.
+pub fn drop_inherited() {
+    std::env::remove_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS");
 }
 
 #[cfg(test)]

@@ -15,7 +15,7 @@ export function AskModel() {
       <label>Model</label>
       <div className="ask-model">
         <Picker fixed label="Model" value={model} choices={(models.length ? models : [model]).map((m) => ({ value: m, label: m }))}
-          onChange={(v) => { setModel(v); localStorage.setItem("portik-ask-model", v); }} />
+          onChange={(v) => { setModel(v); localStorage.setItem("portik-ask-model", v); invoke("save_setting", { key: "portik-ask-model", value: v }).catch(console.error); }} />
       </div>
       <p>Cevabı bilgisayarındaki OpenCode verir; Portik'te anahtar durmaz.</p>
       <div className="ask-actions">

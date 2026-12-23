@@ -1,7 +1,13 @@
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 use tauri::{AppHandle, Emitter};
+use windows::Win32::Foundation::HANDLE;
+use windows::Win32::Storage::FileSystem::{
+    FindCloseChangeNotification, FindFirstChangeNotificationW, FindNextChangeNotification, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
+    FILE_NOTIFY_CHANGE_SIZE,
+};
+use windows::Win32::System::Threading::WaitForSingleObject;
 
 fn card(app: &AppHandle, from: &str, title: String, body: String, url: Option<String>) {
     let _ = app.emit("notification-toast", serde_json::json!({ "app": from, "title": title, "body": body, "icon": null, "aumid": "", "url": url }));
@@ -17,13 +23,52 @@ fn screenshots_dir() -> Option<PathBuf> {
     }
 }
 
+/// Sleeps until something in a folder changes, so an idle folder costs nothing.
+struct FolderWatch {
+    dir: PathBuf,
+    handle: Option<HANDLE>,
+}
+
+impl FolderWatch {
+    fn new(dir: &Path) -> Self {
+        let mut watch = FolderWatch { dir: dir.into(), handle: None };
+        watch.listen();
+        watch
+    }
+
+    fn listen(&mut self) {
+        let name = windows::core::HSTRING::from(self.dir.as_os_str());
+        let what = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_SIZE | FILE_NOTIFY_CHANGE_LAST_WRITE;
+        self.handle = unsafe { FindFirstChangeNotificationW(&name, false, what) }.ok();
+    }
+
+    /// Changes made after this returns end the next wait at once, so none is missed.
+    fn wait(&mut self) {
+        let Some(handle) = self.handle else {
+            // The folder is away or cannot be watched: look now and then, as before.
+            std::thread::sleep(Duration::from_secs(5));
+            return self.listen();
+        };
+        unsafe {
+            // The time limit is for network folders that do not report every change.
+            WaitForSingleObject(handle, 5 * 60_000);
+            if FindNextChangeNotification(handle).is_err() {
+                let _ = FindCloseChangeNotification(handle);
+                self.handle = None;
+            }
+        }
+    }
+}
+
 /// New files in Pictures\Screenshots (Win+PrtScn, Snipping Tool auto-save) go onto the notch Shelf.
 fn watch_screenshots(app: AppHandle) {
     let Some(dir) = screenshots_dir() else { return };
     let since = SystemTime::now();
     let mut seen: HashSet<PathBuf> = HashSet::new();
+    let mut watch = FolderWatch::new(&dir);
     loop {
-        std::thread::sleep(Duration::from_secs(5));
+        watch.wait();
+        std::thread::sleep(Duration::from_secs(1)); // one look for a burst of changes
         let Ok(entries) = std::fs::read_dir(&dir) else { continue };
         for e in entries.flatten() {
             let path = e.path();
@@ -86,6 +131,8 @@ fn watch_mic(app: AppHandle) {
     let mut mic = Vec::<String>::new();
     loop {
         std::thread::sleep(Duration::from_secs(3));
+        // Asking Windows for the audio sessions is not free, and no notch shows over a full-screen game.
+        if crate::state::CURRENT_FOREGROUND_FULLSCREEN.load(std::sync::atomic::Ordering::Relaxed) { continue; }
         let now = crate::commands::mic_users();
         if now == mic { continue; }
         for name in now.iter().filter(|n| !mic.contains(n)) {
@@ -113,19 +160,24 @@ fn watch_downloads(app: AppHandle) {
             (m.is_file() && !is_partial(&e.file_name().to_string_lossy())).then(|| (e.path(), m.len(), m.modified().ok()))
         }).collect()
     };
+    let mut watch = FolderWatch::new(&dir);
     let since = SystemTime::now();
     let mut known: HashSet<PathBuf> = list(&dir).into_iter().map(|f| f.0).collect();
     let mut growing: std::collections::HashMap<PathBuf, u64> = Default::default();
     loop {
+        // While a new file is still growing its size is checked every 3 seconds; otherwise nothing runs.
+        if growing.is_empty() { watch.wait(); }
         std::thread::sleep(Duration::from_secs(3));
         let files = list(&dir);
         // A deleted file that is downloaded again counts as new.
         known.retain(|p| files.iter().any(|f| &f.0 == p));
+        growing.retain(|p, _| files.iter().any(|f| &f.0 == p));
         let mut done = Vec::new();
         for (path, len, modified) in &files {
             if known.contains(path) { continue; }
             // Wait until the size holds still; an empty file is only a browser's placeholder.
-            if *len == 0 || growing.insert(path.clone(), *len) != Some(*len) { continue; }
+            if *len == 0 { growing.remove(path); continue; }
+            if growing.insert(path.clone(), *len) != Some(*len) { continue; }
             growing.remove(path);
             known.insert(path.clone());
             // Something moved or unzipped here keeps its old date and isn't a download.
@@ -155,6 +207,19 @@ pub fn open_download(path: String, reveal: bool) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_new_file_wakes_the_folder_watch() {
+        let dir = std::env::temp_dir().join(format!("portik-watch-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut watch = super::FolderWatch::new(&dir);
+        assert!(watch.handle.is_some());
+        let started = std::time::Instant::now();
+        std::fs::write(dir.join("a.txt"), "x").unwrap();
+        watch.wait();
+        assert!(started.elapsed().as_secs() < 60);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn half_written_files_are_not_finished_downloads() {
         assert!(super::is_partial("Unconfirmed 12.crdownload"));

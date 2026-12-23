@@ -10,12 +10,14 @@ export type AskTab = "ask" | "translate";
 type Turn = { role: "me" | "it"; text: string; failed?: boolean };
 
 // Kept here, not in the component, so closing the notch does not end the conversation.
-const load = <T,>(key: string, fallback: T): T => { try { return JSON.parse(localStorage.getItem(key) ?? "") as T; } catch { return fallback; } };
-let history: Turn[] = load("portik-ask-turns", []);
-let session: string = load("portik-ask-session", "");
+// Memory only: chats can hold selected text. Older versions wrote them to disk.
+localStorage.removeItem("portik-ask-turns");
+localStorage.removeItem("portik-ask-session");
+let history: Turn[] = [];
+let session = "";
+let chat = 0; // goes up when the chat is cleared, so an answer still on its way does not bring it back
 let typed = "";
-const keep = () => localStorage.setItem("portik-ask-turns", JSON.stringify(history.slice(-30)));
-const add = (turn: Turn) => { history = [...history, turn]; keep(); window.dispatchEvent(new Event("ask-turns")); };
+const add = (turn: Turn) => { history = [...history, turn]; window.dispatchEvent(new Event("ask-turns")); };
 // Something the notch was opened with: a selection to ask about, a text to translate, or a finished translation.
 export type Fill = { kind: "context" | "source" | "result"; text: string };
 let pending: Fill | null = null;
@@ -29,6 +31,8 @@ const TO = [{ value: "auto", label: "Otomatik (TR ⇄ EN)" }, ...CHOICES];
 const model = () => localStorage.getItem("portik-ask-model") || undefined;
 let fromLang = "auto";
 let toLang = "auto";
+// The last typed translation, so opening the panel again does not send the text again.
+let translated: { key: string; text: string } | null = null;
 const LIMIT = 800;
 
 const copy = (text: string) => invoke("copy_to_clipboard", { text }).catch(() => { });
@@ -42,16 +46,13 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
   const [to, setTo] = useState(toLang);
   const [answer, setAnswer] = useState<{ text?: string; error?: string }>({});
   const [context, setContext] = useState("");
-  const fromScreen = useRef(false);
+  const fromScreen = useRef(false); // the answer came with the panel; typing replaces it
   const asked = useRef(0);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const translating = tab === "translate";
+  const type = (text: string) => { fromScreen.current = false; setSource(text); };
 
-  useEffect(() => {
-    history = turns;
-    keep();
-  }, [turns]);
   useEffect(() => {
     const refresh = () => setTurns(history);
     window.addEventListener("ask-turns", refresh);
@@ -64,7 +65,7 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
       pending = null;
       if (!fill) return;
       if (fill.kind === "context") setContext(fill.text.slice(0, 4000));
-      else if (fill.kind === "source") setSource(fill.text.slice(0, LIMIT));
+      else if (fill.kind === "source") type(fill.text.slice(0, LIMIT));
       else { fromScreen.current = true; setSource(""); setAnswer({ text: fill.text }); }
     };
     take();
@@ -95,15 +96,18 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
 
   // Typed text translates once the hands pause.
   useEffect(() => {
+    if (!translating) return;
     const mine = ++asked.current;
-    if (!source.trim()) { if (!fromScreen.current) setAnswer({}); return; }
-    fromScreen.current = false;
+    if (fromScreen.current) return;
+    if (!source.trim()) { setAnswer({}); return; }
+    const key = JSON.stringify([source, from, to, model()]);
+    if (translated?.key === key) { setAnswer({ text: translated.text }); return; }
     const wait = setTimeout(async () => {
-      const next = await invoke<string>("translate_to", { text: source, from, to, model: model() }).then((t) => ({ text: t }), (e) => ({ error: String(e) }));
+      const next = await invoke<string>("translate_to", { text: source, from, to, model: model() }).then((t) => { translated = { key, text: t }; return { text: t }; }, (e) => ({ error: String(e) }));
       if (asked.current === mine) setAnswer(next);
     }, 600);
     return () => clearTimeout(wait);
-  }, [source, from, to]);
+  }, [source, from, to, translating]);
 
   const send = async () => {
     const question = draft.trim();
@@ -112,11 +116,12 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
     const prompt = context ? `The user selected this text:\n"""\n${context}\n"""\n\n${question}` : question;
     add({ role: "me", text: context ? `«${context.slice(0, 60).replace(/\s+/g, " ")}${context.length > 60 ? "…" : ""}»  ${question}` : question });
     setBusy(true);
+    const mine = chat;
     const next = await invoke<{ text: string; session: string }>("ask_opencode", { prompt, session, model: model() }).then(
-      (a) => { session = a.session; localStorage.setItem("portik-ask-session", JSON.stringify(session)); return { role: "it", text: a.text } as Turn; },
+      (a) => { if (chat === mine) session = a.session; return { role: "it", text: a.text } as Turn; },
       (e) => ({ role: "it", text: String(e), failed: true }) as Turn,
     );
-    add(next);
+    if (chat === mine) add(next);
     setBusy(false);
     box.current?.focus();
   };
@@ -128,7 +133,7 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
   };
 
   const addClipboard = () => invoke<string[]>("get_clipboard_history").then((h) => h[0] && setContext(h[0].slice(0, 4000))).catch(() => { });
-  const swap = () => { if (from === "auto" || to === "auto") return; setFrom(to); setTo(from); if (answer.text) setSource(answer.text); };
+  const swap = () => { if (from === "auto" || to === "auto") return; setFrom(to); setTo(from); if (answer.text) type(answer.text); };
 
   if (translating) {
     return (
@@ -145,7 +150,7 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
         </div>
         <div className="ap-pair">
           <div className="ap-box">
-            <textarea ref={box} spellCheck={false} maxLength={LIMIT} value={source} placeholder="Çevrilecek yazıyı yaz" onChange={(e) => setSource(e.target.value)} onKeyDown={onKey} />
+            <textarea ref={box} spellCheck={false} maxLength={LIMIT} value={source} placeholder="Çevrilecek yazıyı yaz" onChange={(e) => type(e.target.value)} onKeyDown={onKey} />
             <span className="ap-count">{source.length} / {LIMIT}</span>
           </div>
           <div className="ap-box" data-user-text>
@@ -164,7 +169,7 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
         <span className={`ap-eyes${busy ? " on" : ""}`} aria-hidden="true"><i /><i /></span>
         <textarea ref={box} rows={1} spellCheck={false} value={draft} placeholder="Bir şey sor" onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} />
         <button onClick={addClipboard} aria-label="Panoyu ekle" title="Panodaki yazıyı ekle"><Clipboard size={16} /></button>
-        {turns.length > 0 && <button onClick={() => { setTurns([]); session = ""; localStorage.removeItem("portik-ask-session"); }} aria-label="Sohbeti temizle" title="Sohbeti temizle"><Trash2 size={16} /></button>}
+        {turns.length > 0 && <button onClick={() => { chat++; history = []; session = ""; setTurns([]); }} aria-label="Sohbeti temizle" title="Sohbeti temizle"><Trash2 size={16} /></button>}
         <button onClick={() => onTab("translate")} aria-label="Çeviri" title="Çeviri (Alt+Shift+Y)"><Languages size={17} /></button>
       </div>
       {context && <div className="ap-chip"><span>{context}</span><button onClick={() => setContext("")} aria-label="Kaldır"><X size={13} /></button></div>}

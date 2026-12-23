@@ -569,6 +569,8 @@ const Dock = memo(function Dock() {
   const [pinnedApps, setPinnedApps] = useState<AppInfo[]>([]);
   const [activeApps, setActiveApps] = useState<AppInfo[]>([]);
   const iconsRef = useRef<Record<string, string>>({});
+  // Windows already asked about, and when a missing icon may be asked for again.
+  const iconAskRef = useRef(new Map<string, { asks: number; next: number }>());
   const [, setIconsTick] = useState(0); 
   const [dockMode, setDockMode] = useState(() => {
     const raw = localStorage.getItem("portik-dock-mode") || "smart";
@@ -961,6 +963,13 @@ const Dock = memo(function Dock() {
         return [...existingPaths, ...addedPaths];
       });
 
+      // Icons of closed windows go; the app keeps the one under its path.
+      const open = new Set(running.map(app => iconKey(app.path, app.name, app.hwnd)));
+      for (const key of iconAskRef.current.keys()) {
+        if (open.has(key)) continue;
+        iconAskRef.current.delete(key);
+        if (/-\d+$/.test(key) && !/\.exe:/i.test(key)) delete iconsRef.current[key];
+      }
       running.forEach(app => fetchIcon(app.path, app.name, app.hwnd));
     };
 
@@ -1027,11 +1036,19 @@ const Dock = memo(function Dock() {
     return () => { unlisten.then(f => f()); };
   }, [followTaskbar]);
 
+  const iconKey = (path: string, name?: string, hwnd?: number) =>
+    isBrowserHost(path) && name ? `${path}:${name.toLowerCase()}` : (hwnd ? `${path}-${hwnd}` : path);
+
   const fetchIcon = async (path: string, name?: string, hwnd?: number, retryCount = 0) => {
     const isHost = isBrowserHost(path);
-    const cacheKey = isHost && name ? `${path}:${name.toLowerCase()}` : (hwnd ? `${path}-${hwnd}` : path);
-    
+    const cacheKey = iconKey(path, name, hwnd);
+
     if (iconsRef.current[cacheKey]) return;
+    if (hwnd) {
+      const { asks, next } = iconAskRef.current.get(cacheKey) ?? { asks: 0, next: 0 };
+      if (Date.now() < next) return;
+      iconAskRef.current.set(cacheKey, { asks: asks + 1, next: Date.now() + (asks < 3 ? 2_000 : 60_000) });
+    }
     try {
       const icon = await invoke<string | null>('get_app_icon', { path, name: name || null, hwnd: hwnd || null });
       if (icon) {
@@ -1053,6 +1070,7 @@ const Dock = memo(function Dock() {
     try {
       await invoke('clear_icon_cache');
       iconsRef.current = {};
+      iconAskRef.current.clear();
       setIconsTick(t => t + 1);
       pinnedApps.forEach(app => fetchIcon(app.path, isBrowserHost(app.path) ? app.name : undefined));
     } catch (e) {
@@ -1100,6 +1118,7 @@ const Dock = memo(function Dock() {
       delete iconsRef.current[ck];
       delete iconsRef.current[app.path];
       if (app.hwnd) delete iconsRef.current[`${app.path}-${app.hwnd}`];
+      iconAskRef.current.delete(ck);
       setIconsTick(t => t + 1);
       fetchIcon(app.path, app.name, app.hwnd);
     } catch (err) {

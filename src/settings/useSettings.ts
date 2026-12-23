@@ -4,15 +4,26 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, emit } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
 import type { UpdateCheckResult } from "../updater";
+import { readArray } from "../stored";
 import { useSettingsSync } from "../hooks/useSettingsSync";
 import { hexToHsl, DEFAULT_ACCENT_COLOR, STYLE_OPACITY, type ThemePreset } from "../theme";
 import { DEFAULT_DUAL_CLOCK_ZONE } from "../dualClock";
 import { parseNotchDateFormat, parseNotchDatePosition, type NotchDateFormat, type NotchDatePosition } from "../notchDate";
 import type { WidgetConfig, MonitorInfo, MonitorMode } from "./types";
 
+const waiting = new Map<string, ReturnType<typeof setTimeout>>();
+
 function saveSetting(key: string, value: string) {
+  clearTimeout(waiting.get(key));
+  waiting.delete(key);
   localStorage.setItem(key, value);
   invoke("save_setting", { key, value }).catch(console.error);
+}
+
+/** For sliders and colour pickers: each save rewrites the whole settings file, so five times a second is enough. */
+function saveDragged(key: string, value: string) {
+  localStorage.setItem(key, value);
+  if (!waiting.has(key)) waiting.set(key, setTimeout(() => saveSetting(key, localStorage.getItem(key) ?? value), 200));
 }
 
 function readBool(val: string | null): boolean {
@@ -547,12 +558,14 @@ export function useSettings() {
       return;
     }
 
+    let live = true; // an older answer must not replace a newer one, or reopen the list after a pick
     const timeout = setTimeout(async () => {
       try {
         const res = await fetch(
           `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityQuery)}&count=5&language=en&format=json`
         );
         const data = await res.json();
+        if (!live) return;
         if (data.results && data.results.length > 0) {
           setCitySearchResults(
             data.results.map((r: any) => ({
@@ -567,11 +580,11 @@ export function useSettings() {
           setCitySearchResults([]);
         }
       } catch {
-        setCitySearchResults([]);
+        if (live) setCitySearchResults([]);
       }
     }, 300);
 
-    return () => clearTimeout(timeout);
+    return () => { live = false; clearTimeout(timeout); };
   }, [cityQuery, cityName]);
 
   // ── Update checker ──
@@ -1081,7 +1094,7 @@ export function useSettings() {
 
   const handleThresholdChange = (val: number) => {
     setLowBatteryThreshold(val);
-    saveSetting("portik-low-battery-threshold", val.toString());
+    saveDragged("portik-low-battery-threshold", val.toString());
   };
 
   const handleScaleChange = (val: number) => {
@@ -1115,14 +1128,14 @@ export function useSettings() {
 
   const handleThemeColorChange = (color: string) => {
     setThemeColor(color);
-    saveSetting("portik-theme-color", color);
+    saveDragged("portik-theme-color", color);
 
     try {
       const hsl = hexToHsl(color);
       setThemeSaturation(hsl.s / 100);
-      saveSetting("portik-theme-saturation", String(hsl.s / 100));
+      saveDragged("portik-theme-saturation", String(hsl.s / 100));
       setThemeBrightness(hsl.l / 100);
-      saveSetting("portik-theme-brightness", String(hsl.l / 100));
+      saveDragged("portik-theme-brightness", String(hsl.l / 100));
     } catch (e) {
       console.error("Failed to parse custom color HSL:", e);
     }
@@ -1130,17 +1143,17 @@ export function useSettings() {
 
   const handleOpacityChange = (value: number) => {
     setThemeOpacity(value);
-    saveSetting("portik-theme-opacity", String(value));
+    saveDragged("portik-theme-opacity", String(value));
   };
 
   const handleSaturationChange = (value: number) => {
     setThemeSaturation(value);
-    saveSetting("portik-theme-saturation", String(value));
+    saveDragged("portik-theme-saturation", String(value));
   };
 
   const handleBrightnessChange = (value: number) => {
     setThemeBrightness(value);
-    saveSetting("portik-theme-brightness", String(value));
+    saveDragged("portik-theme-brightness", String(value));
   };
 
   const handleThemeStyleChange = (style: string) => {
@@ -1161,7 +1174,7 @@ export function useSettings() {
 
   const handleAccentColorChange = (color: string) => {
     setThemeAccentColor(color);
-    saveSetting("portik-theme-accent-color", color);
+    saveDragged("portik-theme-accent-color", color);
   };
 
   const applyThemePreset = (preset: ThemePreset) => {
@@ -1217,6 +1230,11 @@ export function useSettings() {
   const handleExportSettings = async () => {
     setExportStatus("exporting");
     try {
+      // Written by versions that kept them in this browser store only, or left out of the file by a reset.
+      for (const key of ["portik-snippets", "portik-ask-model"]) {
+        const value = localStorage.getItem(key);
+        if (value !== null) await invoke("save_setting", { key, value });
+      }
       const saved = await invoke<boolean>("export_settings_dialog");
       if (saved) {
         setExportStatus("success");
@@ -1236,6 +1254,17 @@ export function useSettings() {
     try {
       const imported = await invoke<boolean>("import_settings_dialog");
       if (imported) {
+        // Some controls and the theme read only localStorage. Snippets already here are kept next to the imported ones.
+        const snippets = readArray<{ name: string }>("portik-snippets");
+        for (const [key, value] of Object.entries(await invoke<Record<string, unknown>>("load_settings"))) {
+          if (value === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, typeof value === "object" ? JSON.stringify(value) : String(value));
+        }
+        const added = readArray<{ name: string }>("portik-snippets");
+        const all = [...added, ...snippets.filter((s) => !added.some((a) => a.name === s.name))];
+        if (all.length) saveSetting("portik-snippets", JSON.stringify(all));
+        emit("settings-changed", { key: "portik-theme-mode", value: localStorage.getItem("portik-theme-mode") });
+        window.dispatchEvent(new StorageEvent("storage")); // the language, in this window
         await loadAllSettings();
         setImportStatus("success");
         setTimeout(() => setImportStatus("idle"), 2000);

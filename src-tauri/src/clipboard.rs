@@ -9,7 +9,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use windows::core::w;
-use windows::Win32::Foundation::{HANDLE, HGLOBAL, HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::DataExchange::*;
 use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE};
 use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
@@ -20,6 +20,8 @@ const CF_DIB: u32 = 8;
 const CF_HDROP: u32 = 15;
 const MAX_CHARS: usize = 200_000;
 const MAX_PIXELS: u64 = 40_000_000;
+const MAX_HTML_BYTES: usize = 1_000_000;
+const MAX_PNG_BYTES: usize = 20_000_000;
 /// Marks the Ctrl+V this module types, so the key counter leaves it out.
 pub const PASTE_MARK: usize = 0x4E43_5250;
 
@@ -90,11 +92,16 @@ unsafe fn put(format: u32, bytes: &[u8]) -> Option<()> {
     let mem = GlobalAlloc(GMEM_MOVEABLE, bytes.len()).ok()?;
     let p = GlobalLock(mem) as *mut u8;
     if p.is_null() {
+        let _ = GlobalFree(Some(mem));
         return None;
     }
     std::ptr::copy_nonoverlapping(bytes.as_ptr(), p, bytes.len());
     let _ = GlobalUnlock(mem);
-    SetClipboardData(format, Some(HANDLE(mem.0))).ok().map(|_| ())
+    if SetClipboardData(format, Some(HANDLE(mem.0))).is_err() {
+        let _ = GlobalFree(Some(mem)); // Windows only takes it over on success
+        return None;
+    }
+    Some(())
 }
 
 fn wide_bytes(s: &str) -> Vec<u8> {
@@ -137,7 +144,7 @@ fn read_clipboard() -> Option<Copied> {
         } else if let Some(f) = files() {
             Some(Copied::Files(f))
         } else if let Some(text) = get(CF_UNICODETEXT).map(|b| from_wide(&b)).filter(|t| !t.trim().is_empty()) {
-            Some(Copied::Text(text, get(RegisterClipboardFormatW(w!("HTML Format")))))
+            Some(Copied::Text(text, get(RegisterClipboardFormatW(w!("HTML Format"))).filter(|h| h.len() <= MAX_HTML_BYTES)))
         } else if let Some(png) = get(RegisterClipboardFormatW(w!("PNG"))) {
             Some(Copied::Png(png))
         } else {
@@ -154,16 +161,29 @@ fn read_clipboard() -> Option<Copied> {
 fn dib_to_image(dib: &[u8]) -> Option<image::DynamicImage> {
     let u32_at = |i: usize| dib.get(i..i + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
     let header = u32_at(0)?;
+    // Checked before decoding; the height is negative when the rows run top to bottom.
+    if u64::from((u32_at(4)? as i32).unsigned_abs()) * u64::from((u32_at(8)? as i32).unsigned_abs()) > MAX_PIXELS {
+        return None;
+    }
     let bits = u16::from_le_bytes([*dib.get(14)?, *dib.get(15)?]);
     let masks = if header == 40 && u32_at(16)? == 3 { 12 } else { 0 };
     let colours = if bits <= 8 { match u32_at(32)? { 0 => 1u32 << bits, n => n } } else { u32_at(32)? };
-    let offset = 14 + header + masks + colours * 4;
+    let offset = colours.checked_mul(4)?.checked_add(14 + masks)?.checked_add(header)?;
     let mut file = b"BM".to_vec();
     file.extend((dib.len() as u32 + 14).to_le_bytes());
     file.extend([0; 4]);
     file.extend(offset.to_le_bytes());
     file.extend_from_slice(dib);
     image::load_from_memory_with_format(&file, image::ImageFormat::Bmp).ok()
+}
+
+/// None when it is not a picture, or too big to keep; the size is read before decoding.
+fn decode_png(png: &[u8]) -> Option<image::DynamicImage> {
+    let (w, h) = image::ImageReader::with_format(std::io::Cursor::new(png), image::ImageFormat::Png).into_dimensions().ok()?;
+    if png.len() > MAX_PNG_BYTES || u64::from(w) * u64::from(h) > MAX_PIXELS {
+        return None;
+    }
+    image::load_from_memory_with_format(png, image::ImageFormat::Png).ok()
 }
 
 fn png_of(image: &image::DynamicImage) -> Option<Vec<u8>> {
@@ -397,15 +417,15 @@ fn record() {
             return plain(kind_of(&text), text.as_bytes(), html.as_deref());
         }
         Copied::Files(list) => return plain("file", list.join("\n").as_bytes(), None),
-        Copied::Png(png) => image::load_from_memory_with_format(&png, image::ImageFormat::Png).ok().map(|i| (i, Some(png))),
+        Copied::Png(png) => decode_png(&png).map(|i| (i, Some(png))),
         Copied::Dib(dib) => dib_to_image(&dib).map(|i| (i, None)),
     };
     let Some((picture, png)) = picture else { return };
     let size = (picture.width(), picture.height());
-    if u64::from(size.0) * u64::from(size.1) > MAX_PIXELS {
+    let (Some(png), Some(thumb)) = (png.or_else(|| png_of(&picture)), png_of(&picture.thumbnail(520, 240))) else { return };
+    if png.len() > MAX_PNG_BYTES {
         return;
     }
-    let (Some(png), Some(thumb)) = (png.or_else(|| png_of(&picture)), png_of(&picture.thumbnail(520, 240))) else { return };
     let Some(id) = add(New { kind: "image", data: &png, html: None, thumb: Some(&thumb), app: &app, time: now(), size }) else { return };
     std::thread::spawn(move || {
         unsafe {
@@ -676,6 +696,16 @@ mod tests {
         img.put_pixel(2, 0, image::Rgba([200, 100, 50, 255]));
         let back = super::dib_to_image(&super::image_to_dib(&img.clone().into())).unwrap().to_rgb8();
         assert_eq!((back.dimensions(), back.get_pixel(2, 0).0, back.get_pixel(0, 1).0), ((3, 2), [200, 100, 50], [10, 20, 30]));
+    }
+
+    #[test]
+    fn oversized_pictures_are_refused_from_their_header() {
+        let mut dib = super::image_to_dib(&image::RgbaImage::new(2, 2).into());
+        dib[4..8].copy_from_slice(&40_000i32.to_le_bytes());
+        dib[8..12].copy_from_slice(&(-40_000i32).to_le_bytes());
+        assert!(super::dib_to_image(&dib).is_none());
+        let png = super::png_of(&image::RgbaImage::new(2, 2).into()).unwrap();
+        assert!(super::decode_png(&png).is_some());
     }
 
     #[test]

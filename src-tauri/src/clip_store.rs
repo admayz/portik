@@ -6,6 +6,8 @@ use std::path::Path;
 pub const KEEP_DAYS: i64 = 30;
 const KEEP_ITEMS: usize = 1000;
 const KEEP_IMAGES: usize = 200;
+/// All unpinned pictures together, as PNG.
+const KEEP_IMAGE_BYTES: i64 = 1 << 30;
 
 #[derive(Clone)]
 pub struct Clip {
@@ -22,6 +24,9 @@ pub struct Clip {
     pub ocr: String,
     pub width: u32,
     pub height: u32,
+    /// Size of what is stored.
+    bytes: i64,
+    /// For recognising a repeat. Kept in memory only, except for pictures: on disk it would let someone test guesses.
     hash: i64,
 }
 
@@ -111,21 +116,27 @@ impl Store {
         )?;
         // Added after the first version; fails harmlessly when the column is there.
         let _ = db.execute("ALTER TABLE clips ADD COLUMN folder TEXT", []);
+        // Earlier versions stored the hash of the readable text; take those out, also from the write-ahead log.
+        if db.execute("UPDATE clips SET hash=0 WHERE kind<>'image' AND hash<>0", [])? > 0 {
+            let _ = db.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
+        }
         let text = |b: Option<Vec<u8>>| b.and_then(|b| crypt(&b, false)).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
         let clips = db
-            .prepare("SELECT id, kind, time, app, pinned, CASE WHEN kind='image' THEN NULL ELSE data END, ocr, w, h, hash, folder FROM clips ORDER BY time DESC, id DESC")?
+            .prepare("SELECT id, kind, time, app, pinned, CASE WHEN kind='image' THEN NULL ELSE data END, ocr, w, h, hash, folder, length(data) FROM clips ORDER BY time DESC, id DESC")?
             .query_map([], |r| {
+                let (kind, body): (String, String) = (r.get(1)?, text(r.get(5)?));
                 Ok(Clip {
+                    hash: if kind == "image" { r.get(9)? } else { hash_of(&kind, body.as_bytes()) },
+                    bytes: r.get(11)?,
                     id: r.get(0)?,
-                    kind: r.get(1)?,
+                    kind,
                     time: r.get(2)?,
                     app: text(r.get(3)?),
                     pinned: r.get(4)?,
-                    text: text(r.get(5)?),
+                    text: body,
                     ocr: text(r.get(6)?),
                     width: r.get::<_, Option<u32>>(7)?.unwrap_or(0),
                     height: r.get::<_, Option<u32>>(8)?.unwrap_or(0),
-                    hash: r.get(9)?,
                     folder: r.get::<_, Option<String>>(10)?.unwrap_or_default(),
                 })
             })?
@@ -137,20 +148,20 @@ impl Store {
     pub fn add(&mut self, new: New) -> rusqlite::Result<Option<i64>> {
         let hash = hash_of(new.kind, new.data);
         if let Some(i) = self.clips.iter().position(|c| c.hash == hash) {
+            self.db.execute("UPDATE clips SET time=?1 WHERE id=?2", params![new.time, self.clips[i].id])?;
             let mut clip = self.clips.remove(i);
             clip.time = new.time;
-            self.db.execute("UPDATE clips SET time=?1 WHERE id=?2", params![new.time, clip.id])?;
             self.clips.insert(0, clip);
             return Ok(None);
         }
         let seal = |b: &[u8]| crypt(b, true).ok_or(rusqlite::Error::InvalidQuery);
         self.db.execute(
             "INSERT INTO clips(kind, hash, time, app, data, html, thumb, w, h) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",
-            params![new.kind, hash, new.time, seal(new.app.as_bytes())?, seal(new.data)?, new.html.map(seal).transpose()?, new.thumb.map(seal).transpose()?, new.size.0, new.size.1],
+            params![new.kind, if new.kind == "image" { hash } else { 0 }, new.time, seal(new.app.as_bytes())?, seal(new.data)?, new.html.map(seal).transpose()?, new.thumb.map(seal).transpose()?, new.size.0, new.size.1],
         )?;
         let id = self.db.last_insert_rowid();
         let text = if new.kind == "image" { String::new() } else { String::from_utf8_lossy(new.data).into_owned() };
-        self.clips.insert(0, Clip { id, kind: new.kind.into(), time: new.time, app: new.app.into(), pinned: false, folder: String::new(), text, ocr: String::new(), width: new.size.0, height: new.size.1, hash });
+        self.clips.insert(0, Clip { id, kind: new.kind.into(), time: new.time, app: new.app.into(), pinned: false, folder: String::new(), text, ocr: String::new(), width: new.size.0, height: new.size.1, bytes: new.data.len() as i64, hash });
         self.prune(new.time)?;
         Ok(Some(id))
     }
@@ -158,15 +169,18 @@ impl Store {
     /// Entries that are neither pinned nor filed go after KEEP_DAYS, or when there are too many.
     pub fn prune(&mut self, now: i64) -> rusqlite::Result<()> {
         let oldest = now - KEEP_DAYS * 86_400_000;
-        let (mut items, mut images) = (0, 0);
+        let (mut items, mut images, mut bytes) = (0, 0, 0);
         let drop: Vec<i64> = self
             .clips
             .iter()
             .filter(|c| !c.kept())
             .filter(|c| {
                 items += 1;
-                images += usize::from(c.kind == "image");
-                c.time < oldest || items > KEEP_ITEMS || (c.kind == "image" && images > KEEP_IMAGES)
+                if c.kind == "image" {
+                    images += 1;
+                    bytes += c.bytes;
+                }
+                c.time < oldest || items > KEEP_ITEMS || (c.kind == "image" && (images > KEEP_IMAGES || bytes > KEEP_IMAGE_BYTES))
             })
             .map(|c| c.id)
             .collect();
@@ -319,6 +333,26 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_write_keeps_the_entry_in_the_list() {
+        let mut s = Store::open(None).unwrap();
+        add(&mut s, "a", 0);
+        s.db.execute_batch("DROP TABLE clips").unwrap();
+        assert!(s.add(New { kind: "text", data: b"a", html: None, thumb: None, app: "", time: 1, size: (0, 0) }).is_err());
+        assert_eq!(s.clips.len(), 1);
+    }
+
+    #[test]
+    fn too_many_bytes_of_pictures_drops_the_oldest() {
+        let mut s = Store::open(None).unwrap();
+        for n in 0..3u8 {
+            s.add(New { kind: "image", data: &[n], html: None, thumb: None, app: "", time: n as i64, size: (1, 1) }).unwrap();
+            s.clips[0].bytes = KEEP_IMAGE_BYTES / 2;
+        }
+        s.prune(3).unwrap();
+        assert_eq!(s.clips.iter().map(|c| c.time).collect::<Vec<_>>(), [2, 1]);
+    }
+
+    #[test]
     fn nothing_readable_on_disk_and_it_loads_again() {
         let file = std::env::temp_dir().join(format!("portik-clip-test-{}.db", std::process::id()));
         {
@@ -327,8 +361,12 @@ mod tests {
         }
         let raw = std::fs::read(&file).unwrap();
         assert!(!raw.windows(15).any(|w| w == b"cok-gizli-metin"));
-        let s = Store::open(Some(&file)).unwrap();
+        // As an earlier version left it: with the hash of the text beside it.
+        Connection::open(&file).unwrap().execute("UPDATE clips SET hash=?1", [hash_of("text", b"cok-gizli-metin")]).unwrap();
+        let mut s = Store::open(Some(&file)).unwrap();
         assert_eq!(s.clips[0].text, "cok-gizli-metin");
+        assert_eq!(s.db.query_row("SELECT hash FROM clips", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
+        assert!(add(&mut s, "cok-gizli-metin", 6).is_none()); // still recognised as a repeat
         drop(s);
         let _ = std::fs::remove_file(&file);
     }

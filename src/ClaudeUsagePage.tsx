@@ -3,6 +3,7 @@ import "./uiEnglish";
 import './platform';
 import { StrictMode, useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { Boundary } from "./components/Boundary";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
@@ -229,4 +230,4 @@ function UsageWindow() {
   );
 }
 
-createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><UsageWindow /></StrictMode>);
+createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><Boundary><UsageWindow /></Boundary></StrictMode>);

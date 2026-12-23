@@ -63,6 +63,7 @@ fn check_previous_session() {
             clock(started),
             clock(alive)
         ));
+        crate::fps::stop_session(); // a killed run may have left its trace on
     }
     let now = chrono::Local::now().timestamp();
     let _ = fs::write(&path, format!("{} {now} {now}
@@ -91,6 +92,7 @@ pub fn heartbeat() {
 /// Every deliberate way out of the app calls this, so a missing line in the log means the run did not end by choice.
 pub fn clean_exit(reason: &str) {
     log(&format!("exit: {reason}"));
+    crate::fps::shutdown();
     if let Some(dir) = LOG_DIR.get() {
         let _ = fs::remove_file(dir.join(SESSION_FILE));
     }

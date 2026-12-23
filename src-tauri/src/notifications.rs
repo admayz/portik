@@ -44,7 +44,7 @@ fn read(n: &UserNotification) -> Option<Toast> {
     Some(Toast { app, title, body, icon: icon(&info), aumid })
 }
 
-// ponytail: 1 s polling, the NotificationChanged event only fires for packaged (MSIX) apps.
+// ponytail: 2 s polling, the NotificationChanged event only fires for packaged (MSIX) apps.
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
         let Ok(listener) = UserNotificationListener::Current() else { return };

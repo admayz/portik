@@ -174,6 +174,7 @@ pub fn start_reclaim_worker(app: tauri::AppHandle) {
                 }
 
                 if !ram_saver_enabled(&app) {
+                    std::thread::sleep(Duration::from_secs(9)); // off by default: just notice when it is turned on
                     continue;
                 }
 

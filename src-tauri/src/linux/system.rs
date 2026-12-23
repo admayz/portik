@@ -284,12 +284,21 @@ pub fn wifi_scan() -> Vec<WifiNetwork> {
 }
 
 pub fn wifi_connect(ssid: &str, password: Option<&str>) -> Result<(), String> {
-    let mut args = vec!["device", "wifi", "connect", ssid];
-    if let Some(p) = password.filter(|p| !p.is_empty()) {
-        args.push("password");
-        args.push(p);
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let mut cmd = Command::new("nmcli");
+    let password = password.filter(|p| !p.is_empty());
+    if password.is_some() {
+        cmd.arg("--ask").stdin(Stdio::piped());
+    } else {
+        cmd.stdin(Stdio::null());
     }
-    let out = std::process::Command::new("nmcli").args(&args).output().map_err(|e| e.to_string())?;
+    let mut child = cmd.args(["device", "wifi", "connect", ssid]).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
+    // Answered on stdin: other users can read a program's arguments while it runs.
+    if let (Some(p), Some(mut stdin)) = (password, child.stdin.take()) {
+        let _ = writeln!(stdin, "{p}");
+    }
+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
     if out.status.success() {
         Ok(())
     } else {
@@ -504,6 +513,10 @@ pub fn processes() -> Vec<ProcessInfo> {
 pub fn kill_process(pid: u32) -> Result<(), String> {
     if pid == std::process::id() {
         return Err("Refusing to end Portik itself".into());
+    }
+    // As a signed number 0 and the high values mean a group of processes, or all of them.
+    if pid <= 1 || pid > i32::MAX as u32 {
+        return Err("Not a process that can be ended".into());
     }
     if unsafe { libc::kill(pid as i32, libc::SIGTERM) } == 0 {
         Ok(())

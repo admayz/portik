@@ -4,6 +4,7 @@ import "./uiEnglish";
 import './platform';
 import { StrictMode, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { Boundary } from "./components/Boundary";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
@@ -11,6 +12,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { Activity, AlarmClock, Braces, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Globe, Languages, Link2, Pipette, QrCode, Search, TextQuote, Trash2, Video, Download } from "lucide-react";
 import { AppIcon } from "./components/AppIcon";
 import { initTheme } from "./theme";
+import { readArray } from "./stored";
 import { calculate, convertUnit, moneyQuestion, plain } from "./quickCalc";
 import { left, parseTimer } from "./quickTimer";
 import type { Timer } from "./components/TimerLive";
@@ -21,15 +23,9 @@ const appWindow = getCurrentWebviewWindow();
 
 type App = { name: string; path: string; args?: string };
 type Snippet = { name: string; text: string };
-const snippets = (): Snippet[] => {
-  try {
-    const list = JSON.parse(localStorage.getItem("portik-snippets") || "[]");
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return []; // a damaged list must not take the search window down
-  }
-};
-type Result = { key: string; title: string; hint: string; icon: ReactNode; run: () => unknown };
+const SNIPPETS = "portik-snippets";
+const snippets = () => readArray<Snippet>(SNIPPETS);
+type Result = { key: string; title: string; hint: string; icon: ReactNode; run: () => unknown }; // a run that gives "stay" keeps the window open
 
 const hide = () => invoke("popup_hide").catch(() => { });
 const fold = (s: string) => s.toLocaleLowerCase("tr-TR").replace(/ı/g, "i");
@@ -83,6 +79,7 @@ function QuickSearch() {
   const [shareBase, setShareBase] = useState<string | null>(null);
   const [timers, setTimers] = useState<Timer[]>([]);
   const [ready, setReady] = useState<Snippet[]>(snippets);
+  const [sure, setSure] = useState(false); // the first Enter on deleting a share only asks
   const [copied, setCopied] = useState(""); // what "+name" would save
   const input = useRef<HTMLInputElement>(null);
   const q = fold(query.trim());
@@ -93,6 +90,11 @@ function QuickSearch() {
       invoke<Timer[]>("timer_list").then(setTimers).catch(() => { });
       invoke<string>("clip_current").then(setCopied).catch(() => { });
       setReady(snippets());
+      if (localStorage.getItem(SNIPPETS) === null) invoke<Record<string, unknown>>("load_settings").then((s) => {
+        if (typeof s[SNIPPETS] !== "string" || localStorage.getItem(SNIPPETS) !== null) return;
+        localStorage.setItem(SNIPPETS, s[SNIPPETS]);
+        setReady(snippets());
+      }).catch(() => { });
       invoke<App[]>("get_installed_apps").then((a) => setApps(a.filter((x) => x.path !== "start"))).catch(() => { });
       invoke<Record<string, Record<string, { name: string; secs: number }>>>("usage_history").then((h) => {
         const total: Record<string, number> = {};
@@ -118,6 +120,7 @@ function QuickSearch() {
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    setSure(false);
     const ask = moneyQuestion(query);
     setMoney(null);
     if (!ask) return;
@@ -130,7 +133,7 @@ function QuickSearch() {
     const out: Result[] = [];
     const copy = (key: string, text: string, hint: string, icon: ReactNode) => out.push({ key, title: text, hint, icon, run: () => invoke("copy_to_clipboard", { text: text.split(" ")[0] }) });
     // A pasted link of one's own: taking it down comes first, above the clipboard entry holding the same link.
-    if (shareBase && query.trim().startsWith(`${shareBase}/`)) out.push({ key: "unshare", title: "Bu paylaşımı sil", hint: "Sunucudan kaldırır", icon: <Trash2 size={18} />, run: () => invoke("share_delete", { link: query.trim() }) });
+    if (shareBase && query.trim().startsWith(`${shareBase}/`)) out.push({ key: "unshare", title: sure ? "Emin misin? Silmek için tekrar Enter" : "Bu paylaşımı sil", hint: "Sunucudan kaldırır", icon: <Trash2 size={18} />, run: () => (sure ? invoke("share_delete", { link: query.trim() }) : (setSure(true), "stay")) });
     const sum = calculate(query);
     if (sum !== null) copy("sum", plain(sum), "Enter: kopyala", <Calculator size={18} />);
     const unit = convertUnit(query);
@@ -141,12 +144,17 @@ function QuickSearch() {
     if (timer) out.push({ key: "timer", title: timer.label || "Zamanlayıcı", hint: `${new Date(timer.at).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}'de uyar · Enter: kur`, icon: <AlarmClock size={18} />, run: () => invoke("timer_add", timer) });
 
     // "+adres" keeps the copied text under that name, "-adres" forgets it.
-    const keep = (list: Snippet[]) => { localStorage.setItem("portik-snippets", JSON.stringify(list)); setReady(list); };
+    const keep = (list: Snippet[]) => {
+      const value = JSON.stringify(list);
+      localStorage.setItem(SNIPPETS, value);
+      setReady(list);
+      invoke("save_setting", { key: SNIPPETS, value }).catch(console.error); // so a settings backup has them
+    };
     const named = /^([+-])\s*(\S.*)$/.exec(query.trim());
     if (named && named[1] === "+") {
       const name = named[2];
       out.push(copied.trim()
-        ? { key: "save", title: `“${name}” adıyla kaydet`, hint: copied.replace(/\s+/g, " ").slice(0, 60), icon: <TextQuote size={18} />, run: () => keep([...ready.filter((s) => fold(s.name) !== fold(name)), { name, text: copied }]) }
+        ? { key: "save", title: `“${name}” adıyla kaydet`, hint: copied.length >= 5000 ? "Uzun yazı: yalnızca ilk 5000 harf kaydedilir" : copied.replace(/\s+/g, " ").slice(0, 60), icon: <TextQuote size={18} />, run: () => keep([...ready.filter((s) => fold(s.name) !== fold(name)), { name, text: copied }]) }
         : { key: "save", title: "Önce kaydedilecek yazıyı kopyala", hint: "Sonra +ad yaz", icon: <TextQuote size={18} />, run: () => { } });
     }
     for (const s of ready) {
@@ -176,11 +184,11 @@ function QuickSearch() {
       out.push({ key: "web", title: query.trim(), hint: "Google'da ara", icon: <Search size={18} />, run: () => openUrl(`https://www.google.com/search?q=${encodeURIComponent(query.trim())}`) });
     }
     return out;
-  }, [query, q, apps, used, clips, money, shareBase, timers, ready, copied]);
+  }, [query, q, apps, used, clips, money, shareBase, timers, ready, copied, sure]);
 
   const run = async (r: Result | undefined) => {
     if (!r) return;
-    try { await r.run(); } catch (e) { console.error(e); }
+    try { if ((await r.run()) === "stay") return; } catch (e) { console.error(e); }
     hide();
   };
   const onKey = (e: React.KeyboardEvent) => {
@@ -218,4 +226,4 @@ function Root() {
   return <QuickSearch />;
 }
 
-createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><Root /></StrictMode>);
+createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><Boundary><Root /></Boundary></StrictMode>);

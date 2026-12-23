@@ -5,6 +5,7 @@ import { startDrag } from "@crabnebula/tauri-plugin-drag";
 import { AnimatePresence, Reorder } from "framer-motion";
 import { Trash2 } from "lucide-react";
 import { useT } from "../i18n";
+import { readArray } from "../stored";
 
 export type ShelfItem = {
   id: string;
@@ -21,14 +22,7 @@ const MAX_ITEMS = 10;
 
 const baseName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
-function readSaved(): ShelfItem[] {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed.map((i: ShelfItem) => ({ ...i, thumb: null, preview: null })) : [];
-  } catch {
-    return [];
-  }
-}
+const readSaved = () => readArray<ShelfItem>(STORAGE_KEY).map((i) => ({ ...i, thumb: null, preview: null }) as ShelfItem);
 
 type ShelfCallbacks = {
   onDragEnter: () => void;
@@ -42,7 +36,9 @@ export function useShelf(windowLabel: string, enabled: boolean, persist: boolean
   const cbRef = useRef(cb);
   cbRef.current = cb;
 
+  const adopted = useRef<ShelfItem[] | null>(null); // the list another notch saved: not ours to write back
   useEffect(() => {
+    if (adopted.current === items) return;
     if (!persist) {
       try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage unavailable */ }
       return;
@@ -80,6 +76,24 @@ export function useShelf(windowLabel: string, enabled: boolean, persist: boolean
   useEffect(() => {
     items.forEach((i) => { if (i.kind === "file" && i.path && !i.thumb && !i.preview) loadThumb(i.id, i.path); });
   }, []);
+
+  // With a notch on every monitor, what one removes or adds must not come back from another's list.
+  useEffect(() => {
+    if (!persist) return;
+    const changed = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY || e.newValue === null) return;
+      setItems((prev) => {
+        const next = readSaved().map((i) => {
+          const same = prev.find((p) => (i.path ? p.path === i.path : p.id === i.id));
+          return same ? { ...i, thumb: same.thumb, preview: same.preview } : i;
+        });
+        adopted.current = next;
+        return next;
+      });
+    };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, [persist]);
 
   const add = useCallback((paths?: string[], text?: string) => {
     const fresh: ShelfItem[] = [];

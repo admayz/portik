@@ -3,21 +3,18 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
+import { readArray } from "../stored";
 
 export type Song = { title: string; artist: string; cover: string | null; url: string | null; at: number };
 export type SongState = { listening: boolean; message: string };
 
 const KEY = "portik-song-history";
-const read = (): Song[] => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
+const read = () => readArray<Song>(KEY);
 export const SONG_APP = "Şarkı tanı";
 export const LISTENING = "Dinliyorum…";
 // The notch shows these: "listening" stays up until the answer replaces it.
 const toast = (title: string, body: string, icon: string | null = null, url?: string) => emit("notification-toast", { app: SONG_APP, title, body, icon, aumid: "", url });
-const tell = (s: SongState) => {
-  emit("song-state", s);
-  // An error or "not found" stays for a few seconds, then the labels go back to normal.
-  if (!s.listening && s.message) setTimeout(() => emit("song-state", { listening: false, message: "" }), 8000);
-};
+const tell = (s: SongState) => emit("song-state", s);
 
 export function removeSong(at: number) {
   localStorage.setItem(KEY, JSON.stringify(read().filter((s) => s.at !== at)));
@@ -50,9 +47,16 @@ export function useSongs() {
   useEffect(() => {
     const onStorage = (e: StorageEvent) => { if (e.key === KEY) setSongs(read()); };
     window.addEventListener("storage", onStorage);
-    const un = listen<SongState>("song-state", (e) => { setState(e.payload); setSongs(read()); });
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const un = listen<SongState>("song-state", (e) => {
+      setState(e.payload);
+      setSongs(read());
+      // An error or "not found" stays for a few seconds, then the labels go back to normal, unless a new search began.
+      clearTimeout(idle);
+      if (!e.payload.listening && e.payload.message) idle = setTimeout(() => setState({ listening: false, message: "" }), 8000);
+    });
     const unHistory = listen("song-history", () => setSongs(read()));
-    return () => { window.removeEventListener("storage", onStorage); un.then((f) => f()); unHistory.then((f) => f()); };
+    return () => { clearTimeout(idle); window.removeEventListener("storage", onStorage); un.then((f) => f()); unHistory.then((f) => f()); };
   }, []);
   return { songs, ...state };
 }

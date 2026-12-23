@@ -85,7 +85,7 @@ unsafe fn record(path: &std::path::Path, left: i32, top: i32, w: i32, h: i32) ->
     let old = SelectObject(memory, bitmap.into());
     let len = (w * h * 4) as u32;
     let started = Instant::now();
-    let result = (|| {
+    let written = (|| -> windows::core::Result<()> {
         for frame in 0u64.. {
             let due = Duration::from_micros(frame * 1_000_000 / FPS);
             std::thread::sleep(due.saturating_sub(started.elapsed()));
@@ -110,8 +110,10 @@ unsafe fn record(path: &std::path::Path, left: i32, top: i32, w: i32, h: i32) ->
             sample.SetSampleDuration(10_000_000 / FPS as i64)?;
             writer.WriteSample(stream, &sample)?;
         }
-        writer.Finalize()
+        Ok(())
     })();
+    // Also after an error, or everything recorded so far could not be played.
+    let result = written.and(writer.Finalize());
     SelectObject(memory, old);
     let _ = DeleteObject(bitmap.into());
     let _ = DeleteDC(memory);
@@ -128,6 +130,7 @@ fn show_controls(app: &AppHandle, screen: windows::Win32::Foundation::RECT) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_millis(100)).await; // let an old one go
         let built = tauri::WebviewWindowBuilder::new(&app, LABEL, tauri::WebviewUrl::App("shot.html".into()))
+            .additional_browser_args(crate::webview_args::get())
             .title("Portik recording")
             .decorations(false)
             .transparent(true)

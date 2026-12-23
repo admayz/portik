@@ -36,10 +36,10 @@ export function draftFromEvent(e: { uid: string; title: string; location: string
   };
 }
 
-function toMs(date: string, time: string): number {
+function toMs(date: string, time: string, days = 0): number {
   const [y, m, d] = date.split("-").map(Number);
   const [h, min] = time.split(":").map(Number);
-  return new Date(y, m - 1, d, h, min).getTime();
+  return new Date(y, m - 1, d + days, h, min).getTime();
 }
 
 export function EventEditor({ draft, onClose }: { draft: EventDraft; onClose: () => void }) {
@@ -52,7 +52,9 @@ export function EventEditor({ draft, onClose }: { draft: EventDraft; onClose: ()
     if (!form.date) return setError(t("events.needDate"));
     const dayStart = toMs(form.date, "00:00");
     const start = form.allDay ? dayStart : toMs(form.date, form.startTime || "00:00");
-    const end = form.allDay ? dayStart + 24 * 3600 * 1000 : toMs(form.date, form.endTime || form.startTime || "00:00");
+    // Midnight as the end is the next day's; a day itself is not always 24 hours long.
+    const nextDay = form.endTime === "00:00" && start > dayStart;
+    const end = form.allDay ? toMs(form.date, "00:00", 1) : toMs(form.date, form.endTime || form.startTime || "00:00", nextDay ? 1 : 0);
     try {
       await invoke("local_event_save", { event: { id: form.id ?? "", title: form.title, location: form.location, allDay: form.allDay, start, end } });
       onClose();
