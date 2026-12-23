@@ -38,7 +38,7 @@
 | Dock simgesinde orta tık | Açık uygulamayı kapatır |
 | Dock boşluğunda orta tık | Sesi kapatır / açar |
 
-Kısayollar **Ayarlar › Araçlar › Kısayolları değiştir** bölümünden değiştirilir.
+Kısayollar **Ayarlar › Kısayollar** bölümünden değiştirilir.
 
 > `PrtSc` başka bir programda (Ekran Alıntısı Aracı, Lightshot) kalabilir. O zaman `Alt` + `Shift` + `S` kullanın, ya da Lightshot'ı kapatıp Windows Ayarları › Erişilebilirlik › Klavye'den "Ekran Alıntısı için Print Screen tuşu"nu kapatın.
 

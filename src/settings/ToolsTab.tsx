@@ -1,11 +1,8 @@
 import { useState } from "react";
-import { Activity, Camera, ClipboardList, Download, Keyboard, Languages, MessageCircle, Pipette, Search, TextSelect, Video, Wrench } from "lucide-react";
+import { Activity, Camera, ClipboardList, Download, Languages, MessageCircle, Pipette, Search, TextSelect, Video, Wrench } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { SettingRow } from "./SettingRow";
-import { SettingSection } from "./SettingSection";
 import { ShortcutRecorder } from "./ShortcutRecorder";
-import { AskModel } from "./AskModel";
 
 // The overlay would capture this window too, so it gets out of the way first.
 const shot = async (mode?: string) => {
@@ -16,7 +13,7 @@ const shot = async (mode?: string) => {
 type Tool = { name: string; desc: string; key?: string; keys?: string; icon: typeof Search; color?: string; run?: () => unknown };
 
 // `key` is the setting that overrides the built-in shortcut in `keys` (see hotkeys.rs).
-const TOOLS: Tool[] = [
+export const TOOLS: Tool[] = [
   { name: "İndirmeler", desc: "Dosya, video, torrent", key: "portik-downloads-hotkey", keys: "Alt+Shift+I", icon: Download, color: "#5b8cff", run: () => invoke("downloads_open") },
   { name: "Pano geçmişi", desc: "Kopyaladıkların", key: "portik-clipboard-hotkey", keys: "Alt+\"", icon: ClipboardList, color: "#a78bfa", run: () => invoke("clip_open") },
   { name: "Ekran görüntüsü", desc: "Seç, çiz, paylaş", key: "portik-shot-hotkey", keys: "Alt+Shift+S", icon: Camera, color: "#34d399", run: () => shot() },
@@ -27,20 +24,42 @@ const TOOLS: Tool[] = [
   { name: "Sor", desc: "OpenCode ile konuş", key: "portik-ask-hotkey", keys: "Alt+Shift+A", icon: MessageCircle, color: "#818cf8", run: () => invoke("notch_ask", { tab: "ask" }) },
   { name: "Sistem asistanı", desc: "Kullanım, bellek, paylaşımlar", icon: Activity, color: "#22d3ee", run: () => invoke("open_assistant_window") },
   { name: "Araç kutusu", desc: "JSON, portlar, pencere düzeni", icon: Wrench, color: "#94a3b8", run: () => invoke("open_devtools_window") },
-  { name: "Hızlı arama", desc: "", key: "portik-search-hotkey", keys: "Shift+Alt+Space", icon: Search },
-  { name: "Seçili yazıyı çevir", desc: "", key: "portik-selection-hotkey", keys: "Alt+Shift+D", icon: TextSelect },
+  { name: "Hızlı arama", desc: "Uygulama, hesap, birim ara", key: "portik-search-hotkey", keys: "Shift+Alt+Space", icon: Search, color: "#38bdf8" },
+  { name: "Seçili yazıyı çevir", desc: "Her programda seç, çevir", key: "portik-selection-hotkey", keys: "Alt+Shift+D", icon: TextSelect, color: "#fbbf24" },
 ];
 
-export function ToolsTab() {
+function useCustomKeys() {
   const [custom, setCustom] = useState<Record<string, string>>(() =>
     Object.fromEntries(TOOLS.flatMap((tool) => (tool.key ? [[tool.key, localStorage.getItem(tool.key) || ""]] : []))),
   );
-
   const commit = (key: string, value: string) => {
     setCustom((c) => ({ ...c, [key]: value }));
     localStorage.setItem(key, value);
     invoke("save_setting", { key, value }).catch(() => {});
   };
+  return [custom, commit] as const;
+}
+
+export function ShortcutsTab() {
+  const [custom, commit] = useCustomKeys();
+  return (
+    <div className="key-list">
+      {TOOLS.filter((tool) => tool.key).map(({ name, desc, key, keys, icon: Icon, color }) => (
+        <div key={key} className="key-card" style={{ ["--tool" as string]: color }}>
+          <span className="tool-icon"><Icon size={17} strokeWidth={1.75} /></span>
+          <span className="tool-text">
+            <span className="tool-name">{name}</span>
+            <span className="tool-desc">{desc}</span>
+          </span>
+          <ShortcutRecorder value={custom[key!]} fallback={keys} onCommit={(v) => commit(key!, v)} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ToolsTab() {
+  const [custom] = useCustomKeys();
 
   return (
     <>
@@ -58,14 +77,6 @@ export function ToolsTab() {
           </button>
         ))}
       </div>
-      <AskModel />
-      <SettingSection id="tools-shortcuts" title="Kısayolları değiştir">
-        {TOOLS.filter((tool) => tool.key).map(({ name, key, keys }, i, all) => (
-          <SettingRow key={key} icon={Keyboard} label={name} divider={i < all.length - 1}>
-            <ShortcutRecorder value={custom[key!]} fallback={keys} onCommit={(v) => commit(key!, v)} />
-          </SettingRow>
-        ))}
-      </SettingSection>
     </>
   );
 }

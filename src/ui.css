@@ -124,3 +124,23 @@ html .cc-pill-tile.active .cc-pill-icon-wrapper { color: var(--ui-accent); backg
 html :is(.timer-btn.primary, .calendar-day.today, .timer-tab.active, .timer-mode.active) { color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 24%, transparent); border-color: color-mix(in srgb, var(--ui-accent) 45%, transparent); }
 html :is(.clock-tabs button.active, .timer-custom button:not(:disabled)) { color: var(--portik-text, #fff); background: rgba(128, 128, 128, 0.3); }
 html .calendar-day.today { border-color: var(--ui-accent); box-shadow: none; }
+
+/* ── Notch control centre: toolbox tiles, one colour per thing ── */
+html .t-net, html .b-gear, html .r-vol { --tool: #38bdf8; }
+html .t-dock, html .b-power { --tool: #34d399; }
+html .t-bt, html .b-tray { --tool: #818cf8; }
+html .t-notch, html .b-dnd { --tool: #a78bfa; }
+html .b-bell, html .r-sun { --tool: #fbbf24; }
+html .b-restart { --tool: #f87171; }
+html .cc-pill-tile, html .cc-pill-tile.active { position: relative; border-radius: var(--ui-r); background: var(--ui-fill); border: 1px solid var(--ui-line); }
+html .cc-pill-tile:hover { background: var(--ui-hover); }
+html .cc-pill-tile .cc-pill-icon-wrapper, html .cc-pill-tile.active .cc-pill-icon-wrapper { border-radius: 9px; color: var(--tool); background: color-mix(in srgb, var(--tool) 17%, transparent); }
+html .cc-pill-tile.active { background: color-mix(in srgb, var(--tool) 11%, var(--ui-fill)); border-color: color-mix(in srgb, var(--tool) 40%, transparent); }
+html .cc-pill-tile.active::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--tool); }
+html .cc-circular-btn { border-radius: var(--ui-r); background: var(--ui-fill); border: 1px solid var(--ui-line); }
+html .cc-circular-btn svg { color: var(--tool); }
+html .cc-circular-btn:hover, html .cc-circular-btn.active { background: color-mix(in srgb, var(--tool) 18%, transparent); border-color: color-mix(in srgb, var(--tool) 40%, transparent); }
+html .cc-classic-sliders-area { gap: 6px; }
+html .cc-classic-slider-row { box-sizing: border-box; height: 30px; padding: 0 10px; border-radius: var(--ui-r-s); background: var(--ui-fill); border: 1px solid var(--ui-line); }
+html .cc-classic-slider-label svg { color: var(--tool); opacity: 1 !important; }
+html .cc-classic-slider-row .cc-classic-fill { background: var(--tool); }

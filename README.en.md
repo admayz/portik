@@ -38,7 +38,7 @@
 | Middle click a dock icon | Closes the running app |
 | Middle click empty dock space | Mutes / unmutes |
 
-Change them in **Settings › Tools › Change shortcuts**.
+Change them in **Settings › Shortcuts**.
 
 > Another program (Snipping Tool, Lightshot) may keep `PrtSc`. Use `Alt` + `Shift` + `S`, or close Lightshot and turn off "Use the Print screen key to open screen capture" in Windows Settings › Accessibility › Keyboard.
 

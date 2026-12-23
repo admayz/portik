@@ -10,4 +10,5 @@ export { ProcessesTab } from "./ProcessesTab";
 export { AboutTab } from "./AboutTab";
 export { DiagnosticsTab } from "./DiagnosticsTab";
 export type { WidgetConfig, SettingsTab, SettingRowProps } from "./types";
-export { ToolsTab } from "./ToolsTab";
+export { ToolsTab, ShortcutsTab } from "./ToolsTab";
+export { AskModel } from "./AskModel";

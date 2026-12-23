@@ -3028,7 +3028,7 @@ function App() {
                     <div className="cc-pills-grid" style={ccResolved.tiles.length ? undefined : { display: 'none' }}>
                       {/* Wi-Fi Pill */}
                       <div
-                        className={`cc-pill-tile ${showLan || wifiEnabled ? 'active' : ''}`}
+                        className={`cc-pill-tile t-net ${showLan || wifiEnabled ? 'active' : ''}`}
                         style={ccStyle("tiles", "network")}
                         {...tip(t(showLan ? "cc.tip.ethernet" : "cc.tip.wifi"))}
                         onClick={(e) => { e.stopPropagation(); if (showLan) invoke('open_ethernet_settings'); else toggleWifi(); }}
@@ -3048,7 +3048,7 @@ function App() {
 
                       {/* Dock Mode Pill */}
                       <div
-                        className={`cc-pill-tile ${dockMode === 'fixed' ? 'active' : ''}`}
+                        className={`cc-pill-tile t-dock ${dockMode === 'fixed' ? 'active' : ''}`}
                         style={ccStyle("tiles", "dock-mode")}
                         {...tip(t("cc.tip.dockMode"))}
                         onClick={toggleDockModeSetting}
@@ -3064,7 +3064,7 @@ function App() {
 
                       {/* Bluetooth Pill */}
                       <div
-                        className={`cc-pill-tile ${bluetoothEnabled ? 'active' : ''}`}
+                        className={`cc-pill-tile t-bt ${bluetoothEnabled ? 'active' : ''}`}
                         style={ccStyle("tiles", "bluetooth")}
                         {...tip(t("cc.tip.bluetooth"))}
                         onClick={(e) => { e.stopPropagation(); toggleBluetooth(); }}
@@ -3084,7 +3084,7 @@ function App() {
 
                       {/* Notch Mode Pill */}
                       <div
-                        className={`cc-pill-tile ${notchMode === 'fixed' ? 'active' : ''}`}
+                        className={`cc-pill-tile t-notch ${notchMode === 'fixed' ? 'active' : ''}`}
                         style={ccStyle("tiles", "notch-mode")}
                         {...tip(t("cc.tip.notchMode"))}
                         onClick={toggleNotchModeSetting}
@@ -3102,7 +3102,7 @@ function App() {
                     {/* Circular Actions Row */}
                     <div className="cc-circular-actions-row" style={ccResolved.buttons.length ? undefined : { display: 'none' }}>
                       <button
-                        className={`cc-circular-btn ${dndActive ? 'active' : ''}`}
+                        className={`cc-circular-btn b-dnd ${dndActive ? 'active' : ''}`}
                         style={ccStyle("buttons", "dnd")}
                         {...tip(t("cc.dnd"))}
                         onClick={(e) => { e.stopPropagation(); setDndActive(prev => !prev); }}
@@ -3110,7 +3110,7 @@ function App() {
                         <MoonIcon />
                       </button>
                       <button
-                        className={`cc-circular-btn ${batterySaverEnabled ? 'active' : ''}`}
+                        className={`cc-circular-btn b-power ${batterySaverEnabled ? 'active' : ''}`}
                         style={ccStyle("buttons", "battery-saver")}
                         {...tip(t("cc.batterySaver"))}
                         onClick={(e) => { e.stopPropagation(); openBatterySaverSettings(); }}
@@ -3118,7 +3118,7 @@ function App() {
                         <BatterySaverIcon />
                       </button>
                       <button
-                        className="cc-circular-btn"
+                        className="cc-circular-btn b-tray"
                         style={ccStyle("buttons", "tray")}
                         {...tip(t("cc.tray"))}
                         onClick={(e) => { e.stopPropagation(); invoke("open_tray_window"); }}
@@ -3126,7 +3126,7 @@ function App() {
                         <TrayIcon />
                       </button>
                       <button
-                        className="cc-circular-btn"
+                        className="cc-circular-btn b-bell"
                         style={ccStyle("buttons", "notifications")}
                         {...tip(t("cc.notifications"))}
                         onClick={(e) => { e.stopPropagation(); invoke("open_notification_center"); }}
@@ -3134,7 +3134,7 @@ function App() {
                         <BellIcon />
                       </button>
                       <button
-                        className="cc-circular-btn"
+                        className="cc-circular-btn b-gear"
                         style={ccStyle("buttons", "settings")}
                         {...tip(t("cc.settings"))}
                         onClick={(e) => { e.stopPropagation(); openSettingsWindow(); }}
@@ -3142,7 +3142,7 @@ function App() {
                         <SettingsIcon />
                       </button>
                       <button
-                        className="cc-circular-btn"
+                        className="cc-circular-btn b-restart"
                         style={ccStyle("buttons", "restart")}
                         {...tip(t("general.restart"))}
                         onClick={(e) => { e.stopPropagation(); invoke("restart_portik"); }}
@@ -3154,7 +3154,7 @@ function App() {
                     {/* Classic Sliders Area */}
                     <div className="cc-classic-sliders-area" style={ccResolved.sliders.length ? undefined : { display: 'none' }}>
                       {/* Volume Slider */}
-                      <div className="cc-classic-slider-row" style={ccStyle("sliders", "volume")} onWheel={handleVolumeWheel}>
+                      <div className="cc-classic-slider-row r-vol" style={ccStyle("sliders", "volume")} onWheel={handleVolumeWheel}>
                         <div
                           className={`cc-classic-slider-label${settingsLegacyMode ? '' : ' clickable'}`}
                           {...(settingsLegacyMode ? {} : tip(t('cc.outputDevice')))}
@@ -3182,7 +3182,7 @@ function App() {
                       </div>
 
                       {/* Brightness Slider */}
-                      <div className="cc-classic-slider-row" style={ccStyle("sliders", "brightness")} onWheel={handleBrightnessWheel}>
+                      <div className="cc-classic-slider-row r-sun" style={ccStyle("sliders", "brightness")} onWheel={handleBrightnessWheel}>
                         <div className="cc-classic-slider-label" {...tip(t("cc.tip.brightness"))}>
                           <BrightnessIcon level={currentBrightness} />
                           <span>{t("cc.brightness")}</span>
