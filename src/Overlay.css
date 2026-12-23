@@ -797,3 +797,9 @@ body,
     radial-gradient(circle at 13px 13px, transparent 12px, var(--portik-border, rgba(255, 255, 255, 0.1)) 12.7px, var(--portik-border, rgba(255, 255, 255, 0.1)) 13.3px, transparent 14px),
     var(--portik-bg, rgba(0, 0, 0, 0.8));
 }
+
+/* Sound is blue, brightness is amber — the same colours as the notch control centre. */
+.volume-notch-fill, .volume-mixer-fill { background: #38bdf8 !important; }
+.brightness-notch-fill { background: #fbbf24 !important; }
+.volume-notch-action-icon { color: #38bdf8; }
+.brightness-notch-icon { color: #fbbf24; }

@@ -59,3 +59,13 @@ html, body, #root, .shot { margin: 0; width: 100%; height: 100%; overflow: hidde
 .rec button:hover { background: rgba(255, 255, 255, 0.2); }
 .rec button.stop { background: #e5372e; font-weight: 600; }
 .rec button:disabled { opacity: 0.4; cursor: default; }
+
+/* Each action keeps its own colour, like the rest of Portik. */
+.shot-bar button:not(.on):not(.go):not(.dot) svg { color: var(--tool, #e5e7eb); }
+.shot-bar button[aria-label="Yazıyı kopyala"] { --tool: #38bdf8; }
+.shot-bar button[aria-label="QR kodu oku"] { --tool: #a78bfa; }
+.shot-bar button[aria-label="Video kaydet"] { --tool: #f87171; }
+.shot-bar button[aria-label="Ekrana iğnele"] { --tool: #fbbf24; }
+.shot-bar button[aria-label="Bağlantı al"] { --tool: #2dd4bf; }
+.shot-bar button[aria-label="Kaydet"] { --tool: #34d399; }
+.shot-bar button[aria-label="Kapat"] { --tool: #f87171; }

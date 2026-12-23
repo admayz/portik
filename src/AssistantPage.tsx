@@ -1,4 +1,4 @@
-import { Activity } from "lucide-react";
+import { Activity, CalendarDays, ChartLine, Clock, Keyboard, MemoryStick, Share2, Trash2, Zap } from "lucide-react";
 import { uiLocale } from "./i18n";
 import "./uiEnglish";
 import './platform';
@@ -209,14 +209,14 @@ function Assistant() {
     document.addEventListener("contextmenu", prevent);
     return () => document.removeEventListener("contextmenu", prevent);
   }, []);
-  const tabs: [typeof tab, string][] = [["usage", "Kullanım"], ["week", "Özet"], ["input", "Klavye ve fare"], ["events", "Olaylar"], ["charts", "Grafik"], ["memory", "Bellek"], ["clean", "Temizlik"], ["shares", "Paylaşımlar"]];
+  const tabs: [typeof tab, string, typeof Activity, string][] = [["usage", "Kullanım", Clock, "#a78bfa"], ["week", "Özet", CalendarDays, "#34d399"], ["input", "Klavye ve fare", Keyboard, "#38bdf8"], ["events", "Olaylar", Zap, "#f87171"], ["charts", "Grafik", ChartLine, "#22d3ee"], ["memory", "Bellek", MemoryStick, "#818cf8"], ["clean", "Temizlik", Trash2, "#fbbf24"], ["shares", "Paylaşımlar", Share2, "#f472b6"]];
   return (
     <div className="cw cu">
       <div className="cw-titlebar" data-tauri-drag-region>
         <span className="cw-title-text" data-tauri-drag-region><span className="ui-tile small" style={{ ["--tool" as string]: "#22d3ee" }}><Activity size={13} /></span>Sistem asistanı</span>
         <WindowControls />
       </div>
-      <div className="cu-bar"><div className="cu-tabs">{tabs.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div></div>
+      <div className="cu-bar"><div className="cu-tabs">{tabs.map(([k, l, Icon, color]) => <button key={k} className={tab === k ? "on" : ""} style={{ ["--tool" as string]: color }} onClick={() => setTab(k)}><Icon size={13} />{l}</button>)}</div></div>
       <div className="cu-scroll">
         {tab === "usage" ? <UsageView /> : tab === "week" ? <SummaryView /> : tab === "input" ? <InputView /> : tab === "events" ? <EventsView /> : tab === "charts" ? <ChartsView /> : tab === "memory" ? <MemoryView /> : tab === "shares" ? <SharesView /> : <CleanupView />}
       </div>

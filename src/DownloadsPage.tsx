@@ -3,6 +3,7 @@ import "./uiEnglish";
 import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { FileTile } from "./components/FileTile";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
@@ -855,6 +856,7 @@ function Downloads() {
             return (
               <div key={d.gid} className={`dl-item ${d.status}${shown ? " open" : ""}`}>
                 <div className="dl-row" onClick={() => setOpen(shown ? null : d.gid)} onDoubleClick={() => { if (d.status === "complete" && d.files?.[0]?.path) invoke("open_download", { path: d.files[0].path.replace(/\//g, "\\"), reveal: false }).catch((e) => setError(String(e))); }} title={d.status === "complete" ? "Açmak için çift tıkla" : undefined}>
+                  <FileTile name={name(d)} />
                   <div className="dl-main">
                     <b title={name(d)}>{name(d)}</b>
                     <div className="dl-track"><i style={{ width: `${pct}%` }} /></div>

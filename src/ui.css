@@ -144,3 +144,83 @@ html .cc-classic-sliders-area { gap: 6px; }
 html .cc-classic-slider-row { box-sizing: border-box; height: 30px; padding: 0 10px; border-radius: var(--ui-r-s); background: var(--ui-fill); border: 1px solid var(--ui-line); }
 html .cc-classic-slider-label svg { color: var(--tool); opacity: 1 !important; }
 html .cc-classic-slider-row .cc-classic-fill { background: var(--tool); }
+
+/* ── Scrollbars: a thin rounded thumb, no arrows, no track. `auto` lets the ::-webkit rules apply. ── */
+*, html * { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent !important; }
+::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.32) !important; border: 2px solid transparent !important; border-radius: 8px !important; background-clip: padding-box !important; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(128, 128, 128, 0.55) !important; }
+::-webkit-scrollbar-button { display: none !important; width: 0; height: 0; }
+
+/* ── Every setting row gets its own coloured tile, like the shortcut cards ── */
+.setting-item { --tool: #38bdf8; }
+.setting-item:nth-of-type(12n+2), .setting-item:nth-of-type(12n+3) { --tool: #a78bfa; }
+.setting-item:nth-of-type(12n+4), .setting-item:nth-of-type(12n+5) { --tool: #34d399; }
+.setting-item:nth-of-type(12n+6), .setting-item:nth-of-type(12n+7) { --tool: #fbbf24; }
+.setting-item:nth-of-type(12n+8), .setting-item:nth-of-type(12n+9) { --tool: #f472b6; }
+.setting-item:nth-of-type(12n+10), .setting-item:nth-of-type(12n+11) { --tool: #818cf8; }
+.setting-item.danger { --tool: #f87171; }
+html .setting-item .setting-icon-bg { width: 34px; height: 34px; flex: none; border: none; border-radius: var(--ui-r-s); color: var(--tool); background: color-mix(in srgb, var(--tool) 16%, transparent); }
+html .setting-item .setting-icon-bg svg { width: 17px; height: 17px; color: var(--tool); opacity: 1; }
+
+/* ── Dock panels: the same coloured tiles in every list ── */
+html :is(.ds-powerpop, .ds-pop) .ds-row { --tool: #38bdf8; }
+html .ds-pop .ds-row:nth-child(5n+2) { --tool: #a78bfa; }
+html .ds-pop .ds-row:nth-child(5n+3) { --tool: #f87171; }
+html .ds-pop .ds-row:nth-child(5n+4) { --tool: #34d399; }
+html .ds-pop .ds-row:nth-child(5n) { --tool: #fbbf24; }
+html :is(.ds-powerpop, .ds-pop:not(.ds-tools)) .ds-row > svg { box-sizing: content-box; padding: 7px; border-radius: var(--ui-r-s); color: var(--tool); background: color-mix(in srgb, var(--tool) 16%, transparent); opacity: 1; }
+html :is(.ds-pop) { border: 1px solid var(--ui-line); }
+
+/* ── Downloads: a tile per file, coloured by what it is doing ── */
+.dl-row { --tool: #38bdf8; }
+
+/* ── Assistant tabs carry their own colour ── */
+.cu-tabs button svg { vertical-align: -2px; margin-right: 6px; color: var(--tool); }
+.cu-tabs button.on { background: color-mix(in srgb, var(--tool, var(--ui-accent)) 18%, transparent); }
+
+
+
+
+/* ── Notch pages ── */
+html .sys-card { --tool: #38bdf8; border-radius: var(--ui-r); border: 1px solid color-mix(in srgb, var(--tool) 35%, transparent); background: color-mix(in srgb, var(--tool) 10%, var(--ui-fill)); }
+html .sys-card:nth-child(4n+1) { --tool: #2dd4bf; }
+html .sys-card:nth-child(4n+2) { --tool: #84cc16; }
+html .sys-card:nth-child(4n+3) { --tool: #a78bfa; }
+html .sys-card:nth-child(4n) { --tool: #f59e0b; }
+html .timer-presets-new button { --tool: #38bdf8; border-radius: var(--ui-r-s); color: var(--tool); background: color-mix(in srgb, var(--tool) 14%, transparent); border: 1px solid color-mix(in srgb, var(--tool) 30%, transparent); }
+html .timer-presets-new button:nth-child(4n+2) { --tool: #34d399; }
+html .timer-presets-new button:nth-child(4n+3) { --tool: #fbbf24; }
+html .timer-presets-new button:nth-child(4n) { --tool: #f472b6; }
+html .shelf-empty { border-radius: var(--ui-r); border-color: color-mix(in srgb, #2dd4bf 55%, transparent); background: color-mix(in srgb, #2dd4bf 10%, transparent); color: #2dd4bf; }
+html :is(.ask-btn, .nq-btn, .ask-head button) { --tool: #818cf8; color: var(--tool); background: color-mix(in srgb, var(--tool) 16%, transparent); }
+
+/* ── Notch: summary chips, side panels, ask and translate ── */
+html .sum-chip { --tool: #34d399; border-radius: var(--ui-r-s); color: var(--portik-text, #fff); background: color-mix(in srgb, var(--tool) 14%, transparent); border: 1px solid color-mix(in srgb, var(--tool) 30%, transparent); }
+html .sum-chip.sum-event { --tool: #a78bfa; }
+html .sum-chip svg { color: var(--tool); }
+html :is(.xp-row, .xp-app) { border-radius: var(--ui-r); background: var(--ui-fill); box-shadow: inset 0 0 0 1px var(--ui-line); }
+html :is(.xp-row, .xp-app):hover { background: var(--ui-hover); }
+html .xp-letter { --tool: #38bdf8; border-radius: var(--ui-r-s); color: var(--tool); background: color-mix(in srgb, var(--tool) 17%, transparent); }
+html .xp-app:nth-child(6n+2) .xp-letter { --tool: #a78bfa; }
+html .xp-app:nth-child(6n+3) .xp-letter { --tool: #34d399; }
+html .xp-app:nth-child(6n+4) .xp-letter { --tool: #fbbf24; }
+html .xp-app:nth-child(6n+5) .xp-letter { --tool: #f472b6; }
+html .xp-app:nth-child(6n) .xp-letter { --tool: #f87171; }
+html .ap-box { border-radius: var(--ui-r); background: var(--ui-fill); }
+html .ap-swap { color: #34d399; background: color-mix(in srgb, #34d399 16%, transparent); }
+html .ap-bar button:not(.on) { color: #a78bfa; background: color-mix(in srgb, #a78bfa 16%, transparent); }
+
+/* ── Power menu and dock calendar ── */
+html .ds-powerpop .pw-row { --tool: #38bdf8; border-radius: var(--ui-r); }
+html .ds-powerpop .pw-row:nth-child(2) { --tool: #a78bfa; }
+html .ds-powerpop .pw-row:nth-child(3) { --tool: #f87171; }
+html .ds-powerpop .pw-row:nth-child(4) { --tool: #fbbf24; }
+html .ds-powerpop .pw-row svg { box-sizing: content-box; padding: 7px; border-radius: var(--ui-r-s); color: var(--tool); background: color-mix(in srgb, var(--tool) 16%, transparent); opacity: 1; }
+
+/* ── Dock sound and brightness sliders ── */
+html .ds-slider { --tool: #38bdf8; }
+html .ds-slider:has(.lucide-sun), html .ds-mon { --tool: #fbbf24; }
+html .ds-slider input[type="range"] { background: linear-gradient(90deg, var(--tool) var(--p, 50%), rgba(128, 128, 128, 0.25) var(--p, 50%)); }
+html .ds-slider .ds-ic { color: var(--tool); background: color-mix(in srgb, var(--tool) 16%, transparent); }

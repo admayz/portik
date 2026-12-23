@@ -2068,3 +2068,6 @@ input:checked + .slider:before {
 .ask-actions { display: flex; gap: 10px; margin-top: 8px; }
 .ask-actions button { display: flex; align-items: center; gap: 8px; padding: 9px 16px; border: 0; border-radius: var(--ui-r-s); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--tool); background: color-mix(in srgb, var(--tool) 16%, transparent); }
 .ask-actions button:hover { background: color-mix(in srgb, var(--tool) 26%, transparent); }
+/* The whole sidebar fits the window without scrolling. */
+.settings-sidebar .sidebar-tab { padding-top: 5px; padding-bottom: 5px; min-height: 0; }
+.settings-sidebar .sidebar-group { margin-top: 8px; margin-bottom: 1px; }
