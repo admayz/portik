@@ -272,7 +272,7 @@ fn read(path: &std::path::Path) -> Result<Vec<Layout>, String> {
 }
 
 fn write(path: &std::path::Path, all: &[Layout]) -> Result<(), String> {
-    std::fs::write(path, serde_json::to_vec_pretty(all).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+    crate::utils::write_atomic(path, &serde_json::to_string_pretty(all).map_err(|e| e.to_string())?)
 }
 
 fn summary(all: &[Layout]) -> Vec<(String, usize)> {
@@ -313,7 +313,7 @@ pub fn layout_delete(app: tauri::AppHandle, name: String) -> Result<Vec<(String,
 }
 
 /// Moves the programs that are open back to their saved places; answers (moved, saved). Starts nothing.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn layout_apply(app: tauri::AppHandle, name: String) -> Result<(usize, usize), String> {
     let saved = {
         let _held = LAYOUTS.lock().map_err(|e| e.to_string())?;
@@ -326,6 +326,9 @@ pub fn layout_apply(app: tauri::AppHandle, name: String) -> Result<(usize, usize
         let (hwnd, want) = (open[o].0, &saved[s]);
         let [x, y, w, h] = want.rect;
         unsafe {
+            if windows::Win32::UI::WindowsAndMessaging::IsHungAppWindow(hwnd).as_bool() {
+                continue;
+            }
             // A maximized window has to be let go before it can change screens.
             let _ = ShowWindow(hwnd, SW_RESTORE);
             // Fails for a program running as administrator.

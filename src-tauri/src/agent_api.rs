@@ -93,7 +93,7 @@ fn state_of(raw: &str) -> Option<Option<&'static str>> {
 }
 
 fn clean(text: Option<String>, limit: usize) -> Option<String> {
-    let cleaned: String = text?.chars().filter(|c| !c.is_control()).take(limit).collect();
+    let cleaned: String = text?.chars().filter(|c| *c == '\n' || !c.is_control()).take(limit).collect();
     let cleaned = cleaned.trim().to_string();
     (!cleaned.is_empty()).then_some(cleaned)
 }
@@ -138,8 +138,11 @@ fn wait_for_answer(stream: &mut TcpStream, id: u64, rx: &mpsc::Receiver<Decision
         }
         waited += 1;
         let mut probe = [0u8; 1];
-        if matches!(stream.peek(&mut probe), Ok(0)) {
-            break;
+        // A killed hook resets the connection rather than closing it.
+        match stream.peek(&mut probe) {
+            Ok(0) => break,
+            Err(e) if e.kind() != std::io::ErrorKind::WouldBlock => break,
+            _ => {}
         }
     }
     if let Ok(mut map) = PENDING.lock() {
@@ -315,7 +318,12 @@ fn is_ours(group: &serde_json::Value) -> bool {
 
 fn sync_claude_hooks(enable: bool) {
     let Some(path) = std::env::var_os("USERPROFILE").map(|d| PathBuf::from(d).join(".claude").join("settings.json")) else { return };
-    let text = std::fs::read_to_string(&path).ok();
+    // Only a missing file may be created: any other read error would replace the user's settings.
+    let text = match std::fs::read_to_string(&path) {
+        Ok(t) => Some(t),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(_) => return,
+    };
     let mut root: serde_json::Value = match text.as_deref().map(str::trim) {
         Some(t) if !t.is_empty() => match serde_json::from_str(t) {
             Ok(value) => value,
@@ -577,7 +585,13 @@ fn ask(args: &[String]) {
             .map(str::to_string)
             .or_else(|| (!tool_input.is_null()).then(|| tool_input.to_string()));
     }
-    let detail = detail.map(|d| d.chars().take(DETAIL_MAX).collect::<String>());
+    // Never offer "Allow" for text the panel would cut off.
+    if detail.as_ref().is_some_and(|d| d.chars().count() > DETAIL_MAX) {
+        let mut forwarded = vec!["needs-input".to_string()];
+        forwarded.extend(args.iter().cloned());
+        let _ = send_with(&forwarded, detail);
+        return;
+    }
     let questions = asked.as_ref().map(|list| list.iter().map(|(q, o)| serde_json::json!({ "question": q, "options": o })).collect::<Vec<_>>());
     let body = serde_json::json!({
         "name": name,

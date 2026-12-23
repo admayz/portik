@@ -999,6 +999,17 @@ const Dock = memo(function Dock() {
 
   const [taskbarKeys, setTaskbarKeys] = useState<Set<string>>(new Set());
 
+  // Another monitor's dock saved the pins: take its list.
+  useEffect(() => {
+    const unlisten = listen<string>('pinned-apps-changed', async ({ payload }) => {
+      if (payload === getCurrentWebviewWindow().label) return;
+      const pinned = await invoke<AppInfo[]>('load_pinned_apps');
+      setPinnedApps(pinned.map(a => ({ ...a, is_pinned: true })));
+      pinned.forEach(app => fetchIcon(app.path, isBrowserHost(app.path) ? app.name : undefined));
+    });
+    return () => { unlisten.then(f => f()); };
+  }, []);
+
   // Reloads the pins when following is switched and whenever the taskbar's own list changes.
   const followedOnce = useRef(followTaskbar);
   useEffect(() => {
@@ -1125,7 +1136,8 @@ const Dock = memo(function Dock() {
     if (Math.abs(wheelAcc.current) < 100) return;
     const steps = Math.trunc(wheelAcc.current / 100);
     wheelAcc.current -= steps * 100;
-    const next = Math.min(1, Math.max(0, Math.round(((volRef.current?.volume ?? 0) - steps * 0.02) * 100) / 100));
+    if (!volRef.current) return;
+    const next = Math.min(1, Math.max(0, Math.round((volRef.current.volume - steps * 0.02) * 100) / 100));
     dockStatus.setVol({ volume: next, is_muted: false });
     invoke('set_volume', { volume: next }).catch(() => { });
   };
@@ -1215,7 +1227,7 @@ const Dock = memo(function Dock() {
       fetchIcon(app.path, app.name); 
     }
     setPinnedApps(newPinned);
-    await invoke('save_pinned_apps', { apps: newPinned });
+    await savePins(newPinned);
     closeMenu();
   };
 
@@ -1519,21 +1531,26 @@ const Dock = memo(function Dock() {
   }, [combinableItems, dockMixedReorder, mixedOrder]);
 
   // Keyed by identity, not path: web apps in one browser share an exe path.
+  // Hidden pins are not among the dragged keys; they go to the end instead of being lost.
   const handleReorder = (newKeys: string[]) => {
-    const oldKeys = pinnedApps.map(itemKey);
-    if (JSON.stringify(newKeys) !== JSON.stringify(oldKeys)) {
-      const reordered = newKeys
-        .map(key => pinnedApps.find(p => itemKey(p) === key))
-        .filter((p): p is AppInfo => !!p);
-      setPinnedApps(reordered);
-    }
+    const moved = newKeys
+      .map(key => pinnedApps.find(p => itemKey(p) === key))
+      .filter((p): p is AppInfo => !!p);
+    const next = [...moved, ...pinnedApps.filter(p => !newKeys.includes(itemKey(p)))];
+    if (next.some((p, i) => p !== pinnedApps[i])) setPinnedApps(next);
+  };
+
+  // With a dock on every monitor, the other docks must hear of a save or they write their old list over it.
+  const savePins = async (apps: AppInfo[]) => {
+    await invoke('save_pinned_apps', { apps });
+    await emit('pinned-apps-changed', getCurrentWebviewWindow().label);
   };
 
   const handleDragEnd = () => {
     tourDockAction();
     setIsDragging(false);
     setPressedApp(null);
-    invoke('save_pinned_apps', { apps: pinnedApps }).catch(console.error);
+    savePins(pinnedApps).catch(console.error);
   };
 
   const handleUnpinnedReorder = (newPaths: string[]) => {
@@ -1547,22 +1564,14 @@ const Dock = memo(function Dock() {
 
   const handleMixedReorder = (newKeys: string[]) => {
     setMixedOrder(newKeys);
-    const pinnedKeys = new Set(pinnedApps.map(itemKey));
-    const newPinnedOrder = newKeys.filter(k => pinnedKeys.has(k));
-    const oldPinnedOrder = pinnedApps.map(itemKey);
-    if (JSON.stringify(newPinnedOrder) !== JSON.stringify(oldPinnedOrder)) {
-      const reordered = newPinnedOrder
-        .map(key => pinnedApps.find(p => itemKey(p) === key))
-        .filter((p): p is AppInfo => !!p);
-      setPinnedApps(reordered);
-    }
+    handleReorder(newKeys);
   };
 
   const handleMixedDragEnd = (app: AppInfo) => {
     setIsDragging(false);
     setPressedApp(null);
     if (app.is_pinned) {
-      invoke('save_pinned_apps', { apps: pinnedApps }).catch(console.error);
+      savePins(pinnedApps).catch(console.error);
     }
   };
 
@@ -2340,12 +2349,13 @@ const Dock = memo(function Dock() {
                 <>
                   <div className="menu-divider" />
                   <div className="menu-item quit" onClick={async () => {
-                    if (contextMenu.app?.hwnd) {
+                    const app = contextMenu.app;
+                    if (app?.hwnd) {
+                      closeMenu(); // quitting can take a few seconds
                       await invoke('end_task', {
-                        hwnd: contextMenu.app.hwnd,
-                        allHwnds: contextMenu.app.all_hwnds?.map(([h]) => h) ?? null,
-                      });
-                      closeMenu();
+                        hwnd: app.hwnd,
+                        allHwnds: app.all_hwnds?.map(([h]) => h) ?? null,
+                      }).catch(console.error);
                     }
                   }}>
                     {t("dockmenu.quitApp", { name: contextMenu.app.name })}

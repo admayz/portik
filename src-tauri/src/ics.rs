@@ -46,13 +46,19 @@ pub fn list_links(app: &AppHandle) -> Vec<LinkMeta> {
         .unwrap_or_default()
 }
 
+/// Refuse to edit a list that cannot be read: saving would wipe it.
+fn links_readable(app: &AppHandle) -> Result<(), String> {
+    let path = links_path(app).ok_or_else(|| "No config folder available.".to_string())?;
+    crate::usage::read_checked::<Vec<LinkMeta>>(&path).map(drop)
+}
+
 fn write_links(app: &AppHandle, links: &[LinkMeta]) -> Result<(), String> {
     let path = links_path(app).ok_or_else(|| "No config folder available.".to_string())?;
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
     let json = serde_json::to_string(links).map_err(|e| e.to_string())?;
-    std::fs::write(path, json).map_err(|e| e.to_string())
+    crate::utils::write_atomic(&path, &json)
 }
 
 fn secret(id: &str) -> Result<keyring::Entry, String> {
@@ -538,6 +544,7 @@ pub async fn fetch_link(_app: &AppHandle, meta: &LinkMeta) -> Result<Vec<CalEven
 
 #[tauri::command]
 pub async fn ics_add_link(app: AppHandle, url: String, name: String) -> Result<calendar_sync::CalendarState, String> {
+    links_readable(&app)?;
     let mut links = list_links(&app);
     if links.len() >= MAX_LINKS {
         return Err(format!("You can add up to {} calendar links.", MAX_LINKS));
@@ -572,6 +579,7 @@ pub async fn ics_add_link(app: AppHandle, url: String, name: String) -> Result<c
 
 #[tauri::command]
 pub fn ics_remove_link(app: AppHandle, id: String) -> Result<calendar_sync::CalendarState, String> {
+    links_readable(&app)?;
     if let Ok(entry) = secret(&id) {
         let _ = entry.delete_credential();
     }

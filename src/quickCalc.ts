@@ -2,6 +2,7 @@
 
 /** + - * / ^ and brackets; "x" multiplies, a comma is a decimal point, "18%" is 0.18. Null if it is not a sum. */
 export function calculate(input: string): number | null {
+  if (input.length > 200) return null; // the parser recurses: a pasted wall of "(" overflowed it
   const s = input.replace(/\s+/g, "").replace(/,/g, ".").replace(/[x×]/gi, "*").replace(/÷/g, "/");
   if (!/[+\-*/^%(]/.test(s.slice(1)) || !/^[\d.+\-*/^%()]+$/.test(s)) return null;
   let i = 0;

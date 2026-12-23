@@ -149,7 +149,7 @@ pub fn open_download(path: String, reveal: bool) -> Result<(), String> {
     }
     let mut cmd = std::process::Command::new("explorer.exe");
     // explorer wants /select,"path" exactly, which normal argument quoting breaks.
-    if reveal { cmd.raw_arg(format!("/select,\"{path}\"")); } else { cmd.arg(&p); }
+    if reveal { cmd.raw_arg(format!("/select,\"{path}\"")); } else { cmd.raw_arg(format!("\"{path}\"")); }
     cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 

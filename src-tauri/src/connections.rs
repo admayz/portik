@@ -93,6 +93,8 @@ fn xml_escape(s: &str) -> String {
 
 fn profile_xml(ssid: &str, password: Option<&str>, sae: bool) -> String {
     let name = xml_escape(ssid);
+    // An open network is not rejoined by itself: anyone can copy its name.
+    let mode = if password.is_some() { "auto" } else { "manual" };
     let security = match password {
         Some(key) => format!(
             "<authEncryption><authentication>{}</authentication><encryption>AES</encryption><useOneX>false</useOneX></authEncryption>\
@@ -105,7 +107,7 @@ fn profile_xml(ssid: &str, password: Option<&str>, sae: bool) -> String {
     format!(
         "<?xml version=\"1.0\"?><WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\">\
          <name>{name}</name><SSIDConfig><SSID><name>{name}</name></SSID></SSIDConfig>\
-         <connectionType>ESS</connectionType><connectionMode>auto</connectionMode>\
+         <connectionType>ESS</connectionType><connectionMode>{mode}</connectionMode>\
          <MSM><security>{security}</security></MSM></WLANProfile>"
     )
 }

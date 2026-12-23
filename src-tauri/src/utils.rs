@@ -47,6 +47,11 @@ pub fn init_taskbar_marker(app: &tauri::AppHandle) {
     }
 }
 
+/// The same marker for the uninstaller, which runs without the app.
+pub fn set_taskbar_marker(path: PathBuf) {
+    let _ = TASKBAR_MARKER.set(path);
+}
+
 pub fn taskbar_marker_exists() -> bool {
     TASKBAR_MARKER.get().is_some_and(|p| p.exists())
 }
@@ -178,9 +183,12 @@ pub fn set_taskbar_visibility(visible: bool, always_on_top: bool) {
 
         // Save original taskbar state before modifying
         if ORIGINAL_TASKBAR_STATE.load(std::sync::atomic::Ordering::Relaxed) == -1 {
-            let mut get_abd = APPBARDATA { cbSize: std::mem::size_of::<APPBARDATA>() as u32, ..Default::default() };
-            let original_state = SHAppBarMessage(ABM_GETSTATE, &mut get_abd);
-            ORIGINAL_TASKBAR_STATE.store(original_state as i32, std::sync::atomic::Ordering::Relaxed);
+            let saved = TASKBAR_MARKER.get().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|c| parse_marker_state(&c));
+            let original_state = saved.unwrap_or_else(|| {
+                let mut get_abd = APPBARDATA { cbSize: std::mem::size_of::<APPBARDATA>() as u32, ..Default::default() };
+                SHAppBarMessage(ABM_GETSTATE, &mut get_abd) as i32
+            });
+            ORIGINAL_TASKBAR_STATE.store(original_state, std::sync::atomic::Ordering::Relaxed);
         }
 
         // Crash marker: written when hidden so the next launch can undo it after a force kill.
@@ -519,15 +527,38 @@ fn settings_cache() -> &'static std::sync::Mutex<std::collections::HashMap<Strin
     crate::state::SETTINGS_CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
 }
 
+/// settings.json as a map. Err when the file is there but cannot be opened, so nobody writes over it.
+/// A damaged file is copied to settings.broken.json and the last good copy in memory is used instead.
+pub fn read_settings(path: &std::path::Path) -> Result<std::collections::HashMap<String, serde_json::Value>, String> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Default::default()),
+        Err(e) if e.kind() == std::io::ErrorKind::InvalidData => String::from("?"),
+        Err(e) => return Err(e.to_string()),
+    };
+    match serde_json::from_str(text.trim_start_matches('\u{feff}')) {
+        Ok(map) => Ok(map),
+        Err(e) => {
+            let _ = std::fs::copy(path, path.with_extension("broken.json"));
+            crate::diagnostics::log(&format!("settings.json is damaged, kept a copy: {e}"));
+            Ok(settings_cache().lock().map(|c| c.clone()).unwrap_or_default())
+        }
+    }
+}
+
+/// Write beside the file, then swap it in: a crash never leaves half a file.
+pub fn write_atomic(path: &std::path::Path, text: &str) -> Result<(), String> {
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, path)).map_err(|e| e.to_string())
+}
+
 /// Load settings.json into the in-memory cache. Call once at startup.
 pub fn init_settings_cache(app: &tauri::AppHandle) {
     use tauri::Manager;
     if let Some(path) = app.path().app_config_dir().ok().map(|p| p.join("settings.json")) {
-        if let Ok(content) = std::fs::read_to_string(path) {
-            if let Ok(settings) = serde_json::from_str::<std::collections::HashMap<String, serde_json::Value>>(&content) {
-                if let Ok(mut cache) = settings_cache().lock() {
-                    *cache = settings;
-                }
+        if let Ok(settings) = read_settings(&path) {
+            if let Ok(mut cache) = settings_cache().lock() {
+                *cache = settings;
             }
         }
     }
@@ -1109,5 +1140,21 @@ mod tests {
         assert_eq!(profile_directory(chrome), None);
         assert_eq!(profile_directory(r#"--profile-directory="unterminated"#), None);
         assert_eq!(profile_directory("--profile-directory= next"), None);
+    }
+}
+
+#[cfg(test)]
+mod settings_tests {
+    #[test]
+    fn a_marked_or_damaged_settings_file_is_not_lost() {
+        let dir = std::env::temp_dir().join(format!("portik-settings-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("settings.json");
+        std::fs::write(&file, "\u{feff}{\"a\":\"1\"}").unwrap();
+        assert_eq!(super::read_settings(&file).unwrap().len(), 1, "a BOM is fine");
+        std::fs::write(&file, "{\"a\":").unwrap();
+        assert!(super::read_settings(&file).is_ok());
+        assert!(dir.join("settings.broken.json").exists(), "a copy is kept");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

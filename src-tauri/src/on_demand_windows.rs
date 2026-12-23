@@ -246,6 +246,7 @@ fn put_away(win: &WebviewWindow) {
     }
     if win.label() == SHOT {
         crate::state::OVERLAY_UP.store(false, Ordering::SeqCst);
+        crate::shot::forget_frame();
     }
     let _ = win.hide();
     set_memory_level(win, true);

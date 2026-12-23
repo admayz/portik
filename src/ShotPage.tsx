@@ -6,7 +6,7 @@ import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Copy, Download, Droplets, FolderOpen, GripVertical, Highlighter, Languages, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, QrCode, ScanText, Square, SquareDashedMousePointer, Type, Undo2, Video, X } from "lucide-react";
 import "./ShotPage.css";
@@ -57,7 +57,7 @@ function draw(ctx: CanvasRenderingContext2D, m: Mark, source: CanvasImageSource)
     ctx.strokeRect(r.x, r.y, r.w, r.h);
   } else if (m.tool === "blur") {
     // Big pixels taken from the untouched screen: what was there cannot be read back from the result.
-    const r = box(a, b), block = 14;
+    const r = box(a, b), block = Math.round(14 * Math.max(1, devicePixelRatio));
     if (r.w > 1 && r.h > 1) {
       const small = document.createElement("canvas");
       small.width = Math.max(1, Math.round(r.w / block));
@@ -215,7 +215,7 @@ function Shot() {
     if (!made) return;
     const { area, bytes } = made;
     close();
-    await invoke("shot_done", bytes, { headers: { to, x: String(Math.round(area.x)), y: String(Math.round(area.y)), days: String(days) } }).catch((e) => console.error(e));
+    await invoke("shot_done", bytes, { headers: { to, x: String(Math.round(area.x)), y: String(Math.round(area.y)), days: String(days) } }).catch((e) => emit("notification-toast", { app: "Ekran görüntüsü", title: "Alınamadı", body: String(e), icon: null, aumid: "" }));
   }, [render, close]);
 
   const translate = async () => {
@@ -263,7 +263,7 @@ function Shot() {
   /** Closes the overlay and records the chosen part until stopped. */
   const record = (area: Box) => {
     close();
-    invoke("record_start", { x: Math.round(area.x), y: Math.round(area.y), w: Math.round(area.w), h: Math.round(area.h) }).catch((e) => console.error(e));
+    invoke("record_start", { x: Math.round(area.x), y: Math.round(area.y), w: Math.round(area.w), h: Math.round(area.h) }).catch((e) => emit("notification-toast", { app: "Ekran kaydı", title: "Başlamadı", body: String(e), icon: null, aumid: "" }));
   };
 
   // Translating and recording need no button: they start when the selection is let go.
@@ -465,8 +465,8 @@ function Recording() {
       {s.error && <><span title={s.error}>Kayıt yapılamadı</span><button aria-label="Kapat" onClick={close}><X size={14} /></button></>}
       {s.file && <>
         <b title={s.file}>{time}</b><span>{s.size >= 1048576 ? `${(s.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(s.size / 1024))} KB`}</span>
-        <button disabled={sent} title="Videoyu yükler, bağlantıyı kopyalar (1 gün)" onClick={() => { setSent(true); invoke("record_share", { days: 1 }); }}><Link2 size={14} />1 gün</button>
-        <button disabled={sent} title="Videoyu yükler, bağlantıyı kopyalar (7 gün)" onClick={() => { setSent(true); invoke("record_share", { days: 7 }); }}><Link2 size={14} />7 gün</button>
+        <button disabled={sent} title="Videoyu yükler, bağlantıyı kopyalar (1 gün)" onClick={() => { setSent(true); invoke("record_share", { days: 1 }).catch(() => setSent(false)); }}><Link2 size={14} />1 gün</button>
+        <button disabled={sent} title="Videoyu yükler, bağlantıyı kopyalar (7 gün)" onClick={() => { setSent(true); invoke("record_share", { days: 7 }).catch(() => setSent(false)); }}><Link2 size={14} />7 gün</button>
         <button title="Klasörde göster" onClick={() => invoke("record_reveal")}><FolderOpen size={14} />Klasör</button>
         <button aria-label="Kapat" onClick={close}><X size={14} /></button>
       </>}

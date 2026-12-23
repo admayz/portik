@@ -171,6 +171,14 @@ pub fn heal_uninstall_registration() {
         let _ = std::fs::write(&scope_file, if all_users { "all-users" } else { "user" });
     }
 
+    // A failed uninstall may have left "delete these at next sign-in"; this install must survive it.
+    unsafe {
+        let root = if all_users { HKEY_LOCAL_MACHINE } else { HKEY_CURRENT_USER };
+        let key = wide(r"Software\Microsoft\Windows\CurrentVersion\RunOnce");
+        let value = wide("PortikCleanup");
+        let _ = windows::Win32::System::Registry::RegDeleteKeyValueW(root, PCWSTR(key.as_ptr()), PCWSTR(value.as_ptr()));
+    }
+
     let uninstall_exe = install_dir.join("uninstall.exe");
     repair_uninstaller(&current_exe, &uninstall_exe);
     migrate_start_menu_shortcut(&current_exe, all_users);

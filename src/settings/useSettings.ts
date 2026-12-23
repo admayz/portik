@@ -362,11 +362,11 @@ export function useSettings() {
 
       const dockByMonVal = getVal("portik-dock-mode-by-monitor");
       if (dockByMonVal) {
-        try { setDockModeByMonitor(JSON.parse(dockByMonVal)); } catch {}
+        try { setDockModeByMonitor(JSON.parse(dockByMonVal) ?? {}); } catch {}
       }
       const notchByMonVal = getVal("portik-notch-mode-by-monitor");
       if (notchByMonVal) {
-        try { setNotchModeByMonitor(JSON.parse(notchByMonVal)); } catch {}
+        try { setNotchModeByMonitor(JSON.parse(notchByMonVal) ?? {}); } catch {}
       }
 
       const savedCity = getVal("portik-weather-city");
@@ -437,8 +437,8 @@ export function useSettings() {
     "portik-dock-monitor-id": setDockMonitorId,
     "portik-notch-monitor-mode": (v) => setNotchMonitorMode(v as MonitorMode),
     "portik-notch-monitor-id": setNotchMonitorId,
-    "portik-dock-mode-by-monitor": (v) => { try { setDockModeByMonitor(JSON.parse(v)); } catch {} },
-    "portik-notch-mode-by-monitor": (v) => { try { setNotchModeByMonitor(JSON.parse(v)); } catch {} },
+    "portik-dock-mode-by-monitor": (v) => { try { setDockModeByMonitor(JSON.parse(v) ?? {}); } catch {} },
+    "portik-notch-mode-by-monitor": (v) => { try { setNotchModeByMonitor(JSON.parse(v) ?? {}); } catch {} },
     "portik-dock-enabled": setDockEnabled,
     "portik-dock-tray-enabled": (v) => setDockTray(v !== false && v !== "false"),
     "portik-dock-taskview-enabled": setDockTaskView,
@@ -1260,7 +1260,11 @@ export function useSettings() {
     setResetStatus("resetting");
     try {
       await invoke("reset_settings");
-      localStorage.clear();
+      // Focus mode switched Windows' notifications off; forgetting it must switch them back on.
+      if (localStorage.getItem("portik-focus") === "1") await invoke("set_toasts_enabled", { enabled: true });
+      // Notes, to-dos, folders and snippets are the user's own content, not settings.
+      const content = /^portik-(widget-(note|todo)-|quick-note$|dock-folders$|song-history$|snippets$)/;
+      Object.keys(localStorage).filter((key) => !content.test(key)).forEach((key) => localStorage.removeItem(key));
       await invoke("restart_portik");
     } catch (e) {
       console.error("Reset failed:", e);

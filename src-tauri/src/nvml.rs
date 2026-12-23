@@ -1,7 +1,7 @@
 use std::ffi::c_void;
 use std::sync::OnceLock;
 use windows::core::{s, w};
-use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
 
 #[repr(C)]
 #[derive(Default)]
@@ -50,7 +50,7 @@ static NVML: OnceLock<Option<Nvml>> = OnceLock::new();
 
 fn load() -> Option<Nvml> {
     unsafe {
-        let lib = LoadLibraryW(w!("nvml.dll")).ok()?;
+        let lib = LoadLibraryExW(w!("nvml.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32).ok()?;
         let init: unsafe extern "C" fn() -> i32 = std::mem::transmute(GetProcAddress(lib, s!("nvmlInit_v2"))?);
         let by_index: unsafe extern "C" fn(u32, *mut *mut c_void) -> i32 =
             std::mem::transmute(GetProcAddress(lib, s!("nvmlDeviceGetHandleByIndex_v2"))?);

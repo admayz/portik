@@ -639,6 +639,9 @@ fn toast(app: &AppHandle, title: &str, body: &str) {
 /// Downloads a video with yt-dlp (through the command-line tool) into a scratch folder, then moves the result to Downloads
 /// in one piece, so the half-made streams never look like finished downloads.
 fn video_get(app: AppHandle, spec: Spec) {
+    if !spec.url.starts_with("http://") && !spec.url.starts_with("https://") {
+        return;
+    }
     let Some(exe) = cli(&app) else { return toast(&app, "Video indirilemedi", "Komut satırı aracı kurulu değil") };
     let Spec { url, format, container, title, label, subs, chapters, folder, paused } = spec.clone();
     // The extension may hand over the same page more than once; one run per page at a time.
@@ -719,6 +722,9 @@ fn video_get(app: AppHandle, spec: Spec) {
                 }
             }
         }
+        if JOBS.lock().is_ok_and(|j| !j.iter().any(|x| x.id == id)) {
+            let _ = child.kill();
+        }
         let (mut saved, mut error) = (None::<PathBuf>, None::<String>);
         let mut told_full = false;
         for line in std::io::BufRead::lines(std::io::BufReader::new(child.stdout.take().expect("piped"))).map_while(Result::ok) {
@@ -784,7 +790,11 @@ fn video_get(app: AppHandle, spec: Spec) {
                 target = home.join(format!("{stem} ({n}){ext}"));
             }
             bytes += std::fs::metadata(&f).map_or(0, |m| m.len());
-            moved &= std::fs::rename(&f, &target).is_ok();
+            let ok = std::fs::rename(&f, &target).is_ok() || std::fs::copy(&f, &target).is_ok() || {
+                let _ = std::fs::remove_file(&target); // half a copy; nothing was there before
+                false
+            };
+            moved &= ok;
             if shown.is_none() || f == file {
                 shown = Some(target);
             }
@@ -792,7 +802,10 @@ fn video_get(app: AppHandle, spec: Spec) {
         if moved {
             record_finished(&app, &format!("video-{id}-{bytes}"), bytes);
         }
-        finish(&app, Some(&tmp), if moved { None } else { Some("Dosya İndirilenler klasörüne taşınamadı") }, shown.as_ref());
+        if !moved {
+            let _ = std::fs::write(tmp.join("keep"), b""); // restore_videos leaves it alone
+        }
+        finish(&app, moved.then_some(&tmp), if moved { None } else { Some("Dosya İndirilenler klasörüne taşınamadı; Portik'in video klasöründe duruyor") }, shown.as_ref());
     });
 }
 
@@ -824,6 +837,9 @@ fn asking_entries() -> Vec<Value> {
 #[tauri::command]
 pub async fn downloads_video_info(app: AppHandle, url: String) -> Result<Value, String> {
     blocking(move || {
+        if !url.starts_with("http://") && !url.starts_with("https://") {
+            return Err("Bu bir video adresi değil".into());
+        }
         let exe = cli(&app).ok_or("Komut satırı aracı kurulu değil")?;
         let out = Command::new(exe).args(["--json", "video-info"]).arg(&url).env("MDM_DATA_DIR", data_dir(&app)?).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
         let text = String::from_utf8_lossy(&out.stdout);
@@ -886,7 +902,11 @@ fn save_videos(app: &AppHandle) {
 fn restore_videos(app: &AppHandle) {
     let Ok(dir) = data_dir(app) else { return };
     let list: Vec<Spec> = std::fs::read(dir.join("videos.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-    let _ = std::fs::remove_dir_all(dir.join("video"));
+    for e in std::fs::read_dir(dir.join("video")).into_iter().flatten().flatten() {
+        if !e.path().join("keep").exists() {
+            let _ = std::fs::remove_dir_all(e.path());
+        }
+    }
     for spec in list {
         video_get(app.clone(), spec);
     }
@@ -1303,6 +1323,10 @@ pub async fn downloads_add(app: AppHandle, url: String, torrent: Option<String>,
             ask_video(&app, url);
             return Ok(());
         }
+        let site = |u: &str| reqwest::Url::parse(u).ok().map(|u| (u.scheme().to_string(), u.host_str().map(str::to_string), u.port_or_known_default()));
+        if torrent.is_none() && user.as_deref().is_some_and(|u| !u.is_empty()) && addresses.iter().any(|a| site(a) != site(&url)) {
+            return Err("Parola yalnızca aynı sitedeki adreslerle kullanılabilir".into());
+        }
         let secret = ensure(&app)?;
         if torrent.is_none() && url.starts_with("http") && force != Some(true) && listed(&secret, &url) {
             return Err("AYNI: bu adres listede zaten var".into());
@@ -1382,7 +1406,10 @@ enum Ben {
     Dict(Vec<(Vec<u8>, Ben)>),
 }
 
-fn bencode(d: &[u8], i: &mut usize) -> Option<Ben> {
+fn bencode(d: &[u8], i: &mut usize, depth: u8) -> Option<Ben> {
+    if depth > 32 {
+        return None;
+    }
     match *d.get(*i)? {
         b'i' => {
             let end = d[*i..].iter().position(|&c| c == b'e')? + *i;
@@ -1395,7 +1422,7 @@ fn bencode(d: &[u8], i: &mut usize) -> Option<Ben> {
             *i += 1;
             let mut items = Vec::new();
             while *d.get(*i)? != b'e' {
-                items.push(bencode(d, i)?);
+                items.push(bencode(d, i, depth + 1)?);
             }
             *i += 1;
             if !dict {
@@ -1436,7 +1463,7 @@ impl Ben {
 
 /// The name and files (path, size) a .torrent holds, in the order the engine numbers them from 1.
 fn torrent_files(data: &[u8]) -> Option<(String, Vec<(String, u64)>)> {
-    let root = bencode(data, &mut 0)?;
+    let root = bencode(data, &mut 0, 0)?;
     let info = root.get("info")?;
     let name = info.get("name.utf-8").or_else(|| info.get("name"))?.text()?;
     let files = match info.get("files") {
@@ -1530,10 +1557,12 @@ fn folder_for(app: &AppHandle, downloads: &std::path::Path, name: &str) -> PathB
 
 /// The engine never writes over a torrent's files that are already there, so such a torrent goes into a numbered folder.
 fn free_dir(downloads: &std::path::Path, name: &str) -> PathBuf {
-    if name.is_empty() || !downloads.join(name).exists() {
+    // The name comes from a stranger's torrent or link: a path in it must never reach the disk or the network.
+    let Some(name) = folder_name(name) else { return downloads.to_path_buf() };
+    if !downloads.join(&name).exists() {
         return downloads.to_path_buf();
     }
-    (2..).map(|n| downloads.join(format!("{name} ({n})"))).find(|d| !d.join(name).exists()).unwrap_or_else(|| downloads.to_path_buf())
+    (2..).map(|n| downloads.join(format!("{name} ({n})"))).find(|d| !d.join(&name).exists()).unwrap_or_else(|| downloads.to_path_buf())
 }
 
 /// The name a magnet link carries (dn=).
@@ -1776,6 +1805,20 @@ fn extract(app: &AppHandle, path: PathBuf) {
         let tar = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join(r"System32\tar.exe");
         let done = Command::new(tar).arg("-xf").arg(&path).arg("-C").arg(&dest).creation_flags(NO_WINDOW).status().is_ok_and(|s| s.success());
         if done {
+            if let Ok(mark) = std::fs::read(format!("{}:Zone.Identifier", path.display())) {
+                let mut dirs = vec![dest.clone()];
+                while let Some(d) = dirs.pop() {
+                    for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
+                        match e.file_type() {
+                            Ok(t) if t.is_dir() => dirs.push(e.path()),
+                            Ok(t) if t.is_file() => {
+                                let _ = std::fs::write(format!("{}:Zone.Identifier", e.path().display()), &mark);
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
             toast(&app, "Arşiv açıldı", &stem);
         } else {
             let _ = std::fs::remove_dir_all(&dest); // the folder made just now
@@ -2332,7 +2375,9 @@ pub async fn downloads_phone_set(app: AppHandle, on: bool) -> Result<Option<Stri
     blocking(move || {
         let flag = data_dir(&app)?.join("phone-on");
         if on { std::fs::write(&flag, b"").map_err(|e| e.to_string())? } else { let _ = std::fs::remove_file(&flag); }
-        let address = sync_bridge(&app)?;
+        let address = sync_bridge(&app).inspect_err(|_| {
+            let _ = std::fs::remove_file(&flag);
+        })?;
         stop(&app);
         ensure(&app)?;
         Ok(address)
@@ -2484,12 +2529,21 @@ mod tests {
     }
 
     #[test]
+    fn a_torrent_name_stays_inside_downloads() {
+        let base = std::path::Path::new(r"C:\nowhere-portik");
+        for name in [r"\\host\share\x", r"..\..\Windows", r"C:\Windows"] {
+            assert!(super::free_dir(base, name).starts_with(base), "{name}");
+        }
+    }
+
+    #[test]
     fn reads_torrent_files() {
         let t = b"d8:announce3:x:y4:infod5:filesld6:lengthi5e4:pathl1:aeed6:lengthi7e4:pathl3:sub1:beee4:name4:Test12:piece lengthi16384e6:pieces0:ee";
         let (name, files) = super::torrent_files(t).unwrap();
         assert_eq!(name, "Test");
         assert_eq!(files, [("a".to_string(), 5), ("sub/b".to_string(), 7)]);
         assert!(super::torrent_files(b"not a torrent").is_none());
+        assert!(super::torrent_files(&vec![b'l'; 1_000_000]).is_none());
     }
 
     #[test]

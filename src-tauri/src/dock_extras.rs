@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use windows::core::PCWSTR;
 use windows::Win32::UI::Shell::{
     SHEmptyRecycleBinW, SHFileOperationW, SHGetKnownFolderPath, SHQueryRecycleBinW, FOLDERID_Downloads, FOF_ALLOWUNDO,
-    FOF_NOCONFIRMATION, FOF_SILENT, FO_DELETE, KF_FLAG_DEFAULT, SHFILEOPSTRUCTW, SHQUERYRBINFO,
+    FOF_NOCONFIRMATION, FOF_SILENT, FOF_WANTNUKEWARNING, FO_DELETE, KF_FLAG_DEFAULT, SHFILEOPSTRUCTW, SHQUERYRBINFO,
 };
 
 #[derive(Serialize)]
@@ -54,9 +54,13 @@ pub fn recent_downloads() -> Vec<RecentFile> {
 }
 
 /// Moves files to the Recycle Bin (undoable), never deletes outright.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn recycle_paths(paths: Vec<String>) -> bool {
     if paths.is_empty() {
+        return false;
+    }
+    // Relative paths bypass the bin, and an embedded NUL would add entries.
+    if paths.iter().any(|p| p.contains('\0') || !std::path::Path::new(p).is_absolute()) {
         return false;
     }
     let mut from: Vec<u16> = Vec::new();
@@ -68,10 +72,10 @@ pub fn recycle_paths(paths: Vec<String>) -> bool {
     let mut op = SHFILEOPSTRUCTW {
         wFunc: FO_DELETE,
         pFrom: PCWSTR(from.as_ptr()),
-        fFlags: (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT).0 as u16,
+        fFlags: (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_WANTNUKEWARNING).0 as u16,
         ..Default::default()
     };
-    unsafe { SHFileOperationW(&mut op) == 0 }
+    unsafe { SHFileOperationW(&mut op) == 0 && !op.fAnyOperationsAborted.as_bool() }
 }
 
 /// Item count in the Recycle Bin, for the full/empty icon.
@@ -166,7 +170,8 @@ pub fn get_network_totals() -> (u64, u64) {
         let mut t: *mut MIB_IF_TABLE2 = std::ptr::null_mut();
         if GetIfTable2(&mut t).is_ok() && !t.is_null() {
             let rows = std::slice::from_raw_parts((*t).Table.as_ptr(), (*t).NumEntries as usize);
-            for r in rows {
+            // Bit 0 = real hardware; filter layers repeat the same bytes.
+            for r in rows.iter().filter(|r| r.InterfaceAndOperStatusFlags._bitfield & 0b11 == 0b01) {
                 rx += r.InOctets;
                 tx += r.OutOctets;
             }

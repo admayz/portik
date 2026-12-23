@@ -18,6 +18,7 @@ struct State {
     held: HashSet<u16>, // so a key held down counts once, not once per auto-repeat
     today: String,
     dirty: bool,
+    mouse_off: bool,
     last_save: Option<Instant>,
     window: isize,
     enabled: bool,
@@ -133,9 +134,27 @@ pub fn start(data_dir: Option<PathBuf>) {
         .ok();
 }
 
+fn listen_mouse(window: isize, on: bool) {
+    let mouse = RAWINPUTDEVICE {
+        usUsagePage: 1,
+        usUsage: 2,
+        dwFlags: if on { RIDEV_INPUTSINK } else { RIDEV_REMOVE },
+        hwndTarget: HWND(if on { window as _ } else { std::ptr::null_mut() }),
+    };
+    unsafe {
+        let _ = RegisterRawInputDevices(&[mouse], std::mem::size_of::<RAWINPUTDEVICE>() as u32);
+    }
+}
+
 /// Called by the monitor about once a second: rolls the day over and saves once a minute.
 pub fn tick() {
     with(|s| {
+        // A gaming mouse would wake this thread on every movement; clicks in full screen go uncounted.
+        let quiet = crate::state::CURRENT_FOREGROUND_FULLSCREEN.load(std::sync::atomic::Ordering::Relaxed);
+        if s.enabled && s.window != 0 && quiet != s.mouse_off {
+            s.mouse_off = quiet;
+            listen_mouse(s.window, !quiet);
+        }
         s.today = crate::usage::today();
         if s.dirty && s.last_save.is_none_or(|t| t.elapsed().as_secs() >= 60) {
             s.dirty = false;

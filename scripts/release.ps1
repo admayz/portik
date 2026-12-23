@@ -66,7 +66,7 @@ if ($NotesFile) {
 }
 Write-Host "`nRelease notes:`n$notes`n"
 
-Invoke-Step "Installing frontend dependencies" { bun install }
+Invoke-Step "Installing frontend dependencies" { bun install --frozen-lockfile }
 Invoke-Step "Building Portik (NSIS update installer)" { bun run tauri build --bundles nsis }
 
 $exe = Join-Path $root "src-tauri/target/release/portik.exe"
@@ -85,7 +85,7 @@ Compress-Archive -Path $exe -DestinationPath $payload -Force
 
 Push-Location installer-app
 try {
-    Invoke-Step "Installing installer-app dependencies" { npm install }
+    Invoke-Step "Installing installer-app dependencies" { npm ci }
     Invoke-Step "Building custom installer" { npm run tauri build -- --no-bundle }
 } finally {
     Pop-Location

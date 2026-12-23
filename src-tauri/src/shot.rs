@@ -10,6 +10,10 @@ use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
 
 /// The frozen screen: width and height (4 bytes each), then RGBA.
 static FRAME: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+
+pub fn forget_frame() {
+    *FRAME.lock().unwrap_or_else(|e| e.into_inner()) = Vec::new();
+}
 /// Top left of the captured screen, so a pinned piece can stay where it was.
 static ORIGIN: Mutex<(i32, i32)> = Mutex::new((0, 0));
 /// What the overlay was opened for: an index into MODES.

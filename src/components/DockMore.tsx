@@ -90,8 +90,14 @@ export const focusOn = () => localStorage.getItem("portik-focus") === "1";
 
 export function useFocus() {
   const [on, setOn] = useState(focusOn);
+  // The notch and the dock both show it: follow what the other window did.
+  useEffect(() => {
+    const changed = (e: StorageEvent) => { if (e.key === "portik-focus") setOn(focusOn()); };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, []);
   const toggle = () => {
-    const next = !on;
+    const next = !focusOn();
     localStorage.setItem("portik-focus", next ? "1" : "0");
     invoke("set_toasts_enabled", { enabled: !next }).catch(() => { });
     setOn(next);
@@ -142,6 +148,14 @@ const FOLDERS_KEY = "portik-dock-folders";
 
 export function useFolders() {
   const [folders, setFolders] = useState<Folder[]>(() => { try { return JSON.parse(localStorage.getItem(FOLDERS_KEY) || "[]"); } catch { return []; } });
+  // Another monitor's dock changed them: read again rather than write the old list over it.
+  useEffect(() => {
+    const changed = (e: StorageEvent) => {
+      if (e.key === FOLDERS_KEY) try { setFolders(JSON.parse(e.newValue || "[]")); } catch { /* keep ours */ }
+    };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, []);
   const save = (f: Folder[]) => {
     const kept = f.filter((x) => x.apps.length > 0);
     localStorage.setItem(FOLDERS_KEY, JSON.stringify(kept));

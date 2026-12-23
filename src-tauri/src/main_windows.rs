@@ -515,9 +515,10 @@ fn main() {
                         let h_event = HANDLE(h_event as *mut _);
                         loop {
                             let result = unsafe { WaitForSingleObject(h_event, INFINITE) };
-                            if result == WAIT_OBJECT_0 {
-                                crate::commands::open_settings_window(app_handle.clone());
+                            if result != WAIT_OBJECT_0 {
+                                break;
                             }
+                            crate::commands::open_settings_window(app_handle.clone());
                         }
                     });
                 }

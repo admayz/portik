@@ -14,6 +14,8 @@ const load = <T,>(key: string, fallback: T): T => { try { return JSON.parse(loca
 let history: Turn[] = load("portik-ask-turns", []);
 let session: string = load("portik-ask-session", "");
 let typed = "";
+const keep = () => localStorage.setItem("portik-ask-turns", JSON.stringify(history.slice(-30)));
+const add = (turn: Turn) => { history = [...history, turn]; keep(); window.dispatchEvent(new Event("ask-turns")); };
 // Something the notch was opened with: a selection to ask about, a text to translate, or a finished translation.
 export type Fill = { kind: "context" | "source" | "result"; text: string };
 let pending: Fill | null = null;
@@ -48,8 +50,13 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
 
   useEffect(() => {
     history = turns;
-    localStorage.setItem("portik-ask-turns", JSON.stringify(turns.slice(-30)));
+    keep();
   }, [turns]);
+  useEffect(() => {
+    const refresh = () => setTurns(history);
+    window.addEventListener("ask-turns", refresh);
+    return () => window.removeEventListener("ask-turns", refresh);
+  }, []);
   // Whatever the notch was opened with goes where it belongs.
   useEffect(() => {
     const take = () => {
@@ -103,13 +110,13 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
     if (!question || busy) return;
     setDraft("");
     const prompt = context ? `The user selected this text:\n"""\n${context}\n"""\n\n${question}` : question;
-    setTurns((t) => [...t, { role: "me", text: context ? `«${context.slice(0, 60).replace(/\s+/g, " ")}${context.length > 60 ? "…" : ""}»  ${question}` : question }]);
+    add({ role: "me", text: context ? `«${context.slice(0, 60).replace(/\s+/g, " ")}${context.length > 60 ? "…" : ""}»  ${question}` : question });
     setBusy(true);
     const next = await invoke<{ text: string; session: string }>("ask_opencode", { prompt, session, model: model() }).then(
       (a) => { session = a.session; localStorage.setItem("portik-ask-session", JSON.stringify(session)); return { role: "it", text: a.text } as Turn; },
       (e) => ({ role: "it", text: String(e), failed: true }) as Turn,
     );
-    setTurns((t) => [...t, next]);
+    add(next);
     setBusy(false);
     box.current?.focus();
   };

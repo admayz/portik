@@ -192,6 +192,7 @@ function DevTools() {
   const [, title, Icon, color, about] = TOOLS.find(([k]) => k === tool) ?? TOOLS[0];
   const text = (k: Tool | "diff2"): Text => ({ value: inputs[k] ?? "", set: (v) => setInputs((all) => ({ ...all, [k]: v })) });
 
+  const requested = useRef(false);
   useEffect(() => initTheme(), []);
   // The quick search can ask for a tool before opening the window.
   useEffect(() => {
@@ -199,6 +200,7 @@ function DevTools() {
       const want = localStorage.getItem("portik-tool");
       if (!want) return;
       localStorage.removeItem("portik-tool");
+      requested.current = true;
       setTool(want as Tool);
     };
     jump();
@@ -208,11 +210,17 @@ function DevTools() {
   useEffect(() => {
     // A newly copied JSON, JWT or timestamp opens its tool; the same one is not pushed in twice.
     const fromClipboard = async () => {
+      // A tool that was asked for by name stays; the clipboard only fills, never switches away from it.
+      const wanted = requested.current;
+      requested.current = false;
       const clip = (await invoke<string>("clip_current").catch(() => "")).trim();
       const kind = detect(clip);
       if (!kind || clip === seen.current) return;
+      const before = seen.current;
       seen.current = clip;
-      setInputs((all) => ({ ...all, [kind]: clip }));
+      if (wanted) return;
+      // What was typed by hand is not replaced.
+      setInputs((all) => (all[kind] && all[kind] !== before ? all : { ...all, [kind]: clip }));
       setTool(kind);
     };
     fromClipboard();

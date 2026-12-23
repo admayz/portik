@@ -5,7 +5,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
 
 fn portik_running() -> bool {
-    std::process::Command::new("tasklist")
+    std::process::Command::new(crate::elevate::system_exe("tasklist.exe"))
         .args(["/FI", "IMAGENAME eq portik.exe"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
@@ -13,7 +13,7 @@ fn portik_running() -> bool {
 }
 
 fn stop_running_portik() {
-    let _ = std::process::Command::new("taskkill")
+    let _ = std::process::Command::new(crate::elevate::system_exe("taskkill.exe"))
         .args(["/IM", "portik.exe"])
         .creation_flags(CREATE_NO_WINDOW)
         .output();
@@ -25,7 +25,7 @@ fn stop_running_portik() {
         std::thread::sleep(std::time::Duration::from_millis(250));
     }
 
-    let _ = std::process::Command::new("taskkill")
+    let _ = std::process::Command::new(crate::elevate::system_exe("taskkill.exe"))
         .args(["/F", "/T", "/IM", "portik.exe"])
         .creation_flags(CREATE_NO_WINDOW)
         .output();
@@ -48,58 +48,32 @@ fn run_once_key(all_users: bool) -> &'static str {
 // Files Portik itself puts in the install folder (the payload is just portik.exe)
 const APP_FILES: &[&str] = &["portik.exe", "uninstall.exe", ".install-scope"];
 
-// True when the folder belongs to Portik alone and can be removed as a whole.
-// The installer extracts straight into the picked folder, so it may be shared (e.g. D:\Apps).
-fn is_dedicated_install_dir(dir: &Path) -> bool {
-    let Some(name) = dir.file_name().map(|n| n.to_string_lossy().to_lowercase()) else {
-        return false;
-    };
-
-    if !name.contains("portik") {
-        return false;
-    }
-
-    if dir.parent().is_none() {
-        return false;
-    }
-
-    if let Ok(userprofile) = std::env::var("USERPROFILE") {
-        let user_path = Path::new(&userprofile);
-        if dir == user_path || dir == user_path.join("Desktop") || dir == user_path.join("Downloads") {
-            return false;
-        }
-    }
-
-    true
-}
-
-fn remove_app_files_command(install_dir: &Path, all_users: bool) -> String {
-    let dir = install_dir.to_string_lossy().replace('\'', "''");
-    let paths: Vec<String> = APP_FILES
-        .iter()
-        .map(|f| install_dir.join(f).to_string_lossy().replace('\'', "''"))
-        .collect();
-    let files = paths.iter().map(|p| format!("'{p}'")).collect::<Vec<_>>().join(", ");
-    let del_args = paths.iter().map(|p| format!("\"{p}\"")).collect::<Vec<_>>().join(" ");
+/// Deletes only Portik's own files, then the folder if nothing else is left in it. The folder arrives in
+/// $env:PORTIK_DIR, so nothing in its name is ever read as script.
+fn remove_app_files_command(pid: u32, run_once: &str) -> String {
+    let names = APP_FILES.iter().map(|f| format!("'{f}'")).collect::<Vec<_>>().join(", ");
     format!(
         "Wait-Process -Id {pid} -ErrorAction SilentlyContinue; \
-         $files = @({files}); \
+         $dir = $env:PORTIK_DIR; \
+         $files = @({names}) | ForEach-Object {{ Join-Path $dir $_ }}; \
          $left = {{ @($files | Where-Object {{ Test-Path -LiteralPath $_ }}) }}; \
          for ($i = 0; $i -lt 40 -and (& $left).Count; $i++) {{ \
            & $left | ForEach-Object {{ Remove-Item -LiteralPath $_ -Force -ErrorAction SilentlyContinue -ErrorVariable +failed }}; \
            if ((& $left).Count) {{ Start-Sleep -Milliseconds 500 }} \
          }}; \
          if ((& $left).Count) {{ \
-           Add-Content (Join-Path $env:TEMP 'portik-uninstall.log') (\"Could not remove Portik files from {dir}: \" + ($failed | Out-String)); \
-           New-ItemProperty -Path '{run_once}' -Name 'PortikCleanup' -Value 'cmd /c del /f /q {del_args}' -Force -ErrorAction SilentlyContinue | Out-Null \
-         }}",
-        pid = std::process::id(),
-        run_once = run_once_key(all_users)
+           Add-Content (Join-Path $env:TEMP 'portik-uninstall.log') ('Could not remove Portik files from ' + $dir + ': ' + ($failed | Out-String)); \
+           $q = [string][char]34; \
+           $del = 'cmd /c del /f /q ' + (($files | ForEach-Object {{ $q + $_ + $q }}) -join ' '); \
+           New-ItemProperty -Path '{run_once}' -Name 'PortikCleanup' -Value $del -Force -ErrorAction SilentlyContinue | Out-Null \
+         }} elseif (-not (Get-ChildItem -LiteralPath $dir -Force)) {{ \
+           Remove-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue \
+         }}"
     )
 }
 
 fn remove_logon_task() {
-    let _ = std::process::Command::new("schtasks")
+    let _ = std::process::Command::new(crate::elevate::system_exe("schtasks.exe"))
         .args(["/delete", "/tn", "Portik", "/f"])
         .creation_flags(CREATE_NO_WINDOW)
         .output();
@@ -120,31 +94,12 @@ pub fn uninstall(install_dir: &Path, all_users: bool, shortcuts: &[PathBuf]) -> 
 
     let _ = crate::registry::remove_uninstall_entry(all_users);
 
-    let pid = std::process::id();
-    let dir_str = install_dir.to_string_lossy().replace('\'', "''");
-    let ps_command = if !is_dedicated_install_dir(install_dir) {
-        // Shared folder: remove only Portik's own files, never the folder
-        remove_app_files_command(install_dir, all_users)
-    } else {
-        format!(
-            "Wait-Process -Id {pid} -ErrorAction SilentlyContinue; \
-             for ($i = 0; $i -lt 40 -and (Test-Path -LiteralPath '{dir}'); $i++) {{ \
-               Remove-Item -LiteralPath '{dir}' -Recurse -Force -ErrorAction SilentlyContinue -ErrorVariable failed; \
-               if (Test-Path -LiteralPath '{dir}') {{ Start-Sleep -Milliseconds 500 }} \
-             }}; \
-             if (Test-Path -LiteralPath '{dir}') {{ \
-               Add-Content (Join-Path $env:TEMP 'portik-uninstall.log') (\"Could not remove {dir}: \" + ($failed | Out-String)); \
-               New-ItemProperty -Path '{run_once}' -Name 'PortikCleanup' -Value 'cmd /c rd /s /q \"{dir}\"' -Force -ErrorAction SilentlyContinue | Out-Null \
-             }}",
-            pid = pid,
-            dir = dir_str,
-            run_once = run_once_key(all_users)
-        )
-    };
+    let ps_command = remove_app_files_command(std::process::id(), run_once_key(all_users));
 
     let spawn = |flags: u32| {
-        std::process::Command::new("powershell")
+        std::process::Command::new(crate::elevate::system_exe("powershell.exe"))
             .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_command])
+            .env("PORTIK_DIR", install_dir)
             .current_dir(std::env::temp_dir())
             .creation_flags(flags)
             .spawn()

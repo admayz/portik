@@ -25,11 +25,13 @@ function Translate() {
     const next = await invoke<string>("translate_text", { text }).then((t) => ({ text: t }), (e) => ({ error: String(e) }));
     if (asked.current === mine) setAnswer(next);
   };
+  // The same text opened twice must still be asked for.
+  const [round, setRound] = useState(0);
   // Typing translates once the hands pause.
   useEffect(() => {
     const wait = setTimeout(() => ask(source), 600);
     return () => clearTimeout(wait);
-  }, [source]);
+  }, [source, round]);
 
   useEffect(() => initTheme(), []);
   useEffect(() => {
@@ -38,6 +40,7 @@ function Translate() {
       if (text === null) return;
       setSource(text);
       setAnswer({});
+      setRound((n) => n + 1);
     };
     load();
     appWindow.setEffects({ effects: [Effect.Acrylic], state: EffectState.Active, color: [10, 10, 15, 20] }).catch(() => { })
@@ -64,7 +67,7 @@ function Translate() {
     <div className="cw tl">
       <header data-tauri-drag-region><span className="ui-tile" style={{ ["--tool" as string]: "#fbbf24" }}><Languages size={17} /></span><b data-tauri-drag-region>Çeviri</b><button aria-label="Kapat" onClick={hide}><X size={15} /></button></header>
       <>
-          <textarea ref={box} className="tl-source" value={source} onChange={(e) => setSource(e.target.value)} placeholder="Çevrilecek yazıyı yaz" spellCheck={false} />
+          <textarea ref={box} className="tl-source" value={source} onChange={(e) => { asked.current++; setAnswer({}); setSource(e.target.value); }} placeholder="Çevrilecek yazıyı yaz" spellCheck={false} />
           <div className={`tl-text${answer.text ? "" : " quiet"}`}>{answer.text ?? answer.error ?? (source.trim() ? "Çevriliyor…" : "")}</div>
           <footer>
             <button disabled={!answer.text} onClick={paste} title="Shift+Enter"><ClipboardPaste size={14} />Yerine yapıştır</button>

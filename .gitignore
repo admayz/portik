@@ -32,3 +32,4 @@ dist-ssr
 /website/
 share/wrangler.toml
 share/.wrangler/
+.env*

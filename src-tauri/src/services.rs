@@ -409,6 +409,9 @@ unsafe extern "system" fn window_change_event_proc(
 
     if !IsWindow(Some(hwnd)).as_bool() { return; }
 
+    use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GA_ROOT};
+    if id_object != 0 || id_child != 0 || GetAncestor(hwnd, GA_ROOT) != hwnd { return; }
+
     // Skip tool windows (docks, trays, etc.)
     let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
     if (ex_style & WS_EX_TOOLWINDOW.0) != 0 { return; }
@@ -720,16 +723,16 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                     }
                     
                     let buffer_duration = 10_000_000i64;
-                    audio_client.Initialize(
+                    let initialized = audio_client.Initialize(
                         AUDCLNT_SHAREMODE_SHARED,
                         AUDCLNT_STREAMFLAGS_LOOPBACK,
                         buffer_duration,
                         0,
                         format_ptr,
                         Some(std::ptr::null()),
-                    ).map_err(|e| format!("Initialize failed: {:?}", e))?;
-
+                    );
                     CoTaskMemFree(Some(format_ptr as *const _));
+                    initialized.map_err(|e| format!("Initialize failed: {:?}", e))?;
 
                     let capture_client: IAudioCaptureClient = audio_client.GetService()
                         .map_err(|e| format!("GetService failed: {:?}", e))?;
@@ -2305,14 +2308,12 @@ unsafe extern "system" fn mouse_hook_proc(code: i32, wparam: WPARAM, lparam: LPA
         if w == WM_LBUTTONDOWN || w == WM_RBUTTONDOWN || w == WM_MBUTTONDOWN {
             let pt = (*(lparam.0 as *const MSLLHOOKSTRUCT)).pt;
             if let Some(app) = WINDOW_CHANGE_APP_HANDLE.get() {
-                if let Some(labels) = labels_if_outside_dock_ui(app, pt.x, pt.y) {
-                    let app = app.clone();
-                    std::thread::spawn(move || {
-                        for label in labels {
-                            let _ = app.emit_to(label.as_str(), "dock-outside-click", ());
-                        }
-                    });
-                }
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    for label in labels_if_outside_dock_ui(&app, pt.x, pt.y).unwrap_or_default() {
+                        let _ = app.emit_to(label.as_str(), "dock-outside-click", ());
+                    }
+                });
             }
         }
     }
@@ -3432,7 +3433,7 @@ pub fn register_appbar(window: tauri::WebviewWindow) {
     if let Some(monitor) = crate::monitors::monitor_for_window_label(window.app_handle(), crate::types::WindowKind::Notch, &label) {
         let m_size = monitor.size();
         let m_pos = monitor.position();
-        let hwnd = window.hwnd().unwrap();
+        let Ok(hwnd) = window.hwnd() else { return };
         let scale = monitor.scale_factor();
         let portik_scale = crate::utils::get_portik_scale(window.app_handle());
         let ph = ((420.0 * portik_scale) * scale) as i32;
@@ -3505,7 +3506,7 @@ fn register_dock_appbar_inner(window: tauri::WebviewWindow, attempt: i32) {
     if let Some(monitor) = crate::monitors::monitor_for_window_label(window.app_handle(), crate::types::WindowKind::Dock, &label) {
         let m_size = monitor.size();
         let m_pos = monitor.position();
-        let hwnd = window.hwnd().unwrap();
+        let Ok(hwnd) = window.hwnd() else { return };
         let scale = monitor.scale_factor();
         let portik_scale = crate::utils::get_portik_scale(window.app_handle());
         
@@ -4108,16 +4109,15 @@ unsafe extern "system" fn display_monitor_proc(
     match msg {
         WM_DISPLAYCHANGE => {
             let now = get_now_ms();
-            let last = LAST_DISPLAY_CHANGE_MS.load(Ordering::Relaxed);
-            if now - last > 500 {
-                LAST_DISPLAY_CHANGE_MS.store(now, Ordering::Relaxed);
-                if let Some(app_handle) = DISPLAY_MONITOR_HANDLE.get() {
-                    let ah = app_handle.clone();
-                    tauri::async_runtime::spawn(async move {
-                        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            LAST_DISPLAY_CHANGE_MS.store(now, Ordering::Relaxed);
+            if let Some(app_handle) = DISPLAY_MONITOR_HANDLE.get() {
+                let ah = app_handle.clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+                    if LAST_DISPLAY_CHANGE_MS.load(Ordering::Relaxed) == now {
                         reposition_all_windows(&ah);
-                    });
-                }
+                    }
+                });
             }
             LRESULT(0)
         }

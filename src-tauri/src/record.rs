@@ -149,6 +149,11 @@ fn show_controls(app: &AppHandle, screen: windows::Win32::Foundation::RECT) {
                     let _ = unsafe { SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE) };
                 }
                 let _ = win.show();
+                win.on_window_event(|e| {
+                    if matches!(e, tauri::WindowEvent::Destroyed) {
+                        stop();
+                    }
+                });
             }
             Err(e) => {
                 crate::diagnostics::log(&format!("recording window: {e}"));

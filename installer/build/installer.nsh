@@ -100,16 +100,18 @@ Function PortikMinimizeClick
 FunctionEnd
 
 !macro NSIS_HOOK_PREINSTALL
+  Delete "$INSTDIR\uninstall.keep"
   ${GetSize} "$INSTDIR" "/M=uninstall.exe /S=0K /G=0" $0 $1 $2
   ${If} $0 > 1024
-    CopyFiles /SILENT "$INSTDIR\uninstall.exe" "$TEMP\portik-uninstall.keep"
+    CopyFiles /SILENT "$INSTDIR\uninstall.exe" "$INSTDIR\uninstall.keep"
   ${EndIf}
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
-  ${If} ${FileExists} "$TEMP\portik-uninstall.keep"
-    CopyFiles /SILENT "$TEMP\portik-uninstall.keep" "$INSTDIR\uninstall.exe"
-    Delete "$TEMP\portik-uninstall.keep"
+  DeleteRegValue SHCTX "Software\Microsoft\Windows\CurrentVersion\RunOnce" "PortikCleanup"
+  ${If} ${FileExists} "$INSTDIR\uninstall.keep"
+    CopyFiles /SILENT "$INSTDIR\uninstall.keep" "$INSTDIR\uninstall.exe"
+    Delete "$INSTDIR\uninstall.keep"
     WriteRegStr SHCTX "${UNINSTKEY}" "UninstallString" "$\"$INSTDIR\uninstall.exe$\" --uninstall"
   ${Else}
     Delete "$INSTDIR\uninstall.exe"

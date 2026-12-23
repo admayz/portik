@@ -31,7 +31,7 @@ fn read_setting(key: &str) -> Option<serde_json::Value> {
     let path = settings_file()?;
     let content = std::fs::read_to_string(path).ok()?;
     let map: std::collections::HashMap<String, serde_json::Value> =
-        serde_json::from_str(&content).ok()?;
+        serde_json::from_str(content.trim_start_matches('\u{feff}')).ok()?;
     map.get(key).cloned()
 }
 
@@ -52,9 +52,6 @@ pub fn arguments() -> String {
 }
 
 pub fn apply() {
-    if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_some() {
-        return;
-    }
     std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", arguments());
 }
 

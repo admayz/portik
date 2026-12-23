@@ -187,7 +187,7 @@ fn throttle_names(reasons: u64) -> Vec<&'static str> {
 fn save_game(s: &St) {
     if let (Some(path), Some(g)) = (&s.file, &s.last_game) {
         if let Ok(json) = serde_json::to_vec(g) {
-            let _ = std::fs::write(path.with_file_name("monitor-game.json"), json);
+            let _ = crate::utils::write_atomic(&path.with_file_name("monitor-game.json"), &String::from_utf8_lossy(&json));
         }
     }
 }
@@ -196,7 +196,7 @@ fn save(s: &St) {
     if let Some(path) = &s.file {
         let list: Vec<&Event> = s.events.iter().collect();
         if let Ok(json) = serde_json::to_vec(&list) {
-            let _ = std::fs::write(path, json);
+            let _ = crate::utils::write_atomic(path, &String::from_utf8_lossy(&json));
         }
     }
 }
@@ -327,7 +327,7 @@ pub fn start(data_dir: Option<std::path::PathBuf>) {
             let base_mhz = crate::cpu_info::base_mhz_value();
             let (mut cpu_prev, mut proc_prev) = (None, None);
             let mut net_prev: Option<(u64, u64, Instant)> = None;
-            let (mut last_sample, mut last_procs) = (Instant::now() - Duration::from_secs(60), Instant::now() - Duration::from_secs(60));
+            let (mut last_sample, mut last_procs) = (None::<Instant>, None::<Instant>);
             let mut dip = Dip::default();
             let mut fps_now: Option<u32> = None;
             let mut card: Option<crate::nvml::NvidiaLive> = None;
@@ -395,8 +395,8 @@ pub fn start(data_dir: Option<std::path::PathBuf>) {
                 }
 
                 // The heavy part (process list) never runs in a game, only the cheap readings do.
-                if !in_game && last_procs.elapsed() >= Duration::from_secs(PROCESS_SECS) {
-                    last_procs = Instant::now();
+                if !in_game && last_procs.is_none_or(|t| t.elapsed() >= Duration::from_secs(PROCESS_SECS)) {
+                    last_procs = Some(Instant::now());
                     let (top, ws) = processes(&mut proc_prev);
                     with(|s| {
                         s.top = top;
@@ -407,10 +407,10 @@ pub fn start(data_dir: Option<std::path::PathBuf>) {
                     });
                 }
 
-                if last_sample.elapsed() < Duration::from_secs(SAMPLE_SECS) {
+                if last_sample.is_some_and(|t| t.elapsed() < Duration::from_secs(SAMPLE_SECS)) {
                     continue;
                 }
-                last_sample = Instant::now();
+                last_sample = Some(Instant::now());
                 let cpu = system_cpu(&mut cpu_prev);
                 let (ram, ram_mb) = memory();
                 let info = crate::cpu_info::snapshot();

@@ -55,10 +55,12 @@ fn path(app: &AppHandle) -> Option<PathBuf> {
 }
 
 fn read(app: &AppHandle) -> Store {
-    path(app)
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+    read_for_edit(app).unwrap_or_default()
+}
+
+/// What an edit starts from: an error here stops the write that would wipe the file.
+fn read_for_edit(app: &AppHandle) -> Result<Store, String> {
+    crate::usage::read_checked(&path(app).ok_or("No config folder")?)
 }
 
 fn write(app: &AppHandle, store: &Store) -> Result<(), String> {
@@ -107,7 +109,7 @@ pub fn local_event_save(app: AppHandle, event: LocalEvent) -> Result<(), String>
         return Err("The event ends before it starts.".to_string());
     }
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let mut store = read(&app);
+    let mut store = read_for_edit(&app)?;
     let location = event.location.map(|l| l.trim().to_string()).filter(|l| !l.is_empty());
     let saved = LocalEvent { title, location, ..event };
     match store.events.iter_mut().find(|e| !saved.id.is_empty() && e.id == saved.id) {
@@ -122,7 +124,7 @@ pub fn local_event_save(app: AppHandle, event: LocalEvent) -> Result<(), String>
 #[tauri::command]
 pub fn local_event_delete(app: AppHandle, id: String) -> Result<(), String> {
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let mut store = read(&app);
+    let mut store = read_for_edit(&app)?;
     store.events.retain(|e| e.id != id);
     write(&app, &store)?;
     crate::calendar_sync::emit_state(&app);
@@ -147,7 +149,7 @@ pub fn todo_add(app: AppHandle, text: String, due: Option<i64>) -> Result<Vec<To
         return Err("The task needs some text.".to_string());
     }
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let mut store = read(&app);
+    let mut store = read_for_edit(&app)?;
     store.todos.push(Todo { id: new_id(), text, done: false, due, created_at: crate::utils::get_now_ms() });
     save_todos(&app, &store)
 }
@@ -155,7 +157,7 @@ pub fn todo_add(app: AppHandle, text: String, due: Option<i64>) -> Result<Vec<To
 #[tauri::command]
 pub fn todo_set_done(app: AppHandle, id: String, done: bool) -> Result<Vec<Todo>, String> {
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let mut store = read(&app);
+    let mut store = read_for_edit(&app)?;
     if let Some(t) = store.todos.iter_mut().find(|t| t.id == id) {
         t.done = done;
     }
@@ -165,7 +167,7 @@ pub fn todo_set_done(app: AppHandle, id: String, done: bool) -> Result<Vec<Todo>
 #[tauri::command]
 pub fn todo_delete(app: AppHandle, id: String) -> Result<Vec<Todo>, String> {
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let mut store = read(&app);
+    let mut store = read_for_edit(&app)?;
     store.todos.retain(|t| t.id != id);
     save_todos(&app, &store)
 }
@@ -173,7 +175,7 @@ pub fn todo_delete(app: AppHandle, id: String) -> Result<Vec<Todo>, String> {
 #[tauri::command]
 pub fn todo_clear_done(app: AppHandle) -> Result<Vec<Todo>, String> {
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let mut store = read(&app);
+    let mut store = read_for_edit(&app)?;
     store.todos.retain(|t| !t.done);
     save_todos(&app, &store)
 }

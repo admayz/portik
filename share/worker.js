@@ -33,7 +33,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/upload") {
       if (!(await allowed(request, env))) return text("no", 401);
-      const days = Number(url.searchParams.get("days"));
+      const days = Number(url.searchParams.get("days") ?? NaN); // missing must not mean "for ever"
       if (!DAYS.includes(days)) return text("bad days", 400);
       if (Number(request.headers.get("content-length")) > MAX) return text("too big", 413);
       const body = new Uint8Array(await request.arrayBuffer());
@@ -50,7 +50,8 @@ export default {
       const size = Number(request.headers.get("content-length"));
       if (!size) return text("empty", 400);
       if (size > MAX_FILE) return text("too big", 413);
-      const name = (url.searchParams.get("name") || "").replace(/[\u0000-\u001f\u007f\\/:*?"<>|]/g, "_").replace(/^\.+/, "").slice(-120) || "dosya";
+      const name = (url.searchParams.get("name") || "").replace(/[\u0000-\u001f\u007f\\/:*?"<>|]/g, "_").replace(/^\.+/, "");
+      const short = [...name].slice(-120).join("") || "dosya"; // by characters, never half an emoji;
       const key = `${days}/${random()}/${name}`;
       await env.BUCKET.put(key, request.body, { customMetadata: expiry(days) }); // streamed, not held in memory
       return Response.json({ url: link(url.origin, key) });

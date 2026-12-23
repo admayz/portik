@@ -66,13 +66,19 @@ pub fn list_accounts(app: &AppHandle) -> Vec<Account> {
     }
 }
 
+/// Refuse to edit a list that cannot be read: saving would wipe it.
+fn accounts_readable(app: &AppHandle) -> Result<(), String> {
+    let path = accounts_path(app).ok_or("Couldn't find the settings folder.")?;
+    crate::usage::read_checked::<Vec<Account>>(&path).map(drop)
+}
+
 fn save_accounts(app: &AppHandle, accounts: &[Account]) -> Result<(), String> {
     let path = accounts_path(app).ok_or("Couldn't find the settings folder.")?;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let json = serde_json::to_string_pretty(accounts).map_err(|e| e.to_string())?;
-    std::fs::write(path, json).map_err(|e| e.to_string())
+    crate::utils::write_atomic(&path, &json)
 }
 
 pub fn stored_credentials(account: &Account) -> Option<Creds> {
@@ -144,6 +150,10 @@ async fn dav(
     body: String,
 ) -> Result<String, String> {
     let method = reqwest::Method::from_bytes(method.as_bytes()).map_err(|e| e.to_string())?;
+    // Addresses come from the server: never send the password over plain http for an https account.
+    if url.scheme() != "https" && creds.url.trim().to_ascii_lowercase().starts_with("https:") {
+        return Err("The server pointed to an unencrypted address.".to_string());
+    }
     let resp = client
         .request(method, url.clone())
         .basic_auth(&creds.username, Some(&creds.password))
@@ -255,7 +265,7 @@ fn parse_calendar_list(xml: &str, home: &Url) -> Result<Vec<RemoteCalendar>, Str
                 .map(|t| t.trim().to_string())
                 .filter(|t| !t.is_empty())
         };
-        let color = text_of("calendar-color").map(|c| if c.starts_with('#') && c.len() == 9 { c[..7].to_string() } else { c });
+        let color = text_of("calendar-color").map(|c| if c.starts_with('#') && c.len() == 9 { c.get(..7).map(str::to_string).unwrap_or(c) } else { c });
         let name = text_of("displayname").unwrap_or_else(|| "Calendar".to_string());
         out.push(RemoteCalendar { url, name, color });
     }
@@ -465,6 +475,7 @@ pub async fn caldav_connect(
     .await?;
 
     // Signing in to the same account again only replaces its password.
+    accounts_readable(&app)?;
     let mut accounts = list_accounts(&app);
     let wanted = normalized(&url)?;
     let known = accounts
@@ -501,6 +512,7 @@ pub async fn caldav_connect(
 
 #[tauri::command]
 pub fn caldav_disconnect(app: AppHandle, id: String) -> Result<calendar_sync::CalendarState, String> {
+    accounts_readable(&app)?;
     let mut accounts = list_accounts(&app);
     if let Some(i) = accounts.iter().position(|a| a.id == id) {
         let account = accounts.remove(i);

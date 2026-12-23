@@ -158,12 +158,12 @@ pub fn migrate(app: &AppHandle) {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_autostart(app: AppHandle) -> bool {
     is_enabled(&app)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
     set_enabled(&app, enabled)
 }

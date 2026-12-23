@@ -1,6 +1,7 @@
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import { useEffect, useState, useCallback, useRef, useMemo, memo } from "react";
 import { listen, emit } from "@tauri-apps/api/event";
+import { useFocus } from "./components/DockMore";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { UpdateCheckResult } from "./updater";
@@ -642,7 +643,7 @@ function App() {
     if (raw === "auto-hide") return "smart";
     return raw;
   });
-  const [dndActive, setDndActive] = useState(false);
+  const focus = useFocus();
   const [dockEnabled, setDockEnabled] = useState(() => localStorage.getItem("portik-dock-enabled") !== "false");
   const [isNotchHovered, setIsNotchHovered] = useState(false);
   const [agentActivity, setAgentActivity] = useState<AgentActivity | null>(null);
@@ -2518,7 +2519,7 @@ function App() {
           if (openOnClick && !isHovered) return;
           collapseNotch();
         }}
-        style={{ originY: 0, ...musicTint, ['--tabs-h' as any]: showTabs ? `${TABS_H}px` : '0px', ...(albumGlow ? { boxShadow: `0 8px 30px -8px ${albumGlow}, 0 0 0 0.5px ${albumGlow}55` } : {}) }}
+        style={{ originY: 0, ...musicTint, ['--tabs-h' as any]: showTabs ? `${TABS_H}px` : '0px', ...(albumGlow ? { boxShadow: `0 8px 30px -8px ${albumGlow}, 0 0 0 0.5px color-mix(in srgb, ${albumGlow} 33%, transparent)` } : {}) }}
         transition={{
           width: SHELL_SPRING,
           height: SHELL_SPRING,
@@ -2636,7 +2637,7 @@ function App() {
                               <ChevronRight size={16} strokeWidth={1.75} />
                             </button>
                             <div className="header-visualizer">
-                              <Visualizer isPlaying={isPlaying} bars={5} height={18} />
+                              <Visualizer isPlaying={isPlaying && !isHidden} bars={5} height={18} />
                             </div>
                           </div>
                         </div>
@@ -2818,7 +2819,7 @@ function App() {
                                       animate={{ scale: 1, opacity: 1 }}
                                       exit={{ scale: 0.8, opacity: 0 }}
                                     >
-                                      <Visualizer isPlaying={isPlaying} />
+                                      <Visualizer isPlaying={isPlaying && !isHidden} />
                                     </motion.div>
                                   )}
                                 </AnimatePresence>
@@ -3102,10 +3103,10 @@ function App() {
                     {/* Circular Actions Row */}
                     <div className="cc-circular-actions-row" style={ccResolved.buttons.length ? undefined : { display: 'none' }}>
                       <button
-                        className={`cc-circular-btn b-dnd ${dndActive ? 'active' : ''}`}
+                        className={`cc-circular-btn b-dnd ${focus.on ? 'active' : ''}`}
                         style={ccStyle("buttons", "dnd")}
                         {...tip(t("cc.dnd"))}
-                        onClick={(e) => { e.stopPropagation(); setDndActive(prev => !prev); }}
+                        onClick={(e) => { e.stopPropagation(); focus.toggle(); }}
                       >
                         <MoonIcon />
                       </button>

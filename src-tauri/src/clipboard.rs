@@ -258,31 +258,37 @@ fn set_clipboard(id: i64, plain: bool) -> bool {
     ok.is_some()
 }
 
-/// Puts back what `read_clipboard` returned.
-fn restore(old: &Copied) {
-    if let Copied::Png(png) = old {
-        copy_image(png);
-        return;
+/// Every memory-backed format on the clipboard, so borrowing it loses nothing (password marks, Office
+/// formats, "cut" versus "copy" for files). None: it could not be opened, so leave it alone.
+fn snapshot() -> Option<Vec<(u32, Vec<u8>)>> {
+    if !open() {
+        return None;
     }
+    let mut all = Vec::new();
+    unsafe {
+        let mut format = EnumClipboardFormats(0);
+        while format != 0 {
+            // Skip GDI handles (not memory). Windows rebuilds CF_BITMAP from CF_DIB.
+            if !matches!(format, 2 | 3 | 9 | 14 | 0x80..=0x8E | 0x200..=0x3FF) {
+                if let Some(bytes) = get(format) {
+                    all.push((format, bytes));
+                }
+            }
+            format = EnumClipboardFormats(format);
+        }
+        let _ = CloseClipboard();
+    }
+    Some(all)
+}
+
+fn put_back(old: &[(u32, Vec<u8>)]) {
     if !open() {
         return;
     }
     unsafe {
         let _ = EmptyClipboard();
-        match old {
-            Copied::Text(text, html) => {
-                if let Some(html) = html {
-                    let _ = put(RegisterClipboardFormatW(w!("HTML Format")), html);
-                }
-                let _ = put(CF_UNICODETEXT, &wide_bytes(text));
-            }
-            Copied::Files(list) => {
-                let _ = put(CF_HDROP, &drop_files(&list.join("\n")));
-            }
-            Copied::Dib(dib) => {
-                let _ = put(CF_DIB, dib);
-            }
-            Copied::Png(_) => {}
+        for (format, bytes) in old {
+            let _ = put(*format, bytes);
         }
         let _ = CloseClipboard();
     }
@@ -300,7 +306,10 @@ pub fn grab_selection() -> Option<String> {
         std::thread::sleep(Duration::from_millis(20));
     }
     BORROWING.store(true, Ordering::SeqCst);
-    let old = read_clipboard();
+    let Some(old) = snapshot() else {
+        BORROWING.store(false, Ordering::SeqCst);
+        return None;
+    };
     let before = unsafe { GetClipboardSequenceNumber() };
     let key = |vk: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, dwFlags: flags, dwExtraInfo: PASTE_MARK, ..Default::default() } } };
     let keys = [key(VK_CONTROL, Default::default()), key(VK_INSERT, KEYEVENTF_EXTENDEDKEY), key(VK_INSERT, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP), key(VK_CONTROL, KEYEVENTF_KEYUP)];
@@ -315,9 +324,7 @@ pub fn grab_selection() -> Option<String> {
         if let Some(Copied::Text(text, _)) = read_clipboard() {
             selected = Some(text);
         }
-        if let Some(old) = &old {
-            restore(old);
-        }
+        put_back(&old);
         std::thread::sleep(Duration::from_millis(200));
     }
     BORROWING.store(false, Ordering::SeqCst);
@@ -418,7 +425,7 @@ fn record() {
 unsafe extern "system" fn proc(window: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if message == WM_CLIPBOARDUPDATE && !BORROWING.load(Ordering::SeqCst) {
         std::thread::sleep(Duration::from_millis(80)); // some programs write their formats one by one
-        record();
+        let _ = std::panic::catch_unwind(record);
         return LRESULT(0);
     }
     DefWindowProcW(window, message, wparam, lparam)

@@ -21,7 +21,14 @@ const appWindow = getCurrentWebviewWindow();
 
 type App = { name: string; path: string; args?: string };
 type Snippet = { name: string; text: string };
-const snippets = (): Snippet[] => JSON.parse(localStorage.getItem("portik-snippets") || "[]");
+const snippets = (): Snippet[] => {
+  try {
+    const list = JSON.parse(localStorage.getItem("portik-snippets") || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return []; // a damaged list must not take the search window down
+  }
+};
 type Result = { key: string; title: string; hint: string; icon: ReactNode; run: () => unknown };
 
 const hide = () => invoke("popup_hide").catch(() => { });
@@ -61,6 +68,7 @@ async function rates(): Promise<Record<string, number>> {
   const saved = JSON.parse(localStorage.getItem("portik-rates") || "null");
   if (saved && Date.now() - saved.at < 6 * 3600_000) return saved.rates;
   const fresh = (await (await fetch("https://open.er-api.com/v6/latest/USD")).json()).rates;
+  if (!fresh) throw new Error("no rates"); // an error reply must not be cached for six hours
   localStorage.setItem("portik-rates", JSON.stringify({ at: Date.now(), rates: fresh }));
   return fresh;
 }

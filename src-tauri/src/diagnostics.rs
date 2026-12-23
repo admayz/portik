@@ -229,7 +229,7 @@ fn running_conflicts() -> String {
 
 fn sensitive_key(key: &str) -> bool {
     let k = key.to_lowercase();
-    ["caldav", "ics", "token", "password", "email", "account", "url", "location", "weather-cached"]
+    ["caldav", "ics", "token", "password", "email", "account", "url", "location", "weather", "streams"]
         .iter()
         .any(|s| k.contains(s))
 }

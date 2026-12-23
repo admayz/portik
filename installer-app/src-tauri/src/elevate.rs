@@ -6,6 +6,18 @@ use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::PCWSTR;
 
+/// A Windows program by its full path, so a same-named file beside the installer is never run.
+pub fn system_exe(name: &str) -> std::path::PathBuf {
+    let mut buf = [0u16; 260];
+    let n = unsafe { windows::Win32::System::SystemInformation::GetSystemDirectoryW(Some(&mut buf)) } as usize;
+    let system = std::path::PathBuf::from(String::from_utf16_lossy(&buf[..n]));
+    match name {
+        "explorer.exe" => system.parent().map(|w| w.join(name)).unwrap_or_else(|| name.into()),
+        "powershell.exe" => system.join(r"WindowsPowerShell\v1.0").join(name),
+        _ => system.join(name),
+    }
+}
+
 pub fn is_elevated() -> bool {
     unsafe {
         let mut token = windows::Win32::Foundation::HANDLE::default();

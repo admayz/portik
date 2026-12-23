@@ -284,9 +284,11 @@ type Playback = { positionMs: number; updatedAt: number; playing: boolean };
 function useLineIndex(lines: Line[], { positionMs, updatedAt, playing }: Playback) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
+    setNow(Date.now());
+    if (!playing || !lines.length) return;
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
-  }, []);
+  }, [playing, lines.length]);
   const pos = positionMs + (playing ? now - (updatedAt || now) : 0);
   const next = lines.findIndex((l) => l.t > pos);
   return (next < 0 ? lines.length : next) - 1;

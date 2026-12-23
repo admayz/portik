@@ -571,7 +571,7 @@ pub struct DockDrive {
     removable: bool,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_drives() -> Vec<DockDrive> {
     use windows::core::PCWSTR;
     use windows::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW};
@@ -2028,8 +2028,7 @@ pub fn save_pinned_apps(app: AppHandle, apps: Vec<AppInfo>) -> Result<(), String
     let path = dir.join(file);
     if let Some(parent) = path.parent() { let _ = std::fs::create_dir_all(parent); }
     let content = serde_json::to_string(&apps).map_err(|e| e.to_string())?;
-    std::fs::write(path, content).map_err(|e| e.to_string())?;
-    Ok(())
+    crate::utils::write_atomic(&path, &content)
 }
 
 const OWN_PINS: &str = "portik_pins.json";
@@ -2415,7 +2414,7 @@ pub struct AppMediaSession {
     pub is_playing: bool,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_app_media_sessions() -> Vec<AppMediaSession> {
     use windows::Media::Control::{GlobalSystemMediaTransportControlsSessionManager, GlobalSystemMediaTransportControlsSessionPlaybackStatus};
 
@@ -2439,7 +2438,7 @@ pub fn get_app_media_sessions() -> Vec<AppMediaSession> {
         .collect()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn app_media_control(app_id: String, action: String) -> Result<(), String> {
     use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager;
 
@@ -3030,7 +3029,8 @@ fn kill_elevated(pid: u32) -> bool {
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
     let verb = crate::uninstall_registry::wide("runas");
-    let file = crate::uninstall_registry::wide("taskkill");
+    let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+    let file = crate::uninstall_registry::wide(&format!(r"{root}\System32\taskkill.exe"));
     let args = crate::uninstall_registry::wide(&format!("/F /T /PID {pid}"));
     let result = unsafe {
         ShellExecuteW(None, PCWSTR(verb.as_ptr()), PCWSTR(file.as_ptr()), PCWSTR(args.as_ptr()), None, SW_HIDE)
@@ -3042,7 +3042,7 @@ fn kill_elevated(pid: u32) -> bool {
 pub async fn end_task(hwnd: isize, all_hwnds: Option<Vec<isize>>) {
     use std::os::windows::process::CommandExt;
     use windows::Win32::UI::WindowsAndMessaging::{
-        EnumChildWindows, GetWindowThreadProcessId, PostMessageW, WM_CLOSE,
+        EnumChildWindows, EnumWindows, GetWindowRect, GetWindowThreadProcessId, IsHungAppWindow, IsWindowVisible, PostMessageW, WM_CLOSE,
     };
     use windows::Win32::System::Threading::{
         OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -3084,6 +3084,36 @@ pub async fn end_task(hwnd: isize, all_hwnds: Option<Vec<isize>>) {
         Some(pid)
     }
 
+    // An exited process can still be opened by name; "ending" it fails as access denied and would
+    // bring up an administrator prompt for nothing.
+    unsafe fn still_running(pid: u32) -> bool {
+        use windows::Win32::System::Threading::GetExitCodeProcess;
+        let Ok(handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return false };
+        let mut code = 0u32;
+        let got = GetExitCodeProcess(handle, &mut code).is_ok();
+        let _ = windows::Win32::Foundation::CloseHandle(handle);
+        got && code == 259 // STILL_ACTIVE
+    }
+
+    unsafe fn has_visible_window(pid: u32) -> bool {
+        struct Scan { pid: u32, found: bool }
+        unsafe extern "system" fn each(hwnd: HWND, lparam: LPARAM) -> windows::core::BOOL {
+            let scan = &mut *(lparam.0 as *mut Scan);
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(hwnd, Some(&mut pid));
+            let mut r = windows::Win32::Foundation::RECT::default();
+            // Windows with no size are helpers nobody sees.
+            if pid == scan.pid && IsWindowVisible(hwnd).as_bool() && GetWindowRect(hwnd, &mut r).is_ok() && r.right > r.left && r.bottom > r.top {
+                scan.found = true;
+                return windows::core::BOOL(0);
+            }
+            windows::core::BOOL(1)
+        }
+        let mut scan = Scan { pid, found: false };
+        let _ = EnumWindows(Some(each), LPARAM(&mut scan as *mut Scan as isize));
+        scan.found
+    }
+
     tauri::async_runtime::spawn_blocking(move || unsafe {
         let mut handles = vec![hwnd];
         handles.extend(all_hwnds.unwrap_or_default());
@@ -3098,6 +3128,17 @@ pub async fn end_task(hwnd: isize, all_hwnds: Option<Vec<isize>>) {
                 None => politely.push(h),
             }
         }
+
+        // Ask first, so unsaved work gets its "save?" box. Force only what is hung, or what closed
+        // its windows and stayed running (tray apps).
+        for &h in by_pid.values().flatten() {
+            let _ = PostMessageW(Some(HWND(h as *mut _)), WM_CLOSE, windows::Win32::Foundation::WPARAM(0), windows::Win32::Foundation::LPARAM(0));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(2500));
+        by_pid.retain(|&pid, hwnds| {
+            hwnds.iter().any(|&h| IsHungAppWindow(HWND(h as *mut _)).as_bool())
+                || (still_running(pid) && !has_visible_window(pid))
+        });
 
         for (pid, hwnds) in by_pid {
             let killed = std::process::Command::new("taskkill")
@@ -3163,13 +3204,17 @@ const MONITOR_TARGETING_KEYS: [&str; 5] = [
 pub fn save_setting(app: AppHandle, key: String, value: serde_json::Value) -> Result<(), String> {
     let path = app.path().app_config_dir().map_err(|e| e.to_string())?.join("settings.json");
     if let Some(parent) = path.parent() { let _ = std::fs::create_dir_all(parent); }
-    let mut settings = HashMap::new();
-    if let Ok(content) = std::fs::read_to_string(&path) { if let Ok(existing) = serde_json::from_str::<HashMap<String, serde_json::Value>>(&content) { settings = existing; } }
-    settings.insert(key.clone(), value);
-    let content = serde_json::to_string(&settings).map_err(|e| e.to_string())?;
-    std::fs::write(path, content).map_err(|e| e.to_string())?;
-
-    crate::utils::replace_settings_cache(settings.clone());
+    // One writer at a time, or two saves at once lose one of them.
+    static SAVE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let settings = {
+        let _one = SAVE.lock().unwrap_or_else(|e| e.into_inner());
+        let mut settings = crate::utils::read_settings(&path)?;
+        settings.insert(key.clone(), value);
+        let content = serde_json::to_string(&settings).map_err(|e| e.to_string())?;
+        crate::utils::write_atomic(&path, &content)?;
+        crate::utils::replace_settings_cache(settings.clone());
+        settings
+    };
 
     let _ = app.emit("settings-changed", serde_json::json!({ "key": &key, "value": &settings[&key] }));
 
@@ -3250,14 +3295,13 @@ pub fn load_settings(app: AppHandle) -> Result<HashMap<String, serde_json::Value
         Ok(p) => p.join("settings.json"),
         Err(_) => return Ok(HashMap::new()),
     };
-    if let Ok(content) = std::fs::read_to_string(path) { if let Ok(settings) = serde_json::from_str(&content) { return Ok(settings); } }
-    Ok(HashMap::new())
+    crate::utils::read_settings(&path)
 }
 
 #[tauri::command]
 pub fn reset_settings(app: AppHandle) -> Result<(), String> {
     let path = app.path().app_config_dir().map_err(|e| e.to_string())?.join("settings.json");
-    std::fs::write(&path, "{}").map_err(|e| e.to_string())?;
+    crate::utils::write_atomic(&path, "{}")?;
     crate::utils::replace_settings_cache(HashMap::new());
     Ok(())
 }
@@ -3844,6 +3888,8 @@ pub fn get_network_speed() -> Result<(u64, u64), String> {
             let rows = table.Table.as_ptr();
             for i in 0..num_entries as usize {
                 let row = &*rows.add(i);
+                // Bit 0 = real hardware. Filter layers repeat the same bytes and inflate the speed.
+                if row.InterfaceAndOperStatusFlags._bitfield & 0b11 != 0b01 { continue; }
                 total_in += row.InOctets;
                 total_out += row.OutOctets;
             }
@@ -4044,7 +4090,7 @@ pub fn import_settings(app: AppHandle, settings: String) -> Result<(), String> {
     }
 
     let content = serde_json::to_string_pretty(&imported).map_err(|e| e.to_string())?;
-    std::fs::write(&path, content).map_err(|e| e.to_string())?;
+    crate::utils::write_atomic(&path, &content)?;
 
     crate::utils::replace_settings_cache(imported.clone());
 
@@ -4119,7 +4165,7 @@ pub fn setup_settings_watcher(app: AppHandle) {
                     notify_buffer.as_mut_ptr() as *mut _,
                     notify_buffer.len() as u32,
                     false,
-                    FILE_NOTIFY_CHANGE_LAST_WRITE,
+                    FILE_NOTIFY_CHANGE_LAST_WRITE | windows::Win32::Storage::FileSystem::FILE_NOTIFY_CHANGE_FILE_NAME,
                     Some(&mut bytes_returned),
                     Some(&mut overlapped),
                     None,
@@ -4134,7 +4180,7 @@ pub fn setup_settings_watcher(app: AppHandle) {
                 std::thread::sleep(std::time::Duration::from_millis(200));
 
                 if let Ok(new_content) = std::fs::read_to_string(&settings_path) {
-                    if let Ok(new_settings) = serde_json::from_str::<HashMap<String, serde_json::Value>>(&new_content) {
+                    if let Ok(new_settings) = serde_json::from_str::<HashMap<String, serde_json::Value>>(new_content.trim_start_matches('\u{feff}')) {
                         // Collect diffs while holding the lock, then drop before emitting
                         let (changed, removed) = {
                             let mut cache = crate::state::SETTINGS_CACHE
@@ -4447,7 +4493,7 @@ pub fn shelf_text_file(text: String) -> Option<String> {
         .map(|c| if c.is_alphanumeric() || c == ' ' || c == '-' || c == '_' { c } else { '_' })
         .collect();
     let name = if name.trim().is_empty() { "note".to_string() } else { name.trim().to_string() };
-    let dir = std::env::temp_dir().join("portik-shelf");
+    let dir = std::env::temp_dir().join("portik-shelf").join(crate::utils::get_now_ms().to_string());
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join(format!("{name}.txt"));
     std::fs::write(&path, text).ok()?;

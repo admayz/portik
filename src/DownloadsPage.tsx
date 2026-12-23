@@ -579,26 +579,30 @@ function VirusKey({ onError }: { onError: (e: string) => void }) {
   );
 }
 
+/** One box of a time. It saves on leaving, so the second digit can still be typed. */
+function TimePart({ v, max, set, label }: { v: string; max: number; set: (n: string) => void; label: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? v;
+  const step = (d: number) => { setDraft(null); set(String((((parseInt(shown || "0", 10) + d) % (max + 1)) + max + 1) % (max + 1))); };
+  return (
+    <input
+      value={shown} placeholder="--" maxLength={2} inputMode="numeric" aria-label={label}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => { const d = e.target.value.replace(/\D/g, "").slice(0, 2); if (d === "" || Number(d) <= max) setDraft(d); }}
+      onBlur={() => { if (draft !== null && draft !== v) set(draft); setDraft(null); }}
+      onKeyDown={(e) => { if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); step(e.key === "ArrowUp" ? 1 : -1); } if (e.key === "Enter") e.currentTarget.blur(); }}
+      onWheel={(e) => e.currentTarget === document.activeElement && step(e.deltaY < 0 ? 1 : -1)}
+    />
+  );
+}
+
 /** A time of day, "HH:MM" ("" for none): two typed boxes, changed with the arrow keys or the wheel too. */
 function TimeField({ value, onPick, clearable }: { value: string; onPick: (v: string) => void; clearable?: boolean }) {
   const [h, m] = value ? value.split(":") : ["", ""];
   const put = (nh: string, nm: string) => onPick(nh === "" && nm === "" ? "" : `${(nh || "0").padStart(2, "0")}:${(nm || "0").padStart(2, "0")}`);
-  const part = (v: string, max: number, set: (n: string) => void, label: string) => {
-    const step = (d: number) => set(String((((parseInt(v || "0", 10) + d) % (max + 1)) + max + 1) % (max + 1)));
-    return (
-      <input
-        value={v} placeholder="--" maxLength={2} inputMode="numeric" aria-label={label}
-        onFocus={(e) => e.currentTarget.select()}
-        onChange={(e) => { const d = e.target.value.replace(/\D/g, "").slice(0, 2); if (d === "" || Number(d) <= max) set(d); }}
-        onBlur={() => v.length === 1 && set(v)}
-        onKeyDown={(e) => { if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); step(e.key === "ArrowUp" ? 1 : -1); } if (e.key === "Enter") e.currentTarget.blur(); }}
-        onWheel={(e) => e.currentTarget === document.activeElement && step(e.deltaY < 0 ? 1 : -1)}
-      />
-    );
-  };
   return (
     <div className="dl-time">
-      {part(h, 23, (n) => put(n, m), "Saat")}<b>:</b>{part(m, 59, (n) => put(h, n), "Dakika")}
+      <TimePart v={h} max={23} set={(n) => put(n, m)} label="Saat" /><b>:</b><TimePart v={m} max={59} set={(n) => put(h, n)} label="Dakika" />
       {clearable && value && <button onClick={() => onPick("")} aria-label="Temizle" title="Temizle"><X size={12} /></button>}
     </div>
   );

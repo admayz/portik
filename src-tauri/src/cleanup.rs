@@ -32,7 +32,9 @@ fn files(root: &Path) -> Vec<(PathBuf, u64, SystemTime)> {
             if ft.is_dir() {
                 stack.push(e.path());
             } else if let Ok(m) = e.metadata() {
-                out.push((e.path(), m.len(), m.modified().unwrap_or(SystemTime::now())));
+                // A file just unpacked from an archive keeps its old modified date; its created date is new.
+                let newest = m.modified().ok().max(m.created().ok()).unwrap_or(SystemTime::now());
+                out.push((e.path(), m.len(), newest));
             }
         }
     }
@@ -43,7 +45,7 @@ fn delete_files(list: &[(PathBuf, u64, SystemTime)]) -> u64 {
     list.iter().filter(|(p, _, _)| std::fs::remove_file(p).is_ok()).map(|(_, s, _)| *s).sum()
 }
 
-fn remove_empty_dirs(root: &Path) {
+fn remove_empty_dirs(root: &Path, age: Option<std::time::Duration>) {
     let mut dirs = vec![root.to_path_buf()];
     let mut all = Vec::new();
     while let Some(d) = dirs.pop() {
@@ -58,7 +60,11 @@ fn remove_empty_dirs(root: &Path) {
     }
     all.sort_by_key(|p| std::cmp::Reverse(p.components().count()));
     for d in all {
-        let _ = std::fs::remove_dir(&d); // only succeeds when empty
+        // An empty folder a running program has just made is not rubbish yet.
+        let old = age.is_none_or(|a| std::fs::metadata(&d).and_then(|m| m.created()).is_ok_and(|t| t.elapsed().is_ok_and(|e| e > a)));
+        if old {
+            let _ = std::fs::remove_dir(&d); // only succeeds when empty
+        }
     }
 }
 
@@ -184,8 +190,8 @@ pub async fn cleanup_run(id: String) -> u64 {
                 let _ = std::fs::remove_dir_all(d);
             });
         }
-        for (dir, _) in targets(&id) {
-            remove_empty_dirs(&dir);
+        for (dir, age) in targets(&id) {
+            remove_empty_dirs(&dir, age);
         }
         freed
     })

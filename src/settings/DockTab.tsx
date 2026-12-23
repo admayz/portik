@@ -170,15 +170,28 @@ export function DockTab({
     invoke<DriveInfo[]>("get_drives").then(setDrives).catch(() => {});
   }, []);
 
-  const handleStartIconUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  // Shrunk first: a photo as it is filled the settings store, and no export could be imported again.
+  const handleStartIconUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget, file = input.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      handleStartIconChange(`custom:${reader.result as string}`);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const width = img.naturalWidth || 128, height = img.naturalHeight || 128;
+      const scale = Math.min(1, 128 / Math.max(width, height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      handleStartIconChange(`custom:${canvas.toDataURL("image/png")}`);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      URL.revokeObjectURL(url);
+      input.value = "";
+    }
   };
 
   return (

@@ -32,8 +32,11 @@ struct State {
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 
 pub fn load(data_dir: Option<PathBuf>) {
-    let file = data_dir.map(|d| d.join("app-usage.json"));
-    let history = file.as_deref().map(read).unwrap_or_default();
+    let mut file = data_dir.map(|d| d.join("app-usage.json"));
+    let history = file.as_deref().map(read_checked).unwrap_or_else(|| Ok(Default::default())).unwrap_or_else(|_| {
+        file = None; // could not open it: keep this run in memory only
+        Default::default()
+    });
     if let Ok(mut s) = STATE.lock() {
         *s = Some(State { history, file, last_tick: Instant::now(), last_save: Instant::now() });
     }
@@ -41,11 +44,20 @@ pub fn load(data_dir: Option<PathBuf>) {
 
 /// An unreadable file is set aside, never overwritten: it is the only copy of the past.
 pub fn read<T: serde::de::DeserializeOwned + Default>(file: &std::path::Path) -> T {
-    let Ok(bytes) = std::fs::read(file) else { return T::default() };
-    serde_json::from_slice(&bytes).unwrap_or_else(|_| {
+    read_checked(file).unwrap_or_default()
+}
+
+/// Err when the file is there but cannot be opened right now: do not write over it then.
+pub fn read_checked<T: serde::de::DeserializeOwned + Default>(file: &std::path::Path) -> Result<T, String> {
+    let bytes = match std::fs::read(file) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(T::default()),
+        Err(e) => return Err(e.to_string()),
+    };
+    Ok(serde_json::from_slice(&bytes).unwrap_or_else(|_| {
         let _ = std::fs::rename(file, file.with_extension("broken.json"));
         T::default()
-    })
+    }))
 }
 
 pub fn write<T: Serialize>(file: &std::path::Path, history: &T) {

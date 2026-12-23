@@ -61,7 +61,8 @@ pub fn relaunch_elevated(
     all_users: bool,
     desktop_shortcut: bool,
 ) -> Result<(), String> {
-    let mut args = vec![format!("--install-dir=\"{}\"", install_dir), "--auto-install".to_string()];
+    let dot = if install_dir.ends_with('\\') { "." } else { "" };
+    let mut args = vec![format!("--install-dir=\"{install_dir}{dot}\""), "--auto-install".to_string()];
     if all_users {
         args.push("--all-users".to_string());
     }
@@ -108,6 +109,11 @@ pub async fn start_install(
     }
 
     let install_path = std::path::PathBuf::from(&install_dir);
+    // An all-users program runs for everyone and its uninstaller as administrator: it must sit where
+    // other accounts cannot swap it.
+    if all_users && !under_program_files(&install_path) {
+        return Err("Installing for all users is only possible under Program Files.".to_string());
+    }
 
     let app_extract = app.clone();
     let install_path_extract = install_path.clone();
@@ -191,7 +197,7 @@ pub fn run_agent_hooks(exe: &std::path::Path, action: &str) {
 #[tauri::command]
 pub fn launch_app(exe_path: String) -> Result<(), String> {
     if crate::elevate::is_elevated() {
-        std::process::Command::new("explorer.exe").arg(&exe_path).spawn().map_err(|e| e.to_string())?;
+        std::process::Command::new(crate::elevate::system_exe("explorer.exe")).arg(&exe_path).spawn().map_err(|e| e.to_string())?;
     } else {
         std::process::Command::new(&exe_path).spawn().map_err(|e| e.to_string())?;
     }
@@ -200,12 +206,16 @@ pub fn launch_app(exe_path: String) -> Result<(), String> {
 
 #[tauri::command]
 pub fn open_install_folder(path: String) -> Result<(), String> {
-    std::process::Command::new("explorer").arg(&path).spawn().map_err(|e| e.to_string())?;
+    std::process::Command::new(crate::elevate::system_exe("explorer.exe")).arg(&path).spawn().map_err(|e| e.to_string())?;
     Ok(())
 }
 
 #[tauri::command]
 pub fn open_url(url: String) -> Result<(), String> {
+    // ShellExecute runs anything it is given; the only page this installer opens is the project's.
+    if !url.starts_with("https://github.com/admayz/portik/") {
+        return Err("Unsupported address".to_string());
+    }
     unsafe {
         use windows::Win32::UI::Shell::ShellExecuteW;
         use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -228,6 +238,12 @@ pub fn open_url(url: String) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+fn under_program_files(dir: &std::path::Path) -> bool {
+    let lower = |p: &std::path::Path| std::path::PathBuf::from(p.to_string_lossy().to_lowercase());
+    !dir.components().any(|c| c == std::path::Component::ParentDir)
+        && crate::known_folders::program_files_dir().is_some_and(|pf| lower(dir).starts_with(lower(&pf)))
 }
 
 fn install_is_all_users(install_dir: &std::path::Path) -> bool {
