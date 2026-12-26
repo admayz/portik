@@ -83,9 +83,40 @@ if (screen) {
     // The screenshot tool covers the whole screen, as on a real one.
     const [w, h] = page === "shot" ? (small ? [1000, 620] : [1120, 640]) : small && page !== "search" && page !== "clipboard" ? [700, 620] : SIZE[page];
     show(win, w, h, page !== "search" && page !== "shot");
-    frame(win, page, w, h, mode ? { mode } : {}, (m, el) => { if (m.ready) greet(page, el); if (m.close) close(); if (m.open) open(m.open, m.mode); });
+    frame(win, page, w, h, { trap: 1, ...(mode ? { mode } : {}) }, (m, el) => { if (m.ready) greet(page, el); if (m.close) close(); if (m.open) open(m.open, m.mode); });
+  };
+  // The desktop's widgets: each is a window of its own, moved and resized as on a real one.
+  const widgets = new Map();
+  let page = 0, look, top = 1;
+  const place = (w, x, y) => {
+    if (x === undefined) { // the first free spot, or on top of the others
+      const free = (x, y) => [...widgets.values()].every((o) => o.page !== w.page || x + w.w + 12 < o.x || o.x + o.w + 12 < x || y + w.h + 12 < o.y || o.y + o.h + 12 < y);
+      [x, y] = [30 + (widgets.size % 6) * 30, 90 + (widgets.size % 6) * 30];
+      find: for (const col of small ? [20] : [30, 400, 780, 1130]) for (let t = 60; t < H - w.h - 110; t += 20) if (col + w.w < W && free(col, t)) { [x, y] = [col, t]; break find; }
+    }
+    const el = frame(glass, "widget", w.w + 20, w.h + 20, { kind: w.kind, id: w.id, w: w.w, h: w.h, label: `widget-${w.id}`, trap: 1 }, (m) => {
+      if (m.ready && look) tell(el, { store: look });
+      if (m.front) el.style.zIndex = ++top;
+      if (m.move) { const k = screen.clientWidth / W; put(w.x + m.move[0] / k, w.y + m.move[1] / k); }
+      if (m.size) { [w.w, w.h] = m.size; el.style.width = `${w.w + 20}px`; el.style.height = `${w.h + 20}px`; }
+      hear(m);
+    });
+    const put = (x, y) => {
+      w.x = Math.max(0, Math.min(W - w.w - 20, x));
+      w.y = Math.max(0, Math.min(H - w.h - 20, y));
+      el.style.left = `${w.x}px`;
+      el.style.top = `${w.y}px`;
+    };
+    el.classList.add("f-widget");
+    w.el = el;
+    widgets.set(w.id, w);
+    put(x, y);
   };
   const hear = (m) => {
+    if (m.widget) return place(m.widget);
+    if (m.unwidget) { widgets.get(m.unwidget)?.el.remove(); widgets.delete(m.unwidget); return tell(dock, { unwidget: m.unwidget }); }
+    if (m.widgetPage !== undefined) { page = m.widgetPage; for (const w of widgets.values()) w.el.hidden = w.page !== page; return; }
+    if (m.store) { look = m.store; for (const w of widgets.values()) tell(w.el, { store: look }); return; }
     if (m.open) return open(m.open, m.mode);
     if (!m.app && !m.windows) return;
     close();
@@ -112,18 +143,27 @@ if (screen) {
     for (const el of [notch, dock]) if (el) tell(el, { away: true });
   });
 
+  // Where the pointer is while it is off the notch: Portik asks before it closes.
+  const point = (e) => {
+    const box = screen.getBoundingClientRect(), k = box.width / W;
+    tell(notch, { pointer: e ? [(e.clientX - box.left) / k, (e.clientY - box.top) / k] : null });
+  };
+  screen.addEventListener("pointermove", (e) => { if (notch) point(e); });
+  screen.addEventListener("pointerleave", () => { if (notch) point(); });
+  // Turning the wheel over the notch changes its page. It shrinks and grows under the pointer, so the page stays put around it too.
+  screen.addEventListener("wheel", (e) => { if (e.clientY - screen.getBoundingClientRect().top < screen.clientHeight * 0.45 && Date.now() - turned < 1200) e.preventDefault(); }, { passive: false });
+  let turned = 0;
+
   const start = () => {
     const swap = (cls) => (m) => { if (m.ready) screen.querySelector(cls)?.remove(); hear(m); };
-    notch = frame(glass, "index", W, 420, { page: 1 }, swap(".on-notch"));
+    notch = frame(glass, "index", W, 420, { page: 1, trap: 1 }, (m) => { if (m.turn) turned = Date.now(); swap(".on-notch")(m); });
     notch.className = "f-notch";
     // On a phone the middle of the dock shows, with the apps in it.
-    dock = frame(glass, "dock", 1460, small ? 420 : 600, {}, swap(".on-dock"));
+    dock = frame(glass, "dock", 1460, small ? 420 : 600, { trap: 1 }, swap(".on-dock"));
     dock.className = "f-dock";
-    if (!small) for (const [kind, w, h, x, y] of [["weather", 320, 200, 40, 280], ["todo", 230, 200, 1180, 280]]) {
-      const el = frame(glass, "widget", w + 20, h + 20, { kind, id: "t", w, h, label: "widget-t" }, hear);
-      el.className = "f-widget";
-      el.style.cssText += `left:${x}px;top:${y}px`;
-    }
+    if (small) return tell(dock, { unwidget: "t" }); // no room for widgets at first
+    place({ id: "t", kind: "weather", page: 0, w: 320, h: 200 }, 40, 280);
+    place({ id: "todo", kind: "todo", page: 0, w: 230, h: 200 }, 1180, 280);
   };
   if (document.readyState === "complete") start(); else addEventListener("load", start);
 }

@@ -12,6 +12,7 @@
  *   page   the notch opens itself on this page (its place in the row of dots)
  *   small  1 on a phone: the song's lyrics take one line
  *   mode   what the screenshot tool is opened for
+ *   trap   1 on the page's own screen: turning the wheel there never scrolls the page
  */
 (() => {
   const opt = { ...Object.fromEntries(new URLSearchParams(location.search)), ...window.__shot };
@@ -162,9 +163,12 @@
     "portik-language": tr ? "tr" : "en", "portik-weather-lat": "38.4", "portik-weather-lon": "27.1", "portik-weather-city": l("İzmir", "Lisbon"), "portik-time-format-24h": "true",
     "portik-tour-seen": "1", "portik-first-run": "false", "portik-whats-new-seen": "9.9.9", "portik-auto-panels": "false", "portik-dock-mode": "fixed", "portik-notch-mode": "fixed",
     "portik-media-layout": "compact", "portik-lyrics-tr": "true", "portik-lyrics-open": String(opt.small !== "1"), "portik-tool": "json",
-    "portik-widget-todo-t": JSON.stringify(data.todo_list.map((t) => ({ t: t.text, done: t.done }))), ...opt.store,
+    [`portik-widget-todo-${opt.id ?? "t"}`]: JSON.stringify(data.todo_list.map((t) => ({ t: t.text, done: t.done }))), ...opt.store,
   }));
   const store = { getItem: (k) => kept.get(String(k)) ?? null, setItem: (k, v) => void kept.set(String(k), String(v)), removeItem: (k) => void kept.delete(String(k)), clear: () => kept.clear(), key: (i) => [...kept.keys()][i] ?? null, get length() { return kept.size; } };
+  const keep = store.setItem;
+  // A widget's look is chosen in the dock: the other windows hear of it, as they do in Portik.
+  store.setItem = (k, v) => { keep(k, v); if (k === "portik-widget-style") say({ store: [k, String(v)] }); };
   Object.defineProperty(window, "localStorage", { value: store });
   Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" });
   navigator.getBattery = async () => Object.assign(new EventTarget(), { level: 0.86, charging: false, chargingTime: Infinity, dischargingTime: 15000 });
@@ -187,6 +191,9 @@
   const skip = (n) => { song = (song + n + SONGS.length) % SONGS.length; playing = true; moved(0); };
   const loud = (next) => { volume = { ...volume, ...next }; emit("volume-change", volume); };
   const clips = data.clip_list, tasks = () => emit("todos-updated", data.todo_list), clipped = () => emit("clips-changed");
+  // The widgets on the desktop: the dock keeps the list, the page puts them there.
+  const CARD = { weather: [320, 200], system: [450, 270], music: [380, 236], clock: [230, 120], calendar: [270, 270], note: [250, 210], timer: [230, 140], todo: [260, 250], agent: [270, 120], claude: [300, 250], markets: [270, 190], docker: [300, 190], processes: [300, 200], audio: [280, 230], game: [300, 190], shazam: [280, 250] };
+  let widgets = [{ id: "t", kind: "weather", page: 0 }, { id: "todo", kind: "todo", page: 0 }], widgetPage = 0;
   const only = l("Bu sayfadaki çentik bir örnek. Kurulu Portik yazdığını burada çevirir.", "The notch on this page is a sample. The installed Portik translates what you type here.");
   const KNOWN = [["Toplantı saat kaçta başlıyor?", "What time does the meeting start?"], ["merhaba", "hello"], ["nasılsın", "how are you"], ["teşekkürler", "thank you"], ["günaydın", "good morning"]];
   const translate = (text) => { const t = text.trim().toLocaleLowerCase("tr"); const hit = KNOWN.find((k) => k.some((x) => x.toLocaleLowerCase("tr") === t)); return hit ? (hit[0].toLocaleLowerCase("tr") === t ? hit[1] : hit[0]) : only; };
@@ -201,7 +208,20 @@
     get_brightness: () => brightness, set_brightness: (a) => { brightness = a.brightness; },
     get_wifi_status: () => ({ enabled: wifi, connected: wifi }), set_wifi_state: (a) => { wifi = Object.values(a)[0]; },
     get_bluetooth_state: () => bluetooth, set_bluetooth_state: (a) => { bluetooth = Object.values(a)[0]; },
-    pointer_over_notch: () => inside,
+    pointer_over_notch: (a) => {
+      const box = a?.area ?? document.querySelector(".portik").getBoundingClientRect();
+      return !!pointer && pointer[0] >= box.x && pointer[0] <= box.x + box.width && pointer[1] >= 0 && pointer[1] <= box.y + box.height;
+    },
+    get_widgets: () => widgets.map((w) => ({ ...w })), get_widget_page: () => widgetPage,
+    set_widget_page: (a) => { widgetPage = a.page; say({ widgetPage }); },
+    add_widget: (a) => {
+      const w = { id: `w${id++}`, kind: a.kind, page: widgetPage };
+      widgets.push(w);
+      say({ widget: { ...w, w: CARD[a.kind][0], h: CARD[a.kind][1] } });
+      return w;
+    },
+    remove_widget: (a) => { widgets = widgets.filter((w) => w.id !== a.id); say({ unwidget: a.id }); },
+    set_widget_size: (a) => { say({ size: [a.w, a.h] }); emit("widget-size", { id: a.id, w: a.w, h: a.h }); },
     get_app_icon: (a) => data.__apps.find((x) => x.path === a.path)?.icon ?? null,
     get_active_windows: () => data.__apps.filter((x) => x.is_running),
     get_system_metrics: () => { const k = tick++; return { ...data.get_system_metrics, cpu: 23 + Math.round(14 * Math.sin(k / 2) + ((k * 7) % 5)), gpu: 18 + Math.round(10 * Math.sin(k / 3 + 1)), ram: 47 + Math.round(3 * Math.sin(k / 5)), net_down: 8.4 * MB * (1 + 0.6 * Math.sin(k / 1.7)) }; },
@@ -259,20 +279,32 @@
   };
 
   // ── On the website ──
-  let inside = false;
-  addEventListener("mouseover", () => { inside = true; });
-  addEventListener("mouseout", (e) => { if (!e.relatedTarget) inside = false; });
+  // A window that puts the cursor in its field, or shows a line of its list, must not scroll the page it is on.
+  const focus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (o) { focus.call(this, { ...o, preventScroll: true }); };
+  Element.prototype.scrollIntoView = function () {
+    for (let el = this.parentElement; el; el = el.parentElement) {
+      if (el.scrollHeight <= el.clientHeight || !/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
+      const a = this.getBoundingClientRect(), b = el.getBoundingClientRect();
+      el.scrollTop += a.top < b.top ? a.top - b.top : Math.max(0, a.bottom - b.bottom);
+      return;
+    }
+  };
+  let pointer = null; // where it is, also when it is on the page around this window
+  addEventListener("pointermove", (e) => { pointer = [e.clientX, e.clientY]; });
   if (opt.now) return;
 
   addEventListener("message", (e) => {
     if (e.source !== parent) return;
+    if ("pointer" in e.data) pointer = e.data.pointer;
+    if (e.data.unwidget) widgets = widgets.filter((w) => w.id !== e.data.unwidget);
+    if (e.data.store) { kept.set(...e.data.store); dispatchEvent(new StorageEvent("storage", { key: e.data.store[0], newValue: e.data.store[1] })); }
     if (e.data.page !== undefined) showPage(e.data.page);
     if (e.data.type !== undefined) typeText(e.data.type);
     if (e.data.away) { emit("dock-outside-click"); dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); if (name === "index") hover(false); }
   });
   /** Opens the notch as a pointer would, or lets it close. */
   function hover(on) {
-    inside = on;
     const el = document.querySelector(".portik");
     // Portik listens to both: one opens the notch, the other shows its row of dots.
     el?.dispatchEvent(new MouseEvent(on ? "mouseover" : "mouseout", { bubbles: true }));
@@ -302,17 +334,43 @@
   /** The notch and dock sit in a larger, see-through window. The page cuts it to what is drawn, so the rest can be clicked. */
   function drawn() {
     const out = [], up = name === "dock" ? 50 : 14; // the dock's tips show above it
-    const walk = (el) => {
+    const walk = (el, box) => {
       const s = getComputedStyle(el);
       if (s.display === "none" || s.visibility === "hidden" || s.opacity === "0") return;
       const r = el.getBoundingClientRect();
       const solid = (s.backgroundImage !== "none" || !/^rgba\(.*, 0\)$|^transparent$/.test(s.backgroundColor) || s.backdropFilter !== "none") && r.width > 8 && r.height > 8;
-      if (solid) { out.push([r.left - 14, r.top - up, r.width + 28, r.height + up + 14].map(Math.round)); return; }
-      for (const c of el.children) walk(c);
+      // Something drawn inside what is already counted adds nothing, unless it stands out, as a preview above the dock does.
+      if (solid && !(box && r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom)) {
+        out.push([r.left - 14, r.top - up, r.width + 28, r.height + up + 14].map(Math.round));
+        box = r;
+      }
+      for (const c of el.children) walk(c, box);
     };
     for (const c of document.body.children) walk(c);
     return out;
   }
+  if (opt.trap) addEventListener("wheel", (e) => {
+    for (let el = e.target; el instanceof Element; el = el.parentElement) {
+      const room = e.deltaY > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop : el.scrollTop;
+      if (room > 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return;
+    }
+    e.preventDefault();
+    if (name === "index") say({ turn: true });
+  }, { passive: false });
+
+  // A widget is dragged by its background, as Windows would drag the window.
+  if (name === "widget") {
+    let last = null;
+    addEventListener("pointerdown", (e) => {
+      if (!e.target.closest("[data-tauri-drag-region]")) return;
+      e.target.setPointerCapture(e.pointerId);
+      last = [e.screenX, e.screenY];
+      say({ front: true });
+    });
+    addEventListener("pointermove", (e) => { if (last) { say({ move: [e.screenX - last[0], e.screenY - last[1]] }); last = [e.screenX, e.screenY]; } });
+    for (const end of ["pointerup", "pointercancel"]) addEventListener(end, () => { last = null; });
+  }
+
   let last = "";
   const outline = () => { const parts = drawn(), key = JSON.stringify(parts); if (key !== last && parts.length) { last = key; say({ parts }); } };
 
