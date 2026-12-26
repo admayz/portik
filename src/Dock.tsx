@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, memo } from 'react';
+import { dockGap } from "./defaultLook";
 import { motion, AnimatePresence, Reorder, useIsPresent } from 'framer-motion';
 import { invoke } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
@@ -597,7 +598,7 @@ const Dock = memo(function Dock() {
   const [dockIconOnly, setDockIconOnly] = useState(() => localStorage.getItem("portik-dock-icon-only") === "true");
   const [windowIndicator, setWindowIndicator] = useState(() => localStorage.getItem("portik-dock-indicator") ?? "bar");
   const [dockAdaptive, setDockAdaptive] = useState(() => localStorage.getItem("portik-dock-adaptive") === "true");
-  const [floatGap, setFloatGap] = useState(() => Number(localStorage.getItem("portik-dock-float-gap")) || 0);
+  const [floatGap, setFloatGap] = useState(() => dockGap(localStorage.getItem("portik-dock-float-gap")));
   const [startIcon, setStartIcon] = useState(() => localStorage.getItem("portik-start-icon") || "default");
   const [isMaximized, setIsMaximized] = useState(false);
   const [dockMixedReorder, setDockMixedReorder] = useState(() => localStorage.getItem("portik-dock-mixed-reorder") === "true");
@@ -715,12 +716,6 @@ const Dock = memo(function Dock() {
 
   // Adaptive mode (fixed dock): stretch to a full-width taskbar while a window is maximized.
   const isAdaptive = dockAdaptive && dockMode === 'fixed' && isMaximized && isExpanded && !isHidden;
-  const gap = isAdaptive ? 0 : floatGap;
-  const floating = gap > 0;
-  // Floating dock is drawn as a wide bar with a tray + clock cluster on the right (like a styled Windows taskbar).
-  const wide = floating && !isAdaptive;
-  // The wide bar keeps its shape and just slides away; morphing a 1400px bar into a 34px pill mid-slide looks broken.
-  const keepShape = !isHidden || wide;
   // Nearly full width, 24px margin per side. Width is pre-scale, so (viewport - 48*scale) / scale.
   const adaptiveWidth = (viewportWidth - 48 * scale) / scale;
 
@@ -844,7 +839,7 @@ const Dock = memo(function Dock() {
 
       const adaptive = getVal("portik-dock-adaptive", "false");
       setDockAdaptive(adaptive === "true");
-      setFloatGap(Number(getVal("portik-dock-float-gap", "0")) || 0);
+      setFloatGap(dockGap(getVal("portik-dock-float-gap")));
 
       const startIconVal = getVal("portik-start-icon", "default") || "default";
       setStartIcon(startIconVal);
@@ -932,7 +927,7 @@ const Dock = memo(function Dock() {
       "portik-dock-icon-only": setDockIconOnly,
       "portik-dock-indicator": (v) => setWindowIndicator(String(v)),
       "portik-dock-adaptive": setDockAdaptive,
-      "portik-dock-float-gap": (v) => setFloatGap(Number(v) || 0),
+      "portik-dock-float-gap": (v) => setFloatGap(dockGap(v)),
       "portik-start-icon": setStartIcon,
       "portik-dock-mixed-reorder": setDockMixedReorder,
       "portik-scale": setScale,
@@ -1805,18 +1800,18 @@ const Dock = memo(function Dock() {
         <motion.div
           ref={dockRef}
           layout={!startupAnimating}
-          className={`dock ${wide ? 'dock-wide' : ''} ${isExpanded && !isHidden ? 'dock-expanded' : ''} ${isImpacted && !isExpanded && !isHidden ? 'dock-impacted' : ''} ${dockIconOnly ? 'dock-icon-only' : ''} ${isAdaptive ? 'dock-adaptive' : ''} ${floating ? 'dock-floating' : ''}`}
+          className={`dock dock-wide ${isExpanded && !isHidden ? 'dock-expanded' : ''} ${isImpacted && !isExpanded && !isHidden ? 'dock-impacted' : ''} ${dockIconOnly ? 'dock-icon-only' : ''} ${isAdaptive ? 'dock-adaptive' : ''}`}
           onMouseEnter={() => setIsDockHovered(true)}
           onMouseLeave={() => { setIsDockHovered(false); setHoveredApp(null); setPressedApp(null); }}
         initial={{ y: -800, opacity: 1, width: 34, height: 34, borderTopLeftRadius: 17, borderTopRightRadius: 17, borderBottomLeftRadius: 17, borderBottomRightRadius: 17 }}
         animate={{
-          y: !isReady ? -800 : (isHidden ? 100 + gap : 0),
-          width: isExpanded && keepShape ? (isAdaptive ? adaptiveWidth : 'auto') : 34,
-          height: isExpanded && keepShape ? 'auto' : 34,
-          borderTopLeftRadius: (isImpacted || isExpanded) && keepShape ? 18 : 17,
-          borderTopRightRadius: (isImpacted || isExpanded) && keepShape ? 18 : 17,
-          borderBottomLeftRadius: (isImpacted || isExpanded) && keepShape ? (floating ? 18 : 0) : 17,
-          borderBottomRightRadius: (isImpacted || isExpanded) && keepShape ? (floating ? 18 : 0) : 17,
+          y: !isReady ? -800 : (isHidden ? 100 + floatGap : 0),
+          width: isExpanded ? (isAdaptive ? adaptiveWidth : 'auto') : 34,
+          height: isExpanded ? 'auto' : 34,
+          borderTopLeftRadius: isImpacted || isExpanded ? 18 : 17,
+          borderTopRightRadius: isImpacted || isExpanded ? 18 : 17,
+          borderBottomLeftRadius: isImpacted || isExpanded ? 18 : 17,
+          borderBottomRightRadius: isImpacted || isExpanded ? 18 : 17,
           opacity: 1,
           scale: scale,
         }}
@@ -1833,7 +1828,7 @@ const Dock = memo(function Dock() {
           opacity: { type: "tween", duration: 0.2 },
           scale: { duration: 0 },
         }}
-        style={{ originX: 0.5, originY: 1, minWidth: wide && isExpanded && keepShape ? 'min(74vw, 1420px)' : 34, marginBottom: gap }}
+        style={{ originX: 0.5, originY: 1, minWidth: isExpanded ? 'min(74vw, 1420px)' : 34, marginBottom: floatGap }}
         onContextMenu={(e) => handleContextMenu(e, null)}
         onWheel={dockWheel}
         onAuxClick={dockMiddle}
@@ -1841,10 +1836,10 @@ const Dock = memo(function Dock() {
       >
         <SurfaceShape
           edge="bottom"
-          flare={isExpanded && keepShape && !floating ? 13 : 0}
+          flare={0}
           settling={startupAnimating}
-          radius={(isImpacted || isExpanded) && keepShape ? 18 : 17}
-          edgeRadius={(isImpacted || isExpanded) && keepShape ? (floating ? 18 : 0) : 17}
+          radius={isImpacted || isExpanded ? 18 : 17}
+          edgeRadius={isImpacted || isExpanded ? 18 : 17}
         />
         {!isHidden && <span className="winter-cap" aria-hidden="true"><i /></span>}
         <AnimatePresence>
@@ -2227,7 +2222,7 @@ const Dock = memo(function Dock() {
               </Reorder.Group>
               )}
 
-              {wide && !legacyMode && folders.folders.length > 0 && (
+              {!legacyMode && folders.folders.length > 0 && (
                 <>
                   <span className="dock-sep" />
                   {folders.folders.map((f, i) => renderShortcut(
@@ -2236,23 +2231,21 @@ const Dock = memo(function Dock() {
                 </>
               )}
 
-              {wide && !legacyMode && <DockWeather open={statusAnchor?.kind === "weather"} rainSoon={!!forecast?.rainSoon} onOpen={(rect) => togglePop("weather", rect)} powerOpen={statusAnchor?.kind === "power"} onPower={(rect) => togglePop("power", rect)} />}
+              {!legacyMode && <DockWeather open={statusAnchor?.kind === "weather"} rainSoon={!!forecast?.rainSoon} onOpen={(rect) => togglePop("weather", rect)} powerOpen={statusAnchor?.kind === "power"} onPower={(rect) => togglePop("power", rect)} />}
 
-              {wide && (
-                <DockStatus
-                  status={dockStatus}
-                  open={statusAnchor?.kind === "status"}
-                  onToggle={(rect) => togglePop("status", rect)}
-                  focus={focus}
-                  toolsOpen={statusAnchor?.kind === "tools" || statusAnchor?.kind === "widgets" || statusAnchor?.kind === "downloads" || statusAnchor?.kind === "song"}
-                  onTools={(rect) => togglePop("tools", rect)}
-                  calOpen={statusAnchor?.kind === "calendar"}
-                  onCalendar={(rect) => togglePop("calendar", rect)}
-                  notesOpen={statusAnchor?.kind === "notes"}
-                  onNotes={(rect) => togglePop("notes", rect)}
-                  unseen={toastLog.unseen}
-                />
-              )}
+              <DockStatus
+                status={dockStatus}
+                open={statusAnchor?.kind === "status"}
+                onToggle={(rect) => togglePop("status", rect)}
+                focus={focus}
+                toolsOpen={statusAnchor?.kind === "tools" || statusAnchor?.kind === "widgets" || statusAnchor?.kind === "downloads" || statusAnchor?.kind === "song"}
+                onTools={(rect) => togglePop("tools", rect)}
+                calOpen={statusAnchor?.kind === "calendar"}
+                onCalendar={(rect) => togglePop("calendar", rect)}
+                notesOpen={statusAnchor?.kind === "notes"}
+                onNotes={(rect) => togglePop("notes", rect)}
+                unseen={toastLog.unseen}
+              />
 
               {dockShowDesktop && (
                 <div
@@ -2313,7 +2306,7 @@ const Dock = memo(function Dock() {
                   {t("dockmenu.hide")}
                 </div>
               )}
-              {wide && contextMenu.app.path !== 'start' && (
+              {contextMenu.app.path !== 'start' && (
                 <>
                   <div className="menu-divider" />
                   {folders.folders.map((f) => (

@@ -133,7 +133,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 **Ayarlardan eklenen düğmeler ve görünüm**
 
 - Arama (Windows Arama, PowerToys, Raycast ya da başka bir başlatıcı), takvim, gizli sistem simgeleri, görev görünümü, Geri Dönüşüm Kutusu, sürücüler, masaüstünü göster çubuğu. Başlat'a sağ tık `Win` + `X` menüsünü açar, simgesi değiştirilebilir.
-- Yalnız simge, yüzen dock, pencere büyütülünce tam genişlik, üç çalışma göstergesi, gizlenme ve önizleme gecikmesi, dock için yer ayırma.
+- Yalnız simge, dock'un alt kenara uzaklığı, pencere büyütülünce tam genişlik, üç çalışma göstergesi, gizlenme ve önizleme gecikmesi, dock için yer ayırma.
 - Sabit, Akıllı ya da Göz Atma modu; her monitörde ayrı dock ve istenirse yalnız o ekranın uygulamaları; Chrome, Edge ve Brave profillerine ayrı simge.
 
 ## Hızlı arama

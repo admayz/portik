@@ -13,6 +13,12 @@ const DOCK: Record<string, string> = {
   "portik-start-icon": "windows",
 };
 
+/** The dock always floats. "0" was the removed choice that joined it to the screen edge. */
+export function dockGap(value: unknown): number {
+  const gap = Number(value);
+  return gap > 0 ? gap : Number(DOCK["portik-dock-float-gap"]);
+}
+
 /** One theme, so it is all or nothing: someone who picked a light mode must not get half of this one. */
 const THEME: Record<string, string> = {
   "portik-theme-style": "material",

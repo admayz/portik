@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { fillDefaultLook } from "../src/defaultLook";
+import { dockGap, fillDefaultLook } from "../src/defaultLook";
 
 const store = (start: Record<string, string>) => {
   const data = new Map(Object.entries(start));
@@ -17,5 +17,9 @@ assert.equal(chosen.getItem("portik-dock-float-gap"), "8");
 assert.equal(chosen.getItem("portik-theme-mode"), "light");
 assert.equal(chosen.getItem("portik-theme-style"), null);
 assert.equal(chosen.getItem("portik-start-icon"), "windows");
+
+assert.equal(dockGap("0"), 16);
+assert.equal(dockGap(null), 16);
+assert.equal(dockGap("28"), 28);
 
 console.log("default look ok");
