@@ -106,6 +106,7 @@ jobs:
             src-tauri
             installer-app/src-tauri
 
+      # Tries the update installer before anything is published.
       # Uploads everything to a draft and publishes it last, so nobody is offered a half-uploaded release
       - name: Build and publish
         shell: pwsh
@@ -116,24 +117,7 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
           PRERELEASE: ${{ needs.plan.outputs.prerelease }}
           DRY_RUN: ${{ inputs.dry_run }}
-        run: ./scripts/release.ps1 -Version $env:VERSION -DryRun:($env:DRY_RUN -eq "true") -Prerelease:($env:PRERELEASE -eq "true")
-
-      # The same command line the updater uses, over an "installed" copy with a space in its path
-      - name: Try the update installer
-        if: ${{ inputs.dry_run }}
-        shell: pwsh
-        run: |
-          $dir = Join-Path $env:LOCALAPPDATA "Programs\Portik Trial"
-          New-Item -ItemType Directory $dir -Force | Out-Null
-          Set-Content (Join-Path $dir "portik.exe") "old version"
-          Set-Content (Join-Path $dir ".install-scope") "user" -NoNewline
-          $setup = (Get-Item release/portik_*-updater.exe).FullName
-          $run = Start-Process $setup -ArgumentList "/S /UPDATE /CURRENTUSER /D=$dir" -PassThru -Wait
-          Get-ChildItem $dir -Force | Format-Table Name, Length
-          $new = (Get-FileHash src-tauri/target/release/portik.exe).Hash
-          $installed = (Get-FileHash (Join-Path $dir "portik.exe")).Hash
-          if ($run.ExitCode -ne 0 -or $installed -ne $new) { throw "The update did not replace portik.exe (exit code $($run.ExitCode))." }
-          if ((Get-Content (Join-Path $dir ".install-scope")) -ne "user") { throw "The update changed the install scope." }
+        run: ./scripts/release.ps1 -Version $env:VERSION -TryUpdate -DryRun:($env:DRY_RUN -eq "true") -Prerelease:($env:PRERELEASE -eq "true")
 
       - name: Keep the trial's files
         if: ${{ inputs.dry_run }}
