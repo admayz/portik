@@ -45,21 +45,28 @@ fn run_once_key(all_users: bool) -> &'static str {
     }
 }
 
-// Files Portik itself puts in the install folder (the payload is just portik.exe)
-const APP_FILES: &[&str] = &["portik.exe", "uninstall.exe", ".install-scope"];
+// Portik's own files in the install folder: the payload (portik.exe) and the download engine in `mdm`
+const APP_FILES: &[&str] = &["portik.exe", "uninstall.exe", ".install-scope", r"mdm\misterdownloadmanager.exe", r"mdm\misterdownloadmanager-cli.exe"];
 
-/// Deletes only Portik's own files, then the folder if nothing else is left in it. The folder arrives in
+/// Deletes only Portik's own files, then `mdm` and the folder itself if nothing else is left in them. The engine can
+/// outlive Portik and hold its own file, so it is stopped first (only the one running from this folder). The folder arrives in
 /// $env:PORTIK_DIR, so nothing in its name is ever read as script.
 fn remove_app_files_command(pid: u32, run_once: &str) -> String {
     let names = APP_FILES.iter().map(|f| format!("'{f}'")).collect::<Vec<_>>().join(", ");
     format!(
         "Wait-Process -Id {pid} -ErrorAction SilentlyContinue; \
          $dir = $env:PORTIK_DIR; \
+         $engine = Join-Path $dir 'mdm'; \
+         Get-Process -Name 'misterdownloadmanager*' -ErrorAction SilentlyContinue | \
+           Where-Object {{ $_.Path -and (Split-Path -Parent $_.Path) -eq $engine }} | Stop-Process -Force -ErrorAction SilentlyContinue; \
          $files = @({names}) | ForEach-Object {{ Join-Path $dir $_ }}; \
          $left = {{ @($files | Where-Object {{ Test-Path -LiteralPath $_ }}) }}; \
          for ($i = 0; $i -lt 40 -and (& $left).Count; $i++) {{ \
            & $left | ForEach-Object {{ Remove-Item -LiteralPath $_ -Force -ErrorAction SilentlyContinue -ErrorVariable +failed }}; \
            if ((& $left).Count) {{ Start-Sleep -Milliseconds 500 }} \
+         }}; \
+         if ((Test-Path -LiteralPath $engine) -and -not (Get-ChildItem -LiteralPath $engine -Force)) {{ \
+           Remove-Item -LiteralPath $engine -Force -ErrorAction SilentlyContinue \
          }}; \
          if ((& $left).Count) {{ \
            Add-Content (Join-Path $env:TEMP 'portik-uninstall.log') ('Could not remove Portik files from ' + $dir + ': ' + ($failed | Out-String)); \

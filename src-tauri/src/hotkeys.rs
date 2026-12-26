@@ -1,4 +1,5 @@
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Mutex;
 use tauri::{AppHandle, Emitter};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -51,11 +52,22 @@ const DOWNLOADS: i32 = 11;
 const TYPED: i32 = 12;
 const ASK: i32 = 13;
 
-/// Registers the first of these that no other program holds.
-fn register_first(id: i32, what: &str, choices: &[(HOT_KEY_MODIFIERS, u32)]) {
-    if !choices.iter().any(|&(mods, key)| unsafe { RegisterHotKey(None, id, mods | MOD_NOREPEAT, key) }.is_ok()) {
+/// The built-in quick search shortcut that was free, for the shortcuts page. Empty when both were taken.
+static SEARCH_KEYS: Mutex<&str> = Mutex::new(SEARCH_CHOICES[0]);
+const SEARCH_CHOICES: [&str; 2] = ["Alt+Space", "Shift+Alt+Space"];
+
+#[tauri::command]
+pub fn search_shortcut() -> &'static str {
+    *SEARCH_KEYS.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Registers the first of these that no other program holds, and says which.
+fn register_first(id: i32, what: &str, choices: &[(HOT_KEY_MODIFIERS, u32)]) -> Option<usize> {
+    let free = choices.iter().position(|&(mods, key)| unsafe { RegisterHotKey(None, id, mods | MOD_NOREPEAT, key) }.is_ok());
+    if free.is_none() {
         crate::diagnostics::log(&format!("hotkey: every shortcut for {what} is taken"));
     }
+    free
 }
 
 fn register_search(app: &AppHandle) {
@@ -63,7 +75,8 @@ fn register_search(app: &AppHandle) {
         return register(app, SEARCH.0, SEARCH.1);
     }
     let space = VK_SPACE.0 as u32;
-    register_first(SEARCH.0, "quick search", &[(MOD_ALT, space), (MOD_ALT | MOD_SHIFT, space)]);
+    let free = register_first(SEARCH.0, "quick search", &[(MOD_ALT, space), (MOD_ALT | MOD_SHIFT, space)]);
+    *SEARCH_KEYS.lock().unwrap_or_else(|e| e.into_inner()) = free.map_or("", |i| SEARCH_CHOICES[i]);
 }
 
 /// The shortcut named in the settings file, else the built-in one.

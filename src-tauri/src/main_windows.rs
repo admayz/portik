@@ -31,15 +31,6 @@ fn main() {
         return;
     }
 
-    diagnostics::init();
-
-    memory_saver::init();
-    webview_args::drop_inherited();
-
-    unsafe {
-        let _ = SetConsoleCtrlHandler(Some(ctrl_handler), true);
-    }
-
     // Single-instance enforcement
     unsafe {
         use windows::Win32::System::Threading::{CreateMutexW, CreateEventW, OpenEventW, SetEvent, SYNCHRONIZATION_ACCESS_RIGHTS};
@@ -65,6 +56,16 @@ fn main() {
             let _ = SINGLE_INSTANCE_EVENT_HANDLE.set(h_event.0 as isize);
         }
         if let Some(h) = h_mutex { let _ = SINGLE_INSTANCE_MUTEX_HANDLE.set(h.0 as isize); }
+    }
+
+    // Only the copy that stays: a second launch would take the running one's session file for a crash and overwrite it.
+    diagnostics::init();
+
+    memory_saver::init();
+    webview_args::drop_inherited();
+
+    unsafe {
+        let _ = SetConsoleCtrlHandler(Some(ctrl_handler), true);
     }
 
     startup::begin();
@@ -300,6 +301,7 @@ fn main() {
             crate::downloads::downloads_open,
             crate::downloads::downloads_list,
             crate::downloads::downloads_add,
+            crate::hotkeys::search_shortcut,
             crate::downloads::downloads_action,
             crate::downloads::downloads_browser_on,
             crate::downloads::downloads_browser_set,

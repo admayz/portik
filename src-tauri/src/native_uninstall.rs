@@ -140,21 +140,28 @@ fn remove_registry(all_users: bool) {
     }
 }
 
-// Files Portik itself puts in the install folder (the payload is just portik.exe)
-const APP_FILES: &[&str] = &["portik.exe", "uninstall.exe", ".install-scope"];
+// Portik's own files in the install folder: the payload (portik.exe) and the download engine in `mdm`
+const APP_FILES: &[&str] = &["portik.exe", "uninstall.exe", ".install-scope", r"mdm\misterdownloadmanager.exe", r"mdm\misterdownloadmanager-cli.exe"];
 
-/// Deletes only Portik's own files, then the folder if nothing else is left in it. The folder arrives in
+/// Deletes only Portik's own files, then `mdm` and the folder itself if nothing else is left in them. The engine can
+/// outlive Portik and hold its own file, so it is stopped first (only the one running from this folder). The folder arrives in
 /// $env:PORTIK_DIR, so nothing in its name is ever read as script.
 fn remove_app_files_command(pid: u32, run_once: &str) -> String {
     let names = APP_FILES.iter().map(|f| format!("'{f}'")).collect::<Vec<_>>().join(", ");
     format!(
         "Wait-Process -Id {pid} -ErrorAction SilentlyContinue; \
          $dir = $env:PORTIK_DIR; \
+         $engine = Join-Path $dir 'mdm'; \
+         Get-Process -Name 'misterdownloadmanager*' -ErrorAction SilentlyContinue | \
+           Where-Object {{ $_.Path -and (Split-Path -Parent $_.Path) -eq $engine }} | Stop-Process -Force -ErrorAction SilentlyContinue; \
          $files = @({names}) | ForEach-Object {{ Join-Path $dir $_ }}; \
          $left = {{ @($files | Where-Object {{ Test-Path -LiteralPath $_ }}) }}; \
          for ($i = 0; $i -lt 40 -and (& $left).Count; $i++) {{ \
            & $left | ForEach-Object {{ Remove-Item -LiteralPath $_ -Force -ErrorAction SilentlyContinue -ErrorVariable +failed }}; \
            if ((& $left).Count) {{ Start-Sleep -Milliseconds 500 }} \
+         }}; \
+         if ((Test-Path -LiteralPath $engine) -and -not (Get-ChildItem -LiteralPath $engine -Force)) {{ \
+           Remove-Item -LiteralPath $engine -Force -ErrorAction SilentlyContinue \
          }}; \
          if ((& $left).Count) {{ \
            Add-Content (Join-Path $env:TEMP 'portik-uninstall.log') ('Could not remove Portik files from ' + $dir + ': ' + ($failed | Out-String)); \
@@ -237,14 +244,17 @@ mod tests {
     fn uninstall_leaves_everything_that_is_not_portiks() {
         let base = std::env::temp_dir().join(format!("portik-uninstall-test-{}", std::process::id()));
         let dir = base.join("Adem\u{2019}s $(throw) 'portik'");
-        std::fs::create_dir_all(&dir).unwrap();
-        for f in ["portik.exe", "uninstall.exe", "mine.txt"] {
+        std::fs::create_dir_all(dir.join("mdm")).unwrap();
+        for f in ["portik.exe", "uninstall.exe", "mine.txt", r"mdm\misterdownloadmanager.exe", r"mdm\misterdownloadmanager-cli.exe", r"mdm\mine.txt"] {
             std::fs::write(dir.join(f), b"x").unwrap();
         }
         run(&dir);
         assert!(!dir.join("portik.exe").exists() && !dir.join("uninstall.exe").exists());
         assert!(dir.join("mine.txt").exists());
+        assert!(!dir.join("mdm").join("misterdownloadmanager.exe").exists() && !dir.join("mdm").join("misterdownloadmanager-cli.exe").exists());
+        assert!(dir.join("mdm").join("mine.txt").exists());
         std::fs::remove_file(dir.join("mine.txt")).unwrap();
+        std::fs::remove_file(dir.join("mdm").join("mine.txt")).unwrap();
         run(&dir);
         assert!(!dir.exists(), "an empty folder goes too");
         let _ = std::fs::remove_dir_all(&base);

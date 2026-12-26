@@ -886,7 +886,7 @@ function Downloads() {
                     {d.status === "complete" && d.files?.[0]?.path && (
                       <button onClick={() => invoke("open_download", { path: d.files[0].path.replace(/\//g, "\\"), reveal: true }).catch((e) => setError(String(e)))} title="Klasörde göster" aria-label="Klasörde göster"><Folder size={15} /></button>
                     )}
-                    <button onClick={() => act(d.gid, "remove")} title={d.video ? "Durdur" : "Listeden kaldır (dosya silinmez)"} aria-label="Kaldır"><X size={15} /></button>
+                    <button onClick={() => act(d.gid, "remove")} title={d.video ? "Durdur" : d.status === "complete" ? "Listeden kaldır (dosya silinmez)" : "İptal et (yarım dosya silinir)"} aria-label="Kaldır"><X size={15} /></button>
                   </div>
                   <ChevronDown size={15} className="dl-chev" />
                 </div>
