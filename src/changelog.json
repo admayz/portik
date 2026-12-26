@@ -7,14 +7,18 @@
         "Bluetooth cihazlarının pili çentikte görünüyor; kulaklık ve hoparlör oradan bağlanıp ayrılıyor.",
         "Portik günlerce açık kalsa da yeni sürümü günde bir arayıp haber veriyor."
       ],
-      "fixed": []
+      "fixed": [
+        "Ekran görüntüsü, ekran kaydı ve renk seçme araçlarında yuvarlak köşeler ve yazı boyları kaybolmuştu."
+      ]
     },
     "en": {
       "added": [
         "The battery of Bluetooth devices shows in the notch, and headphones and speakers connect and disconnect from there.",
         "Portik looks for a new version once a day even if it stays open, and tells you."
       ],
-      "fixed": []
+      "fixed": [
+        "The screenshot, screen recording and colour picker tools had lost their rounded corners and text sizes."
+      ]
     }
   },
   {
