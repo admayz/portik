@@ -778,7 +778,7 @@
   "phone.scan": "Escanea con la cámara del teléfono",
   "phone.network": "Ambos deben estar en la misma red.",
   "phone.firewall": "Si la página no se abre, acepta el permiso del Firewall de Windows.",
-  "phone.asks": "{name} quiere conectarse. Permítelo si el teléfono muestra este número:",
+  "phone.asks": "{name} quiere conectarse y controlar el ordenador. Permítelo si el teléfono muestra este número:",
   "phone.allow": "Permitir",
   "phone.deny": "Rechazar",
   "phone.files": "Elegir archivos",
@@ -804,5 +804,18 @@
   "phone.page.failed": "No se pudo enviar",
   "phone.page.copy": "Copiar",
   "phone.page.copied": "Copiado",
-  "phone.page.get": "Descargar"
+  "phone.page.get": "Descargar",
+  "phone.page.files": "Archivos",
+  "phone.page.remote": "Mando",
+  "phone.page.play": "Reproducir o pausar",
+  "phone.page.previous": "Canción anterior",
+  "phone.page.next": "Canción siguiente",
+  "phone.page.volume": "Volumen",
+  "phone.page.mute": "Silenciar o activar",
+  "phone.page.brightness": "Brillo",
+  "phone.page.silence": "No suena nada",
+  "phone.page.slides": "Presentación",
+  "phone.page.slideBack": "Atrás",
+  "phone.page.slideNext": "Diapositiva siguiente",
+  "phone.page.slideEnd": "Terminar presentación"
 }

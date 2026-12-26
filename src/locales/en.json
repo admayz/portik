@@ -793,7 +793,7 @@
   "phone.scan": "Scan with your phone's camera",
   "phone.network": "Both must be on the same network.",
   "phone.firewall": "If the page doesn't open, allow the request from Windows Firewall.",
-  "phone.asks": "{name} wants to connect. Allow it if the phone shows this number:",
+  "phone.asks": "{name} wants to connect and control this computer. Allow it if the phone shows this number:",
   "phone.allow": "Allow",
   "phone.deny": "Reject",
   "phone.files": "Choose files",
@@ -819,5 +819,18 @@
   "phone.page.failed": "Could not be sent",
   "phone.page.copy": "Copy",
   "phone.page.copied": "Copied",
-  "phone.page.get": "Download"
+  "phone.page.get": "Download",
+  "phone.page.files": "Files",
+  "phone.page.remote": "Remote",
+  "phone.page.play": "Play or pause",
+  "phone.page.previous": "Previous song",
+  "phone.page.next": "Next song",
+  "phone.page.volume": "Volume",
+  "phone.page.mute": "Mute or unmute",
+  "phone.page.brightness": "Brightness",
+  "phone.page.silence": "Nothing is playing",
+  "phone.page.slides": "Slides",
+  "phone.page.slideBack": "Back",
+  "phone.page.slideNext": "Next slide",
+  "phone.page.slideEnd": "End the show"
 }

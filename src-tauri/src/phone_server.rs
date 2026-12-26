@@ -1,4 +1,5 @@
-//! The page a phone on the same network opens to exchange files and text with this computer. One phone at a time:
+//! The page a phone on the same network opens to exchange files and text with this computer
+//! and to control its music, sound, screen and slides. One phone at a time:
 //! the QR code holds a key that works once, and the phone gets in only after a person here agrees to its code.
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
@@ -30,6 +31,10 @@ pub struct Hooks {
     pub changed: Box<dyn Fn() + Send + Sync>,
     pub text: Box<dyn Fn(&str) + Send + Sync>,
     pub saved: Box<dyn Fn(&Path) + Send + Sync>,
+    /// What plays, how loud and how bright, for the remote.
+    pub playing: Box<dyn Fn() -> serde_json::Value + Send + Sync>,
+    /// Does what a button of the remote says; false when there is no such thing.
+    pub act: Box<dyn Fn(&str, u32) -> bool + Send + Sync>,
 }
 
 #[derive(serde::Serialize, Clone)]
@@ -364,7 +369,7 @@ impl Server {
                 return json(&mut stream, serde_json::json!({ "code": phone.code }));
             }
             let sent: Vec<_> = self.state().sent.iter().map(|i| serde_json::json!({ "id": i.id, "name": i.name, "size": i.size, "file": i.path.is_some() })).collect();
-            return json(&mut stream, serde_json::json!({ "sent": sent }));
+            return json(&mut stream, serde_json::json!({ "sent": sent, "now": (self.hooks.playing)() }));
         }
         if !phone.allowed {
             return refuse(&mut stream, "403 Forbidden");
@@ -398,6 +403,17 @@ impl Server {
                         json(&mut stream, serde_json::json!({}));
                     }
                     Err(_) => refuse(&mut stream, "507 Insufficient Storage"),
+                }
+            }
+            ("POST", "/do") => {
+                let mut text = String::new();
+                if body.take(64).read_to_string(&mut text).is_err() {
+                    return;
+                }
+                let (what, value) = text.split_once(' ').unwrap_or((&text, "0"));
+                match value.parse::<u32>() {
+                    Ok(value) if (self.hooks.act)(what, value.min(100)) => json(&mut stream, serde_json::json!({})),
+                    _ => refuse(&mut stream, "400 Bad Request"),
                 }
             }
             _ => refuse(&mut stream, "404 Not Found"),
@@ -482,7 +498,7 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("portik-phone-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
-        let hooks = Hooks { random, folder: folder.clone(), changed: Box::new(|| {}), text: Box::new(|_| {}), saved: Box::new(|_| {}) };
+        let hooks = Hooks { random, folder: folder.clone(), changed: Box::new(|| {}), text: Box::new(|_| {}), saved: Box::new(|_| {}), playing: Box::new(|| serde_json::json!({ "volume": 40 })), act: Box::new(|what, value| what == "volume" && value <= 100) };
         (Server::open(Ipv4Addr::LOCALHOST, "<script nonce=\"{{nonce}}\"></script>".into(), hooks).unwrap(), folder)
     }
 
@@ -524,6 +540,7 @@ mod tests {
         assert_eq!(ask(&s, "POST /text", &key, b"x").0, 403);
         assert_eq!(ask(&s, "POST /file?name=x.txt", &key, b"x").0, 403);
         assert_eq!(ask(&s, &file, "", b"").0, 403);
+        assert_eq!(ask(&s, "POST /do", &key, b"volume 10").0, 403);
         let waiting: serde_json::Value = serde_json::from_slice(&ask(&s, "GET /state", &key, b"").1).unwrap();
         assert!(waiting["sent"].is_null());
         s.answer(true);
@@ -567,6 +584,20 @@ mod tests {
         assert_eq!(ask(&s, "POST /text", &key, "selam ğ".as_bytes()).0, 200);
         assert_eq!(s.view().got[0].name, "selam ğ");
         assert_eq!(ask(&s, "POST /text", &key, &vec![b'x'; TEXT_MAX as usize + 1]).0, 413);
+        s.close();
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn the_remote_does_only_what_it_knows() {
+        let (s, folder) = server("remote");
+        let key = enter(&s);
+        s.answer(true);
+        let state: serde_json::Value = serde_json::from_slice(&ask(&s, "GET /state", &key, b"").1).unwrap();
+        assert_eq!(state["now"]["volume"], 40);
+        for (body, status) in [("volume 10", 200), ("volume 900", 200), ("volume -1", 400), ("volume", 200), ("shutdown", 400), ("", 400)] {
+            assert_eq!(ask(&s, "POST /do", &key, body.as_bytes()).0, status, "{body}");
+        }
         s.close();
         let _ = std::fs::remove_dir_all(folder);
     }

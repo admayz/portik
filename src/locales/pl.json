@@ -778,7 +778,7 @@
   "phone.scan": "Zeskanuj aparatem telefonu",
   "phone.network": "Oba urządzenia muszą być w tej samej sieci.",
   "phone.firewall": "Jeśli strona się nie otwiera, zaakceptuj prośbę Zapory Windows.",
-  "phone.asks": "{name} chce się połączyć. Zezwól, jeśli telefon pokazuje tę liczbę:",
+  "phone.asks": "{name} chce się połączyć i sterować komputerem. Zezwól, jeśli telefon pokazuje tę liczbę:",
   "phone.allow": "Zezwól",
   "phone.deny": "Odrzuć",
   "phone.files": "Wybierz pliki",
@@ -804,5 +804,18 @@
   "phone.page.failed": "Nie udało się wysłać",
   "phone.page.copy": "Kopiuj",
   "phone.page.copied": "Skopiowano",
-  "phone.page.get": "Pobierz"
+  "phone.page.get": "Pobierz",
+  "phone.page.files": "Pliki",
+  "phone.page.remote": "Pilot",
+  "phone.page.play": "Odtwórz lub wstrzymaj",
+  "phone.page.previous": "Poprzedni utwór",
+  "phone.page.next": "Następny utwór",
+  "phone.page.volume": "Głośność",
+  "phone.page.mute": "Wycisz lub włącz dźwięk",
+  "phone.page.brightness": "Jasność",
+  "phone.page.silence": "Nic nie gra",
+  "phone.page.slides": "Prezentacja",
+  "phone.page.slideBack": "Wstecz",
+  "phone.page.slideNext": "Następny slajd",
+  "phone.page.slideEnd": "Zakończ pokaz"
 }

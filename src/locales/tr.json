@@ -793,7 +793,7 @@
   "phone.scan": "Telefonunun kamerasıyla okut",
   "phone.network": "İkisi de aynı ağda olmalı.",
   "phone.firewall": "Sayfa açılmazsa Windows güvenlik duvarının sorduğu izni ver.",
-  "phone.asks": "{name} bağlanmak istiyor. Telefonda bu sayı yazıyorsa izin ver:",
+  "phone.asks": "{name} bağlanmak ve bilgisayarı kumanda etmek istiyor. Telefonda bu sayı varsa izin ver:",
   "phone.allow": "İzin ver",
   "phone.deny": "Reddet",
   "phone.files": "Dosya seç",
@@ -819,5 +819,18 @@
   "phone.page.failed": "Gönderilemedi",
   "phone.page.copy": "Kopyala",
   "phone.page.copied": "Kopyalandı",
-  "phone.page.get": "İndir"
+  "phone.page.get": "İndir",
+  "phone.page.files": "Dosyalar",
+  "phone.page.remote": "Kumanda",
+  "phone.page.play": "Oynat ya da duraklat",
+  "phone.page.previous": "Önceki şarkı",
+  "phone.page.next": "Sonraki şarkı",
+  "phone.page.volume": "Ses",
+  "phone.page.mute": "Sesi kapat ya da aç",
+  "phone.page.brightness": "Parlaklık",
+  "phone.page.silence": "Çalan bir şey yok",
+  "phone.page.slides": "Sunum",
+  "phone.page.slideBack": "Geri",
+  "phone.page.slideNext": "Sonraki slayt",
+  "phone.page.slideEnd": "Sunumu bitir"
 }

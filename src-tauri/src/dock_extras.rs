@@ -129,7 +129,7 @@ pub fn get_virtual_desktops() -> Desktops {
     Desktops { count, current }
 }
 
-fn send_combo(keys: &[windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY]) {
+pub fn send_combo(keys: &[windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY]) {
     use windows::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, KEYBD_EVENT_FLAGS};
     let ev = |vk, up: bool| INPUT {
         r#type: INPUT_KEYBOARD,

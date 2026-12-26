@@ -77,6 +77,7 @@ Diğer sayfalar: **Özet**, **Raf** ve **Bildirimler**; hepsi aşağıda.
 
 - **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, pil tasarrufu, telefon, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
 - **Telefona aktar:** Denetim Merkezi'ndeki telefon düğmesi bir QR kod açar. Telefonun kamerasıyla okutun, iki ekrandaki sayı aynıysa bilgisayardan izin verin; iki yöne de dosya ve yazı gider. Telefonda uygulama gerekmez, ikisi aynı ağda olmalı. Gelen dosyalar İndirilenler'e, yazılar panoya gider. İnternete bir şey yüklenmez; aktarım şifresizdir, ortak Wi-Fi'de gizli dosya göndermeyin.
+- **Telefon kumandası:** aynı sayfanın Kumanda sekmesi şarkıyı, sesi, parlaklığı ve sunum slaytlarını yönetir. Slayt düğmeleri öndeki pencereye Page Up, Page Down ve Esc gönderir.
 - **Özet:** saat, hava durumu, pil, 48 saat içindeki sıradaki etkinlik ve hemen yazılabilen bir **hızlı not**.
 - **Sistem:** CPU, ekran kartı, RAM ve ağ, küçük grafikleriyle. NVIDIA kartlarda sıcaklık ve ekran belleği de görünür.
 - **Müzik:** oynat, geç, sar; birden çok kaynaktan birini seç; oynatıcının penceresini aç. Kapağa tıklayınca büyük ve küçük düzen arasında geçer. Müzik başlayınca sayfa kendiliğinden öne gelir, durunca eskisine döner. Şarkı sözleri çalan satırla akar; altında Türkçe çevirisi gösterilebilir.

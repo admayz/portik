@@ -778,7 +778,7 @@
   "phone.scan": "Scannez avec l'appareil photo du téléphone",
   "phone.network": "Les deux doivent être sur le même réseau.",
   "phone.firewall": "Si la page ne s'ouvre pas, acceptez la demande du pare-feu Windows.",
-  "phone.asks": "{name} veut se connecter. Autorisez si le téléphone affiche ce nombre :",
+  "phone.asks": "{name} veut se connecter et contrôler l'ordinateur. Autorisez si le téléphone affiche ce nombre :",
   "phone.allow": "Autoriser",
   "phone.deny": "Refuser",
   "phone.files": "Choisir des fichiers",
@@ -804,5 +804,18 @@
   "phone.page.failed": "Échec de l'envoi",
   "phone.page.copy": "Copier",
   "phone.page.copied": "Copié",
-  "phone.page.get": "Télécharger"
+  "phone.page.get": "Télécharger",
+  "phone.page.files": "Fichiers",
+  "phone.page.remote": "Télécommande",
+  "phone.page.play": "Lecture ou pause",
+  "phone.page.previous": "Titre précédent",
+  "phone.page.next": "Titre suivant",
+  "phone.page.volume": "Volume",
+  "phone.page.mute": "Couper ou rétablir le son",
+  "phone.page.brightness": "Luminosité",
+  "phone.page.silence": "Aucune lecture",
+  "phone.page.slides": "Diaporama",
+  "phone.page.slideBack": "Retour",
+  "phone.page.slideNext": "Diapo suivante",
+  "phone.page.slideEnd": "Terminer le diaporama"
 }
