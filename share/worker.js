@@ -51,8 +51,8 @@ export default {
       if (!size) return text("empty", 400);
       if (size > MAX_FILE) return text("too big", 413);
       const name = (url.searchParams.get("name") || "").replace(/[\u0000-\u001f\u007f\\/:*?"<>|]/g, "_").replace(/^\.+/, "");
-      const short = [...name].slice(-120).join("") || "dosya"; // by characters, never half an emoji;
-      const key = `${days}/${random()}/${name}`;
+      const short = [...name].slice(-120).join("") || "dosya"; // by characters, never half an emoji
+      const key = `${days}/${random()}/${short}`;
       await env.BUCKET.put(key, request.body, { customMetadata: expiry(days) }); // streamed, not held in memory
       return Response.json({ url: link(url.origin, key) });
     }
