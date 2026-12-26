@@ -1,10 +1,12 @@
 import { emit } from "@tauri-apps/api/event";
-import { Compass, FlaskConical, RefreshCw, FileDown, Upload, RotateCcw, Trash2 } from "lucide-react";
+import { Compass, Download, FlaskConical, RefreshCw, FileDown, Upload, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { SettingRow } from "./SettingRow";
 import { useT } from "../i18n";
 
 interface AboutTabProps {
   appVersion: string;
+  autoUpdate: boolean;
+  toggleAutoUpdate: () => void;
   prereleaseChannel: boolean;
   togglePrereleaseChannel: () => void;
   updateStatus: string;
@@ -20,10 +22,13 @@ interface AboutTabProps {
   uninstallStatus: string;
   uninstallError?: string;
   handleUninstallPortik: () => void;
+  onOpenWhatsNew: () => void;
 }
 
 export function AboutTab({
   appVersion,
+  autoUpdate,
+  toggleAutoUpdate,
   prereleaseChannel,
   togglePrereleaseChannel,
   updateStatus,
@@ -39,6 +44,7 @@ export function AboutTab({
   uninstallStatus,
   uninstallError,
   handleUninstallPortik,
+  onOpenWhatsNew,
 }: AboutTabProps) {
   const t = useT();
 
@@ -137,6 +143,13 @@ export function AboutTab({
 
       <div className="setting-group-label">{t("about.updates.group")}</div>
       <div className="setting-group">
+        <SettingRow icon={Download} label={t("about.autoUpdate")} desc={t("about.autoUpdate.desc")}>
+          <label className="toggle-switch">
+            <input type="checkbox" checked={autoUpdate} onChange={toggleAutoUpdate} />
+            <span className="slider"></span>
+          </label>
+        </SettingRow>
+
         <SettingRow icon={FlaskConical} label={t("about.prerelease")} desc={t("about.prerelease.desc")}>
           <label className="toggle-switch">
             <input type="checkbox" checked={prereleaseChannel} onChange={togglePrereleaseChannel} />
@@ -149,9 +162,9 @@ export function AboutTab({
           label={getUpdateLabel()}
           desc={getUpdateDesc()}
           action
-          divider={false}
           onClick={() => (updateStatus === "available" ? installUpdate() : checkForUpdates())}
         />
+        <SettingRow icon={Sparkles} label={t("about.whatsNew")} desc={t("about.whatsNew.desc")} action divider={false} onClick={onOpenWhatsNew} />
       </div>
 
       <div className="setting-group-label setting-group-label--spaced">

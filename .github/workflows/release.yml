@@ -1,26 +1,89 @@
 name: Release
 
+# When the tests of main pass and its version has not been published yet, it is published.
+# The very first release is started by hand. See docs/releasing.md.
 on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Trial: build and try the update, publish nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.dry_run && github.run_id || 'main' }}
+  cancel-in-progress: false
 
 jobs:
-  release:
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [windows-latest]
-
-    concurrency:
-      group: release-${{ github.ref }}
-      cancel-in-progress: false
-
-    runs-on: ${{ matrix.platform }}
+  plan:
+    name: Is there a new version?
+    # A fork can have a branch called main too, and its test runs end up here as well
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
-      contents: write
-
+      contents: read
+      actions: read
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      version: ${{ steps.plan.outputs.version }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      commit: ${{ steps.plan.outputs.commit }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          COMMIT=$(git rev-parse HEAD)
+          VERSION=$(jq -r .version package.json)
+          PRERELEASE=$(jq -r --arg v "$VERSION" 'any(.[]; .version == $v and .prerelease == true)' src/changelog.json)
+          PUBLISHED=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft | not) | .tag_name')
+          PUBLISH=true
+          if [ "$DRY_RUN" = "true" ]; then
+            REASON="Trial of v$VERSION, nothing is published."
+          elif grep -qxF "v$VERSION" <<< "$PUBLISHED"; then
+            PUBLISH=false
+            REASON="v$VERSION is already published. Raise the version to publish a new one."
+          elif [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
+            REASON="Publishing v$VERSION."
+            if [ -z "$PUBLISHED" ]; then PUBLISH=false; REASON="The first release is started by hand."; fi
+          else
+            REASON="Publishing v$VERSION."
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::Releases are made from main."; exit 1; fi
+            RESULT=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs?head_sha=$COMMIT&event=push" --jq '.workflow_runs[0] | .conclusion // .status // "missing"')
+            if [ "$RESULT" != "success" ]; then echo "::error::The tests of main are not green ($RESULT)."; exit 1; fi
+          fi
+          echo "$REASON" | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "publish=$PUBLISH"; echo "version=$VERSION"; echo "prerelease=$PRERELEASE"; echo "commit=$COMMIT"; } >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Build and publish
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
           fetch-depth: 0
 
       - name: Setup Bun
@@ -43,180 +106,39 @@ jobs:
             src-tauri
             installer-app/src-tauri
 
-      - name: Verify version matches tag
-        shell: bash
-        run: |
-          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
-            echo "::error::This workflow must run on a version tag (e.g. v3.8.7)."
-            exit 1
-          fi
-
-          VERSION="${GITHUB_REF_NAME#v}"
-          if [[ $VERSION =~ ^[0-9]+\.[0-9]+$ ]]; then
-            VERSION="$VERSION.0"
-          fi
-
-          PKG_VERSION=$(bun -e "console.log(JSON.parse(require('fs').readFileSync('package.json','utf8')).version)")
-          CONF_VERSION=$(bun -e "console.log(JSON.parse(require('fs').readFileSync('src-tauri/tauri.conf.json','utf8')).version)")
-          CARGO_VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -n 1)
-          INSTALLER_PKG_VERSION=$(bun -e "console.log(JSON.parse(require('fs').readFileSync('installer-app/package.json','utf8')).version)")
-          INSTALLER_CONF_VERSION=$(bun -e "console.log(JSON.parse(require('fs').readFileSync('installer-app/src-tauri/tauri.conf.json','utf8')).version)")
-          INSTALLER_CARGO_VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' installer-app/src-tauri/Cargo.toml | head -n 1)
-
-          echo "Tag: $VERSION | package.json: $PKG_VERSION | tauri.conf.json: $CONF_VERSION | Cargo.toml: $CARGO_VERSION"
-          echo "installer-app -- package.json: $INSTALLER_PKG_VERSION | tauri.conf.json: $INSTALLER_CONF_VERSION | Cargo.toml: $INSTALLER_CARGO_VERSION"
-
-          if [ "$PKG_VERSION" != "$VERSION" ] || [ "$CONF_VERSION" != "$VERSION" ] || [ "$CARGO_VERSION" != "$VERSION" ] || \
-             [ "$INSTALLER_PKG_VERSION" != "$VERSION" ] || [ "$INSTALLER_CONF_VERSION" != "$VERSION" ] || [ "$INSTALLER_CARGO_VERSION" != "$VERSION" ]; then
-            echo "::error::Version files do not match tag $VERSION. Run 'bun run bump $VERSION' and commit before tagging."
-            exit 1
-          fi
-
-      - name: Generate release notes
-        id: notes
-        shell: bash
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          VERSION="${TAG#v}"
-          # Random, so no line of a commit message can end the output early
-          DELIM="EOF_$(openssl rand -hex 16)"
-          PREV_TAG=$(git tag --sort=-version:refname | grep '^v' | sed -n '2p')
-          if [ -n "$PREV_TAG" ]; then
-            RANGE="${PREV_TAG}..HEAD"
-          else
-            RANGE="HEAD"
-          fi
-          COMMIT_COUNT=$(git rev-list --count --no-merges "$RANGE")
-
-          COMPARE=""
-          if [ -n "$PREV_TAG" ]; then
-            COMPARE=$(printf "\n\n**Full Changelog**: https://github.com/%s/compare/%s...%s" "$GITHUB_REPOSITORY" "$PREV_TAG" "$TAG")
-          fi
-
-          HEAD_BODY=$(git log -1 --pretty=format:"%b" --no-merges)
-          if [ "$COMMIT_COUNT" -eq 1 ] || printf "%s" "$HEAD_BODY" | grep -qE "^(### |What's New:?$|Improvements:?$|Changed:?$|Bug Fixes:?$)"; then
-            BODY=$(git log "$RANGE" -1 --pretty=format:"%b" --no-merges)
-            if [ -z "$(printf "%s" "$BODY" | tr -d "[:space:]")" ]; then
-              BODY=$(git log "$RANGE" -1 --pretty=format:"%s" --no-merges)
-            fi
-            BODY=$(printf "%s" "$BODY" | sed -E "s/^(What's New|Improvements|Changed|Bug Fixes|Other):?$/### \1/")
-            NOTES=$(printf "%s%s\n" "$BODY" "$COMPARE")
-            echo "body<<$DELIM" >> "$GITHUB_OUTPUT"
-            echo "$NOTES" >> "$GITHUB_OUTPUT"
-            echo "$DELIM" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          COMMITS=$(git log "$RANGE" --pretty=format:"%s" --no-merges)
-
-          FEATURES=""
-          FIXES=""
-          OTHER=""
-          while IFS= read -r line; do
-            [ -z "$line" ] && continue
-            if [[ "$line" =~ ^feat[\(:] ]]; then
-              FEATURES+=$(printf "\n- %s" "${line#*: }")
-            elif [[ "$line" =~ ^fix[\(:] ]]; then
-              FIXES+=$(printf "\n- %s" "${line#*: }")
-            else
-              OTHER+=$(printf "\n- %s" "$line")
-            fi
-          done <<< "$COMMITS"
-
-          NOTES=""
-          if [ -n "$FEATURES" ]; then
-            NOTES+=$(printf "\n\n### What's New%s\n" "$FEATURES")
-          fi
-          if [ -n "$FIXES" ]; then
-            NOTES+=$(printf "\n\n### Bug Fixes%s\n" "$FIXES")
-          fi
-          if [ -n "$OTHER" ]; then
-            NOTES+=$(printf "\n\n### Other%s\n" "$OTHER")
-          fi
-          NOTES=$(printf "%s%s\n" "$NOTES" "$COMPARE" | sed '/./,$!d')
-          echo "body<<$DELIM" >> "$GITHUB_OUTPUT"
-          echo "$NOTES" >> "$GITHUB_OUTPUT"
-          echo "$DELIM" >> "$GITHUB_OUTPUT"
-
-      - name: Install frontend dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Build Tauri App
-        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
+      # Uploads everything to a draft and publishes it last, so nobody is offered a half-uploaded release
+      - name: Build and publish
+        shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "Portik ${{ github.ref_name }}"
-          releaseBody: ${{ steps.notes.outputs.body }}
-          releaseDraft: false
-          prerelease: false
-          includeUpdaterJson: true
-          updaterJsonPreferNsis: true
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+          VERSION: ${{ needs.plan.outputs.version }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: ./scripts/release.ps1 -Version $env:VERSION -DryRun:($env:DRY_RUN -eq "true") -Prerelease:($env:PRERELEASE -eq "true")
 
-      # The NSIS installer only feeds the updater, so it gets a name that does not look like the installer
-      - name: Rename the updater installer
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          OLD="portik_${VERSION}_x64-setup.exe"
-          NEW="portik_${VERSION}_x64-updater.exe"
-          mkdir -p updater-rename
-          gh release download "$GITHUB_REF_NAME" -p "$OLD" -p latest.json -D updater-rename --clobber
-          mv "updater-rename/$OLD" "updater-rename/$NEW"
-          sed -i "s|$OLD|$NEW|g" updater-rename/latest.json
-          grep -q "$NEW" updater-rename/latest.json
-          gh release upload "$GITHUB_REF_NAME" "updater-rename/$NEW" updater-rename/latest.json --clobber
-          gh release delete-asset "$GITHUB_REF_NAME" "$OLD" -y
-
-      # tauri-action only uploads the NSIS installer (which now offers a
-      # "just me" / "all users" choice via installMode: "both" in
-      # tauri.conf.json). This adds a second, install-free artifact — the raw
-      # compiled exe, zipped — for people who just want to run it without
-      # installing anything.
-      - name: Package portable build
-        shell: bash
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          cd src-tauri/target/release
-          7z a "portik-${VERSION}-portable-windows-x64.zip" portik.exe
-          mv "portik-${VERSION}-portable-windows-x64.zip" "$GITHUB_WORKSPACE/"
-
-      - name: Upload portable build to release
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          gh release upload "$GITHUB_REF_NAME" "portik-${VERSION}-portable-windows-x64.zip" --clobber
-
-      # The NSIS installer above exists only to feed the silent auto-updater
-      # (tauri-plugin-updater only recognizes NSIS/MSI artifacts). This custom
-      # installer-app/ build is the actual thing people download and run —
-      # see installer-app/README.md for why the two are separate.
-      - name: Package installer payload
+      # The same command line the updater uses, over an "installed" copy with a space in its path
+      - name: Try the update installer
+        if: ${{ inputs.dry_run }}
         shell: pwsh
         run: |
-          Compress-Archive -Path "src-tauri/target/release/portik.exe" -DestinationPath "installer-app/src-tauri/payload.zip" -Force
+          $dir = Join-Path $env:LOCALAPPDATA "Programs\Portik Trial"
+          New-Item -ItemType Directory $dir -Force | Out-Null
+          Set-Content (Join-Path $dir "portik.exe") "old version"
+          Set-Content (Join-Path $dir ".install-scope") "user" -NoNewline
+          $setup = (Get-Item release/portik_*-updater.exe).FullName
+          $run = Start-Process $setup -ArgumentList "/S /UPDATE /CURRENTUSER /D=$dir" -PassThru -Wait
+          Get-ChildItem $dir -Force | Format-Table Name, Length
+          $new = (Get-FileHash src-tauri/target/release/portik.exe).Hash
+          $installed = (Get-FileHash (Join-Path $dir "portik.exe")).Hash
+          if ($run.ExitCode -ne 0 -or $installed -ne $new) { throw "The update did not replace portik.exe (exit code $($run.ExitCode))." }
+          if ((Get-Content (Join-Path $dir ".install-scope")) -ne "user") { throw "The update changed the install scope." }
 
-      - name: Install installer-app dependencies
-        working-directory: installer-app
-        run: npm ci
-
-      - name: Build custom installer
-        working-directory: installer-app
-        run: npm run tauri build -- --no-bundle
-
-      - name: Rename and upload custom installer
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          OUT="Portik-Setup-${VERSION}.exe"
-          cp "installer-app/src-tauri/target/release/portik-installer.exe" "$OUT"
-          gh release upload "$GITHUB_REF_NAME" "$OUT" --clobber
+      - name: Keep the trial's files
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: portik-trial
+          path: release
+          retention-days: 3
