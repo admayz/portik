@@ -109,7 +109,7 @@ export function useFocus() {
 /* ── Network rate ─────────────────────────────────────────────────── */
 
 export const fmtRate = (bps: number) =>
-  bps >= 1048576 ? `${(bps / 1048576).toFixed(1).replace(".", ",")} MB/s` : `${Math.round(bps / 1024)} KB/s`;
+  bps >= 1048576 ? `${(bps / 1048576).toFixed(1).replace(".", ",")} MB/sn` : `${Math.round(bps / 1024)} KB/sn`;
 
 /** Download/upload rate, shown only while something is actually moving. */
 export function useNetRate() {

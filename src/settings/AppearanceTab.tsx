@@ -4,7 +4,7 @@ import { Palette, Droplet, Contrast, Droplets, Sun, Square, Maximize2, Layers, S
 import { SettingRow } from "./SettingRow";
 import { SettingSection } from "./SettingSection";
 import { Dropdown } from "./Dropdown";
-import { useT } from "../i18n";
+import { percent, useT } from "../i18n";
 import { WindowsAccentSync } from "./WindowsAccentSync";
 import { GlassWallpaper } from "./GlassWallpaper";
 import { WinterTheme } from "./WinterTheme";
@@ -289,7 +289,7 @@ export function AppearanceTab({
             >
               —
             </button>
-            <span className="scale-display-value">{Math.round(scale * 100)}%</span>
+            <span className="scale-display-value">{percent(Math.round(scale * 100))}</span>
             <button
               onClick={() => handleScaleChange(Math.min(1.3, parseFloat((scale + 0.1).toFixed(1))))}
               disabled={scale >= 1.3}

@@ -373,6 +373,8 @@
   "common.ago.now": "gerade eben",
   "common.ago.minutes": "vor {count} Min.",
   "common.ago.hours": "vor {count} Std.",
+  "common.unit.min": "Min.",
+  "common.unit.hour": "Std.",
   "common.ago.days": "vor {count} T.",
   "calsync.sourceOne": "{count} Quelle",
   "calsync.sourceMany": "{count} Quellen",

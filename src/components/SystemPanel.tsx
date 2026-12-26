@@ -1,3 +1,4 @@
+import { percent } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 
@@ -20,14 +21,14 @@ function Card({ label, color, value, unit, sub, children }: { label: string; col
   return (
     <div className="sys-card">
       <span className="sys-label" style={{ color }}>{label}</span>
-      <div className="sys-value">{value}{unit && <small>{unit}</small>}</div>
+      <div className="sys-value">{unit === "%" ? percent(value) : <>{value}{unit && <small>{unit}</small>}</>}</div>
       <div className="sys-sub">{sub}</div>
       {children}
     </div>
   );
 }
 
-const rate = (b: number) => (b >= 1048576 ? { v: (b / 1048576).toFixed(1), u: "MB/s" } : { v: String(Math.round(b / 1024)), u: "KB/s" });
+const rate = (b: number) => (b >= 1048576 ? { v: (b / 1048576).toFixed(1), u: "MB/sn" } : { v: String(Math.round(b / 1024)), u: "KB/sn" });
 
 export function SystemPanel({ cpu, ram, ramTotal, gpu, cpuHist, ramHist, gpuHist, netDown, netUp }: {
   cpu: number; ram: number; ramTotal: number; gpu: number | null; cpuHist: number[]; ramHist: number[]; gpuHist: number[]; diskFreeGb: number; netUp: number; netDown: number;
@@ -58,7 +59,7 @@ export function SystemPanel({ cpu, ram, ramTotal, gpu, cpuHist, ramHist, gpuHist
       <Card label="RAM" color="#a78bfa" value={used ? used.toFixed(1) : String(Math.round(ram))} unit={used ? "GB" : "%"} sub={ramTotal ? `/ ${Math.round(ramTotal)} GB` : " "}>
         <Spark data={ramHist} color="#a78bfa" />
       </Card>
-      <Card label="NETWORK" color="#f59e0b" value={d.v} unit={d.u} sub={`↑ ${rate(netUp).v} ${rate(netUp).u}`}>
+      <Card label="Ağ" color="#f59e0b" value={d.v} unit={d.u} sub={`↑ ${rate(netUp).v} ${rate(netUp).u}`}>
         <Spark data={netHist} color="#f59e0b" max={Math.max(...netHist, 100 * 1024)} />
       </Card>
     </div>

@@ -373,6 +373,8 @@
   "common.ago.now": "przed chwilą",
   "common.ago.minutes": "{count} min temu",
   "common.ago.hours": "{count} godz. temu",
+  "common.unit.min": "min",
+  "common.unit.hour": "godz.",
   "common.ago.days": "{count} dn. temu",
   "calsync.sourceOne": "{count} źródło",
   "calsync.sourceMany": "źródła: {count}",

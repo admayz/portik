@@ -323,6 +323,8 @@
   "common.ago.now": "az önce",
   "common.ago.minutes": "{count} dk önce",
   "common.ago.hours": "{count} sa önce",
+  "common.unit.min": "dk",
+  "common.unit.hour": "sa",
   "common.ago.days": "{count} g önce",
   "calsync.sourceOne": "{count} kaynak",
   "calsync.sourceMany": "{count} kaynak",

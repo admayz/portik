@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { duration, t } from "./i18n";
 
 export const DEFAULT_DUAL_CLOCK_ZONE = "UTC";
 
@@ -93,7 +93,7 @@ export function zoneDifferenceLabel(zone: string, date = new Date()): string {
     const diff = zoneOffsetMinutes(date, zone) - zoneOffsetMinutes(date);
     if (diff === 0) return t("dualClock.sameTime");
     const abs = Math.abs(diff);
-    const amount = `${Math.floor(abs / 60)}h${abs % 60 ? ` ${abs % 60}m` : ""}`;
+    const amount = duration(abs);
     return t(diff > 0 ? "dualClock.ahead" : "dualClock.behind", { amount });
   } catch {
     return "";

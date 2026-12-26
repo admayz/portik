@@ -94,6 +94,20 @@ export function dateLocale(): string {
   return resolve(readPreference());
 }
 
+/** A percentage the way the chosen language writes it: %62, 62%, 62 %. */
+export function percent(value: number | string): string {
+  const lang = resolve(readPreference());
+  if (!["en", "zh", "ar"].includes(lang)) value = String(value).replace(".", ",");
+  return lang === "tr" ? `%${value}` : ["de", "es", "fr"].includes(lang) ? `${value}\u00a0%` : `${value}%`;
+}
+
+/** "1 sa 5 dk", "45 min": a length of time in the chosen language. */
+export function duration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return [h > 0 && `${h} ${t("common.unit.hour")}`, (m > 0 || h === 0) && `${m} ${t("common.unit.min")}`].filter(Boolean).join(" ");
+}
+
 /** Weekday names starting on the given day (0 is Sunday). */
 export function weekdayNames(width: "short" | "narrow", weekStart = 0): string[] {
   return Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + ((i + weekStart) % 7)).toLocaleDateString(dateLocale(), { weekday: width }));

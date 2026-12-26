@@ -373,6 +373,8 @@
   "common.ago.now": "ahora mismo",
   "common.ago.minutes": "hace {count} min",
   "common.ago.hours": "hace {count} h",
+  "common.unit.min": "min",
+  "common.unit.hour": "h",
   "common.ago.days": "hace {count} d",
   "calsync.sourceOne": "{count} fuente",
   "calsync.sourceMany": "{count} fuentes",

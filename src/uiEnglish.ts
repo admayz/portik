@@ -514,6 +514,12 @@ Kural ekle ~ Add rule
 parça ~ parts
 Kuralı sil ~ Delete rule
 Bugün ~ Today
+Bugün {} ~ Today {}
+{} sonra yenilenir ~ resets in {}
+{} g {} sa ~ {} d {} h
+ortalama FPS ~ average FPS
+{}/{} çalışıyor ~ {}/{} running
+durdu ~ stopped
 Toplam ~ Total
 Debrid hesapları ve gelişmiş ayarlar (MDM penceresi) ~ Debrid accounts and advanced settings (MDM window)
 Otomatik VirusTotal ~ Automatic VirusTotal
@@ -952,8 +958,8 @@ export function english(text: string, depth = 0): string {
       break;
     }
   }
-  // Speeds sit inside longer lines.
-  return (out === undefined ? text : text.replace(trimmed, () => out)).replace(/([KMG]?B)\/sn\b/g, "$1/s");
+  // Speeds and percentages (%62) sit inside longer lines.
+  return (out === undefined ? text : text.replace(trimmed, () => out)).replace(/([KMG]?B)\/sn\b/g, "$1/s").replace(/(?<![\w%/=&?])%(\d+(?:[.,]\d+)?)(?!\w)/g, "$1%");
 }
 
 const ATTRIBUTES = ["title", "placeholder", "aria-label", "alt"];
