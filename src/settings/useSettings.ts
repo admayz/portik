@@ -239,7 +239,7 @@ export function useSettings() {
   const [lowBatteryThreshold, setLowBatteryThreshold] = useState(20);
   const [hasBattery, setHasBattery] = useState(() => localStorage.getItem("portik-has-battery") !== "false");
   const [updateStatus, setUpdateStatus] = useState<
-    "idle" | "checking" | "available" | "uptodate" | "error" | "downloading" | "installing"
+    "idle" | "checking" | "available" | "uptodate" | "error" | "installerror" | "downloading" | "installing"
   >("idle");
   const [updateVersion, setUpdateVersion] = useState("");
   const [appVersion, setAppVersion] = useState("");
@@ -611,7 +611,7 @@ export function useSettings() {
       setUpdateStatus("idle");
     } catch (e) {
       console.error(e);
-      setUpdateStatus("error");
+      setUpdateStatus("installerror");
     }
   };
 

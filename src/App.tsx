@@ -1354,8 +1354,8 @@ function App() {
     const modes: ('command-center' | 'status' | 'system' | 'music' | 'lyrics' | 'calendar' | 'shelf' | 'notifications' | 'apps' | 'clipboard')[] = panelOrder
       ? [...panelOrder]
       : musicBeforeStatus
-        ? ['command-center', 'music', 'status', 'system', 'calendar', 'shelf', 'notifications', 'apps']
-        : ['command-center', 'status', 'system', 'music', 'calendar', 'shelf', 'notifications', 'apps'];
+        ? ['command-center', 'music', 'status', 'system', 'calendar', 'shelf', 'notifications', 'apps', 'clipboard']
+        : ['command-center', 'status', 'system', 'music', 'calendar', 'shelf', 'notifications', 'apps', 'clipboard'];
     const noStatusWidgets = !panelStatus;
     return modes.filter(m => {
       if (m === 'status' && noStatusWidgets && portikMode !== 'status') return false;

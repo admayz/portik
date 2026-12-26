@@ -14,6 +14,8 @@ const HOTKEYS: [(i32, &str, &str); 2] = [
     (2, "portik-notch-cycle-hotkey", "notch-hotkey-cycle"),
 ];
 const RELOAD: u32 = WM_APP + 1;
+/// The settings page started (wParam 1) or stopped (0) listening for a new shortcut.
+const LISTEN: u32 = WM_APP + 2;
 
 static THREAD_ID: AtomicU32 = AtomicU32::new(0);
 
@@ -121,6 +123,35 @@ fn register(app: &AppHandle, id: i32, setting: &str) {
     }
 }
 
+/// Windows opens the window menu on Alt+Space, so the settings page never sees these: caught here while it listens.
+const SPACE_COMBOS: [(i32, HOT_KEY_MODIFIERS, &str); 4] = [
+    (20, MOD_ALT, "Alt+Space"),
+    (21, HOT_KEY_MODIFIERS(MOD_ALT.0 | MOD_SHIFT.0), "Alt+Shift+Space"),
+    (22, HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_ALT.0), "Ctrl+Alt+Space"),
+    (23, HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_ALT.0 | MOD_SHIFT.0), "Ctrl+Alt+Shift+Space"),
+];
+
+fn listen_for_space(app: &AppHandle, on: bool) {
+    for (id, _, _) in SPACE_COMBOS {
+        let _ = unsafe { UnregisterHotKey(None, id) };
+    }
+    if !on {
+        return apply(app);
+    }
+    // Quick search and the notch shortcuts may hold one of them.
+    for id in [SEARCH.0, HOTKEYS[0].0, HOTKEYS[1].0] {
+        let _ = unsafe { UnregisterHotKey(None, id) };
+    }
+    for (id, mods, _) in SPACE_COMBOS {
+        let _ = unsafe { RegisterHotKey(None, id, mods | MOD_NOREPEAT, VK_SPACE.0 as u32) };
+    }
+}
+
+#[tauri::command]
+pub fn listen_for_shortcut(on: bool) {
+    post(LISTEN, on as usize);
+}
+
 fn apply(app: &AppHandle) {
     for (id, setting, _) in HOTKEYS {
         let _ = unsafe { UnregisterHotKey(None, id) };
@@ -186,11 +217,15 @@ pub fn start(app: AppHandle) {
                     if msg.wParam.0 == CLIPBOARD.0 as usize {
                         crate::clipboard::show(&app);
                     }
+                    if let Some((_, _, spec)) = SPACE_COMBOS.iter().find(|(id, _, _)| *id as usize == msg.wParam.0) {
+                        let _ = app.emit("shortcut-recorded", *spec);
+                    }
                     if let Some((_, _, event)) = HOTKEYS.iter().find(|(id, _, _)| *id as usize == msg.wParam.0) {
                         let _ = app.emit(event, ());
                     }
                 }
                 RELOAD => apply(&app),
+                LISTEN => listen_for_space(&app, msg.wParam.0 != 0),
                 _ => {}
             }
         }
@@ -198,10 +233,14 @@ pub fn start(app: AppHandle) {
 }
 
 pub fn reload() {
+    post(RELOAD, 0);
+}
+
+fn post(message: u32, value: usize) {
     let id = THREAD_ID.load(Ordering::SeqCst);
     if id != 0 {
         unsafe {
-            let _ = PostThreadMessageW(id, RELOAD, WPARAM(0), LPARAM(0));
+            let _ = PostThreadMessageW(id, message, WPARAM(value), LPARAM(0));
         }
     }
 }

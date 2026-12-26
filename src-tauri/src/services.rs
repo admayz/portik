@@ -3046,14 +3046,17 @@ unsafe extern "system" fn cover_scan_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
     use windows::Win32::Foundation::RECT;
     use windows::Win32::Graphics::Dwm::DWMWA_CLOAKED;
     use windows::Win32::Graphics::Gdi::{GetMonitorInfoA, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
-    use windows::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetWindowRect, IsIconic, IsZoomed};
+    use windows::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetWindowRect, IsIconic, IsZoomed, WS_EX_LAYERED, WS_EX_TRANSPARENT};
     let scan = &mut *(lparam.0 as *mut CoverScan);
     if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
         return true.into();
     }
     let mut pid = 0u32;
     GetWindowThreadProcessId(hwnd, Some(&mut pid));
-    if pid == scan.own_pid || (GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW.0) != 0 {
+    let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+    // A see-through layer that lets clicks pass (a screen drawing or recording tool) covers nothing.
+    let click_through = WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0;
+    if pid == scan.own_pid || ex & WS_EX_TOOLWINDOW.0 != 0 || ex & click_through == click_through {
         return true.into();
     }
     let mut cloaked = 0u32;
