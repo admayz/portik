@@ -75,6 +75,10 @@ function fakeTauri({ answers, language }) {
   };
 }
 
+/** Segoe UI's lines are taller than most fonts': off Windows another font stands in, with the same line height. */
+const FONT = process.platform === "win32" ? "" : [[300, "Light"], [400, "Regular"], [600, "SemiBold"], [700, "Bold"]].map(([weight, name]) =>
+  `@font-face { font-family: "Segoe UI Variable Display"; font-weight: ${weight}; src: local("Inter ${name}"), local("Arial"), local("Liberation Sans"); ascent-override: 107.9%; descent-override: 25.1%; line-gap-override: 0%; }`).join("\n");
+
 /** In the page: every visible text that is cut off, outside the card, or under a graph. */
 function findFaults() {
   const faults = new Set();
@@ -140,7 +144,7 @@ async function worker() {
       return json ? route.fulfill({ json, headers: { "access-control-allow-origin": "*" } }) : route.abort();
     });
     await page.goto(`${origin}/widget.html?kind=${kind}&id=t&w=${w}&h=${h}`);
-    await page.addStyleTag({ content: "html { background: #31405e !important; } * { transition: none !important; animation: none !important; }" });
+    await page.addStyleTag({ content: FONT + "html { background: #31405e !important; } * { transition: none !important; animation: none !important; }" });
     await page.waitForSelector(".w-card");
     await page.waitForTimeout(kind === "system" ? 6500 : 700); // the graphs need a second reading
     const faults = [...(await page.evaluate(findFaults)), ...errors];
