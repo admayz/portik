@@ -20,6 +20,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   CloudSun,
+  Leaf,
   BatteryFull,
   Cpu,
   MemoryStick,
@@ -47,6 +48,7 @@ interface WidgetDef {
 
 const WIDGET_DEFS: WidgetDef[] = [
   { id: "weather", icon: CloudSun, color: "#60a5fa" },
+  { id: "air", icon: Leaf, color: "#34d399" },
   { id: "battery", icon: BatteryFull, color: "#4ade80" },
   { id: "cpu", icon: Cpu, color: "#f97316" },
   { id: "ram", icon: MemoryStick, color: "#a78bfa" },

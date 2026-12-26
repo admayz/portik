@@ -13,6 +13,7 @@ import { PlayIcon, PauseIcon, SkipBackIcon, SkipForwardIcon, VolumeLowIcon, Volu
 import { CompactMediaPlayer } from "./CompactMediaPlayer";
 import { artTheme, FALLBACK_THEME, type ArtTheme } from "./music/palette";
 import { useWeather } from "./hooks/useWeather";
+import { useAirQuality } from "./hooks/useAirQuality";
 import { useSettingsSync } from "./hooks/useSettingsSync";
 import { useTrailingThrottle } from "./hooks/useTrailingThrottle";
 import { useCaldav } from "./hooks/useCaldav";
@@ -56,6 +57,7 @@ import { BellRing, Headphones,
   ChevronRight,
   Cpu,
   MemoryStick,
+  Leaf,
   Activity,
   HardDrive,
   ArrowUpDown,
@@ -887,6 +889,8 @@ function App() {
 
   // Weather hook
   const { temperature, weatherCondition, weatherIcon: WeatherIcon, cityName, tempUnit } = useWeather(settingsWeatherEnabled);
+  const air = useAirQuality(settingsWeatherEnabled && isNotchWindow && (portikMode === 'status' || statusWidgets.left.includes("air") || statusWidgets.right.includes("air")));
+  const airText = air && `${t("widgets.air")}: ${t(air.label)} · ${t("air.index")} ${air.aqi}${air.pm25 === null ? "" : ` · PM2.5 ${air.pm25} µg/m³`}`;
 
   const refreshNotchMode = () => {
     invoke<string>('get_notch_mode_for_window').then(setNotchMode).catch(() => {});
@@ -2170,6 +2174,14 @@ function App() {
             <span className="label">{temperature}°{tempUnit === "fahrenheit" ? "F" : "C"}</span>
           </div>
         );
+      case "air":
+        if (!settingsWeatherEnabled || !air) return null;
+        return (
+          <div className="passive-feature" key="air" {...tip(airText ?? undefined)}>
+            <Leaf size={12} strokeWidth={2.2} style={{ color: air.color }} />
+            <span className="label">{air.aqi}</span>
+          </div>
+        );
       case "battery":
         if (!hasBattery) return null;
         return (
@@ -3339,7 +3351,7 @@ function App() {
                   >
                     <SummaryPanel
                       hour12={!timeFormat24h}
-                      weather={settingsWeatherEnabled && temperature !== null ? { temp: `${temperature}°${tempUnit === "fahrenheit" ? "F" : "C"}`, label: conditionLabel(weatherCondition), city: cityName ?? "", Icon: WeatherIcon } : null}
+                      weather={settingsWeatherEnabled && temperature !== null ? { temp: `${temperature}°${tempUnit === "fahrenheit" ? "F" : "C"}`, label: conditionLabel(weatherCondition), city: cityName ?? "", Icon: WeatherIcon, air: air && { text: `${t("widgets.air")}: ${t(air.label)} (${air.aqi})`, tip: airText ?? "", color: air.color } } : null}
                       battery={hasBattery ? { level: batteryLevel, charging: isCharging, text: batteryTooltip(isCharging, batteryLevel, batterySecondsLeft) } : null}
                       events={caldav.events}
                     />

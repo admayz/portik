@@ -82,7 +82,7 @@ Diğer sayfalar: **Özet**, **Raf** ve **Bildirimler**; hepsi aşağıda.
 - **Takvim, zamanlayıcı, kronometre:** ay görünümü ve etkinlikler, hazır ya da elle yazılan süreler, Pomodoro, turlu kronometre. Süre işlerken çentiğin altında ilerleme çizgisi vardır.
 - **Raf:** en çok 10 dosya ya da yazı. Çentiğe sürükleyip bırakın, sonra istediğiniz programa sürükleyin. Çift tık dosyayı açar, yazıya tık kopyalar. Yeni ekran görüntüleri kendiliğinden eklenir. Yeniden başlatınca kalması ayardan açılır.
 - **Bildirimler ve Uygulamalar:** son 20 bildirim ve dock'a sabitlenen uygulamalar.
-- **Kapalı çentikte:** saat, çalan şarkı ve seçtiğiniz göstergeler (hava, pil, CPU, RAM, disk, ağ, ping); istenirse tarih ve ikinci bir saat dilimi. Hızlı aramada kurulan zamanlayıcı ikinci satırda geri sayar.
+- **Kapalı çentikte:** saat, çalan şarkı ve seçtiğiniz göstergeler (hava, hava kalitesi, pil, CPU, RAM, disk, ağ, ping); istenirse tarih ve ikinci bir saat dilimi. Hızlı aramada kurulan zamanlayıcı ikinci satırda geri sayar.
 - **Ayarlanabilenler:** sayfaların sırası ve hangilerinin görüneceği, Denetim Merkezi'nin düzeni, üstüne gelince mi tıklayınca mı açılacağı, sola ya da sağa kaydırma, kenar gecikmesi, tekerleğin yönü, hangi monitörlerde duracağı.
 - **Mod:** *Sabit* hep görünür, *Akıllı* üstüne pencere gelince gizlenir, *Göz Atma* yalnız imleç ekran kenarına gelince çıkar. Dock'ta da aynıdır.
 
@@ -124,7 +124,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 
 **Durum ve paneller**
 
-- **Hava:** saatlik ve günlük tahmin, yağmur uyarısı. **Sanal masaüstleri:** düğmeyle geçiş, `+` ile yenisi.
+- **Hava:** saatlik ve günlük tahmin, yağmur uyarısı, hava kalitesi (Avrupa indeksi: 20'ye kadar iyi, 100'ün üstü aşırı kötü). **Sanal masaüstleri:** düğmeyle geçiş, `+` ile yenisi.
 - **Güç düğmesi:** kilitle, uyku, kapat, yeniden başlat; son ikisi ikinci tıkı bekler.
 - **Durum paneli:** ağ, her monitör için parlaklık, uygulama başına ses, çıkış cihazı seçimi, pil.
 - **Bildirimler:** son 30 bildirim ve görülmeyenlerin sayısı. Portik kapanınca silinir.
@@ -401,7 +401,7 @@ Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda duru
 - **Bağlantı al:** seçtiğiniz görüntü ya da dosya kendi sunucunuza yüklenir; bağlantıyı bilen görebilir.
 - **İndirmeler:** indirdiğiniz sitelere; VirusTotal'a yalnız dosya kodu.
 - **Claude kullanımı:** widget'ı ve penceresi, bu bilgisayardaki Claude Code oturum anahtarını (`~/.claude/.credentials.json`) okur ve limitleri sormak için yalnız Anthropic'e (`api.anthropic.com`) gönderir. Anahtar saklanmaz.
-- **Hava durumu:** konumunuz Open-Meteo'ya gider. Şehir seçmediyseniz konum IP adresinden bulunur: ipapi.co, freeipapi.com, ipwho.is ya da get.geojs.io.
+- **Hava durumu ve hava kalitesi:** konumunuz Open-Meteo'ya gider. Şehir seçmediyseniz konum IP adresinden bulunur: ipapi.co, freeipapi.com, ipwho.is ya da get.geojs.io.
 - **Kur ve piyasa:** open.er-api.com ve CoinGecko'dan okunur.
 - **Takvim eşitleme:** eklediğiniz takvim sunucularına.
 - **Bağlantı denetimi:** internet uyarısı ve ping göstergesi 1.1.1.1, 8.8.8.8 ve www.msftconnecttest.com adreslerine kısa bağlantı kurar; içinde bilgi yoktur.
