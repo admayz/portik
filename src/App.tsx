@@ -1184,10 +1184,31 @@ function App() {
 
   const portikModeRef = useRef(portikMode);
   portikModeRef.current = portikMode;
-  const panelChangedAt = useRef(0);
+  // What the open notch covered just before the last panel change: a shorter panel shrinks away from the pointer.
+  const oldArea = useRef<{ rect: { x: number; y: number; width: number; height: number }; at: number } | null>(null);
   const wasOpen = useRef(false);
-  useLayoutEffect(() => { if (wasOpen.current) panelChangedAt.current = Date.now(); }, [portikMode, askTab]);
-  useLayoutEffect(() => { wasOpen.current = isHovered; }, [isHovered]);
+  useLayoutEffect(() => {
+    if (!wasOpen.current || !portikRef.current) return;
+    const r = portikRef.current.getBoundingClientRect(), pad = 12;
+    oldArea.current = { rect: { x: Math.round(r.x - pad), y: 0, width: Math.round(r.width + pad * 2), height: Math.round(r.bottom + pad) }, at: Date.now() };
+  }, [portikMode, askTab]);
+  useLayoutEffect(() => {
+    wasOpen.current = isHovered;
+    if (!isHovered) { oldArea.current = null; clearTimeout(leftBehindTimer.current); }
+  }, [isHovered]);
+  const leftBehindTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** The notch shrank and the pointer is still where the taller panel was: stay open until it leaves that area too. */
+  const waitForPointer = () => {
+    clearTimeout(leftBehindTimer.current);
+    leftBehindTimer.current = setTimeout(async () => {
+      const area = oldArea.current?.rect;
+      if (!area) return;
+      const near = await invoke<boolean>('pointer_over_notch', { area }).catch(() => false);
+      if (!oldArea.current || portikModeRef.current === 'ask') return; // it came back, or the panel closes itself
+      if (near) waitForPointer();
+      else collapseNotchRef.current();
+    }, 150);
+  };
   const tourLiveRef = useRef({ volume: 0.5, brightness: 50, wifi: false, bluetooth: true, notchMode: 'smart', dockMode: 'smart' });
   tourLiveRef.current = { volume, brightness: currentBrightness, wifi: wifiEnabled, bluetooth: bluetoothEnabled, notchMode, dockMode };
   const tourSnapshotRef = useRef<{ mode: 'music' | 'calendar' | 'command-center' | 'status'; volume: number; brightness: number; wifi: boolean; bluetooth: boolean; notchMode: string; dockMode: string } | null>(null);
@@ -2517,6 +2538,7 @@ function App() {
         onHoverStart={() => {
           clearTimeout(shelfCollapseTimer.current);
           clearTimeout(keyboardCloseTimer.current);
+          clearTimeout(leftBehindTimer.current);
           // Already open (by a shortcut, or shrunk away from the pointer a moment ago): stay on this panel.
           if (!openOnClick && !isHovered) expandNotch();
         }}
@@ -2527,16 +2549,12 @@ function App() {
             return;
           }
           if (openOnClick && !isHovered) return;
-          // Going to a shorter panel pulls the notch away from a pointer that never moved: give it time to come back.
-          if (Date.now() - panelChangedAt.current < 700) {
-            clearTimeout(shelfCollapseTimer.current);
-            shelfCollapseTimer.current = setTimeout(async () => {
-              const over = await invoke<boolean>('pointer_over_notch').catch(() => false);
-              if (!over && portikModeRef.current !== 'ask') collapseNotchRef.current();
-            }, 1500);
-            return;
-          }
-          collapseNotch();
+          if (oldArea.current) waitForPointer();
+          else collapseNotch();
+        }}
+        onPointerMove={() => {
+          // Moving inside the notch once it has its new size: the pointer was not left behind.
+          if (oldArea.current && Date.now() - oldArea.current.at > 700) oldArea.current = null;
         }}
         style={{ originY: 0, ...musicTint, ['--tabs-h' as any]: showTabs ? `${TABS_H}px` : '0px', ...(albumGlow ? { boxShadow: `0 8px 30px -8px ${albumGlow}, 0 0 0 0.5px color-mix(in srgb, ${albumGlow} 33%, transparent)` } : {}) }}
         transition={{

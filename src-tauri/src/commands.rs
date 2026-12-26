@@ -4546,14 +4546,15 @@ pub fn shelf_text_file(text: String) -> Option<String> {
 }
 
 #[tauri::command]
-pub fn pointer_over_notch(window: Window) -> bool {
+/// `area` (in the page's pixels) asks about another part of the notch window than the notch itself.
+pub fn pointer_over_notch(window: Window, area: Option<IntRect>) -> bool {
     let label = window.label().to_string();
     let mut pt = windows::Win32::Foundation::POINT::default();
     if unsafe { windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut pt) }.is_err() {
         return false;
     }
     let Some((win_pos, _)) = main_window_rects().lock().ok().and_then(|m| m.get(&label).copied()) else { return false };
-    let Some(r) = notch_rects().lock().ok().and_then(|m| m.get(&label).copied()) else { return false };
+    let Some(r) = area.or_else(|| notch_rects().lock().ok().and_then(|m| m.get(&label).copied())) else { return false };
     let scale = window.scale_factor().unwrap_or(1.0);
     let left = win_pos.x + (r.x as f64 * scale) as i32;
     let right = left + (r.width as f64 * scale) as i32;

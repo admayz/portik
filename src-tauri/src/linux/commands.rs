@@ -72,10 +72,10 @@ pub async fn update_notch_rect(rect: IntRect) {
 }
 
 #[tauri::command]
-pub fn pointer_over_notch(window: Window) -> bool {
+pub fn pointer_over_notch(window: Window, area: Option<IntRect>) -> bool {
     let Some((cx, cy, _)) = crate::x11::query_pointer() else { return false };
     let Some((wx, wy, _, _)) = crate::services::window_rect(window.label()) else { return false };
-    let Some(r) = NOTCH_RECT.lock().ok().and_then(|g| *g) else { return false };
+    let Some(r) = area.or_else(|| NOTCH_RECT.lock().ok().and_then(|g| *g)) else { return false };
     let scale = window.scale_factor().unwrap_or(1.0);
     let (rx, ry) = (wx + (r.x as f64 * scale) as i32, wy + (r.y as f64 * scale) as i32);
     cx >= rx && cx <= rx + (r.width as f64 * scale) as i32 && cy >= ry && cy <= ry + (r.height as f64 * scale) as i32
