@@ -5,10 +5,10 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { motion } from "framer-motion";
-import { MicVocal, type LucideProps, Sun, SunDim, Volume, Volume1, Volume2, VolumeX, BatteryCharging, BatteryMedium, Bell, LayoutDashboard, CalendarDays, ClipboardList, Cpu, Inbox, LayoutGrid, Music, SlidersHorizontal, MessageCircle, Languages } from "lucide-react";
+import { MicVocal, type LucideProps, Sun, SunDim, Volume, Volume1, Volume2, VolumeX, BatteryCharging, BatteryMedium, Bell, House, CalendarDays, ClipboardList, Cpu, Inbox, LayoutGrid, Music, SlidersHorizontal, MessageCircle, Languages } from "lucide-react";
 
 const TAB_ICONS: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
-  "command-center": SlidersHorizontal, status: LayoutDashboard, system: Cpu, music: Music, calendar: CalendarDays,
+  "command-center": SlidersHorizontal, status: House, system: Cpu, music: Music, calendar: CalendarDays,
   shelf: Inbox, notifications: Bell, apps: LayoutGrid, clipboard: ClipboardList, lyrics: MicVocal, ask: MessageCircle, translate: Languages,
 };
 const TAB_NAMES: Record<string, string> = {

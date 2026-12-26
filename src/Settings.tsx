@@ -1,6 +1,6 @@
 import "./uiEnglish";
 import './platform';
-import { StrictMode, useState, useEffect, Fragment } from "react";
+import { StrictMode, useState, useEffect, useLayoutEffect, useRef, Fragment } from "react";
 import { createRoot } from "react-dom/client";
 import { Boundary } from "./components/Boundary";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -55,6 +55,9 @@ const TABS: { id: SettingsTab; labelKey: string; icon: typeof Settings; color: s
 function SettingsApp() {
   const t = useT();
   const [activeTab, setActiveTab] = useState<SettingsTab>(() => gotoTab(localStorage.getItem("settings-goto")) ?? "tools");
+  const contentRef = useRef<HTMLDivElement>(null);
+  // Every page starts at its top, not where the last one was left.
+  useLayoutEffect(() => { contentRef.current?.scrollTo(0, 0); }, [activeTab]);
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const settings = useSettings();
@@ -159,7 +162,7 @@ function SettingsApp() {
           ))}
         </div>
 
-        <div className="settings-content">
+        <div className="settings-content" ref={contentRef}>
           {query.trim() && <SearchResults hits={hits} query={query} onPick={pick} />}
           {!query.trim() && TABS.filter((tab) => tab.id === activeTab).map(({ id, labelKey, icon: Icon, color, desc }) => (
             <header key={id} className="page-head" style={{ ["--tool" as string]: color }}>
