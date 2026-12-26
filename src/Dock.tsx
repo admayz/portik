@@ -934,6 +934,15 @@ const Dock = memo(function Dock() {
     }
   );
 
+  const reloadPins = async () => {
+    const pinned = await invoke<AppInfo[]>('load_pinned_apps');
+    setPinnedApps(pinned.map(a => ({ ...a, is_pinned: true })));
+    pinned.forEach(app => fetchIcon(app.path, isBrowserHost(app.path) ? app.name : undefined));
+  };
+
+  // Each monitor may have pins of its own, so these settings can change the list.
+  useSettingsSync({ "portik-dock-per-monitor-apps": reloadPins, "portik-dock-monitor-mode": reloadPins });
+
   useEffect(() => {
     let pollSeq = 0;
 
@@ -1006,10 +1015,7 @@ const Dock = memo(function Dock() {
   // Another monitor's dock saved the pins: take its list.
   useEffect(() => {
     const unlisten = listen<string>('pinned-apps-changed', async ({ payload }) => {
-      if (payload === getCurrentWebviewWindow().label) return;
-      const pinned = await invoke<AppInfo[]>('load_pinned_apps');
-      setPinnedApps(pinned.map(a => ({ ...a, is_pinned: true })));
-      pinned.forEach(app => fetchIcon(app.path, isBrowserHost(app.path) ? app.name : undefined));
+      if (payload !== getCurrentWebviewWindow().label) await reloadPins();
     });
     return () => { unlisten.then(f => f()); };
   }, []);

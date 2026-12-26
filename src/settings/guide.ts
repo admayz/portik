@@ -167,8 +167,8 @@ export const GUIDE: GuideTopic[] = [
         "Arama (Windows Arama, PowerToys, Raycast ya da başka bir başlatıcı), takvim, gizli simgeler, görev görünümü, Geri Dönüşüm Kutusu, sürücüler ve masaüstünü göster çubuğu. Başlat düğmesinde sağ tık `Win+X` menüsünü açar, simgesi değiştirilebilir.",
         "Search (Windows Search, PowerToys, Raycast or another launcher), calendar, hidden icons, task view, Recycle Bin, drives and a show desktop bar. A right click on Start opens the `Win+X` menu, and its icon can be changed."),
       item("Görünüm ve monitörler", "Look and monitors",
-        "Yalnız simge, dock'un alt kenara uzaklığı, tam genişlik, çalışma göstergesinin biçimi, gizlenme ve önizleme gecikmesi. Her monitörde ayrı dock ve yalnız o ekranın uygulamaları. Chrome, Edge ve Brave profilleri ayrı simge olabilir.",
-        "Icon only, the gap below the dock, full width, the style of the running mark, hide and preview delays. A dock on every monitor, listing only that screen's apps if you like. Chrome, Edge and Brave profiles can have separate icons."),
+        "Yalnız simge, dock'un alt kenara uzaklığı, tam genişlik, çalışma göstergesinin biçimi, gizlenme ve önizleme gecikmesi. Her monitörde ayrı dock; istersen yalnız o ekranın açık uygulamalarını gösterir ve kendi sabitlenenlerini tutar. Chrome, Edge ve Brave profilleri ayrı simge olabilir.",
+        "Icon only, the gap below the dock, full width, the style of the running mark, hide and preview delays. A dock on every monitor; if you like, each lists only its screen's running apps and keeps its own pins. Chrome, Edge and Brave profiles can have separate icons."),
     ],
   },
   {

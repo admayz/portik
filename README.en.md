@@ -135,7 +135,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 
 - Search (Windows Search, PowerToys, Raycast or another launcher), calendar, hidden tray icons, task view, Recycle Bin, drives, a show desktop bar. A right click on Start opens the `Win` + `X` menu, and its icon can be changed.
 - Icon only, the gap below the dock, full width while a window is maximised, three running marks, hide and preview delays, reserving space for the dock.
-- Fixed, Smart or Peek mode; a dock per monitor, optionally listing only that screen's apps; separate icons for Chrome, Edge and Brave profiles.
+- Fixed, Smart or Peek mode; a dock per monitor, optionally with only that screen's running apps and its own pins; separate icons for Chrome, Edge and Brave profiles.
 
 ## Quick search
 

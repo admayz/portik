@@ -39,7 +39,7 @@ Edit `settings.json` with any text editor while Portik is running. Changes are a
 | `portik-dock-taskview-enabled` | `"true"` / `"false"` | `"true"` | Show a Task View button next to the calendar icon (Win+Tab). Hidden in Legacy Mode. |
 | `portik-dock-show-desktop-corner` | `"true"` / `"false"` | `"false"` | Show a small handle at the right end of the dock that shows the desktop (Win+D) when clicked, and do the same for a click in the very bottom-right corner of the screen (a 6 px square on the dock's monitor, not while a fullscreen app is in front). |
 | `portik-dock-recycle-enabled` | `"true"` / `"false"` | `"false"` | Show the Recycle Bin in the dock. Hidden in Legacy Mode. |
-| `portik-dock-per-monitor-apps` | `"true"` / `"false"` | `"false"` | With the dock on all monitors, each dock lists only the running apps with a window on its monitor. |
+| `portik-dock-per-monitor-apps` | `"true"` / `"false"` | `"false"` | With the dock on all monitors, each dock lists only the running apps with a window on its monitor and keeps its own pins (`pinned_apps.<monitor>.json`). A monitor shows the shared pins until its pins are changed there. |
 | `portik-dock-follow-taskbar` | `"true"` / `"false"` | `"false"` | The dock shows the apps pinned to the Windows taskbar and updates with it, plus anything pinned in the dock (kept in `portik_pins.json`). The dock's own pin list is kept. |
 | `portik-dock-split-profiles` | `"true"` / `"false"` | `"false"` | Gives each Chrome, Edge or Brave profile its own dock icon, with the profile's badge. |
 | `portik-dock-reserve-space` | `"true"` / `"false"` | `"true"` | Fixed dock only. `true` keeps a strip free so maximized windows stop above the dock. `false` shows the dock over them. |
