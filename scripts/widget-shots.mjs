@@ -92,7 +92,7 @@ function findFaults() {
     const r = range.getBoundingClientRect();
     if (!r.width || getComputedStyle(node.parentElement).opacity === "0") continue;
     // The line box is taller than the letters: forgive a fifth of it above and below.
-    const slack = r.height / range.getClientRects().length / 5;
+    const slack = range.getClientRects()[0].height / 5;
     let scrolls = false;
     for (let el = node.parentElement; el && !el.classList.contains("w-card"); el = el.parentElement) {
       const s = getComputedStyle(el), b = el.getBoundingClientRect();
