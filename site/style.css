@@ -364,4 +364,4 @@ footer :focus-visible { outline-color: #fff; }
   footer > div { grid-template-columns: 1fr 1fr; gap: 40px 24px; }
   .brand { grid-column: 1 / -1; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } iframe, .win, 
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } iframe, .win, .keyboard i { transition: none; } .notice, .menu nav { animation: none; } }
