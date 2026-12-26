@@ -1,6 +1,6 @@
 # Yeni sürüm çıkarmak
 
-1. `bun run bump 1.15.0` ile numarayı artır: küçük düzeltme `1.14.1`, yeni özellik `1.15.0`, büyük değişiklik `2.0.0`.
+1. `bun run bump 1.1.0` ile numarayı artır: küçük düzeltme `1.0.1`, yeni özellik `1.1.0`, büyük değişiklik `2.0.0`.
 2. [src/changelog.json](../src/changelog.json) dosyasının başına bu sürümü ekle: `added` eklenenler, `fixed` düzeltilen hatalar, Türkçe ve İngilizce. Aynı yazı uygulamadaki Yenilikler sayfasında ve GitHub'daki sürümde görünür. Yazılmazsa testler geçmez.
 3. Bunları bir PR ile `main`'e birleştir.
 

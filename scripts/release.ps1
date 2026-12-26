@@ -97,7 +97,9 @@ if ($TryUpdate) {
     $null = $run.Handle # without this the exit code stays empty
     if (-not $run.WaitForExit(300000)) { throw "The update installer did not finish in 5 minutes." }
     Get-ChildItem $dir -Force | Format-Table Name, Length | Out-Host
-    if ($run.ExitCode -ne 0 -or (Get-FileHash (Join-Path $dir "portik.exe")).Hash -ne (Get-FileHash $exe).Hash) {
+    # Not by hash: Tauri marks the bundled copy as "installed by NSIS", in place
+    $new = Get-Item (Join-Path $dir "portik.exe")
+    if ($run.ExitCode -ne 0 -or $new.Length -ne (Get-Item $exe).Length -or -not "$($new.VersionInfo.ProductVersion)".StartsWith($Version)) {
         throw "The update did not replace portik.exe (exit code $($run.ExitCode))."
     }
     if ((Get-Content (Join-Path $dir ".install-scope")) -ne "user") { throw "The update changed the install scope." }
