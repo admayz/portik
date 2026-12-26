@@ -141,7 +141,7 @@ pub async fn wait_for_splash() {
 }
 
 #[tauri::command]
-pub async fn init_dock(app: AppHandle, mode: String) {
+pub async fn init_dock(app: AppHandle) {
     // Backend guard: bail if dock is disabled in settings.
     let enabled = get_setting_str(&app, "portik-dock-enabled")
         .unwrap_or_else(|| "true".to_string());
@@ -157,6 +157,7 @@ pub async fn init_dock(app: AppHandle, mode: String) {
     wait_for_splash().await;
 
     if let Some(dock_win) = app.get_webview_window("dock") {
+        let mode = crate::monitors::resolve_mode_for_label(&app, crate::types::WindowKind::Dock, "dock");
         init_dock_window(&app, dock_win, &mode).await;
     }
     crate::startup::mark("dock shown");
@@ -244,10 +245,7 @@ pub async fn init_dock_window(app: &AppHandle, dock_win: tauri::WebviewWindow, m
 pub async fn toggle_dock(app: AppHandle, enable: bool) {
     if let Some(dock_win) = app.get_webview_window("dock") {
         if enable {
-            // Saved dock mode, smart on a fresh install.
-            let saved_mode = crate::utils::get_setting_str(&app, "portik-dock-mode")
-                .unwrap_or_else(|| "smart".to_string());
-            init_dock(app.clone(), saved_mode).await;
+            init_dock(app.clone()).await;
         } else {
             let _ = dock_win.hide();
             if let Ok(hwnd) = dock_win.hwnd() {
@@ -293,7 +291,7 @@ pub async fn sync_appbar(app: AppHandle) {
 }
 
 #[tauri::command]
-pub async fn change_dock_mode(app: AppHandle, mode: String) {
+pub async fn change_dock_mode(app: AppHandle) {
     // A disabled dock keeps the mode in settings (init_dock applies it on re-enable),
     // just don't show it now.
     let enabled = get_setting_str(&app, "portik-dock-enabled").unwrap_or_else(|| "true".to_string());
@@ -307,6 +305,7 @@ pub async fn change_dock_mode(app: AppHandle, mode: String) {
         .collect();
     for label in labels {
         if let Some(dock_win) = app.get_webview_window(&label) {
+            let mode = crate::monitors::resolve_mode_for_label(&app, crate::types::WindowKind::Dock, &label);
             change_dock_mode_for_window(&app, dock_win, &mode).await;
         }
     }
@@ -390,7 +389,7 @@ async fn change_dock_mode_for_window(app: &AppHandle, dock_win: tauri::WebviewWi
 }
 
 #[tauri::command]
-pub async fn change_notch_mode(app: AppHandle, mode: String) {
+pub async fn change_notch_mode(app: AppHandle) {
     wait_for_splash().await;
     let labels: Vec<String> = app.webview_windows().keys()
         .filter(|l| crate::state::is_notch_label(l))
@@ -398,6 +397,7 @@ pub async fn change_notch_mode(app: AppHandle, mode: String) {
         .collect();
     for label in labels {
         if let Some(main_win) = app.get_webview_window(&label) {
+            let mode = crate::monitors::resolve_mode_for_label(&app, crate::types::WindowKind::Notch, &label);
             init_notch_window(&app, main_win, &mode).await;
         }
     }
@@ -2463,6 +2463,24 @@ pub fn app_media_control(app_id: String, action: String) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
+/// App id of a packaged app's process, such as Spotify from the Store.
+unsafe fn process_app_id(process: windows::Win32::Foundation::HANDLE) -> Option<String> {
+    use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
+    let mut buf = [0u16; 256];
+    let mut len = buf.len() as u32;
+    GetApplicationUserModelId(process, &mut len, Some(windows::core::PWSTR(buf.as_mut_ptr()))).ok().ok()?;
+    Some(String::from_utf16_lossy(&buf[..(len as usize).saturating_sub(1)]))
+}
+
+/// "Spotify.exe" and "com.squirrel.Discord.Discord" both name their program.
+fn is_media_app_exe(app_id: &str, exe_path: &str) -> bool {
+    let lower = app_id.to_lowercase();
+    let id = lower.trim_end_matches(".exe");
+    let file = exe_path.rsplit('\\').next().unwrap_or("").to_lowercase();
+    let stem = file.trim_end_matches(".exe");
+    !stem.is_empty() && (id.split('.').next() == Some(stem) || id.rsplit('.').next() == Some(stem))
+}
+
 #[tauri::command(async)]
 pub fn open_media_source_app() {
     unsafe {
@@ -2471,11 +2489,12 @@ pub fn open_media_source_app() {
         use windows::Win32::Foundation::{HWND, LPARAM};
         use windows::Win32::System::Threading::OpenProcess;
 
+        let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
         let mgr = match GlobalSystemMediaTransportControlsSessionManager::RequestAsync().and_then(|op| op.get()) {
             Ok(m) => m,
             Err(_) => return,
         };
-        // The player chosen in the notch, else the one Windows calls current.
+        // The player chosen in the notch, else the one it shows, else the one Windows calls current.
         let chosen = crate::services::SELECTED_MEDIA_SOURCE.lock().ok().and_then(|g| g.clone());
         let chosen = chosen.and_then(|id| {
             let sessions = mgr.GetSessions().ok()?;
@@ -2483,7 +2502,7 @@ pub fn open_media_source_app() {
                 .filter_map(|i| sessions.GetAt(i).ok())
                 .find(|s| s.SourceAppUserModelId().is_ok_and(|a| a.to_string() == id))
         });
-        let session = match chosen.map_or_else(|| mgr.GetCurrentSession(), Ok) {
+        let session = match chosen.map_or_else(|| crate::services::media_control_session(&mgr), Ok) {
             Ok(s) => s,
             Err(_) => return,
         };
@@ -2505,19 +2524,21 @@ pub fn open_media_source_app() {
             }
         }
 
-        // Second try: find window by process name extracted from app_id
-        let process_name = app_id.split('.').next().unwrap_or(&app_id).to_lowercase();
-
-        struct EnumData { process_name: String, found_hwnd: Option<HWND> }
+        // Second try: a window with this app id, or of the program the id names
+        struct EnumData { app_id: String, found_hwnd: Option<HWND> }
 
         unsafe extern "system" fn enum_callback(hwnd: HWND, lparam: LPARAM) -> windows::core::BOOL {
             let data = &mut *(lparam.0 as *mut EnumData);
-            if !IsWindowVisible(hwnd).as_bool() {
+            if !IsWindowVisible(hwnd).as_bool() || windows::Win32::UI::WindowsAndMessaging::GetWindowTextLengthW(hwnd) == 0 {
                 return windows::core::BOOL(1);
             }
             let mut pid = 0u32;
             GetWindowThreadProcessId(hwnd, Some(&mut pid));
             if pid == 0 { return windows::core::BOOL(1); }
+            if get_window_app_user_model_id(hwnd).is_some_and(|id| id.eq_ignore_ascii_case(&data.app_id)) {
+                data.found_hwnd = Some(hwnd);
+                return windows::core::BOOL(0);
+            }
 
             if let Ok(proc) = OpenProcess(
                 windows::Win32::System::Threading::PROCESS_QUERY_LIMITED_INFORMATION,
@@ -2532,11 +2553,11 @@ pub fn open_media_source_app() {
                     windows::core::PWSTR(buf.as_mut_ptr()),
                     &mut size,
                 );
+                let package_id = process_app_id(proc);
                 let _ = windows::Win32::Foundation::CloseHandle(proc);
                 if ok.is_ok() {
                     let path = String::from_utf16_lossy(&buf[..size as usize]);
-                    let file_name = path.rsplit('\\').next().unwrap_or("").to_lowercase().replace(".exe", "");
-                    if file_name == data.process_name {
+                    if package_id.is_some_and(|id| id.eq_ignore_ascii_case(&data.app_id)) || is_media_app_exe(&data.app_id, &path) {
                         data.found_hwnd = Some(hwnd);
                         return windows::core::BOOL(0);
                     }
@@ -2545,7 +2566,7 @@ pub fn open_media_source_app() {
             windows::core::BOOL(1)
         }
 
-        let mut data = EnumData { process_name, found_hwnd: None };
+        let mut data = EnumData { app_id, found_hwnd: None };
         let callback: unsafe extern "system" fn(HWND, LPARAM) -> windows::core::BOOL = enum_callback;
         let _ = EnumWindows(Some(callback), LPARAM(&mut data as *mut EnumData as isize));
 
@@ -3209,13 +3230,13 @@ pub async fn close_window(hwnd: isize) {
     }).await.unwrap_or_default();
 }
 
-fn re_register_appbars(app: &AppHandle, settings: &HashMap<String, serde_json::Value>) {
-    let notch_fixed = settings.get("portik-notch-mode").map(|v| v.as_str() == Some("fixed")).unwrap_or(true);
-    let dock_fixed = settings.get("portik-dock-mode").map(|v| v.as_str() == Some("fixed")).unwrap_or(false);
+fn re_register_appbars(app: &AppHandle) {
+    use crate::types::WindowKind;
+    let fixed = |kind: WindowKind, label: &str| crate::monitors::resolve_mode_for_label(app, kind, label) == "fixed";
     for (label, win) in app.webview_windows() {
-        if crate::state::is_notch_label(&label) && notch_fixed {
+        if crate::state::is_notch_label(&label) && fixed(WindowKind::Notch, &label) {
             crate::services::register_appbar(win);
-        } else if crate::state::is_dock_label(&label) && dock_fixed {
+        } else if crate::state::is_dock_label(&label) && fixed(WindowKind::Dock, &label) {
             crate::services::register_dock_appbar(win);
         }
     }
@@ -3254,7 +3275,7 @@ pub fn save_setting(app: AppHandle, key: String, value: serde_json::Value) -> Re
 /// What changed settings mean outside the windows: shortcuts, tray, agent hooks, reserved space, monitors.
 fn apply_side_effects(app: &AppHandle, keys: &[&str], settings: &HashMap<String, serde_json::Value>) {
     if keys.contains(&"portik-scale") {
-        re_register_appbars(app, settings);
+        re_register_appbars(app);
     }
 
     if keys.contains(&"portik-dock-reserve-space") {
@@ -3285,14 +3306,17 @@ fn apply_side_effects(app: &AppHandle, keys: &[&str], settings: &HashMap<String,
             let dock_enabled = crate::utils::get_setting_str(&app_clone, "portik-dock-enabled")
                 .map(|v| v == "true").unwrap_or(true);
             if dock_enabled {
-                let dock_mode = crate::utils::get_setting_str(&app_clone, "portik-dock-mode")
-                    .unwrap_or_else(|| "smart".to_string());
-                change_dock_mode(app_clone.clone(), dock_mode).await;
+                change_dock_mode(app_clone.clone()).await;
             }
-            let notch_mode = crate::utils::get_setting_str(&app_clone, "portik-notch-mode")
-                .unwrap_or_else(|| "fixed".to_string());
-            change_notch_mode(app_clone.clone(), notch_mode).await;
+            change_notch_mode(app_clone.clone()).await;
         });
+    }
+
+    if keys.contains(&"portik-dock-mode") || keys.contains(&"portik-dock-mode-by-monitor") {
+        tauri::async_runtime::spawn(change_dock_mode(app.clone()));
+    }
+    if keys.contains(&"portik-notch-mode") || keys.contains(&"portik-notch-mode-by-monitor") {
+        tauri::async_runtime::spawn(change_notch_mode(app.clone()));
     }
 }
 
@@ -3313,7 +3337,7 @@ pub fn get_notch_mode_for_window(window: tauri::WebviewWindow, app: AppHandle) -
 
 #[tauri::command]
 pub fn set_dock_mode_for_window(window: tauri::WebviewWindow, app: AppHandle, mode: String) -> Result<(), String> {
-    crate::monitors::set_mode_for_label(&app, crate::types::WindowKind::Dock, window.label(), &mode)
+    crate::monitors::set_followed_mode(&app, crate::types::WindowKind::Dock, window.label(), &mode)
 }
 
 #[tauri::command]
@@ -4274,6 +4298,14 @@ pub fn setup_settings_watcher(app: AppHandle) {
 #[cfg(test)]
 mod pwa_icon_tests {
     use super::*;
+
+    #[test]
+    fn media_apps_are_found_by_their_program() {
+        assert!(is_media_app_exe("Spotify.exe", r"C:\Users\x\Spotify\Spotify.exe"));
+        assert!(is_media_app_exe("com.squirrel.Discord.Discord", r"C:\x\Discord.exe"));
+        assert!(is_media_app_exe("Chrome", r"C:\x\chrome.exe"));
+        assert!(!is_media_app_exe("Spotify.exe", r"C:\x\chrome.exe"));
+    }
 
     #[test]
     fn aumid_detection() {
