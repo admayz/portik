@@ -73,6 +73,9 @@ fn set_link(id: &str, name: &str, connect: bool) -> Result<bool, String> {
                 0,
                 &mut returned,
             );
+            if let Err(e) = &sent {
+                crate::diagnostics::log(&format!("bluetooth: an audio endpoint refused to {}: {e}", if connect { "connect" } else { "disconnect" }));
+            }
             found |= sent.is_ok();
         }
         Ok(found)
