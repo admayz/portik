@@ -750,7 +750,14 @@
       if (name === "index" && !opt.now) setTimeout(stock, 300);
       if (opt.page !== undefined) setTimeout(() => showPage(opt.page), 600);
       if (name === "index" || name === "dock") setInterval(outline, 120);
-      setTimeout(() => { if (document.getElementById("root")?.children.length) say({ ready: true }); }, name === "index" || name === "dock" ? 900 : 250);
+      // The notch and dock slide in, but not while the page is scrolled past them: their picture stays until they are really there.
+      const edge = name === "index" || name === "dock";
+      const there = () => {
+        if (!document.getElementById("root")?.children.length) return;
+        if (edge && !drawn().some(([, y, , h]) => y + h > 0 && y < innerHeight)) setTimeout(there, 150);
+        else say({ ready: true });
+      };
+      setTimeout(there, edge ? 900 : 250);
     }, 100);
     // A part that broke leaves an empty window: the page starts it again.
     let empty = 0;

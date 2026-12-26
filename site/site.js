@@ -42,7 +42,8 @@ function frame(into, page, w, h, options, on) {
     if (m.emit) others(self, { emit: m.emit });
     if (m.store) { if (m.store[1] === null) delete settings[m.store[0]]; else settings[m.store[0]] = m.store[1]; others(self, { store: m.store }); }
     // The notch and dock are see-through around what they draw: there the click goes to what is behind them.
-    if (m.parts) el.style.clipPath = `path("${m.parts.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}z`).join("")}")`;
+    // A strip at the screen's edge always stays: the browser stops drawing a frame that is cut away whole, and what was still on its way in never arrives.
+    if (m.parts) el.style.clipPath = `path("${[...m.parts, [0, page === "dock" ? h - 6 : 0, w, 6]].map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}z`).join("")}")`;
     if (m.ready) el.classList.add("ready");
     if (m.broken) { el.src = `${el.src.split("#")[0]}&again=1#${known()}`; return; }
     on(m, el);
