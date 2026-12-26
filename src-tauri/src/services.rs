@@ -3936,7 +3936,14 @@ pub unsafe extern "system" fn enum_windows_proc(hwnd: HWND, lparam: LPARAM) -> B
                         let from_start_menu = INSTALLED_APPS_CACHE.get().and_then(|c| c.lock().ok()).and_then(|apps| {
                             apps.iter().find(|a| a.path.eq_ignore_ascii_case(&path)).map(|a| a.name.clone())
                         });
+                        // A Store app's file only carries its technical name (mspaint); the shell knows the real one.
+                        // Paint's window has no app id of its own, only its process does.
+                        let from_store = || window_aumid.clone()
+                            .or_else(|| lowercase_path.contains("\\windowsapps\\").then(|| crate::commands::process_app_id(process_handle)).flatten())
+                            .filter(|id| id.contains('!'))
+                            .map(|id| crate::taskbar_pins::shell_app_name(&id, "")).filter(|n| !n.is_empty());
                         from_start_menu
+                            .or_else(from_store)
                             .or_else(|| crate::utils::exe_description(&path))
                             .unwrap_or_else(|| name.clone())
                     };

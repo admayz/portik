@@ -18,7 +18,7 @@ const table = (name) => {
   return Object.fromEntries([...body.matchAll(/(\w+): \[([\d, ]+)\]/g)].map((m) => [m[1], m[2].split(",").map(Number)]));
 };
 const base = table("BASE"), limits = table("LIMITS");
-const LARGE = { weather: [350, 340], system: [450, 360], music: [400, 420] };
+const LARGE = { weather: [350, 340], system: [560, 480], music: [520, 480] };
 /** Just tall enough for the next tier of the widgets that show more as they grow: the tightest each tier gets. */
 const TIGHT = { weather: [[limits.weather[0], 170], [limits.weather[0], 300]], system: [[limits.system[0], 190], [limits.system[0], 310]], music: [[limits.music[0], 225], [limits.music[0], 330]] };
 const only = process.argv.slice(2);

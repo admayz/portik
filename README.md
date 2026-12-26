@@ -48,7 +48,7 @@ Kısayollar **Ayarlar › Kısayollar** bölümünden değiştirilir. Çentiği 
 
 ## Çentik
 
-Ekranın üstünde küçük bir siyah hap: saat ve çalan şarkı. Fareyi üstüne getirince açılır. Alttaki küçük simgelerden ya da fare tekerleğiyle sayfalar arasında gezilir.
+Ekranın üstünde küçük bir siyah hap: saat ve çalan şarkı. Fareyi üstüne getirince açılır. Alttaki noktalardan (üzerine gelince simge olurlar) ya da fare tekerleğiyle sayfalar arasında gezilir.
 
 <img src="docs/screenshots/notch-closed.png" width="380" alt="Kapalı çentik" />
 

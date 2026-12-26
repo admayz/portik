@@ -889,7 +889,16 @@ function App() {
       setSettingsCompactGlowEnabled(getVal("portik-media-compact-glow-enabled", "true") !== "false");
       setSettingsArtworkTheme(getVal("portik-media-artwork-theme", "false") === "true");
       setSettingsCornersEnabled(getVal("portik-corners-enabled", "false") === "true");
-      setTimeFormat24h(getVal("portik-time-format-24h") === "true");
+      const time24h = getVal("portik-time-format-24h");
+      setTimeFormat24h(time24h === "true");
+      // Not chosen yet: follow Windows. Kept in localStorage, where the calendar and Settings read it too.
+      if (time24h === null) {
+        invoke<boolean | null>("system_uses_24h").then((on) => {
+          if (on === null || localStorage.getItem("portik-time-format-24h") !== null) return;
+          localStorage.setItem("portik-time-format-24h", String(on));
+          setTimeFormat24h(on);
+        }).catch(() => {});
+      }
       setSettingsLegacyMode(getVal("portik-legacy-mode") === "true");
       setReversePanelScroll(getVal("portik-notch-scroll-direction") === "up");
       const openWith = getVal("portik-notch-open") ?? "hover";
@@ -2398,7 +2407,7 @@ function App() {
     if (portikMode === 'notifications') return toastHistory.length ? 270 : 110;
     if (portikMode === 'ask') return askTab === 'translate' ? 290 : askSpace === 'chat' ? 330 : askSpace === 'context' ? 150 : 110;
     if (portikMode === 'clipboard') return 270;
-    if (portikMode === 'apps') return pinnedCount > 6 ? 200 : pinnedCount > 0 ? 118 : 96;
+    if (portikMode === 'apps') return pinnedCount > 6 ? 212 : pinnedCount > 0 ? 130 : 96;
     if (portikMode === 'shelf') return shelf.items.length === 0 ? 96 : 176;
     if (portikMode === 'calendar') return settingsCalendarEnabled ? (caldav.connected ? 350 : 310) : 262;
     if (portikMode === 'command-center') {
@@ -3315,7 +3324,7 @@ function App() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                    transition={{ duration: 0.18, delay: 0.2 }}
+                    transition={{ duration: 0.12, delay: portikMode === 'ask' ? 0.05 : 0.2 }}
                   >
                     {portikMode === 'notifications' && <NotificationsPanel items={toastHistory} onClear={() => setToastHistory([])} />}
                     {portikMode === 'apps' && <AppsPanel onCount={setPinnedCount} />}

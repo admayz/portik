@@ -2479,7 +2479,7 @@ pub fn app_media_control(app_id: String, action: String) -> Result<(), String> {
 }
 
 /// App id of a packaged app's process, such as Spotify from the Store.
-unsafe fn process_app_id(process: windows::Win32::Foundation::HANDLE) -> Option<String> {
+pub(crate) unsafe fn process_app_id(process: windows::Win32::Foundation::HANDLE) -> Option<String> {
     use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
     let mut buf = [0u16; 256];
     let mut len = buf.len() as u32;

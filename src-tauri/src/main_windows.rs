@@ -305,6 +305,7 @@ fn main() {
             crate::downloads::downloads_add,
             crate::hotkeys::search_shortcut,
             crate::hotkeys::listen_for_shortcut,
+            crate::i18n::system_uses_24h,
             crate::downloads::downloads_action,
             crate::downloads::downloads_browser_on,
             crate::downloads::downloads_browser_set,
