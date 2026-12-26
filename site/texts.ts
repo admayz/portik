@@ -29,11 +29,13 @@ export const T = {
   dockAlt: ["Dock: güç, hava durumu, masaüstleri, uygulamalar, saat ve bildirimler", "The dock: power, weather, desktops, apps, clock and notifications"],
 
   screen: ["Deneyebileceğin Portik ekranı", "A Portik screen to try"],
-  hint: ["Bu ekran çalışıyor, dene.", "This screen works, try it."],
-  hintMouse: ["Çentiğin üstüne gel, dock'taki simgelere tıkla ya da aşağıdan bir pencere aç.", "Hover over the notch, click the icons in the dock, or open a window from below."],
-  hintTouch: ["Çentiğe ve dock'taki simgelere dokun ya da aşağıdan bir pencere aç.", "Tap the notch and the icons in the dock, or open a window from below."],
-  try: ["Burada dene", "Try it here"],
-  close: ["Pencereyi kapat", "Close the window"],
+  tools: ["Kurmadan dene", "Try it before you install"],
+  toolsText: [
+    "Bunlar Portik'in kendi pencereleri. Burada örnek verilerle çalışıyorlar, hepsine tıklayabilirsin.",
+    "These are Portik's own windows. They work here with sample data, so click anything you like.",
+  ],
+  again: ["Yeniden aç", "Open again"],
+  type: ["Şunları yazmayı dene:", "Try typing:"],
 
   notch: ["Çentik", "The notch"],
   notchText: [
@@ -47,20 +49,6 @@ export const T = {
     "Takes the place of the taskbar. It can sit on every monitor and hide when a window covers it.",
   ],
 
-  search: ["Hızlı arama", "Quick search"],
-  searchText: ["Uygulama açar, hesap yapar, birim ve para çevirir, hatırlatıcı kurar.", "Opens apps, does sums, converts units and money, and sets reminders."],
-  clipboard: ["Pano geçmişi", "Clipboard history"],
-  clipboardText: [
-    "Kopyaladığın yazı, resim, renk, bağlantı ve dosyalar 30 gün durur. Resimlerin içindeki yazı da aranır. Kayıtlar diskte şifrelidir.",
-    "Text, images, colours, links and files you copy stay for 30 days. The text inside images is searched too. Everything is encrypted on disk.",
-  ],
-
-  shot: ["Ekran görüntüsü ve kaydı", "Screenshots and recording"],
-  shotText: [
-    "Alanı seç, ok ve numara koy, görünmesini istemediğini bulanıklaştır. Resimdeki yazıyı kopyalar, QR kodu okur. Ekranı 5 dakikaya kadar sessiz video olarak da kaydeder.",
-    "Select an area, add arrows and numbers, blur what should stay private. It copies the text in a picture and reads QR codes. It also records the screen as silent video, up to 5 minutes.",
-  ],
-
   widgets: ["Masaüstünde 16 widget", "16 widgets on the desktop"],
   widgetsText: [
     "Dock'taki araçlardan ekle, sürükle, köşesinden büyüt. Hava, sistem ve müzik büyüdükçe daha çok şey gösterir.",
@@ -68,9 +56,10 @@ export const T = {
   ],
 
   keys: ["Kısayollar", "Shortcuts"],
-  keysText: ["Hepsi Ayarlar'dan değişir.", "All of them can be changed in Settings."],
+  keysText: ["Tıkla, araç yukarıda açılsın. Tuşları Ayarlar'dan değiştirebilirsin.", "Click one and its tool opens above. You can change the keys in Settings."],
 
-  privacy: ["Verilerin sende kalır", "Your data stays with you"],
+  questions: ["Kurmadan önce", "Before you install"],
+  privacy: ["Verilerim nerede duruyor?", "Where is my data kept?"],
   privacyText: [
     "Portik hesap istemez. Ayarlar, pano geçmişi, notlar ve kullanım kayıtları kendi bilgisayarında durur. Hava durumu, şarkı sözü, kur ve şarkı tanıma gibi özellikler internete çıkar; hangisinin nereye bağlandığı listede yazar.",
     "Portik has no account. Settings, clipboard history, notes and usage records stay on your computer. Weather, lyrics, exchange rates and song recognition use the internet; the list says what connects where.",
@@ -79,16 +68,19 @@ export const T = {
 
   install: ["Kurulum", "Installing"],
   version: ["Sürüm", "Version"],
-  warnTitle: ["“Bilinmeyen yayıncı” uyarısı çıkarsa", "If Windows warns about an unknown publisher"],
+  installText: ["Ücretsiz, açık kaynak ve hesap istemez.", "Free, open source, and no account needed."],
+  warnTitle: ["Windows “bilinmeyen yayıncı” diye uyarırsa?", "What if Windows warns about an unknown publisher?"],
   warn: [
     "Windows ilk açılışta uyarabilir, çünkü Portik'in ücretli bir imza sertifikası yok. Devam etmek için Ek bilgi'ye, sonra Yine de çalıştır'a tıkla.",
     "Windows may warn you the first time, because Portik has no paid signing certificate. To go on, click More info, then Run anyway.",
   ],
+  checkTitle: ["Dosyanın doğru olduğunu nasıl anlarım?", "How do I know the file is genuine?"],
   check: [
     "İndirdiğin dosyanın değişmediğini SHA-256 kodlarıyla karşılaştırabilirsin.",
     "You can compare the file you downloaded with its SHA-256 code.",
   ],
   checkLink: ["Kodları aç", "Open the codes"],
+  updatesTitle: ["Yeni sürümler nasıl geliyor?", "How do updates arrive?"],
   updates: [
     "Ayarlar › Hakkında'da Otomatik Güncelleme'yi açarsan yeni sürümler kendiliğinden kurulur.",
     "Turn on Auto Update in Settings › About and new versions install by themselves.",
@@ -113,16 +105,24 @@ export const T = {
   none: ["Eşleşen özellik yok.", "No feature matches."],
 } satisfies Record<string, Pair>;
 
-/** Windows to open on the screen at the top: page, name, shortcut. */
-export const OPEN: [string, Pair, Pair?][] = [
-  ["search", ["Hızlı arama", "Quick search"], ["Alt+Boşluk", "Alt+Space"]],
-  ["clipboard", ["Pano geçmişi", "Clipboard history"], ["Alt+\"", "Alt+`"]],
-  ["shot", ["Ekran görüntüsü", "Screenshot"], ["Alt+Shift+S", "Alt+Shift+S"]],
-  ["downloads", ["İndirmeler", "Downloads"], ["Alt+Shift+I", "Alt+Shift+I"]],
-  ["calendar", ["Takvim", "Calendar"]],
-  ["devtools", ["Araç kutusu", "Toolbox"]],
-  ["assistant", ["Sistem asistanı", "System assistant"]],
-  ["settings", ["Ayarlar", "Settings"]],
+/** Portik's windows to try: page, picture, drawing of its button, name, shortcut, text. */
+export const TOOLS: [string, string, string, Pair, Pair | null, Pair][] = [
+  ["search", "search", "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5", ["Hızlı arama", "Quick search"], ["Alt+Boşluk", "Alt+Space"],
+    ["Uygulama açar, hesap yapar, birim ve para çevirir, hatırlatıcı kurar.", "Opens apps, does sums, converts units and money, and sets reminders."]],
+  ["clipboard", "clipboard", "M9 4h6v3H9zM9 5.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5a2 2 0 0 0-2-2h-2M9 12h6M9 16h4", ["Pano geçmişi", "Clipboard history"], ["Alt+\"", "Alt+`"],
+    ["Kopyaladığın yazı, resim, renk, bağlantı ve dosyalar 30 gün durur. Resimlerin içindeki yazı da aranır, kayıtlar diskte şifrelidir.", "Text, images, colours, links and files you copy stay for 30 days. The text inside images is searched too, and everything is encrypted on disk."]],
+  ["shot", "shot", "M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", ["Ekran görüntüsü", "Screenshot"], ["Alt+Shift+S", "Alt+Shift+S"],
+    ["Bir alan seç, ok ve numara koy, gizli kalacak yeri bulanıklaştır. Resimdeki yazıyı kopyalar, QR kodu okur, ekranı 5 dakikaya kadar sessiz video olarak kaydeder.", "Select an area, add arrows and numbers, blur what should stay private. It copies the text in a picture, reads QR codes and records the screen as silent video for up to 5 minutes."]],
+  ["downloads", "downloads", "M12 4v11M7 11l5 5 5-5M5 20h14", ["İndirmeler", "Downloads"], ["Alt+Shift+I", "Alt+Shift+I"],
+    ["Dosya, video, oynatma listesi ve torrent. Kuyruk, hız sınırı ve saatli indirme var.", "Files, videos, playlists and torrents, with a queue, speed limits and a start time."]],
+  ["calendar", "calendar", "M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4", ["Takvim", "Calendar"], null,
+    ["Google, iCloud ve Outlook takvimlerini okur. Kendi etkinlik ve görevlerini eklersin.", "Reads your Google, iCloud and Outlook calendars. Add events and tasks of your own."]],
+  ["devtools", "toolbox", "M9 7l-5 5 5 5M15 7l5 5-5 5", ["Araç kutusu", "Toolbox"], null,
+    ["JSON, regex, hash, şifre, metin karşılaştırma ve portlar dahil 17 araç.", "17 tools, including JSON, regex, hashes, passwords, text compare and ports."]],
+  ["assistant", "assistant", "M4 20V10M10 20V4M16 20v-7M21 20H3", ["Sistem asistanı", "System assistant"], null,
+    ["Hangi uygulamayı ne kadar kullandığını, belleği ve temizlenecek dosyaları gösterir.", "Shows how long you used each app, what fills the memory and what can be cleaned up."]],
+  ["settings", "", "M4 7h9M19 7h1M16 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4 17h1M11 17h9M8 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", ["Ayarlar", "Settings"], null,
+    ["Renk, yerleşim, kısayollar ve hangi parçaların açık olacağı. Buradaki değişiklik yukarıdaki çentiğe ve dock'a da işler.", "Colours, layout, shortcuts and which parts are on. What you change here also reaches the notch and dock above."]],
 ];
 
 /** The notch pages to click through: picture, place in the notch's row of dots, name, one line. */
@@ -135,11 +135,12 @@ export const PAGES: [string, number, Pair, Pair][] = [
   ["notch-translate", 10, ["Çeviri", "Translate"], ["Yazarken çevirir. OpenCode ya da kendi sunucunla çalışır.", "Translates as you type. Works with OpenCode or your own server."]],
 ];
 
-export const DOCK: [Pair, Pair][] = [
-  [["Pencere önizlemesi", "Window previews"], ["Simgenin üstünde bekle, pencereleri gör, oradan kapat.", "Rest on an icon to see its windows and close them there."]],
-  [["Klasörler", "Folders"], ["Uygulamaları tek simgede topla.", "Keep several apps under one icon."]],
-  [["Uygulama başına ses", "Volume per app"], ["Simgenin üstünde Alt ile tekerleği çevir.", "Hold Alt and turn the wheel over an icon."]],
-  [["Hava ve masaüstleri", "Weather and desktops"], ["Tahmini aç, sanal masaüstleri arasında geç.", "Open the forecast and switch virtual desktops."]],
+/** What the dock does: drawing, name, one line. */
+export const DOCK: [string, Pair, Pair][] = [
+  ["M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 20h6", ["Pencere önizlemesi", "Window previews"], ["Simgenin üstünde bekle, pencereleri gör, oradan kapat.", "Rest on an icon to see its windows and close them there."]],
+  ["M4 7a2 2 0 0 1 2-2h4l2 3h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", ["Klasörler", "Folders"], ["Uygulamaları tek simgede topla.", "Keep several apps under one icon."]],
+  ["M4 10v4h3l5 4V6l-5 4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11", ["Uygulama başına ses", "Volume per app"], ["Simgenin üstünde Alt ile tekerleği çevir.", "Hold Alt and turn the wheel over an icon."]],
+  ["M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11.5 3.3 3.3 0 0 0 7 18z", ["Hava ve masaüstleri", "Weather and desktops"], ["Tahmini aç, sanal masaüstleri arasında geç.", "Open the forecast and switch virtual desktops."]],
 ];
 
 /** What to type in quick search and what it answers. */
@@ -151,21 +152,23 @@ export const ASK: [Pair, Pair][] = [
   [["qr portik", "qr portik"], ["QR kod gösterir", "shows a QR code"]],
 ];
 
-/** Windows of their own: picture, page, width and height, name, text. */
-export const WINDOWS: [string, string, number, number, Pair, Pair][] = [
-  ["downloads", "downloads", 900, 600, ["İndirmeler", "Downloads"], ["Dosya, video, oynatma listesi ve torrent. Kuyruk, hız sınırı ve saatli indirme var.", "Files, videos, playlists and torrents, with a queue, speed limits and a start time."]],
-  ["calendar", "calendar", 1020, 680, ["Takvim", "Calendar"], ["Google, iCloud ve Outlook takvimlerini okur. Kendi etkinlik ve görevlerini eklersin.", "Reads your Google, iCloud and Outlook calendars. Add events and tasks of your own."]],
-  ["toolbox", "devtools", 930, 620, ["Araç kutusu", "Toolbox"], ["JSON, regex, hash, şifre, metin karşılaştırma ve portlar dahil 17 araç.", "17 tools, including JSON, regex, hashes, passwords, text compare and ports."]],
-  ["assistant", "assistant", 930, 620, ["Sistem asistanı", "System assistant"], ["Hangi uygulamayı ne kadar kullandığını, belleği ve temizlenecek dosyaları gösterir.", "Shows how long you used each app, what fills the memory and what can be cleaned up."]],
+/** Shortcuts: keys, name, the page that opens and what for. */
+export const KEYS: [Pair, Pair, string, string?][] = [
+  [["Alt+Boşluk", "Alt+Space"], ["Hızlı arama", "Quick search"], "search"],
+  [["Alt+\"", "Alt+`"], ["Pano geçmişi", "Clipboard history"], "clipboard"],
+  [["Alt+Shift+S", "Alt+Shift+S"], ["Ekran görüntüsü", "Screenshot"], "shot"],
+  [["Alt+Shift+V", "Alt+Shift+V"], ["Ekran kaydı", "Screen recording"], "shot", "record"],
+  [["Alt+Shift+C", "Alt+Shift+C"], ["Renk seçici", "Colour picker"], "shot", "color"],
+  [["Alt+Shift+T", "Alt+Shift+T"], ["Ekrandan çeviri", "Translate from screen"], "shot", "translate"],
+  [["Alt+Shift+A", "Alt+Shift+A"], ["Sor", "Ask"], "ask"],
+  [["Alt+Shift+I", "Alt+Shift+I"], ["İndirmeler", "Downloads"], "downloads"],
 ];
 
-export const KEYS: [Pair, Pair][] = [
-  [["Alt+Boşluk", "Alt+Space"], ["Hızlı arama", "Quick search"]],
-  [["Alt+\"", "Alt+`"], ["Pano geçmişi", "Clipboard history"]],
-  [["Alt+Shift+S", "Alt+Shift+S"], ["Ekran görüntüsü", "Screenshot"]],
-  [["Alt+Shift+V", "Alt+Shift+V"], ["Ekran kaydı", "Screen recording"]],
-  [["Alt+Shift+C", "Alt+Shift+C"], ["Renk seçici", "Colour picker"]],
-  [["Alt+Shift+T", "Alt+Shift+T"], ["Ekrandan çeviri", "Translate from screen"]],
-  [["Alt+Shift+A", "Alt+Shift+A"], ["Sor", "Ask"]],
-  [["Alt+Shift+I", "Alt+Shift+I"], ["İndirmeler", "Downloads"]],
+/** Widgets on the small desktop, 786 by 552: kind, left, top, width, height, and the same for a phone (460 by 700). */
+export const DESK: [string, number, number, number, number, string][] = [
+  ["weather", 0, 0, 320, 200, "0,0,460,200"],
+  ["system", 336, 0, 450, 270, "0,214,460,270"],
+  ["clock", 90, 216, 230, 120, "0,498,223,120"],
+  ["todo", 90, 352, 230, 200, "237,498,223,200"],
+  ["music", 336, 286, 380, 236, ""],
 ];

@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GuideTopic } from "../src/settings/guide";
 import { scene } from "./scene";
-import { ASK, DOCK, KEYS, OPEN, PAGES, T, WINDOWS } from "./texts";
+import { ASK, DESK, DOCK, KEYS, PAGES, T, TOOLS } from "./texts";
 
 const REPO = "admayz/portik", GITHUB = `https://github.com/${REPO}`, SITE = "https://admayz.github.io/portik/";
 const HERE = import.meta.dir, OUT = join(HERE, "dist");
@@ -62,10 +62,6 @@ const icon = (d: string, cls = "") => `<svg${cls && ` class="${cls}"`} width="20
 const SUN = icon("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4", "sun");
 const MOON = icon("M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z", "moon");
 const DOWN = icon("M12 4v11M7 11l5 5 5-5M5 20h14"), MENU = icon("M4 8h16M4 16h16");
-
-/** A picture that turns into the working window when it is clicked. */
-const live = (id: string, lang: Lang, alt: string, page: string, w: number, h: number) =>
-  `<div class="live" data-live="${page}" data-w="${w}" data-h="${h}">${img(id, lang, alt)}<button type="button" class="try">${esc(T.try[lang])}</button></div>`;
 
 const HOME = ["index.html", "en.html"], ALL = ["ozellikler.html", "features.html"];
 
@@ -124,7 +120,7 @@ ${body}
 function notes(c: Change, lang: Lang) {
   const list = (name: "added" | "fixed") => {
     const lines = c[lang ? "en" : "tr"][name];
-    return lines.length ? `<h4>${esc(T[name][lang])}</h4><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : "";
+    return lines.length ? `<div><h4>${esc(T[name][lang])}</h4><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>` : "";
   };
   return list("added") + list("fixed");
 }
@@ -142,63 +138,52 @@ function home(lang: Lang) {
 <p>${t("lead")}</p>
 <a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a><small>${t("version")} ${esc(last.version)}, ${mb}</small>
 </div>
-<div class="wins"></div>
 ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="high"')}
 <div class="on-dock">${img("dock", lang, T.dockAlt[lang], "")}</div>
 </div>
-<p class="hint"><b>${t("hint")}</b> <span class="mouse">${t("hintMouse")}</span><span class="touch">${t("hintTouch")}</span></p>
-<div class="open">${OPEN.map(([page, name, key]) => `<button type="button" data-open="${page}">${esc(name[lang])}${key ? `<span>${keys(key[lang])}</span>` : ""}</button>`).join("")}</div>
 </section>
 
-<section class="pages">
-<div class="text"><h2>${t("notch")}</h2><p>${t("notchText")}</p>
-<div class="picks">${PAGES.map(([id, tab, name, line], i) => `<button type="button" data-page="${id}" data-tab="${tab}" aria-pressed="${i === 0}"><b>${esc(name[lang])}</b><span>${esc(line[lang])}</span></button>`).join("")}</div>
-</div>
-<div class="stage" data-stage>${scene("stage")}${PAGES.map(([id, , name, line], i) => img(id, lang, `${name[lang]}: ${line[lang]}`, `data-shot="${id}"${i === 0 ? "" : " hidden"}`)).join("")}</div>
+<section class="tools" id="tools">
+<div class="head"><h2>${t("tools")}</h2><p>${t("toolsText")}</p></div>
+<div class="rail" role="group" aria-label="${t("tools")}">${TOOLS.map(([page, , d, name, key], i) => `<button type="button" data-tool="${page}" aria-pressed="${i === 0}">${icon(d)}<span>${esc(name[lang])}</span>${key ? `<small>${keys(key[lang])}</small>` : ""}</button>`).join("")}</div>
+<div class="board" data-board>${scene("board")}${TOOLS.filter(([, pic]) => pic).map(([page, pic, , name], i) => img(pic, lang, name[lang], `data-pic="${page}" loading="lazy"${i ? " hidden" : ""}`)).join("")}<button type="button" class="again" hidden>${t("again")}</button></div>
+<div class="about" aria-live="polite">${TOOLS.map(([page, , , , , x], i) => `<div data-about="${page}"${i ? " hidden" : ""}><p>${esc(x[lang])}</p>${page === "search" ? `<p class="ask"><span>${t("type")}</span>${ASK.map(([q, a]) => `<button type="button" data-type="${esc(q[lang])}" title="${esc(a[lang])}">${esc(q[lang])}</button>`).join("")}</p>` : ""}</div>`).join("")}</div>
 </section>
 
-<section class="dock">
-<h2>${t("dock")}</h2><p>${t("dockText")}</p>
-<dl>${DOCK.map(([n, x]) => `<div><dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl>
+<section class="notch">
+<div class="head"><h2>${t("notch")}</h2><p>${t("notchText")}</p></div>
+<div class="stage">${scene("stage")}<div class="hang" data-stage>${PAGES.map(([id, , name, line], i) => img(id, lang, `${name[lang]}: ${line[lang]}`, `data-shot="${id}"${i === 0 ? "" : " hidden"}`)).join("")}</div>
+<div class="turn">${PAGES.map(([id, , , line], i) => `<p data-line="${id}"${i ? " hidden" : ""}>${esc(line[lang])}</p>`).join("")}
+<div class="picks">${PAGES.map(([id, tab, name], i) => `<button type="button" data-page="${id}" data-tab="${tab}" aria-pressed="${i === 0}">${esc(name[lang])}</button>`).join("")}</div></div></div>
 </section>
 
-<section class="pair">
-<div><h2>${t("search")}</h2><p>${t("searchText")}</p>
-${live("search", lang, T.search[lang], "search", 640, 420)}
-<dl class="ask">${ASK.map(([q, a]) => `<div><dt><button type="button" data-type="${esc(q[lang])}">${esc(q[lang])}</button></dt><dd>${esc(a[lang])}</dd></div>`).join("")}</dl></div>
-<div><h2>${t("clipboard")}</h2><p>${t("clipboardText")}</p>
-${live("clipboard", lang, T.clipboard[lang], "clipboard", 440, 620)}</div>
+<section class="halves">
+<div class="tile dock"><h2>${t("dock")}</h2><p>${t("dockText")}</p>
+<dl>${DOCK.map(([d, n, x]) => `<div>${icon(d)}<dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl></div>
+<div class="tile widgets">${scene("desk")}<h2>${t("widgets")}</h2><p>${t("widgetsText")}</p>
+<div class="desk" data-desk>${DESK.map(([kind, x, y, w, h, phone]) => img(`widget-${kind}`, lang, "", `loading="lazy" data-kind="${kind}" data-at="${[x, y, w, h]}" data-phone="${phone}" style="left:${(x / 7.86).toFixed(2)}%;top:${(y / 5.52).toFixed(2)}%;width:${(w / 7.86).toFixed(2)}%"`)).join("")}</div></div>
 </section>
 
-<section class="shot">
-<div class="text"><h2>${t("shot")}</h2><p>${t("shotText")}</p></div>
-${img("shot", lang, T.shot[lang])}
+<section class="keys">
+<div class="head"><h2>${t("keys")}</h2><p>${t("keysText")}</p></div>
+<div class="tiles">${KEYS.map(([k, x, page, mode]) => `<button type="button" data-open="${page}"${mode ? ` data-mode="${mode}"` : ""}><span>${keys(k[lang])}</span>${esc(x[lang])}</button>`).join("")}</div>
 </section>
 
-<section class="windows">${WINDOWS.map(([id, page, w, h, n, x]) => `<figure>${live(id, lang, n[lang], page, w, h)}<figcaption><h3>${esc(n[lang])}</h3><p>${esc(x[lang])}</p></figcaption></figure>`).join("")}</section>
-
-<section class="widgets">${scene("desk")}
-<div class="text"><h2>${t("widgets")}</h2><p>${t("widgetsText")}</p></div>
-<div class="desk">${["weather", "clock", "system", "music", "todo"].map((w) => img(`widget-${w}`, lang, "", `loading="lazy" class="w-${w}"`)).join("")}</div>
-</section>
-
-<section class="two">
-<div><h2>${t("keys")}</h2><p>${t("keysText")}</p>
-<dl class="keys">${KEYS.map(([k, x]) => `<div><dt>${keys(k[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl></div>
-<div><h2>${t("privacy")}</h2><p>${t("privacyText")}</p><p><a href="${ALL[lang]}#privacy">${t("privacyLink")}</a></p></div>
-</section>
-
-<section class="install" id="download">
-<div><h2>${t("install")}</h2>
+<section class="install" id="download"><div class="tile">
+<div><h2>${t("install")}</h2><p>${t("installText")}</p>
 <a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a>
 <p class="facts">${t("version")} ${esc(last.version)}, ${day(last.date)}, ${mb}<br><a href="${esc(portable.browser_download_url)}">${t("portable")}</a></p></div>
-<div><h3>${t("warnTitle")}</h3><p>${t("warn")}</p><p>${t("check")} <a href="${esc(sums.browser_download_url)}">${t("checkLink")}</a></p><p>${t("updates")}</p></div>
-</section>
+<div><h3>${t("questions")}</h3>
+<details name="q"><summary>${t("warnTitle")}</summary><p>${t("warn")}</p></details>
+<details name="q"><summary>${t("privacy")}</summary><p>${t("privacyText")} <a href="${ALL[lang]}#privacy">${t("privacyLink")}</a></p></details>
+<details name="q"><summary>${t("updatesTitle")}</summary><p>${t("updates")}</p></details>
+<details name="q"><summary>${t("checkTitle")}</summary><p>${t("check")} <a href="${esc(sums.browser_download_url)}">${t("checkLink")}</a></p></details></div>
+</div></section>
 
 <section class="news" id="news">
-<h2>${t("news")}</h2>
-<article><header><h3>${esc(last.version)}</h3><time datetime="${last.date}">${day(last.date)}</time></header><div>${notes(last, lang)}</div></article>
-${older.length ? `<details><summary>${t("older")}</summary>${older.map((c) => `<article><header><h3>${esc(c.version)}</h3><time datetime="${c.date}">${day(c.date)}</time></header><div>${notes(c, lang)}</div></article>`).join("")}</details>` : ""}
+<div class="head"><h2>${t("news")}</h2><p>${t("version")} ${esc(last.version)}, <time datetime="${last.date}">${day(last.date)}</time></p></div>
+<div class="notes">${notes(last, lang)}</div>
+${older.length ? `<details><summary>${t("older")}</summary>${older.map((c) => `<h3>${esc(c.version)} <time datetime="${c.date}">${day(c.date)}</time></h3><div class="notes">${notes(c, lang)}</div>`).join("")}</details>` : ""}
 </section>
 </main>`, true);
 }
@@ -217,10 +202,10 @@ function features(lang: Lang) {
 }
 
 /** Builds the pages of the published version that the site shows live. Kept in site/.demo, so the next build here is quick. */
-const LIVE = ["index", "dock", "widget", "search", "clipboard", "downloads", "calendar", "devtools", "assistant", "shot", "settings"];
+const LIVE = ["index", "dock", "widget", "search", "clipboard", "downloads", "calendar", "devtools", "assistant", "shot", "settings", "claude-usage"];
 function demo(): string {
   const kept = join(HERE, ".demo", release.tag_name);
-  if (existsSync(join(kept, "index.html"))) return kept;
+  if (LIVE.every((f) => existsSync(join(kept, `${f}.html`)))) return kept;
   const root = join(HERE, ".."), tree = mkdtempSync(join(tmpdir(), "portik-demo-")), out = join(tree, "out");
   const run = (cmd: string, args: string[], cwd: string) => execFileSync(cmd, args, { cwd, stdio: "inherit" });
   try {
@@ -235,7 +220,7 @@ function demo(): string {
     for (const f of readdirSync(out)) if (f.endsWith(".html") && !LIVE.includes(f.slice(0, -5))) rmSync(join(out, f));
     for (const f of LIVE) {
       const file = join(out, `${f}.html`);
-      writeFileSync(file, readFileSync(file, "utf8").replace(/<head>/, '<head>\n    <meta name="robots" content="noindex" />\n    <script src="../demo.js"></script>'));
+      writeFileSync(file, readFileSync(file, "utf8").replace(/<head>/, '<head>\n    <meta name="robots" content="noindex" />\n    <script src="../demo.js" data-version="' + release.tag_name.replace(/^v/, "") + '"></script>'));
     }
     mkdirSync(join(HERE, ".demo"), { recursive: true });
     cpSync(out, kept, { recursive: true });
