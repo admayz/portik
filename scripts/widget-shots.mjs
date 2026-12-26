@@ -5,9 +5,9 @@
  *   bun run shots            all widgets
  *   bun run shots calendar   only some of them
  */
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { build, preview } from "vite";
+import { build } from "vite";
 
 const OUT = "widget-shots";
 const MARGIN = 10; // widgets.rs opens the window this much larger than the card, on every side
@@ -121,11 +121,11 @@ function findFaults() {
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-// The built pages, as the app ships them: the dev server sends every module on its own, and a page can hang on one
-const site = { build: { outDir: "node_modules/.widget-shots", emptyOutDir: true }, logLevel: "error" };
-await build(site);
-const server = await preview({ ...site, preview: { port: 0, strictPort: false } });
-const origin = `http://localhost:${server.httpServer.address().port}`;
+// The built pages, as the app ships them. The browser gets the files from here and not from a local server: on GitHub's
+// Windows machines such a server now and then refused a connection, and the page stayed empty.
+const SITE = "node_modules/.widget-shots";
+await build({ build: { outDir: SITE, emptyOutDir: true }, logLevel: "error" });
+const origin = "http://localhost";
 const browser = await chromium.launch(process.env.PORTIK_BROWSER ? { executablePath: process.env.PORTIK_BROWSER } : { channel: process.platform === "win32" ? "msedge" : "chrome" });
 
 const jobs = kinds.flatMap((kind) => ["tr", "en"].flatMap((language) => [["small", limits[kind]], ["default", base[kind]], ["large", LARGE[kind] ?? base[kind].map((v) => Math.round(v * 1.3))], ...(TIGHT[kind] ?? []).map((size, i) => [`tight${i + 1}`, size])]
@@ -146,6 +146,10 @@ async function worker() {
       const json = url.includes("open-meteo") ? WEATHER : url.includes("coingecko") ? { bitcoin: { usd: 118250, usd_24h_change: -12.4 }, ethereum: { usd: 4310, usd_24h_change: 2.1 } } : url.includes("er-api") ? { rates: { TRY: 44.1, EUR: 0.86 } } : null;
       return json ? route.fulfill({ json, headers: { "access-control-allow-origin": "*" } }) : route.abort();
     });
+    await page.route((url) => url.origin === origin, (route) => {
+      const path = SITE + decodeURIComponent(new URL(route.request().url()).pathname);
+      return existsSync(path) ? route.fulfill({ path }) : route.abort("filenotfound");
+    });
     await page.goto(`${origin}/widget.html?kind=${kind}&id=t&w=${w}&h=${h}`);
     await page.addStyleTag({ content: FONT + "html { background: #31405e !important; } * { transition: none !important; animation: none !important; }" });
     await page.waitForSelector(".w-card").catch((e) => {
@@ -163,6 +167,5 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: 4 }, worker));
 await browser.close();
-await server.close();
 console.log(failed ? `${failed} widget pictures have a fault` : `widgets ok (${kinds.length} widgets)`);
 process.exit(failed ? 1 : 0);
