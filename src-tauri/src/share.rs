@@ -26,13 +26,14 @@ async fn send(request: reqwest::RequestBuilder, key: &str) -> Result<String, Str
     send_within(request, key, 60).await
 }
 
+/// Errors leave the address out: they end up in the log, and the log in bug reports.
 async fn send_within(request: reqwest::RequestBuilder, key: &str, seconds: u64) -> Result<String, String> {
-    let answer = request.bearer_auth(key).timeout(std::time::Duration::from_secs(seconds)).send().await.map_err(|e| e.to_string())?;
+    let answer = request.bearer_auth(key).timeout(std::time::Duration::from_secs(seconds)).send().await.map_err(|e| e.without_url().to_string())?;
     let status = answer.status();
     if !status.is_success() {
         return Err(format!("Sunucu {status} döndürdü"));
     }
-    answer.text().await.map_err(|e| e.to_string())
+    answer.text().await.map_err(|e| e.without_url().to_string())
 }
 
 /// Uploads a PNG for `days` (1, 7, or 0 for good) and puts the link on the clipboard.

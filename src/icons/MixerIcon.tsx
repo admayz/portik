@@ -1,4 +1,4 @@
-import SliderHorizontal3Svg from "./sf/slider.horizontal.3.svg?react";
+import MixerSvg from "./svg/mixer.svg?react";
 
 interface MixerIconProps {
   size?: number;
@@ -7,5 +7,5 @@ interface MixerIconProps {
 }
 
 export function MixerIcon({ size = 16, className, style }: MixerIconProps) {
-  return <SliderHorizontal3Svg width={size} height={size} className={className} style={style} />;
+  return <MixerSvg width={size} height={size} className={className} style={style} />;
 }

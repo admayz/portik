@@ -1,5 +1,5 @@
-import SpeakerWave2Svg from './sf/speaker.wave.2.fill.svg?react';
-import SpeakerSlashSvg from './sf/speaker.slash.fill.svg?react';
+import VolumeMediumSvg from './svg/volume-medium.svg?react';
+import VolumeMutedSvg from './svg/volume-muted.svg?react';
 
 interface SpeakerIconProps {
   size?: number;
@@ -10,6 +10,6 @@ interface SpeakerIconProps {
 
 export function SpeakerIcon({ size = 24, className, style, muted }: SpeakerIconProps) {
   return muted
-    ? <SpeakerSlashSvg width={size} height={size} className={className} style={style} />
-    : <SpeakerWave2Svg width={size} height={size} className={className} style={style} />;
+    ? <VolumeMutedSvg width={size} height={size} className={className} style={style} />
+    : <VolumeMediumSvg width={size} height={size} className={className} style={style} />;
 }

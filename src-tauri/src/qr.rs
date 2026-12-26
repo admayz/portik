@@ -52,7 +52,7 @@ pub fn qr_show(app: AppHandle, text: String) {
 mod tests {
     #[test]
     fn a_code_reads_back() {
-        let text = "https://ss.ademayaz.com/1/AbCdEfGhIjKlMnOpQrStUv/deneme%20dosyas%C4%B1.txt çş";
+        let text = "https://ss.example.com/1/AbCdEfGhIjKlMnOpQrStUv/deneme%20dosyas%C4%B1.txt çş";
         assert_eq!(super::read(&super::picture(text).unwrap()).as_deref(), Some(text));
         assert!(super::picture(&"x".repeat(5000)).is_none());
     }

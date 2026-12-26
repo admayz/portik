@@ -1,4 +1,4 @@
-import BackwardSvg from './sf/backward.fill.svg?react';
+import BackwardSvg from './svg/skip-back.svg?react';
 
 interface SkipBackIconProps {
   size?: number;

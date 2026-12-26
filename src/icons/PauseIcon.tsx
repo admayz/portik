@@ -1,4 +1,4 @@
-import PauseSvg from './sf/pause.fill.svg?react';
+import PauseSvg from './svg/pause.svg?react';
 
 interface PauseIconProps {
   size?: number;
