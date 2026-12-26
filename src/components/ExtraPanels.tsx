@@ -336,7 +336,7 @@ export function useLyricsTranslation(title: string, artist: string, lyrics: Lyri
   useEffect(() => {
     if (!on || !lines?.length || lyricsTr.has(key)) return;
     lyricsTr.set(key, []);
-    invoke<string[]>("translate_lines", { lines, model: localStorage.getItem("portik-ask-model") || undefined })
+    invoke<string[]>("translate_lines", { lines })
       .then((r) => lyricsTr.set(key, r), () => lyricsTr.delete(key))
       .then(() => setLoaded((n) => n + 1));
   }, [key, on, lines?.length]);

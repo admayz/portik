@@ -275,20 +275,20 @@ Caps Lock kapalı ~ Caps Lock off
 Paylaşım ~ Share
 Sunucu {} döndürdü ~ The server returned {}
 Paylaşım kurulu değil ~ Sharing is not set up
-share/setup.ps1 betiğini çalıştır ~ Run the share/setup.ps1 script
+Ayarlar › Sor ve çeviri bölümünden kur ~ Set it up in Settings › Ask & translate
 Yükleniyor… ~ Uploading…
 Bağlantı gelmedi ~ No link came back
 Yüklendi, panoya yazılamadı ~ Uploaded, but could not copy to the clipboard
 Yüklenemedi ~ Upload failed
 Görüntü yok ~ No image
 Seçilen alanda yazı bulunamadı ~ No text in the selected area
-Çeviri kurulu değil: share/setup.ps1 betiğini çalıştır ~ Translation is not set up: run share/setup.ps1
+Cloudflare sunucun kurulu değil. Ayarlar › Sor ve çeviri ~ Your Cloudflare server is not set up. Settings › Ask & translate
 Çevrilecek yazı boş ya da 4000 harften uzun ~ Text is empty or longer than 4000 characters
 Çeviri gelmedi ~ No translation came back
 Paylaşılamadı ~ Could not share
 {}: klasör, boş ya da 100 MB'tan büyük ~ {}: a folder, empty, or over 100 MB
 Paylaşılacak dosya ({} gün, en fazla 100 MB) ~ File to share ({} days, 100 MB at most)
-Paylaşım kurulu değil: share/setup.ps1 betiğini çalıştır ~ Sharing is not set up: run share/setup.ps1
+Paylaşım kurulu değil. Ayarlar › Sor ve çeviri ~ Sharing is not set up. Settings › Ask & translate
 Bu paylaşım sunucuna ait değil ~ This share is not on your server
 Paylaşım silindi ~ Share deleted
 Shazam'a ulaşılamadı ~ Could not reach Shazam
@@ -916,7 +916,7 @@ Dinle ~ Listen
 Yazarak çeviri ~ Typed translation
 Yaz, anında çevrilsin ~ Type and it translates
 Sor ~ Ask
-OpenCode ile konuş ~ Talk to OpenCode
+Seçtiğin yapay zekaya sor ~ Ask the AI you chose
 Çevrilecek yazıyı yaz ~ Type the text to translate
 Sor ve çeviri ~ Ask and translate
 Ara ~ Search
@@ -932,6 +932,96 @@ Gönder ~ Send
 Son cevabı kopyala ~ Copy the last answer
 Çevrildi · panoya kopyalandı ~ Translated · copied to clipboard
 Ekran çevirisi ~ Screen translation
+Ayarlar › Sor ve çeviri ~ Settings › Ask & translate
+Ayarları aç ~ Open settings
+Yapay zekanı seç, anahtarını gir, paylaşımı kur ~ Choose your AI, enter its key, set up sharing
+Yapay zeka seçilmedi. Ayarlar › Sor ve çeviri ~ No AI is chosen. Settings › Ask & translate
+Bu sağlayıcının anahtarı girilmedi. Ayarlar › Sor ve çeviri ~ This service has no key yet. Settings › Ask & translate
+Anahtar kabul edilmedi. Ayarlar › Sor ve çeviri ~ The key was not accepted. Settings › Ask & translate
+Anahtar kabul edilmedi. ~ The key was not accepted.
+Model seçilmedi. Ayarlar › Sor ve çeviri ~ No model is chosen. Settings › Ask & translate
+OpenCode bu bilgisayarda bulunamadı. Ayarlar › Sor ve çeviri ~ OpenCode was not found on this computer. Settings › Ask & translate
+OpenCode kurulu değil ~ OpenCode is not installed
+OpenCode açılmadı ~ OpenCode did not start
+OpenCode 3 dakikada cevap vermedi ~ OpenCode did not answer in 3 minutes
+Cevap gelmedi: OpenCode'a bir model bağlı mı? (opencode auth login) ~ No answer: is a model connected to OpenCode? (opencode auth login)
+Soru boş ya da 8000 harften uzun ~ The question is empty or longer than 8000 characters
+Çevrilecek yazı boş ya da 800 harften uzun ~ Text is empty or longer than 800 characters
+Anahtar yok ~ No key
+Bilinmeyen sağlayıcı ~ Unknown service
+Anahtar boş ya da içinde geçersiz bir karakter var ~ The key is empty or has a character that can't be in one
+Adres geçersiz (örnek: http://localhost:11434/v1) ~ That address is not valid (example: http://localhost:11434/v1)
+Adres https ile başlamalı (http yalnız bu bilgisayar ve ev ağı için) ~ The address must start with https (http is only for this computer and the home network)
+Yapay zeka zamanında cevap vermedi ~ The AI did not answer in time
+Yapay zekaya ulaşılamadı: {} ~ Could not reach the AI: {}
+Hesapta bakiye yok ({}) ~ The account has no credit ({})
+Hesapta bakiye yok ({}): {} ~ The account has no credit ({}): {}
+Bu anahtarın izni yok ({}) ~ This key is not allowed to do that ({})
+Bu anahtarın izni yok ({}): {} ~ This key is not allowed to do that ({}): {}
+Model ya da adres bulunamadı ({}) ~ The model or address was not found ({})
+Model ya da adres bulunamadı ({}): {} ~ The model or address was not found ({}): {}
+Kullanım sınırı ya da bakiye doldu ({}) ~ The usage limit or credit is used up ({})
+Kullanım sınırı ya da bakiye doldu ({}): {} ~ The usage limit or credit is used up ({}): {}
+Sağlayıcıda geçici bir sorun var ({}) ~ The service has a temporary problem ({})
+Sağlayıcıda geçici bir sorun var ({}): {} ~ The service has a temporary problem ({}): {}
+Sağlayıcı isteği kabul etmedi ({}) ~ The service refused the request ({})
+Sağlayıcı isteği kabul etmedi ({}): {} ~ The service refused the request ({}): {}
+Model bu isteği yanıtlamayı reddetti ~ The model declined to answer this
+Modelden boş cevap geldi; başka bir model dene ~ The model sent an empty answer; try another model
+Google hesabı yeter; ücretsiz kullanım sınırı vardır. ~ A Google account is enough; there is a free allowance.
+Tek anahtarla bütün şirketlerin modelleri. Hesaba bakiye yüklenir, bazı modeller ücretsizdir. ~ Models from every company with one key. You add credit to the account; some models are free.
+ChatGPT Plus ya da Pro aboneliği burada geçmez: API ayrı bir hesaptır ve bakiye ister. ~ A ChatGPT Plus or Pro subscription does not work here: the API is a separate account and needs credit.
+Claude Pro ya da Max aboneliği burada geçmez: API ayrı bir hesaptır ve bakiye ister. ~ A Claude Pro or Max subscription does not work here: the API is a separate account and needs credit.
+OpenCode (bu bilgisayardaki) ~ OpenCode (on this computer)
+Bilgisayarındaki OpenCode programı cevaplar; anahtarları kendisi tutar. ~ The OpenCode program on your computer answers and keeps its own keys.
+Başka bir hizmet ya da yerel model ~ Another service or a local model
+OpenAI biçimini konuşan her hizmet olur: Groq, DeepSeek, Mistral ya da bilgisayarındaki Ollama ve LM Studio. ~ Any service that speaks OpenAI's format: Groq, DeepSeek, Mistral, or Ollama and LM Studio on your computer.
+Sor ile aynı ~ Same as Ask
+Cloudflare sunucum ~ My Cloudflare server
+OpenCode bu bilgisayarda bulunamadı. Kurmak istemiyorsan listeden başka birini seç; onlar için program gerekmez. ~ OpenCode was not found on this computer. If you don't want to install it, pick another one from the list; those need no program.
+OpenCode'u indir ~ Get OpenCode
+Anahtar kayıtlı ~ Key saved
+Anahtar sayfasını aç ve giriş yap ~ Open the key page and sign in
+Sayfayı aç ~ Open the page
+Yeni bir anahtar oluştur ve kopyala ~ Make a new key and copy it
+Buraya yapıştır ~ Paste it here
+Adres, örneğin http://localhost:11434/v1 ~ Address, for example http://localhost:11434/v1
+API anahtarı (yerel modelde boş bırak) ~ API key (leave empty for a local model)
+Deneniyor… ~ Trying…
+Bağla ~ Connect
+Model seç ~ Choose a model
+Kim cevaplasın ~ Who answers
+Bir yapay zeka seç ~ Choose an AI
+Kim çevirsin ~ Who translates
+Sor'u aç ~ Open Ask
+Çeviriyi aç ~ Open translation
+Sor bölümünde seçtiğin yapay zeka ve model çevirir. ~ The AI and model you chose under Ask translate.
+Türkçe ve İngilizceyi kendi sunucun çevirir; diğer dilleri Sor'daki yapay zeka. ~ Your own server translates Turkish and English; the AI under Ask does the other languages.
+Sunucun daha kurulu değil: aşağıdan kur ya da başka birini seç. ~ Your server is not set up yet: set it up below or choose another.
+Anahtarlar bu bilgisayarda, Windows'un kimlik kasasında durur ve yalnız kendi hizmetine gönderilir. Kullanım ücretini o hizmet senden alır. ~ Keys stay on this computer, in Windows' credential store, and are sent only to their own service. That service charges you for the use.
+Paylaşım sunucun (Cloudflare) ~ Your sharing server (Cloudflare)
+Ekran görüntüsü ve dosyalara bağlantı almak içindir. Dosyalar senin Cloudflare hesabında durur; Sor ve çeviri bunsuz da çalışır. ~ For getting links to screenshots and files. The files stay in your Cloudflare account; Ask and translation work without it.
+Kurulu ~ Set up
+Yeniden kur ~ Set up again
+Kurulumu başlat ~ Start the setup
+Hazır. Ekran görüntüsünde ve panoda “Bağlantı al” artık çalışır. ~ Ready. “Get link” now works on screenshots and in the clipboard.
+Kuruldu. Yeni adresin açılması birkaç dakika sürebilir. ~ Done. The new address can take a few minutes to open.
+Ücretsiz bir Cloudflare hesabı aç. Hesabın varsa bu adımı geç. ~ Open a free Cloudflare account. Skip this if you have one.
+Hesap aç ~ Open an account
+R2 depolamayı etkinleştir. Kart ister; ayda 10 GB'a kadar depolama ücretsizdir. ~ Turn on R2 storage. It asks for a card; up to 10 GB of storage a month is free.
+R2'yi aç ~ Turn on R2
+Anahtar oluştur. İzinler hazır gelir: “Continue to summary”, sonra “Create Token” de ve çıkan anahtarı kopyala. ~ Make a token. The permissions are filled in: press “Continue to summary”, then “Create Token”, and copy the token it shows.
+Anahtar oluştur ~ Make a token
+Buraya yapıştır; gerisini Portik kurar. ~ Paste it here; Portik sets up the rest.
+Cloudflare anahtarı ~ Cloudflare token
+Bir iki dakika sürebilir, pencereyi kapatma. ~ This can take a minute or two; keep the window open.
+Hangi hesaba kurulsun? ~ Which account should it go in?
+Anahtar yalnız kurulumda kullanılır, kaydedilmez; sonra Cloudflare'den silebilirsin. Aynı sunucuyu başka bir bilgisayarda kurduysan orada da yeniden kurman gerekir. ~ The token is used only for the setup and is not saved; you can delete it in Cloudflare afterwards. If you set up the same server on another computer, it has to be set up again there.
+R2 bu hesapta açık değil: 2. adımdaki düğmeyle aç, sonra tekrar dene ~ R2 is not turned on in this account: turn it on with the button in step 2, then try again
+Cloudflare'e ulaşılamadı: {} ~ Could not reach Cloudflare: {}
+Cloudflare anahtarı kabul etmedi: tam kopyalandığını denetle ~ Cloudflare did not accept the token: check that all of it was copied
+Anahtarın izinleri eksik: 3. adımdaki düğmeyle yenisini oluştur ~ The token lacks permissions: make a new one with the button in step 3
+Anahtar üretilemedi ~ Could not make a key
 `;
 
 const exact = new Map<string, string>();

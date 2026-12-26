@@ -221,7 +221,7 @@ Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anef
 | Panodan | Kayıtta `Ctrl` + `K` → Çevir |
 | Şarkı sözü | Müzik sayfasındaki sözler satır satır çevrilir |
 
-Ekrandan, seçili yazıdan ve panodan çeviri kendi Cloudflare Worker'ınızla çalışır ve [paylaşım kurulumunu](#paylaşımı-kurma-isteğe-bağlı) ister; kurulmadıysa bunu söyler. Yazarak çeviri ve şarkı sözleri Worker yoksa OpenCode'daki modele sorulur.
+Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'daki yapay zeka, başka bir sağlayıcı ya da kendi Cloudflare sunucunuz. Sunucu yalnız Türkçe ve İngilizce çevirir; diğer dilleri, cevap vermezse yazarak çeviriyi ve şarkı sözlerini de Sor'daki yapay zeka çevirir.
 
 <img src="docs/screenshots/translate.png" width="420" alt="Çeviri penceresi" />
 
@@ -229,9 +229,11 @@ Ekrandan, seçili yazıdan ve panodan çeviri kendi Cloudflare Worker'ınızla �
 
 `Alt` + `Shift` + `A`: çentikte bir şey sorun. Önceden seçtiğiniz yazı soruya eklenir; kutunun yanındaki pano düğmesi son kopyalananı ekler. Ardından sorulanlar konuşmayı sürdürür. Konuşma çentik kapansa da durur, Portik kapanınca silinir. Cevaba çift tık kopyalar, çöp kutusu konuşmayı temizler.
 
-- Cevabı sizin **[OpenCode](https://opencode.ai)** kurulumunuz verir; Portik içinde anahtar durmaz. Model ayarlardan seçilir, cevap vermezse yedek model denenir.
-- Yalnız okur: boş bir klasörde "plan" kipinde çalışır, dosyalarınızı değiştiremez.
-- [Argus](https://github.com/Ray-lea/Argus) kuruluysa (ve Argus'ta AI erişimi açıksa) "bilgisayarım neden yavaş" gibi soruları canlı süreç ve geçmiş verisine bakarak yanıtlar.
+- Cevabı, **Ayarlar › Sor ve çeviri**'de seçtiğiniz yapay zeka verir: Gemini, OpenRouter, ChatGPT (OpenAI), Claude, bilgisayarınızdaki [OpenCode](https://opencode.ai), ya da OpenAI biçimini konuşan başka bir hizmet veya yerel model (Groq, DeepSeek, Ollama, LM Studio). Sayfa anahtarı nereden alacağınızı adım adım gösterir.
+- API anahtarı, ChatGPT Plus ya da Claude Pro gibi aboneliklerden ayrıdır; kullanım ücretini sağlayıcı alır. Gemini'nin ücretsiz sınırı vardır, yerel model ücretsizdir.
+- Anahtar Windows'un kimlik kasasında durur, yalnız kendi hizmetine gönderilir; ayar yedeğine ve tanılamaya girmez.
+- Dosyalarınızı göremez ve değiştiremez. OpenCode da boş bir klasörde, yalnız okuma ("plan") kipinde çalışır.
+- OpenCode seçiliyse ve [Argus](https://github.com/Ray-lea/Argus) kuruluysa (ve Argus'ta AI erişimi açıksa) "bilgisayarım neden yavaş" gibi soruları canlı süreç ve geçmiş verisine bakarak yanıtlar.
 
 ## Araç kutusu
 
@@ -382,7 +384,9 @@ bun scripts/clip-actions.check.ts
 
 ### Paylaşımı kurma (isteğe bağlı)
 
-"Bağlantı al", dosya paylaşma ve hızlı çeviri kendi Cloudflare hesabınızı kullanır. Alan adının DNS'i Cloudflare'de olmalı ve panelde R2 bir kez etkinleştirilmeli:
+"Bağlantı al" ve dosya paylaşma kendi Cloudflare hesabınızı kullanır. **Ayarlar › Sor ve çeviri › Kurulumu başlat** sizi adım adım götürür: hesap açma, R2 depolamayı etkinleştirme (kart ister, ayda 10 GB'a kadar ücretsizdir), izinleri hazır gelen bir anahtar oluşturma. Gerisini Portik kurar ve ücretsiz bir `workers.dev` adresi verir; alan adı gerekmez.
+
+Kendi alan adınızı kullanmak isterseniz (DNS'i Cloudflare'de olmalı) kaynak klasöründeki betiği çalıştırın:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\share\setup.ps1
@@ -395,9 +399,9 @@ Betik Cloudflare'e giriş ister, depoyu ve [Worker](share/worker.js)'ı kurar, a
 Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda durur. İnternete çıkan özellikler:
 
 - **Şarkı tanıma:** sesin parmak izi Shazam'a gider (sesin kendisi değil).
-- **Sor:** sorunuz ve eklediğiniz yazı, OpenCode'da seçili model sağlayıcısına gider.
+- **Sor:** sorunuz, eklediğiniz yazı ve o konuşma, ayarlarda seçtiğiniz yapay zeka hizmetine gider.
 - **Şarkı sözü:** şarkının adı ve sanatçısı [LRCLIB](https://lrclib.net)'e gider.
-- **Çeviri:** çevirdiğiniz yazı kendi Worker'ınıza ya da seçili modele gider (görüntü gitmez).
+- **Çeviri:** çevirdiğiniz yazı çeviri için seçtiğiniz hizmete ya da kendi Worker'ınıza gider (görüntü gitmez).
 - **Bağlantı al:** seçtiğiniz görüntü ya da dosya kendi sunucunuza yüklenir; bağlantıyı bilen görebilir.
 - **İndirmeler:** indirdiğiniz sitelere; VirusTotal'a yalnız dosya kodu.
 - **Claude kullanımı:** widget'ı ve penceresi, bu bilgisayardaki Claude Code oturum anahtarını (`~/.claude/.credentials.json`) okur ve limitleri sormak için yalnız Anthropic'e (`api.anthropic.com`) gönderir. Anahtar saklanmaz.
@@ -412,7 +416,7 @@ Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda duru
 
 - **Açılmıyor:** antivirüs (ör. Norton) exe'yi karantinaya almış olabilir; geri yükleyip `%LOCALAPPDATA%\Programs\Portik` klasörünü istisnaya ekleyin.
 - **Günlük:** `%APPDATA%\com.admayz.portik\logs\portik.log` ya da **Ayarlar › Tanılama**.
-- **Sor cevap vermiyor:** OpenCode'un kurulu ve giriş yapılmış olduğunu denetleyin.
+- **Sor cevap vermiyor:** **Ayarlar › Sor ve çeviri**'de bir yapay zeka seçili ve anahtarı kayıtlı olmalı. OpenCode seçiliyse kurulu ve giriş yapılmış olmalı.
 
 ## Lisans ve teşekkür
 

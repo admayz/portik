@@ -221,7 +221,7 @@ Country data: [IP Geolocation by DB-IP](https://db-ip.com), CC BY 4.0.
 | From clipboard | `Ctrl` + `K` → Translate |
 | Lyrics | Translated line by line on the music page |
 
-Translating from the screen, the selection and the clipboard runs on your own Cloudflare Worker and needs the [sharing setup](#set-up-sharing-optional); it says so when that is missing. Typed text and lyrics fall back to the OpenCode model.
+You choose who translates in **Settings › Ask & translate**: the AI under [Ask](#ask), another service, or your own Cloudflare server. The server only does Turkish and English; the AI under Ask does the other languages, and typed text and lyrics when the server does not answer.
 
 <img src="docs/screenshots/translate.png" width="420" alt="Translation window" />
 
@@ -229,9 +229,11 @@ Translating from the screen, the selection and the clipboard runs on your own Cl
 
 `Alt` + `Shift` + `A`: ask anything in the notch. Text you selected first is added to the question, and the clipboard button beside the box adds what you copied last. Follow-up questions continue the conversation, which stays when the notch closes and is gone when Portik quits. A double click on an answer copies it, the bin clears the conversation.
 
-- Answers come from **your own [OpenCode](https://opencode.ai)** setup, so Portik holds no key. Pick the model in Settings; a fallback is tried if it does not answer.
-- Read only: it runs in "plan" mode in an empty folder and cannot change your files.
-- With [Argus](https://github.com/Ray-lea/Argus) installed (and AI access enabled there) questions like "why is my PC slow" are answered from live process and history data.
+- The AI you choose in **Settings › Ask & translate** answers: Gemini, OpenRouter, ChatGPT (OpenAI), Claude, [OpenCode](https://opencode.ai) on your computer, or any other service or local model that speaks OpenAI's format (Groq, DeepSeek, Ollama, LM Studio). The page shows step by step where to get the key.
+- An API key is separate from subscriptions such as ChatGPT Plus or Claude Pro, and the service charges for its use. Gemini has a free allowance and a local model is free.
+- The key stays in Windows' credential store and is sent only to its own service; it is not in the settings backup or the diagnostics.
+- It cannot see or change your files. OpenCode too runs read only ("plan" mode), in an empty folder.
+- With OpenCode chosen and [Argus](https://github.com/Ray-lea/Argus) installed (and AI access enabled there) questions like "why is my PC slow" are answered from live process and history data.
 
 ## Toolbox
 
@@ -382,7 +384,9 @@ bun scripts/clip-actions.check.ts
 
 ### Set up sharing (optional)
 
-"Get link", file sharing and fast translation use your own Cloudflare account. Your domain's DNS must be on Cloudflare and R2 enabled once in the dashboard:
+"Get link" and file sharing use your own Cloudflare account. **Settings › Ask & translate › Start the setup** takes you through it: opening an account, turning on R2 storage (it asks for a card; free up to 10 GB a month) and making a token with the permissions filled in. Portik sets up the rest and gives you a free `workers.dev` address, so no domain is needed.
+
+To use your own domain (its DNS must be on Cloudflare), run the script in the source folder instead:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\share\setup.ps1
@@ -395,9 +399,9 @@ The script signs in to Cloudflare, creates the bucket and the [Worker](share/wor
 Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes online:
 
 - **Song recognition:** a fingerprint of the sound goes to Shazam (not the sound).
-- **Ask:** your question and any attached text go to the model provider chosen in OpenCode.
+- **Ask:** your question, any attached text and that conversation go to the AI service you chose in Settings.
 - **Lyrics:** the song's title and artist go to [LRCLIB](https://lrclib.net).
-- **Translation:** the text goes to your own Worker or the chosen model (no image).
+- **Translation:** the text goes to the service you chose for translation or your own Worker (no image).
 - **Get link:** the chosen image or file is uploaded to your server; anyone with the link can see it.
 - **Downloads:** to the sites you download from; VirusTotal only gets the file hash.
 - **Claude usage:** its widget and window read the Claude Code login token on this computer (`~/.claude/.credentials.json`) and send it only to Anthropic (`api.anthropic.com`) to ask for your limits. The token is not stored.
@@ -412,7 +416,7 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 
 - **Does not start:** antivirus (e.g. Norton) may have quarantined the exe; restore it and exclude `%LOCALAPPDATA%\Programs\Portik`.
 - **Log:** `%APPDATA%\com.admayz.portik\logs\portik.log` or **Settings › Diagnostics**.
-- **Ask does not answer:** check that OpenCode is installed and signed in.
+- **Ask does not answer:** an AI has to be chosen in **Settings › Ask & translate** and its key saved. With OpenCode, check that it is installed and signed in.
 
 ## License and credits
 
