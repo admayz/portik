@@ -6,6 +6,7 @@
 import { uiLanguage } from "./i18n";
 
 const PAIRS = `
+Portik'in yapabildiği her şey, ayrıntısıyla ~ Everything Portik can do, in detail
 İndirme, ekran, çeviri ve diğer araçlar ~ Downloads, screen, translation and other tools
 Başlangıç, dil, saat ve bellek ~ Startup, language, clock and memory
 Tema, renk, saydamlık ve ölçek ~ Theme, colour, opacity and scale

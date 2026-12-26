@@ -13,12 +13,14 @@
 </div>
 
 > Songs, files, apps and numbers in the pictures are sample data. Pictures without an English version show the Turkish interface.
+>
+> The features are explained inside the app too, with a search box: **Settings › Guide**.
 
 ## Contents
 
-- [Shortcuts](#shortcuts) · [Notch](#notch) · [Dock](#dock) · [Quick search](#quick-search) · [Clipboard history](#clipboard-history)
-- [Screenshot and recording](#screenshot) · [Downloads](#downloads) · [Translation](#translation) · [Ask](#ask) · [Toolbox](#toolbox)
-- [Calendar](#calendar-and-time) · [System assistant](#system-assistant) · [Widgets](#widgets) · [AI agents](#ai-agents)
+- [Shortcuts](#shortcuts) · [Notch](#notch) · [Notch alerts](#notch-alerts) · [Dock](#dock) · [Quick search](#quick-search) · [Clipboard history](#clipboard-history)
+- [Screenshot and recording](#screenshot) · [File sharing](#file-sharing) · [Downloads](#downloads) · [Translation](#translation) · [Ask](#ask) · [Toolbox](#toolbox)
+- [Calendar](#calendar-and-time) · [System assistant](#system-assistant) · [Widgets](#widgets) · [Song recognition](#song-recognition) · [AI agents](#ai-agents)
 - [Look and settings](#look-and-settings) · [Install](#install-from-source) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting)
 
 ## Shortcuts
@@ -35,16 +37,18 @@
 | `Alt` + `Shift` + `Y` | Typed translation |
 | `Alt` + `Shift` + `A` | Ask |
 | `Alt` + `Shift` + `I` | Downloads |
-| Middle click a dock icon | Closes the running app |
-| Middle click empty dock space | Mutes / unmutes |
+| `Win` + `1` … `9` | The app in that place in the dock |
+| Middle click a dock icon | Closes the running app's windows, or opens the app |
+| Wheel / middle click on empty dock space | Computer volume / mutes, unmutes |
+| `Alt` + wheel on a running app's icon | Volume of that app only |
 
-Change them in **Settings › Shortcuts**.
+Change them in **Settings › Shortcuts**. Two more, one that hides the notch and one that steps through its pages, can be set in **Settings › Notch**.
 
 > Another program (Snipping Tool, Lightshot) may keep `PrtSc`. Use `Alt` + `Shift` + `S`, or close Lightshot and turn off "Use the Print screen key to open screen capture" in Windows Settings › Accessibility › Keyboard.
 
 ## Notch
 
-A small black pill at the top of the screen with the time and the playing song. Hover to open it; move between pages with the dots or the mouse wheel.
+A small black pill at the top of the screen with the time and the playing song. Hover to open it; move between pages with the small icons at the bottom or the mouse wheel.
 
 <img src="docs/screenshots/notch-closed.png" width="380" alt="Closed notch" />
 
@@ -65,15 +69,41 @@ A small black pill at the top of the screen with the time and the playing song. 
 <td align="center"><img src="docs/screenshots/notch-translate.png" alt="Translate" /><br /><sub><b>Typed translation</b></sub></td>
 <td>
 
-Other pages: **status** cards, a **file shelf** (dropped files wait there) and **notifications**.
-
-Page order and control centre buttons are set in Settings.
+Other pages: **Summary**, **Shelf** and **Notifications**; all described below.
 
 </td>
 </tr>
 </table>
 
-The notch also shows cards on its own: track changed, download finished, microphone in use, Caps Lock, device plugged in or out, low battery, timer done, weekly usage summary.
+- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, battery saver, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices. Clicking the **Volume** label opens the output device and a slider per app.
+- **Summary:** time, weather, battery, the next event within 48 hours and a **quick note** you can type straight away.
+- **System:** CPU, graphics card, RAM and network with small graphs. NVIDIA cards also show temperature and video memory.
+- **Music:** play, skip, seek; pick one of several sources; open the player's window. Click the cover to switch between the large and small layout. The page comes up when music starts and goes back when it stops. Lyrics follow the song line by line, with a Turkish translation if you like.
+- **Calendar, timer, stopwatch:** a month view with events, preset or typed durations, Pomodoro, a stopwatch with laps. A progress line runs along the bottom of the notch while time counts.
+- **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting.
+- **Notifications and Apps:** the last 20 notifications, and the apps pinned to the dock.
+- **While closed:** the time, the playing song and the readings you choose (weather, battery, CPU, RAM, disk, network, ping); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
+- **Adjustable:** page order and which pages show, the Control Center's layout, opening on hover or click, left or right offset, edge delay, wheel direction, which monitors it is on.
+- **Mode:** *Fixed* is always visible, *Smart* hides when a window covers it, *Peek* only appears when the pointer reaches the screen edge. The dock has the same modes.
+
+### Notch alerts
+
+Cards and indicators the notch shows on its own:
+
+| Alert | When |
+| --- | --- |
+| Volume and brightness | On a change; the Windows indicator is hidden |
+| High usage | CPU at 90% or more for 30 seconds, RAM at 92% or more, NVIDIA card at 85 °C or more; the same alert at most once in 10 minutes |
+| Internet | When it drops and when it is back |
+| Microphone | Names the program that starts using it; a dot stays while it is in use |
+| Download | When finished; open it or show it in its folder from the card |
+| Screenshot | When a new one is put on the shelf |
+| Timer, Caps Lock, low battery, Windows notifications | When they happen |
+| Weekly summary | Once a week |
+| Track changed, headphones or speakers connected | **Off by default:** Settings › Notch › Track pop-up and Device alerts |
+| A Kick or Twitch stream started | Only for channels you write into `settings.json`: [`portik-streams`](SETTINGS.md) |
+
+While **focus mode** (the dock's tools panel, or Do Not Disturb in the notch) is on, no cards come up and notifications only collect in the list.
 
 ## Dock
 
@@ -83,55 +113,72 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 
 <img src="docs/screenshots/dock-menu.png" width="330" alt="Dock context menu" />
 
-- Pin, hide, rename apps and change icons; can follow the Windows taskbar's pins.
-- Window previews on hover; unread badges.
-- Start button, search, calendar, hidden tray icons, task view, show desktop, recycle bin.
-- **Tools panel:** screenshot, clipboard, colour picker, translation, song recognition, focus mode, **keep awake**, system assistant, toolbox, recent downloads, widget library.
-- A dock per monitor, optionally listing only that screen's apps.
-- Fixed, smart or hidden mode.
+**Apps**
+
+- **Click:** opens the app or brings it forward; with several windows each click goes to the next one. **Middle click:** closes a running app's windows (it can still ask to save).
+- **Previews:** rest on an icon to see its windows, close them or control the music there. A ring around the playing app's icon fills with the song.
+- **Right click:** pin, unpin, rename, change the icon, hide from the dock. Drag to reorder. It can follow the Windows taskbar's pins.
+- **Folders:** right click an app to move it to a new or existing folder. A click opens the folder, it can be renamed, and a right click takes an app out.
+- **Badge:** a dot or the unread count on apps with new messages.
+- **Dragging files:** hold one over an icon and that app comes forward; drop it on the bin that appears to send it to the Recycle Bin.
+
+**Status and panels**
+
+- **Weather:** hourly and daily forecast with a rain warning. **Virtual desktops:** switch with the buttons, `+` adds one.
+- **Power button:** lock, sleep, shut down, restart; the last two wait for a second click.
+- **Status panel:** network, brightness per monitor, volume per app, output device, battery.
+- **Notifications:** the last 30 and how many you have not seen. Gone when Portik closes.
+- **Tools panel:** focus mode, **keep awake** (the computer does not sleep), widgets, song recognition, system assistant, clipboard history, screenshot, colour picker, translate from screen, toolbox, downloads, bin (right click empties it).
+
+**Optional buttons and looks**
+
+- Search (Windows Search, PowerToys, Raycast or another launcher), calendar, hidden tray icons, task view, Recycle Bin, drives, a show desktop bar. A right click on Start opens the `Win` + `X` menu, and its icon can be changed.
+- Icon only, floating dock, full width while a window is maximised, three running marks, hide and preview delays, reserving space for the dock.
+- Fixed, Smart or Peek mode; a dock per monitor, optionally listing only that screen's apps; separate icons for Chrome, Edge and Brave profiles.
 
 ## Quick search
 
-`Shift` + `Alt` + `Space`. From one box:
+`Alt` + `Space` (`Shift` + `Alt` + `Space` when another program has it). Pick with the arrow keys, run with `Enter`. From one box:
 
 <img src="docs/screenshots/search.png" width="560" alt="Quick search" />
 
-- launch apps (most used first),
-- calculate: `12*(3+1)`, `200*18%`,
-- units: `10 km mil`, `100 c f`, `5 gb mb`,
-- currency: `100 dolar`, `50 euro usd`,
-- find and paste from clipboard history,
-- timers and reminders: `10 dk çay`, `1 saat 30 dk mola`, `17:30 toplantı` (Turkish units; type "zamanlayıcı" to cancel),
-- snippets: copy text, save with `+address`, paste by typing `address`, delete with `-address`,
-- QR code: `qr` then text or a link,
-- share a file: `dosya paylaş`,
-- open sites and search the web.
+- **Apps:** part of the name or its initials is enough, and the ones you use most come first. Portik's tools, and the toolbox's Compare, Ports, File lock and Window layouts, open by name too.
+- **Sums:** `12*(3+1)`, `200*18%`, `2^10`. `Enter` copies the result.
+- **Units:** `10 km mi`, `100 c f`, `5 gb mb`. Length (mm, cm, m, km, mi, ft, in), weight (g, kg, ton, lb, oz), volume (ml, l, gal), data (kb, mb, gb, tb), speed (km/h, mph), temperature (c, f, k).
+- **Currency:** `100 usd`, `50 eur gbp`, `1000 try`. USD, EUR, TRY, GBP, JPY, CHF, RUB. Without a target it converts to lira, and lira to dollars. Rates are kept for 6 hours.
+- **Timers and reminders:** `10 min tea`, `1 h 30 min break`, `17:30 meeting`. Up to 7 days; a time that has passed is set for tomorrow; they survive a restart of Portik. Type `timer` to see and cancel them.
+- **Snippets:** copy text, save it with `+address`, paste it by typing `address` and `Enter`, delete it with `-address`. 5000 characters each; part of the settings backup.
+- **Clipboard history:** from 3 letters on it searches there too and pastes what you pick.
+- **QR code:** `qr` then text or a link.
+- **Sharing:** `upload` gets a link for a file, `link` lists your shares. Paste one of your own share links and it offers to delete it.
+- **Web:** an address opens the site, anything else is searched on Google.
 
 ## Clipboard history
 
 <img src="docs/screenshots/en-clipboard.png" width="380" alt="Clipboard history" />
 
-- Text, links, colours, images and files, each shown its own way.
-- Search inside images (OCR).
-- Pinning, folders, multi-select paste.
-- Colour conversion, text actions, **Translate** and **Ask** (`Ctrl` + `K` or right click).
-- Stored encrypted (Windows DPAPI). Password managers' "don't keep" mark is respected; you can pause it.
-- Items that are neither pinned nor in a folder are deleted after 30 days.
+- **Pasting:** `Enter`; `Shift` + `Enter` without formatting; `Ctrl` + `1` … `9` for the first nine.
+- **Several items:** `Ctrl` + `Space` or `Ctrl` + click; pasted in the order you picked them.
+- **Search and filters:** text inside images is searched too (OCR). Filter by text, link, colour, image, file, pinned or folder.
+- **Pins and folders:** `Ctrl` + `P` pins. Pinned items and those in a folder do not expire.
+- **Item menu** (`Ctrl` + `K` or right click): colour as HEX, RGB, HSL; upper/lower case; clean up spaces; one line; format JSON; paste the text of an image; translate; QR code; get a link for a file or image.
+- **Deleting:** `Delete` removes an item, **Clear** leaves pinned items and folders alone. Items stay 30 days, up to 1000 items and 200 images (1 GB).
+- **Privacy:** encrypted on disk (Windows DPAPI). Password managers' "don't keep" mark is respected; you can pause it.
 
 ## Screenshot
 
-Select an area, mark it up, copy or save.
+Drag an area, resize it by its edges, mark it up, copy or save. `Enter` without a selection takes the whole screen.
 
-- Pen, line, arrow, box, highlighter, text, numbered steps, blur.
+- Pen, line, arrow, box, highlighter, text, numbered steps, blur; 6 colours, 3 widths.
 - **Numbering:** selects the whole screen and starts numbering; step shape, colour and size are adjustable, the toolbar can be moved.
 - **Copy text** (OCR) and **read QR code**.
-- **Pin to screen:** the piece floats above everything; double click or `Esc` closes it.
+- **Pin to screen:** the piece floats above everything; `Ctrl` + `C` copies it, double click or `Esc` closes it.
 - **Get link:** uploads to your own domain (1 day, 7 days or until deleted). To delete, paste the link into quick search.
-- `Enter` copies, `Ctrl` + `S` saves into `Pictures\Screenshots`, `Ctrl` + `Z` undoes, `Esc` closes.
+- `Enter` or a double click copies, `Ctrl` + `S` saves into `Pictures\Screenshots`, `Ctrl` + `Z` undoes, `Esc` closes.
 
 ### Screen recording
 
-`Alt` + `Shift` + `V`: select an area and recording starts. Same shortcut or **Stop** ends it. Saved as MP4 in `Videos\Portik`; you can get a 1 or 7 day link. **No sound**, 5 minutes at most.
+`Alt` + `Shift` + `V`: select an area and recording starts. Same shortcut or **Stop** ends it; `Enter` without a selection records the whole screen. 20 frames a second, saved as MP4 in `Videos\Portik`; you can get a 1 or 7 day link. **No sound**, 5 minutes at most.
 
 ### Colour picker
 
@@ -139,7 +186,9 @@ Select an area, mark it up, copy or save.
 
 ### File sharing
 
-Type "dosya paylaş" in quick search, or `Ctrl` + `K` → "Get link" on a file in the clipboard. 100 MB per file, 1 or 7 days. The link downloads the file instead of opening it.
+Type `upload` in quick search, or `Ctrl` + `K` → "Get link" on a file in the clipboard. 100 MB per file, 1 or 7 days. The link downloads the file instead of opening it.
+
+What you shared is in **System assistant › Shares**: time left, copy, QR code, open, delete. It runs on your own Cloudflare account: [Set up sharing](#set-up-sharing-optional).
 
 ## Downloads
 
@@ -147,17 +196,18 @@ Type "dosya paylaş" in quick search, or `Ctrl` + `K` → "Get link" on a file i
 
 <img src="docs/screenshots/en-downloads.png" width="700" alt="Downloads" />
 
-The engine is [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) (GPL-3.0) running without a window (`mdm` folder next to Portik); it is reachable from this computer only and exits when idle.
+The engine is [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) (GPL-3.0) running without a window (`mdm` folder next to Portik); it is reachable from this computer only and exits when idle. With the browser extension on it stays in the background.
 
-- **Adding:** link, video, magnet, `.torrent`, drag and drop. Mirrors: `url | mirror | mirror`.
-- **Link grabber:** scans a page or text and downloads what you pick; also picture galleries (gallery-dl is installed once with your consent).
+- **Adding:** link, video, magnet, `.torrent`, drag and drop. Mirrors: `url | mirror | mirror`. It can catch the links you copy (with clipboard history on).
+- **Link grabber:** scans a page or text, filters by kind and downloads what you pick; also picture galleries (gallery-dl is installed once with your consent).
+- **Videos:** quality, MP4 or MKV, sound only (MP3), embedded subtitles, chapter splitting; watch the beginning while it downloads. **Playlists:** 1080, 720, 480 or MP3.
 - **Torrents:** choose files before it starts; peers and their countries.
-- **Videos and playlists:** quality, MP3, embedded subtitles, chapter splitting.
-- **Queue:** how many at once, order, scheduler (wakes the PC), sleep or shut down when done, speed limit, start time per download.
-- **List:** pause/resume, rename, show in folder, search, clear finished, preview a video while it downloads. Warns about disk space and duplicate links.
-- **Safety:** SHA-256 of finished files; VirusTotal lookup with your own key (only the hash is sent).
-- **Sign-in sites, HTTP proxy, archive unpacking, folders by type, site rules, statistics.**
-- **Browser extension** and **phone access** (home network, pairing code; do not forward ports).
+- **Queue:** how many at once and in how many parts (1-16), order, speed limits for all or for one, start time per download. The scheduler can wake the PC; when all are done it can sleep or shut down, after a countdown you can cancel.
+- **List:** pause/resume, rename, show in folder, search, clear finished. Removing an unfinished download deletes its half files, a finished file stays. Warns about disk space and duplicate links.
+- **Safety:** SHA-256 of finished files, compared with one you give; VirusTotal lookup with your own key (only the hash is sent).
+- **Settings:** folders by type, archive unpacking (ZIP, RAR, 7z), rules per site, sites that ask for a user name, HTTP proxy (not for torrents), statistics.
+- **Browser extension:** pair it with the steps in the window and the browser's downloads come to Portik.
+- **Phone access:** on the same home network, with the address and code shown. Do not forward ports.
 
 Country data: [IP Geolocation by DB-IP](https://db-ip.com), CC BY 4.0.
 
@@ -165,19 +215,19 @@ Country data: [IP Geolocation by DB-IP](https://db-ip.com), CC BY 4.0.
 
 | Way | How |
 | --- | --- |
-| From screen | `Alt` + `Shift` + `T`, select the text |
+| From screen | `Alt` + `Shift` + `T`, select the text, also inside a picture or video |
 | Selected text | Select in any program, `Alt` + `Shift` + `D`; `Enter` copies, `Shift` + `Enter` replaces |
-| Typed | `Alt` + `Shift` + `Y`: type in the notch; pick a language or automatic TR ⇄ EN |
+| Typed | `Alt` + `Shift` + `Y`: type in the notch (up to 800 characters); 22 languages or automatic TR ⇄ EN; `Enter` copies |
 | From clipboard | `Ctrl` + `K` → Translate |
 | Lyrics | Translated line by line on the music page |
 
-Turkish/English and lyrics go through your own Cloudflare Worker (needs the sharing setup); other cases are asked of the OpenCode model.
+Translating from the screen, the selection and the clipboard runs on your own Cloudflare Worker and needs the [sharing setup](#set-up-sharing-optional); it says so when that is missing. Typed text and lyrics fall back to the OpenCode model.
 
 <img src="docs/screenshots/translate.png" width="420" alt="Translation window" />
 
 ## Ask
 
-`Alt` + `Shift` + `A`: ask anything in the notch, also together with the selected text or a clipboard item; the chat is kept.
+`Alt` + `Shift` + `A`: ask anything in the notch. Text you selected first is added to the question, and the clipboard button beside the box adds what you copied last. Follow-up questions continue the conversation, which stays when the notch closes and is gone when Portik quits. A double click on an answer copies it, the bin clears the conversation.
 
 - Answers come from **your own [OpenCode](https://opencode.ai)** setup, so Portik holds no key. Pick the model in Settings; a fallback is tried if it does not answer.
 - Read only: it runs in "plan" mode in an empty folder and cannot change your files.
@@ -185,13 +235,13 @@ Turkish/English and lyrics go through your own Cloudflare Worker (needs the shar
 
 ## Toolbox
 
-**Settings › Tools › Toolbox** or the dock's tools panel. 17 tools with a search box; everything runs on your computer.
+**Settings › Tools › Toolbox** or the dock's tools panel. 17 tools with a search box; everything runs on your computer. With JSON, a JWT or a timestamp on the clipboard it opens on that tool.
 
 | Group | Tools |
 | --- | --- |
-| Convert | Timestamp, Base64, URL, Colour (HEX/RGB/HSL), Letter case (upper, lower, camelCase, snake_case, kebab-case) |
-| Inspect | JSON format, JWT decode, Compare (two texts or JSON), Regex, Cron (description and next runs) |
-| Generate | Hash (MD5, SHA1/256/512), Password (not kept in clipboard history), UUID, Lorem Ipsum |
+| Convert | Timestamp, Base64, URL, Colour (HEX/RGB/HSL), Letter case (upper, lower, title, camelCase, snake_case, kebab-case) |
+| Inspect | JSON format (indent, compact, sort keys), JWT decode (shows expiry, does not verify the signature), Compare (two texts or JSON), Regex, Cron (description and next runs) |
+| Generate | Hash (MD5, SHA1/256/512), Password (length and character kinds; not kept in clipboard history), UUID, Lorem Ipsum |
 | System | Ports (which program listens where, close it), File lock (who is using a file), Window layouts (save and restore positions) |
 
 <table>
@@ -217,9 +267,12 @@ Turkish/English and lyrics go through your own Cloudflare Worker (needs the shar
 
 <img src="docs/screenshots/calendar.png" width="700" alt="Calendar" />
 
-- Day, week, month and agenda views; events and tasks.
-- Sync several CalDAV accounts (e.g. OpenCloud) and calendar links (ICS).
-- Timer, stopwatch, Pomodoro and focus presets; optional second clock.
+Open it from the calendar icon or the clock in the dock, the calendar page in the notch, or the tray menu.
+
+- **Views:** day, week, month and agenda. Double click a day to open it; hide calendars you don't want.
+- **Events and tasks:** add, edit and delete events with a title, place and time or for the whole day; tasks with due dates. These stay on this computer only.
+- **Syncing:** calendar links (ICS) from Google, iCloud, Outlook, Proton and Nextcloud, and several CalDAV accounts (e.g. OpenCloud). Synced events are **read only**. The details are kept in Windows Credential Manager. Settings › Notch › Calendar Sync.
+- **Time:** timer, stopwatch, Pomodoro; optional second clock.
 
 ## System assistant
 
@@ -232,17 +285,18 @@ Turkish/English and lyrics go through your own Cloudflare Worker (needs the shar
 
 | Tab | Content |
 | --- | --- |
-| Usage | How long each app was in front |
-| Summary | Last 7 days compared with the week before |
-| Keyboard and mouse | Key heat map and click counts (counts only; what you type is not stored) |
-| Events | Stutter and resource records |
-| Graph | CPU, GPU, RAM, temperature, clock, download, disk, FPS |
-| Memory, Cleanup | Memory hogs and temporary file cleanup |
-| Shares | Images on your server: time left, copy, open, delete |
+| Usage | How long each app was in front; counting stops after 5 minutes without input |
+| Summary | Week by week, compared with the one before |
+| Keyboard and mouse | Key heat map and click counts (counts only; what you type is not stored, and counting can be stopped) |
+| Events | Memory jumps, high CPU, slowing down from heat, low disk, FPS drops, with the likely cause |
+| Graph | CPU, GPU, RAM, temperature, clock, download, disk, FPS; last 15 minutes, 1 or 6 hours |
+| Memory | The biggest users; shrink one or all |
+| Cleanup | Temporary files older than 2 days, browser and developer caches, crash dumps, installer leftovers. What you pick is deleted for good, not moved to the Recycle Bin |
+| Shares | Images and files on your server: time left, copy, QR code, open, delete |
 
 ## Widgets
 
-Placed on the desktop, resized from the corner, with several looks. Add them from the dock's widget library.
+16 small windows on the desktop. Add them from **Dock › Tools › Widgets**, drag to move, resize from the corner; weather, system and music show more as they grow. There are 3 separate pages and 5 looks: Clear, Frosted, Matte glass, Liquid glass, Flat.
 
 <p>
 <img src="docs/screenshots/widget-weather.png" width="270" alt="Weather" />
@@ -254,26 +308,39 @@ Placed on the desktop, resized from the corner, with several looks. Add them fro
 </p>
 
 - **Time and weather:** Clock, Weather, Calendar
-- **System:** System, Game summary (FPS, stutter, temperature), Processes, Docker
-- **Media:** Music, Song recognition, Audio (level and output device)
-- **Productivity:** Note, To-do, Timer
-- **AI and markets:** AI agent, Claude usage (limits and tokens), Markets (crypto, dollar, euro)
+- **System:** System (click it to open the assistant), Processes, Docker, Game summary (FPS, stutter and temperature of games longer than 2 minutes; FPS needs you to be in the Windows "Performance Log Users" group)
+- **Media:** Music, Identify song, Audio (level and output device)
+- **Productivity:** Note, To-do, Timer (5, 10, 25 minutes)
+- **AI and markets:** AI agent, Claude usage, Markets (Bitcoin, Ethereum, dollar and euro in lira)
 
-**Song recognition:** listens to what the computer plays and finds the song with its cover; opens it in Spotify or YouTube Music.
+**Claude usage window:** opens when you click its widget. Shows how full your limits are and whether they will last at this pace, and tokens for the last 24 hours, 7, 30 or 90 days by model and day.
+
+### Song recognition
+
+**Dock › Tools › Identify song**, or **Listen** in its widget. It hears what the computer plays, not the microphone, finds the song with its cover and opens it in Spotify or YouTube Music. Songs it found stay in a list.
 
 ## AI agents
 
-While Claude Code or another agent works, the notch shows its state (working, waiting for you, done, error) and lets you answer permission questions. Your own scripts can send notifications too. Turn on in **Settings › Notch › AI agents**. Details: [docs/agents.md](docs/agents.md).
+While Claude Code or another agent works, the notch shows its state (working, waiting for you, done, error) and lets you answer permission questions. It can play a sound when an agent waits, finishes or fails. Your own scripts can send notifications with `portik.exe agent notify`.
+
+Turn it on in **Settings › Notch › AI agents**. Portik adds its hooks to `~/.claude/settings.json` and removes them when you turn it off; restart Claude Code sessions that are open. Details: [docs/agents.md](docs/agents.md).
 
 ## Look and settings
 
 <img src="docs/screenshots/en-settings.png" width="700" alt="Settings" />
 
 - One design language across windows, notch, dock and widgets.
-- Dark / light, preset and custom accent colours, opacity, corners, scale, glass wallpaper, follow the Windows accent, winter theme.
-- Turkish and English interface (and other languages).
-- Game mode, memory saver, volume and brightness indicators.
-- Settings search; export / import, reset, diagnostics and logs.
+- **Style:** Solid, Frosted Glass, Liquid Glass, Material You; the glass styles can show the wallpaper behind them.
+- **Theme:** dark, light, following Windows, your own colour or adapting to the accent; 9 presets; accent colour, opacity, saturation, brightness; syncing the Windows accent; a winter theme with snow.
+- **Scale:** 80% to 130%; rounded top screen corners.
+- **Language:** English, Turkish, German, Spanish, French, Polish, Chinese, Arabic. Screens added in Portik, such as the clipboard, downloads and toolbox, are in Turkish or English only.
+- **Game mode** (off by default): while a full-screen app is in front, the notch and dock are hidden and listening to the keyboard and mouse stops.
+- **Memory saver:** hands back unused memory. The maximum option saves about 140 MB more by not using the graphics card and needs a restart.
+- **General:** launch at login, 24-hour time, first day of the week, low battery limit, Legacy Mode for the old look.
+- **Backup:** export / import settings and snippets, reset, uninstall.
+- **Help:** settings search (`Ctrl` + `F`), the **Guide**, a tour you can replay, diagnostics and logs.
+
+<img src="docs/screenshots/en-guide.png" width="700" alt="Settings › Guide" />
 
 All setting keys: [SETTINGS.md](SETTINGS.md).
 
@@ -329,10 +396,17 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 
 - **Song recognition:** a fingerprint of the sound goes to Shazam (not the sound).
 - **Ask:** your question and any attached text go to the model provider chosen in OpenCode.
+- **Lyrics:** the song's title and artist go to [LRCLIB](https://lrclib.net).
 - **Translation:** the text goes to your own Worker or the chosen model (no image).
 - **Get link:** the chosen image or file is uploaded to your server; anyone with the link can see it.
 - **Downloads:** to the sites you download from; VirusTotal only gets the file hash.
-- **Exchange rates, markets, weather, lyrics, album art, calendar sync, update checks.**
+- **Claude usage:** its widget and window read the Claude Code login token on this computer (`~/.claude/.credentials.json`) and send it only to Anthropic (`api.anthropic.com`) to ask for your limits. The token is not stored.
+- **Weather:** your location goes to Open-Meteo. Without a chosen city it is found from the IP address, through ipapi.co, freeipapi.com, ipwho.is or get.geojs.io.
+- **Rates and markets:** read from open.er-api.com and CoinGecko.
+- **Calendar sync:** the calendar servers you added.
+- **Connection check:** the internet alert and the ping reading make short connections to 1.1.1.1, 8.8.8.8 and www.msftconnecttest.com; they carry no information.
+- **Stream alerts:** Kick and Twitch are asked only if you listed channels.
+- **Update checks:** the releases on GitHub.
 
 ## Troubleshooting
 
@@ -344,6 +418,9 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 
 [GPLv3](LICENSE).
 
-- [Bloom](https://github.com/SehajveerSingh2005/bloom) by Sehajveer Singh, where Portik began
+Portik is a modified version of [Nectar](https://github.com/sonder-studio/Nectar) (1.14.0), which itself grew from Bloom.
+
+- [Nectar](https://github.com/sonder-studio/Nectar) by kua8 and contributors
+- [Bloom](https://github.com/SehajveerSingh2005/bloom) by Sehajveer Singh, the original idea and code
 - [SongRec](https://github.com/marin-m/SongRec) for the song recognition algorithm (GPL-3.0)
 - [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager), the download engine (GPL-3.0)

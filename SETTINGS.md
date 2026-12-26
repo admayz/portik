@@ -78,7 +78,8 @@ Edit `settings.json` with any text editor while Portik is running. Changes are a
 | `portik-panel-control-center-enabled` | `"true"` / `"false"` | `"true"` | Include the Control Center when scrolling through the notch panels. |
 | `portik-panel-status-enabled` | `"true"` / `"false"` | `"true"` | Include the Status panel when switching panels. It is also skipped when no status widgets are set. |
 | `portik-panel-shelf-enabled` | `"true"` / `"false"` | `"true"` | Include the Shelf panel and accept files and text dropped on the notch. |
-| `portik-panel-order` | JSON string, e.g. `"[\"status\",\"music\"]"` | unset | Order of the notch panels when scrolling: `command-center`, `status`, `music`, `calendar`, `shelf`. Missing panels are added at the end. Unset keeps the default order, where Music moves in front of Status while something plays. Set in Settings > Notch > Panel Order. |
+| `portik-panel-order` | JSON string, e.g. `"[\"status\",\"music\"]"` | unset | Order of the notch panels when scrolling: `command-center`, `status`, `system`, `music`, `calendar`, `shelf`, `notifications`, `apps`. Missing panels are added at the end. Unset keeps the default order, where Music moves in front of Status while something plays. Set in Settings > Notch > Panel Order. |
+| `portik-auto-panels` | `"true"` / `"false"` | `"true"` | Bring the music page up when music starts and go back when it stops, as long as the notch shows Summary or the Control Center. No switch in Settings. |
 | `portik-cc-layout` | JSON string | unset | Which Control Center items show, and their order: `{"tiles":[...],"buttons":[...],"sliders":[...]}`. Tiles: `network`, `dock-mode`, `bluetooth`, `notch-mode`. Buttons: `dnd`, `battery-saver`, `tray`, `notifications`, `settings`, `restart`. Sliders: `volume`, `brightness`. An item that is not listed is hidden. A missing list shows all its items in the default order. Set in Settings > Notch > Control Center layout, by dragging items in, out and around like the status widgets. |
 
 ### Monitors
@@ -183,6 +184,8 @@ Removing a link or disconnecting the account deletes its stored secret and cache
 | `portik-volume-side` | `"left"` / `"right"` | `"left"` | Screen edge the volume slider appears on. The brightness slider is moved to the opposite edge when both would share one. |
 | `portik-brightness-side` | `"left"` / `"right"` | `"right"` | Screen edge the brightness slider appears on. |
 
+The indicators are drawn in the notch now, so the `-edge-` and `-side` keys above have no effect at the moment.
+
 ### Appearance
 
 | Key | Type | Default | Description |
@@ -216,6 +219,25 @@ Example:
   "portik-status-widgets": "{\"left\":[\"cpu\",\"ram\"],\"right\":[\"battery\",\"net\"]}"
 }
 ```
+
+### Tools
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `portik-search-hotkey` | shortcut string | `""` | Quick search. Empty = `Alt+Space`, or `Shift+Alt+Space` when another program has it. Like every shortcut in this table it is written like `"Ctrl+Alt+N"` and set in Settings > Shortcuts. |
+| `portik-clipboard-hotkey` | shortcut string | `""` | Clipboard history. Empty = `Alt` and the key left of 1. |
+| `portik-shot-hotkey` | shortcut string | `""` | Screenshot. Empty = `Alt+Shift+S`; `PrtSc` works too. |
+| `portik-record-hotkey` | shortcut string | `""` | Screen recording, start and stop. Empty = `Alt+Shift+V`. |
+| `portik-color-hotkey` | shortcut string | `""` | Colour picker. Empty = `Alt+Shift+C`. |
+| `portik-translate-hotkey` | shortcut string | `""` | Translate from the screen. Empty = `Alt+Shift+T`. |
+| `portik-selection-hotkey` | shortcut string | `""` | Translate the selected text. Empty = `Alt+Shift+D`. |
+| `portik-typed-hotkey` | shortcut string | `""` | Typed translation in the notch. Empty = `Alt+Shift+Y`. |
+| `portik-ask-hotkey` | shortcut string | `""` | Ask. Empty = `Alt+Shift+A`. |
+| `portik-downloads-hotkey` | shortcut string | `""` | Downloads. Empty = `Alt+Shift+I`. |
+| `portik-ask-model` | OpenCode model name | `"openrouter/deepseek/deepseek-v4.1-flash"` | Model for Ask, typed translation and lyrics. Set in Settings > Ask & translate. |
+| `portik-snippets` | JSON array of `{"name","text"}` | `[]` | Texts saved in quick search with `+name`. Kept when settings are reset. |
+| `portik-widget-style` | `"clear"` / `"blur"` / `"matte"` / `"liquid"` / `"solid"` | `"matte"` | Look of the desktop widgets. Set in the dock's widget panel. |
+| `portik-streams` | JSON string, e.g. `"[\"kick:name\",\"twitch:name\"]"` | unset | Channels checked once a minute; the notch shows a card when one goes live. No screen for it in Settings. |
 
 ### System
 
