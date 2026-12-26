@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.0.1",
+    "date": "2026-12-26",
+    "tr": {
+      "added": [],
+      "fixed": [
+        "Yeni kurulumda çentikteki saat 12 saatlik geliyordu, artık Windows'un saat düzenine uyuyor.",
+        "Paint gibi bazı Mağaza uygulamaları dock'ta teknik adıyla görünüyordu."
+      ]
+    },
+    "en": {
+      "added": [],
+      "fixed": [
+        "A new install showed a 12-hour clock in the notch. It now follows the Windows time format.",
+        "Some Store apps, such as Paint, showed their technical name in the dock."
+      ]
+    }
+  },
+  {
     "version": "1.0.0",
     "date": "2026-12-26",
     "tr": {
