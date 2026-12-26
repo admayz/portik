@@ -1,4 +1,4 @@
-export const DEFAULT_PANEL_ORDER = ["command-center", "status", "system", "music", "calendar", "shelf", "notifications", "apps"] as const;
+export const DEFAULT_PANEL_ORDER = ["command-center", "status", "system", "music", "calendar", "shelf", "notifications", "apps", "clipboard"] as const;
 
 export type PanelId = (typeof DEFAULT_PANEL_ORDER)[number];
 

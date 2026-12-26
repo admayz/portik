@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { X } from "lucide-react";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { useT } from "../i18n";
 
 const NAMED: Record<string, string> = {
@@ -33,6 +35,26 @@ export function ShortcutRecorder({ value, onCommit, fallback }: { value: string;
     setRecording(false);
     setHeld([]);
   };
+
+  // Alt+Space never arrives as a key press here (Windows opens the window menu), so the Rust side listens for it.
+  const commitRef = useRef(onCommit);
+  commitRef.current = onCommit;
+  useEffect(() => {
+    if (!recording) return;
+    let live = true;
+    invoke("listen_for_shortcut", { on: true }).catch(() => { });
+    const un = listen<string>("shortcut-recorded", (e) => {
+      if (!live) return;
+      live = false;
+      stop();
+      commitRef.current(e.payload);
+    });
+    return () => {
+      live = false;
+      un.then((f) => f());
+      invoke("listen_for_shortcut", { on: false }).catch(() => { });
+    };
+  }, [recording]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (!recording) return;

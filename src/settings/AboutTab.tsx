@@ -62,6 +62,8 @@ export function AboutTab({
         return t("about.update.installing");
       case "error":
         return t("about.update.error");
+      case "installerror":
+        return t("about.update.installError");
       default:
         return t("about.update.check");
     }
@@ -83,6 +85,7 @@ export function AboutTab({
       case "installing":
         return t("about.update.installing");
       case "error":
+      case "installerror":
         return t("about.pill.error");
       default:
         return t("about.pill.check");
@@ -133,7 +136,7 @@ export function AboutTab({
         <h1 className="about-title">Portik</h1>
         <p className="about-version">{t("about.version", { version: appVersion || "—" })}</p>
         <button
-          className={`update-pill update-pill--${updateStatus || "idle"}`}
+          className={`update-pill update-pill--${updateStatus === "installerror" ? "error" : updateStatus || "idle"}`}
           disabled={pillBusy}
           onClick={() => (updateStatus === "available" ? installUpdate() : checkForUpdates())}
         >
