@@ -317,8 +317,6 @@
   "about.uninstall.desc": "No hace falta abrir los Ajustes de Windows",
   "about.version": "Versión {version}",
   "about.updates.group": "Actualizaciones de software",
-  "about.autoUpdate": "Actualización automática",
-  "about.autoUpdate.desc": "Actualizar automáticamente al iniciar",
   "about.prerelease": "Recibir versiones preliminares",
   "about.prerelease.desc": "Recibe compilaciones tempranas antes de la versión semanal. Pueden ser inestables.",
   "about.data.group": "Datos",

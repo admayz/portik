@@ -1,12 +1,10 @@
 import { emit } from "@tauri-apps/api/event";
-import { Compass, Download, FlaskConical, RefreshCw, FileDown, Upload, RotateCcw, Trash2 } from "lucide-react";
+import { Compass, FlaskConical, RefreshCw, FileDown, Upload, RotateCcw, Trash2 } from "lucide-react";
 import { SettingRow } from "./SettingRow";
 import { useT } from "../i18n";
 
 interface AboutTabProps {
   appVersion: string;
-  autoUpdate: boolean;
-  toggleAutoUpdate: () => void;
   prereleaseChannel: boolean;
   togglePrereleaseChannel: () => void;
   updateStatus: string;
@@ -26,8 +24,6 @@ interface AboutTabProps {
 
 export function AboutTab({
   appVersion,
-  autoUpdate,
-  toggleAutoUpdate,
   prereleaseChannel,
   togglePrereleaseChannel,
   updateStatus,
@@ -141,13 +137,6 @@ export function AboutTab({
 
       <div className="setting-group-label">{t("about.updates.group")}</div>
       <div className="setting-group">
-        <SettingRow icon={Download} label={t("about.autoUpdate")} desc={t("about.autoUpdate.desc")}>
-          <label className="toggle-switch">
-            <input type="checkbox" checked={autoUpdate} onChange={toggleAutoUpdate} />
-            <span className="slider"></span>
-          </label>
-        </SettingRow>
-
         <SettingRow icon={FlaskConical} label={t("about.prerelease")} desc={t("about.prerelease.desc")}>
           <label className="toggle-switch">
             <input type="checkbox" checked={prereleaseChannel} onChange={togglePrereleaseChannel} />

@@ -291,7 +291,7 @@ bun run tauri build --no-bundle
 
 Çıkan dosya: `src-tauri\target\release\portik.exe`.
 
-> Ayarlardaki **Auto Update** kapalı kalmalı: açılırsa bu çatalın üzerine resmi sürümü kurar.
+> Portik kendini güncellemez: yeni sürüm aramaz, indirmez, kurmaz. Güncellemek için kodu çekip yeniden derleyin.
 
 Testler:
 
@@ -326,7 +326,7 @@ Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda duru
 - **Çeviri:** çevirdiğiniz yazı kendi Worker'ınıza ya da seçili modele gider (görüntü gitmez).
 - **Bağlantı al:** seçtiğiniz görüntü ya da dosya kendi sunucunuza yüklenir; bağlantıyı bilen görebilir.
 - **İndirmeler:** indirdiğiniz sitelere; VirusTotal'a yalnız dosya kodu.
-- **Kur, piyasa, hava durumu, şarkı sözü, albüm kapağı, takvim eşitleme, güncelleme denetimi.**
+- **Kur, piyasa, hava durumu, şarkı sözü, albüm kapağı, takvim eşitleme.**
 
 ## Sorun çıkarsa
 
