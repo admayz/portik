@@ -75,7 +75,8 @@ Other pages: **Summary**, **Shelf** and **Notifications**; all described below.
 </tr>
 </table>
 
-- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, battery saver, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices. Clicking the **Volume** label opens the output device and a slider per app.
+- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, battery saver, phone, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices. Clicking the **Volume** label opens the output device and a slider per app.
+- **Send to phone:** the phone button in the Control Center opens a QR code. Scan it with the phone's camera and, if both screens show the same number, allow it on the computer; files and text then go both ways. The phone needs no app, but both must be on the same network. Files that arrive go to Downloads, text to the clipboard. Nothing is uploaded to the internet; the transfer is not encrypted, so don't send private files on a shared Wi-Fi.
 - **Summary:** time, weather, battery, the next event within 48 hours and a **quick note** you can type straight away.
 - **System:** CPU, graphics card, RAM and network with small graphs. NVIDIA cards also show temperature and video memory.
 - **Music:** play, skip, seek; pick one of several sources; open the player's window. Click the cover to switch between the large and small layout. The page comes up when music starts and goes back when it stops. Lyrics follow the song line by line, with a Turkish translation if you like.

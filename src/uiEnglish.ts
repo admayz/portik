@@ -266,6 +266,7 @@ Ekran {} ~ Display {}
 {} · Dizüstü ekranı ~ {} · Laptop screen
 QR kod ~ QR code
 QR kopyalandı ~ QR copied
+Yazı panoya kopyalandı ~ Text copied to the clipboard
 QR okunamadı ~ Could not read the QR code
 Seçilen alanda QR kod bulunamadı ~ No QR code in the selected area
 QR yapılamadı ~ Could not make a QR code
