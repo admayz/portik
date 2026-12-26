@@ -418,6 +418,9 @@ Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda duru
 
 [GPLv3](LICENSE).
 
-- [Bloom](https://github.com/SehajveerSingh2005/bloom): Sehajveer Singh, Portik'in çıkış noktası
+Portik, [Nectar](https://github.com/sonder-studio/Nectar)'ın (1.14.0) değiştirilmiş bir sürümüdür; Nectar da Bloom'dan türemiştir.
+
+- [Nectar](https://github.com/sonder-studio/Nectar): kua8 ve katkıda bulunanlar
+- [Bloom](https://github.com/SehajveerSingh2005/bloom): Sehajveer Singh, ilk fikir ve kod
 - [SongRec](https://github.com/marin-m/SongRec): şarkı tanıma algoritması (GPL-3.0)
 - [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager): indirme motoru (GPL-3.0)

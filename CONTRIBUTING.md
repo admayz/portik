@@ -47,4 +47,4 @@ Translations live in `src/locales/<code>.json`. To add a language, add the file,
 
 ## License
 
-Portik is licensed under the [GPLv3](LICENSE). By sending a pull request you agree that your contribution is released under the same license. Portik is a fork of [Bloom](https://github.com/SehajveerSingh2005/bloom) by Sehajveer Singh, and some code is adapted from it.
+Portik is licensed under the [GPLv3](LICENSE). By sending a pull request you agree that your contribution is released under the same license. Portik is a modified version of [Nectar](https://github.com/sonder-studio/Nectar) by kua8 and contributors, which is a fork of [Bloom](https://github.com/SehajveerSingh2005/bloom) by Sehajveer Singh.

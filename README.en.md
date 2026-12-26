@@ -418,6 +418,9 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 
 [GPLv3](LICENSE).
 
-- [Bloom](https://github.com/SehajveerSingh2005/bloom) by Sehajveer Singh, where Portik began
+Portik is a modified version of [Nectar](https://github.com/sonder-studio/Nectar) (1.14.0), which itself grew from Bloom.
+
+- [Nectar](https://github.com/sonder-studio/Nectar) by kua8 and contributors
+- [Bloom](https://github.com/SehajveerSingh2005/bloom) by Sehajveer Singh, the original idea and code
 - [SongRec](https://github.com/marin-m/SongRec) for the song recognition algorithm (GPL-3.0)
 - [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager), the download engine (GPL-3.0)
