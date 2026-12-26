@@ -208,6 +208,7 @@ fn main() {
             connections::bluetooth_add_device,
             connections::bluetooth_devices,
             connections::bluetooth_unpair,
+            crate::bluetooth_audio::bluetooth_set_connected,
             focus_window,
             bring_window_forward,
             focus_app_windows,

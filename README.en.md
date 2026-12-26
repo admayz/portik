@@ -75,7 +75,7 @@ Other pages: **Summary**, **Shelf** and **Notifications**; all described below.
 </tr>
 </table>
 
-- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, battery saver, phone, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices. Clicking the **Volume** label opens the output device and a slider per app.
+- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, battery saver, phone, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices: their battery shows, a click connects headphones or a speaker, **Disconnect** lets go. Mice, keyboards and the like connect by themselves, and not every device reports its battery. Clicking the **Volume** label opens the output device and a slider per app.
 - **Send to phone:** the phone button in the Control Center opens a QR code. Scan it with the phone's camera and, if both screens show the same number, allow it on the computer; files and text then go both ways. The phone needs no app, but both must be on the same network. Files that arrive go to Downloads, text to the clipboard. Nothing is uploaded to the internet; the transfer is not encrypted, so don't send private files on a shared Wi-Fi.
 - **Summary:** time, weather, battery, the next event within 48 hours and a **quick note** you can type straight away.
 - **System:** CPU, graphics card, RAM and network with small graphs. NVIDIA cards also show temperature and video memory.
@@ -83,7 +83,7 @@ Other pages: **Summary**, **Shelf** and **Notifications**; all described below.
 - **Calendar, timer, stopwatch:** a month view with events, preset or typed durations, Pomodoro, a stopwatch with laps. A progress line runs along the bottom of the notch while time counts.
 - **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting.
 - **Notifications and Apps:** the last 20 notifications, and the apps pinned to the dock.
-- **While closed:** the time, the playing song and the readings you choose (weather, battery, CPU, RAM, disk, network, ping); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
+- **While closed:** the time, the playing song and the readings you choose (weather, battery, Bluetooth battery, CPU, RAM, disk, network, ping); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
 - **Adjustable:** page order and which pages show, the Control Center's layout, opening on hover or click, left or right offset, edge delay, wheel direction, which monitors it is on.
 - **Mode:** *Fixed* is always visible, *Smart* hides when a window covers it, *Peek* only appears when the pointer reaches the screen edge. The dock has the same modes.
 
