@@ -54,6 +54,8 @@ pub fn phone_start(app: AppHandle, lang: String, texts: HashMap<String, String>)
         saved: Box::new(mark),
     };
     *open = Some(Server::open(ip, page, hooks).map_err(|e| e.to_string())?);
+    drop(open);
+    let _ = app.emit("phone-changed", ());
     Ok(())
 }
 
