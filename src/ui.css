@@ -6,14 +6,30 @@
   --ui-fill: rgba(128, 128, 128, 0.09);
   --ui-hover: rgba(128, 128, 128, 0.2);
   --ui-accent: var(--portik-highlight, #5b8cff);
+  /* Corners: the only four sizes, besides round (50%, 999px) and thin bars. */
+  --ui-r-xs: 6px;
+  --ui-r-s: 9px;
   --ui-r: 12px;
-  --ui-r-s: 10px;
+  --ui-r-l: 18px;
+  /* Text: six sizes. Larger figures (clocks, readings) set their own. */
+  --ui-t1: 11px;
+  --ui-t2: 12px;
+  --ui-t3: 13px;
+  --ui-t4: 14px;
+  --ui-t5: 17px;
+  --ui-t6: 20px;
+  /* Secondary text and placeholders; lower than this is hard to read on the dark surfaces. */
+  --ui-dim: 0.72;
+  --ui-faint: 0.6;
 }
 
+/* Placeholders read as hints, not as disabled text (the browser default is a fixed grey). */
+:is(input, textarea)::placeholder { color: inherit; opacity: var(--ui-faint); }
+
 /* ── Tinted icon tile ── */
-.ui-tile { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 11px; color: var(--tool, var(--ui-accent)); background: color-mix(in srgb, var(--tool, var(--ui-accent)) 16%, transparent); }
+.ui-tile { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--ui-r); color: var(--tool, var(--ui-accent)); background: color-mix(in srgb, var(--tool, var(--ui-accent)) 16%, transparent); }
 .ui-tile svg { opacity: 1 !important; }
-.ui-tile.small { width: 22px; height: 22px; border-radius: 7px; margin-right: 8px; }
+.ui-tile.small { width: 22px; height: 22px; border-radius: var(--ui-r-xs); margin-right: 8px; }
 .cw-title-text { display: inline-flex; align-items: center; }
 
 /* ── Text fields ── */
@@ -53,13 +69,13 @@ html :is(.cu-tabs, .cu-ranges, .cu-seg, .dl-prefs .dl-seg, .dl-num, .cw-segment,
   border-radius: var(--ui-r);
   background: var(--ui-fill);
 }
-html :is(.cu-tabs button, .cu-ranges button, .cu-seg button, .dl .dl-prefs .dl-seg button) { border-radius: 9px; }
+html :is(.cu-tabs button, .cu-ranges button, .cu-seg button, .dl .dl-prefs .dl-seg button) { border-radius: var(--ui-r-s); }
 html :is(.cu-tabs button.on, .cu-ranges button.on, .cu-seg button.on, .dl .dl-prefs .dl-seg button.on, .cb-kinds button.on) {
   color: inherit;
   background: rgba(128, 128, 128, 0.28);
   font-weight: 600;
 }
-html .cb-kinds button { border-radius: 9px; padding: 4px 9px; }
+html .cb-kinds button { border-radius: var(--ui-r-s); padding: 4px 9px; }
 
 /* ── Cards and rows ── */
 html :is(.as-event, .as-chart, .as-crow, .cu-limit, .wk-cards div, .sh-row, .kb-mouse span, .dl-after, .dl-ask) {
@@ -76,17 +92,17 @@ html .cb-item.picked { background: color-mix(in srgb, var(--ui-accent) 24%, tran
 html .qs-list button { position: relative; border-radius: var(--ui-r); }
 html .qs-list button.at { background: rgba(128, 128, 128, 0.16); }
 html .qs-list button.at::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--ui-accent); }
-html .qs-list button .qs-ic { width: 30px; height: 30px; border-radius: 9px; background: var(--ui-fill); }
-html .cb-menu { border: 1px solid var(--ui-line); border-bottom: 0; border-radius: 16px 16px 0 0; }
-html .cw-modal { border: 1px solid var(--ui-line); border-radius: 16px; }
+html .qs-list button .qs-ic { width: 30px; height: 30px; border-radius: var(--ui-r-s); background: var(--ui-fill); }
+html .cb-menu { border: 1px solid var(--ui-line); border-bottom: 0; border-radius: var(--ui-r-l) var(--ui-r-l) 0 0; }
+html .cw-modal { border: 1px solid var(--ui-line); border-radius: var(--ui-r-l); }
 
 /* ── Window headers ── */
 html .dl-head { gap: 12px; padding: 12px 12px 12px 14px; margin: 0 0 8px; border-bottom: 1px solid var(--ui-line); }
-html .dl-head b { font-size: 16px; font-weight: 700; }
+html .dl-head b { font-size: var(--ui-t5); font-weight: 700; }
 html :is(.cb-head, .qs-head) { gap: 12px; border-bottom: 1px solid var(--ui-line); }
 html .cb-head { padding: 10px 10px 10px 12px; margin-bottom: 7px; }
 html .tl header { gap: 10px; }
-html .tl header b { font-size: 15px; font-weight: 700; opacity: 1; }
+html .tl header b { font-size: var(--ui-t4); font-weight: 700; opacity: 1; }
 
 /* ── Switches and ticks, the toolbox size ── */
 html .dl .dl-switch.on { background: var(--ui-accent); }
@@ -103,7 +119,7 @@ html .cw-primary:hover { background: color-mix(in srgb, var(--ui-accent) 28%, tr
 html :is(.cw-cell.selected::before, .cw-cell.selected.today::before) { border-color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 14%, transparent); box-shadow: none; }
 
 /* ── Dock menus and panels ── */
-html .context-menu { border: 1px solid var(--ui-line); border-radius: 16px; }
+html .context-menu { border: 1px solid var(--ui-line); border-radius: var(--ui-r-l); }
 html .menu-item { position: relative; border-radius: var(--ui-r-s); }
 html .menu-item:hover { background: rgba(128, 128, 128, 0.16); }
 html .menu-item:hover::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--ui-accent); }
@@ -112,7 +128,7 @@ html .ds-row { border-radius: var(--ui-r); }
 html .ds-row:hover { background: rgba(128, 128, 128, 0.16); }
 
 /* ── Widgets: the title sits on a tinted chip, the card gets the hairline ── */
-html .w-head > span { padding: 3px 9px; border-radius: 8px; background: color-mix(in srgb, currentColor 16%, transparent); }
+html .w-head > span { padding: 3px 9px; border-radius: var(--ui-r-s); background: color-mix(in srgb, currentColor 16%, transparent); }
 html .w-card { box-shadow: inset 0 0 0 1px var(--ui-line); }
 html .w-trow button { border-radius: var(--ui-r-s); background: var(--ui-fill); box-shadow: inset 0 0 0 1px var(--ui-line); }
 html .w-trow button.on, html .w-trow .w-tplay { color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 22%, transparent); }
@@ -134,7 +150,7 @@ html .b-bell, html .r-sun { --tool: #fbbf24; }
 html .b-restart { --tool: #f87171; }
 html .cc-pill-tile, html .cc-pill-tile.active { position: relative; border-radius: var(--ui-r); background: var(--ui-fill); border: 1px solid var(--ui-line); }
 html .cc-pill-tile:hover { background: var(--ui-hover); }
-html .cc-pill-tile .cc-pill-icon-wrapper, html .cc-pill-tile.active .cc-pill-icon-wrapper { border-radius: 9px; color: var(--tool); background: color-mix(in srgb, var(--tool) 17%, transparent); }
+html .cc-pill-tile .cc-pill-icon-wrapper, html .cc-pill-tile.active .cc-pill-icon-wrapper { border-radius: var(--ui-r-s); color: var(--tool); background: color-mix(in srgb, var(--tool) 17%, transparent); }
 html .cc-pill-tile.active { background: color-mix(in srgb, var(--tool) 11%, var(--ui-fill)); border-color: color-mix(in srgb, var(--tool) 40%, transparent); }
 html .cc-pill-tile.active::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--tool); }
 html .cc-circular-btn { border-radius: var(--ui-r); background: var(--ui-fill); border: 1px solid var(--ui-line); }
@@ -149,7 +165,7 @@ html .cc-classic-slider-row .cc-classic-fill { background: var(--tool); }
 *, html * { scrollbar-width: auto !important; scrollbar-color: auto !important; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent !important; }
-::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.32) !important; border: 2px solid transparent !important; border-radius: 8px !important; background-clip: padding-box !important; }
+::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.32) !important; border: 2px solid transparent !important; border-radius: var(--ui-r-s) !important; background-clip: padding-box !important; }
 ::-webkit-scrollbar-thumb:hover { background-color: rgba(128, 128, 128, 0.55) !important; }
 ::-webkit-scrollbar-button { display: none !important; width: 0; height: 0; }
 

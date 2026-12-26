@@ -37,7 +37,11 @@ const LIMIT = 800;
 
 const copy = (text: string) => invoke("copy_to_clipboard", { text }).catch(() => { });
 
-export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: AskTab) => void; onClose: () => void }) {
+/** What the panel holds, so the notch is only as tall as it needs: nothing yet, a text to ask about, or a chat. */
+export type AskRoom = "empty" | "context" | "chat";
+export const askRoom = (): AskRoom => (history.length ? "chat" : "empty");
+
+export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: (tab: AskTab) => void; onRoom: (room: AskRoom) => void; onClose: () => void }) {
   const [turns, setTurns] = useState<Turn[]>(history);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -51,6 +55,8 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const translating = tab === "translate";
+  const room: AskRoom = turns.length || busy ? "chat" : context ? "context" : "empty";
+  useEffect(() => onRoom(room), [room]);
   const type = (text: string) => { fromScreen.current = false; setSource(text); };
 
   useEffect(() => {
@@ -173,6 +179,7 @@ export function AskPanel({ tab, onTab, onClose }: { tab: AskTab; onTab: (tab: As
         <button onClick={() => onTab("translate")} aria-label="Çeviri" title="Çeviri (Alt+Shift+Y)"><Languages size={17} /></button>
       </div>
       {context && <div className="ap-chip"><span>{context}</span><button onClick={() => setContext("")} aria-label="Kaldır"><X size={13} /></button></div>}
+      {room !== "chat" && <div className="ap-hint ap-start">Enter sorar · Shift+Enter yeni satır · Esc kapat</div>}
       <div className="ap-body" data-user-text>
         {turns.map((t, i) => (
           <div key={i} className={`ap-turn ${t.role}${t.failed ? " failed" : ""}`} onDoubleClick={() => t.role === "it" && copy(t.text)}>{t.text}</div>

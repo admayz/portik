@@ -1,5 +1,5 @@
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
-import { useEffect, useState, useCallback, useRef, useMemo, memo } from "react";
+import { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo, memo } from "react";
 import { listen, emit } from "@tauri-apps/api/event";
 import { useFocus } from "./components/DockMore";
 import { invoke } from "@tauri-apps/api/core";
@@ -31,7 +31,7 @@ import { ToastIcon } from "./components/AppIcon";
 import { AgentLeft, AgentDot, AgentLive, AgentPanel, type AgentActivity } from "./components/AgentStatus";
 import { TimerLive, type Timer } from "./components/TimerLive";
 import { SystemPanel } from "./components/SystemPanel";
-import { AskPanel, giveAsk, type AskTab, type Fill } from "./components/AskPanel";
+import { AskPanel, askRoom, giveAsk, type AskRoom, type AskTab, type Fill } from "./components/AskPanel";
 import { NotificationsPanel, AppsPanel, ClipboardPanel, PanelTabs, SummaryPanel, NotchHud, useLyrics, openToast, type Hud, type ToastItem } from "./components/ExtraPanels";
 import type { WidgetConfig } from "./components/StatusWidgetConfig";
 import {
@@ -668,6 +668,8 @@ function App() {
 
   const [portikMode, setPortikMode] = useState<'music' | 'calendar' | 'command-center' | 'status' | 'system' | 'shelf' | 'notifications' | 'apps' | 'clipboard' | 'lyrics' | 'agent' | 'ask'>('status');
   const [askTab, setAskTab] = useState<AskTab>('ask');
+  const [askSpace, setAskSpace] = useState<AskRoom>(askRoom);
+  const [pinnedCount, setPinnedCount] = useState(12);
   const [tourActive, setTourActive] = useState(false);
 
   const isAnyInteraction = isHovered || isNotchHovered || isEdgeHovered;
@@ -1182,6 +1184,10 @@ function App() {
 
   const portikModeRef = useRef(portikMode);
   portikModeRef.current = portikMode;
+  const panelChangedAt = useRef(0);
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => { if (wasOpen.current) panelChangedAt.current = Date.now(); }, [portikMode, askTab]);
+  useLayoutEffect(() => { wasOpen.current = isHovered; }, [isHovered]);
   const tourLiveRef = useRef({ volume: 0.5, brightness: 50, wifi: false, bluetooth: true, notchMode: 'smart', dockMode: 'smart' });
   tourLiveRef.current = { volume, brightness: currentBrightness, wifi: wifiEnabled, bluetooth: bluetoothEnabled, notchMode, dockMode };
   const tourSnapshotRef = useRef<{ mode: 'music' | 'calendar' | 'command-center' | 'status'; volume: number; brightness: number; wifi: boolean; bluetooth: boolean; notchMode: string; dockMode: string } | null>(null);
@@ -2399,9 +2405,9 @@ function App() {
     if (portikMode === 'system') return 172;
     if (portikMode === 'status' && isHovered) return 188;
     if (portikMode === 'notifications') return toastHistory.length ? 270 : 110;
-    if (portikMode === 'ask') return askTab === 'translate' ? 290 : 330;
+    if (portikMode === 'ask') return askTab === 'translate' ? 290 : askSpace === 'chat' ? 330 : askSpace === 'context' ? 150 : 110;
     if (portikMode === 'clipboard') return 270;
-    if (portikMode === 'apps') return 200;
+    if (portikMode === 'apps') return pinnedCount > 6 ? 200 : pinnedCount > 0 ? 118 : 96;
     if (portikMode === 'shelf') return shelf.items.length === 0 ? 96 : 176;
     if (portikMode === 'calendar') return settingsCalendarEnabled ? (caldav.connected ? 350 : 310) : 262;
     if (portikMode === 'command-center') {
@@ -2511,7 +2517,8 @@ function App() {
         onHoverStart={() => {
           clearTimeout(shelfCollapseTimer.current);
           clearTimeout(keyboardCloseTimer.current);
-          if (!openOnClick) expandNotch();
+          // Already open (by a shortcut, or shrunk away from the pointer a moment ago): stay on this panel.
+          if (!openOnClick && !isHovered) expandNotch();
         }}
         onHoverEnd={() => {
           if (tourActive || portikMode === 'ask') return; // the panel closes itself (Esc, or another window taking the keyboard)
@@ -2520,6 +2527,15 @@ function App() {
             return;
           }
           if (openOnClick && !isHovered) return;
+          // Going to a shorter panel pulls the notch away from a pointer that never moved: give it time to come back.
+          if (Date.now() - panelChangedAt.current < 700) {
+            clearTimeout(shelfCollapseTimer.current);
+            shelfCollapseTimer.current = setTimeout(async () => {
+              const over = await invoke<boolean>('pointer_over_notch').catch(() => false);
+              if (!over && portikModeRef.current !== 'ask') collapseNotchRef.current();
+            }, 1500);
+            return;
+          }
           collapseNotch();
         }}
         style={{ originY: 0, ...musicTint, ['--tabs-h' as any]: showTabs ? `${TABS_H}px` : '0px', ...(albumGlow ? { boxShadow: `0 8px 30px -8px ${albumGlow}, 0 0 0 0.5px color-mix(in srgb, ${albumGlow} 33%, transparent)` } : {}) }}
@@ -3312,9 +3328,9 @@ function App() {
                     transition={{ duration: 0.18, delay: 0.2 }}
                   >
                     {portikMode === 'notifications' && <NotificationsPanel items={toastHistory} onClear={() => setToastHistory([])} />}
-                    {portikMode === 'apps' && <AppsPanel />}
+                    {portikMode === 'apps' && <AppsPanel onCount={setPinnedCount} />}
                     {portikMode === 'clipboard' && <ClipboardPanel />}
-                    {portikMode === 'ask' && <AskPanel tab={askTab} onTab={setAskTab} onClose={() => collapseNotchRef.current()} />}
+                    {portikMode === 'ask' && <AskPanel tab={askTab} onTab={setAskTab} onRoom={setAskSpace} onClose={() => collapseNotchRef.current()} />}
                   </motion.div>
                 )}
               </AnimatePresence>

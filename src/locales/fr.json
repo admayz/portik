@@ -450,7 +450,7 @@
   "clock.pause": "Pause",
   "clock.start": "Démarrer",
   "clock.reset": "Réinit.",
-  "clock.custom.placeholder": "Perso : 12, 1:30 ou 0:45:00",
+  "clock.custom.placeholder": "ex. 12 ou 1:30",
   "clock.custom.label": "Durée personnalisée",
   "clock.go": "Go",
   "clock.lap": "Tour",

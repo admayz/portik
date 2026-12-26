@@ -1,18 +1,18 @@
 html, body, #root, .shot { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; font-family: "Segoe UI Variable", "Segoe UI", sans-serif; user-select: none; }
 .shot canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; touch-action: none; }
-.shot-hint { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 8px 18px 8px 8px; border-radius: 16px; background: rgba(24, 24, 30, 0.78); backdrop-filter: blur(20px) saturate(1.4); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06); color: #fff; font-size: 13px; white-space: nowrap; pointer-events: none; animation: shot-in 0.18s ease-out; }
-.shot-hint button { display: flex; align-items: center; gap: 7px; height: 32px; margin-right: -8px; padding: 0 12px; border: 0; border-radius: 10px; background: #0a84ff; color: #fff; font: 600 12.5px "Segoe UI Variable", "Segoe UI", sans-serif; cursor: pointer; pointer-events: auto; }
+.shot-hint { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 8px 18px 8px 8px; border-radius: var(--ui-r-l); background: rgba(24, 24, 30, 0.78); backdrop-filter: blur(20px) saturate(1.4); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06); color: #fff; font-size: var(--ui-t3); white-space: nowrap; pointer-events: none; animation: shot-in 0.18s ease-out; }
+.shot-hint button { display: flex; align-items: center; gap: 7px; height: 32px; margin-right: -8px; padding: 0 12px; border: 0; border-radius: var(--ui-r-s); background: #0a84ff; color: #fff; font: 600 var(--ui-t2) "Segoe UI Variable", "Segoe UI", sans-serif; cursor: pointer; pointer-events: auto; }
 .shot-hint button:hover { background: #2b95ff; }
-.shot-hint-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(145deg, #38bdf8, #0a84ff); }
-.shot-hint b { font-size: 13.5px; font-weight: 600; }
+.shot-hint-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--ui-r-s); background: linear-gradient(145deg, #38bdf8, #0a84ff); }
+.shot-hint b { font-size: var(--ui-t3); font-weight: 600; }
 .shot-hint i { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.14); }
-.shot-hint-key { display: flex; align-items: center; gap: 7px; color: rgba(255, 255, 255, 0.65); font-size: 12.5px; }
-.shot-hint kbd { min-width: 22px; padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.14); border-bottom-width: 2px; color: #fff; font: 600 11px/1.5 "Segoe UI Variable", "Segoe UI", sans-serif; text-align: center; }
+.shot-hint-key { display: flex; align-items: center; gap: 7px; color: rgba(255, 255, 255, 0.65); font-size: var(--ui-t2); }
+.shot-hint kbd { min-width: 22px; padding: 2px 7px; border-radius: var(--ui-r-xs); background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.14); border-bottom-width: 2px; color: #fff; font: 600 11px/1.5 "Segoe UI Variable", "Segoe UI", sans-serif; text-align: center; }
 @keyframes shot-in { from { opacity: 0; translate: 0 8px; } }
 @media (prefers-reduced-motion: reduce) { .shot-hint { animation: none; } }
-.shot-size { position: fixed; padding: 2px 8px; border-radius: 6px; background: rgba(20, 20, 24, 0.85); color: #fff; font-size: 11.5px; pointer-events: none; white-space: nowrap; }
-.shot-bar { position: fixed; display: flex; align-items: center; gap: 2px; padding: 5px 7px; border-radius: 12px; background: #1f1f24; color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
-.shot-bar button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; color: inherit; cursor: pointer; }
+.shot-size { position: fixed; padding: 2px 8px; border-radius: var(--ui-r-xs); background: rgba(20, 20, 24, 0.85); color: #fff; font-size: var(--ui-t1); pointer-events: none; white-space: nowrap; }
+.shot-bar { position: fixed; display: flex; align-items: center; gap: 2px; padding: 5px 7px; border-radius: var(--ui-r); background: #1f1f24; color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+.shot-bar button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--ui-r-xs); background: none; color: inherit; cursor: pointer; }
 .shot-bar button:hover { background: rgba(255, 255, 255, 0.12); }
 .shot-bar button.on { background: #0a84ff; }
 .shot-bar button.go { background: #0ea5e9; }
@@ -23,39 +23,39 @@ html, body, #root, .shot { margin: 0; width: 100%; height: 100%; overflow: hidde
 .shot-dot { border-radius: 50%; background: #fff; }
 .shot-bar i { width: 1px; height: 20px; margin: 0 4px; background: rgba(255, 255, 255, 0.15); }
 .shot-text { position: fixed; min-width: 160px; padding: 0; border: 1px dashed rgba(255, 255, 255, 0.6); outline: 0; background: transparent; font-weight: 600; font-family: "Segoe UI", sans-serif; }
-.shot-pick { position: fixed; display: flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 8px; background: rgba(20, 20, 24, 0.92); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
-.shot-pick b { width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.5); }
+.shot-pick { position: fixed; display: flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: var(--ui-r-s); background: rgba(20, 20, 24, 0.92); color: #fff; font-size: var(--ui-t2); font-variant-numeric: tabular-nums; pointer-events: none; }
+.shot-pick b { width: 16px; height: 16px; border-radius: var(--ui-r-xs); border: 1px solid rgba(255, 255, 255, 0.5); }
 .pin { position: relative; width: 100vw; height: 100vh; cursor: move; }
 .pin img { display: block; width: 100%; height: 100%; }
 .pin::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgba(14, 165, 233, 0.9); pointer-events: none; }
-.pin button { position: absolute; top: 3px; right: 3px; display: none; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 6px; background: rgba(20, 20, 24, 0.85); color: #fff; cursor: pointer; }
+.pin button { position: absolute; top: 3px; right: 3px; display: none; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--ui-r-xs); background: rgba(20, 20, 24, 0.85); color: #fff; cursor: pointer; }
 .pin:hover button, .pin button:focus-visible { display: grid; }
-.shot-link { position: absolute; right: 0; top: calc(100% + 6px); display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: #1f1f24; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); font-size: 12px; white-space: nowrap; }
+.shot-link { position: absolute; right: 0; top: calc(100% + 6px); display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: var(--ui-r); background: #1f1f24; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); font-size: var(--ui-t2); white-space: nowrap; }
 .shot-link.up { top: auto; bottom: calc(100% + 6px); }
 .shot-link > div { display: flex; gap: 6px; }
 .shot-bar .shot-link button { flex: 1; width: auto; padding: 0 10px; background: rgba(255, 255, 255, 0.1); font: inherit; }
 .shot-bar .shot-link button:hover { background: #0a84ff; }
-.shot-tr { position: fixed; display: flex; flex-direction: column; gap: 10px; max-height: 320px; padding: 12px; box-sizing: border-box; border-radius: 16px; background: rgba(24, 24, 30, 0.94); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45); color: #fff; font-size: 13.5px; }
+.shot-tr { position: fixed; display: flex; flex-direction: column; gap: 10px; max-height: 320px; padding: 12px; box-sizing: border-box; border-radius: var(--ui-r-l); background: rgba(24, 24, 30, 0.94); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45); color: #fff; font-size: var(--ui-t3); }
 .shot-tr header { display: flex; align-items: center; gap: 8px; color: rgba(255, 255, 255, 0.65); }
-.shot-tr header b { flex: 1; font-size: 12.5px; font-weight: 600; }
+.shot-tr header b { flex: 1; font-size: var(--ui-t2); font-weight: 600; }
 .shot-tr p { margin: 0; overflow-y: auto; white-space: pre-wrap; line-height: 1.5; user-select: text; cursor: text; }
-.shot-tr p.quiet { color: rgba(255, 255, 255, 0.6); }
+.shot-tr p.quiet { color: rgba(255, 255, 255, 0.72); }
 .shot-tr button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.shot-tr header button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 6px; }
+.shot-tr header button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: var(--ui-r-xs); }
 .shot-tr header button:hover { background: rgba(255, 255, 255, 0.12); }
-.shot-tr button.copy { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; height: 32px; border-radius: 9px; background: #0a84ff; font-size: 12.5px; font-weight: 600; }
-.shot-num { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid currentColor; font: 700 10px/1 "Segoe UI", sans-serif; }
+.shot-tr button.copy { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; height: 32px; border-radius: var(--ui-r-s); background: #0a84ff; font-size: var(--ui-t2); font-weight: 600; }
+.shot-num { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid currentColor; font: 700 var(--ui-t1)/1 "Segoe UI", sans-serif; }
 .shot-bar { cursor: move; touch-action: none; }
-.shot-steps { position: absolute; left: 0; top: calc(100% + 6px); display: flex; align-items: center; gap: 4px; padding: 5px 10px 5px 6px; border-radius: 12px; background: #1f1f24; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); font-size: 12px; white-space: nowrap; cursor: default; }
+.shot-steps { position: absolute; left: 0; top: calc(100% + 6px); display: flex; align-items: center; gap: 4px; padding: 5px 10px 5px 6px; border-radius: var(--ui-r); background: #1f1f24; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); font-size: var(--ui-t2); white-space: nowrap; cursor: default; }
 .shot-steps.up { top: auto; bottom: calc(100% + 6px); }
 .shot-bar .shot-steps button.on { background: rgba(255, 255, 255, 0.2); }
-.shot-steps span { margin-left: 8px; color: rgba(255, 255, 255, 0.6); }
+.shot-steps span { margin-left: 8px; color: rgba(255, 255, 255, 0.72); }
 .shot-grip { display: grid; place-items: center; width: 18px; height: 28px; opacity: 0.45; }
-.rec { display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; margin: 4px auto 0; padding: 6px 8px 6px 14px; border-radius: 14px; background: #1f1f24; border: 1px solid rgba(255, 255, 255, 0.12); color: #fff; font-size: 13px; white-space: nowrap; }
+.rec { display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; margin: 4px auto 0; padding: 6px 8px 6px 14px; border-radius: var(--ui-r); background: #1f1f24; border: 1px solid rgba(255, 255, 255, 0.12); color: #fff; font-size: var(--ui-t3); white-space: nowrap; }
 .rec i { width: 9px; height: 9px; border-radius: 50%; background: #ff3b30; }
 .rec b { font-variant-numeric: tabular-nums; }
-.rec span { color: rgba(255, 255, 255, 0.6); font-size: 12px; }
-.rec button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.rec span { color: rgba(255, 255, 255, 0.72); font-size: var(--ui-t2); }
+.rec button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: var(--ui-r-s); background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; font-size: var(--ui-t2); cursor: pointer; }
 .rec button:hover { background: rgba(255, 255, 255, 0.2); }
 .rec button.stop { background: #e5372e; font-weight: 600; }
 .rec button:disabled { opacity: 0.4; cursor: default; }

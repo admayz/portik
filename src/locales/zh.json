@@ -450,7 +450,7 @@
   "clock.pause": "暂停",
   "clock.start": "开始",
   "clock.reset": "重置",
-  "clock.custom.placeholder": "自定义：12、1:30 或 0:45:00",
+  "clock.custom.placeholder": "例如 12 或 1:30",
   "clock.custom.label": "自定义计时时长",
   "clock.go": "开始",
   "clock.lap": "分段",

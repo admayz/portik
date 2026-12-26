@@ -23,7 +23,7 @@ export function PanelTabs({ modes, current, badge, onSelect }: { modes: string[]
         const Icon = TAB_ICONS[m];
         if (!Icon) return null;
         return (
-          <button key={m} className={`panel-tab${m === current ? " active" : ""}`} title={TAB_NAMES[m]} onClick={() => onSelect(m)}>
+          <button key={m} className={`panel-tab${m === current ? " active" : ""}`} title={TAB_NAMES[m]} aria-label={TAB_NAMES[m]} onClick={() => onSelect(m)}>
             {m === current && <motion.span layoutId="panel-tab-pill" className="panel-tab-pill" transition={{ type: "spring", stiffness: 520, damping: 38 }} />}
             <Icon size={15} strokeWidth={1.9} />
             {badge === m && <i className="panel-tab-dot" />}
@@ -84,12 +84,14 @@ type App = { name: string; path: string; args?: string };
 // Icons are fetched once per session and shared across panel opens.
 const iconCache = new Map<string, string | null>();
 
-export function AppsPanel() {
+/** `onCount` tells the notch how many there are, so it is only as tall as their rows. */
+export function AppsPanel({ onCount }: { onCount: (n: number) => void }) {
   const [apps, setApps] = useState<App[]>([]);
   const [icons, setIcons] = useState<Record<string, string | null>>({});
   useEffect(() => {
     invoke<App[]>("load_pinned_apps").then((list) => {
       setApps(list);
+      onCount(list.length);
       list.forEach((a) => {
         if (iconCache.has(a.path)) { setIcons((m) => ({ ...m, [a.path]: iconCache.get(a.path)! })); return; }
         invoke<string | null>("get_app_icon", { path: a.path, name: a.name, hwnd: null })

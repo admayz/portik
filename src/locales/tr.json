@@ -400,7 +400,7 @@
   "clock.pause": "Duraklat",
   "clock.start": "Başlat",
   "clock.reset": "Sıfırla",
-  "clock.custom.placeholder": "Özel: 12, 1:30 veya 0:45:00",
+  "clock.custom.placeholder": "örn. 12 ya da 1:30",
   "clock.custom.label": "Özel zamanlayıcı süresi",
   "clock.go": "Başla",
   "clock.lap": "Tur",
