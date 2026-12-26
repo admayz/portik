@@ -9,6 +9,8 @@ document.querySelector(".theme").addEventListener("click", () => {
 });
 const menu = document.querySelector(".menu");
 document.addEventListener("click", (e) => { if (!menu.contains(e.target) || e.target.closest("a")) menu.open = false; });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+addEventListener("blur", () => { menu.open = false; }); // a click into one of the windows below
 
 // ── Portik's own windows, working on the page (demo.js answers them) ──
 const small = matchMedia("(max-width: 760px)").matches;
@@ -107,21 +109,26 @@ let tellNotch = () => {}, hear = () => {}, seen = false; // what the first scree
 
 const SIZE = { search: [640, 420], clipboard: [420, 560], downloads: [820, 560], calendar: [980, 600], devtools: [900, 580], assistant: [900, 580], settings: [820, 580], "claude-usage": [760, 560] };
 
+/** The screenshot tool covers the whole screen, as on a real one. */
+const size = (page) => page === "shot" ? (small ? [1000, 620] : [1120, 640]) : small && page !== "search" && page !== "clipboard" ? [700, 620] : SIZE[page];
+
 /**
- * A place for Portik's windows, one at a time: a box drawn `W` wide. `size` gives a window its width and height there,
- * `on` hears what the window says, `changed` which window is open now (null when it closes).
+ * A place for Portik's windows, one at a time: a box drawn `W` wide. `on` hears what the window says, `changed` which window is open now (null when it closes).
  */
-function place(box, W, height, size, on, changed) {
+function place(box, W, height, on, changed) {
   const wins = document.createElement("div");
   wins.className = "wins";
-  let win = null;
+  let win = null, before = null; // the window that is open, and the one it takes over from
   // A closed window stays for a moment, out of sight: what it still has to say (a file saved, a timer set) is heard.
-  const drop = () => { const old = win; win = null; if (old) { old.hidden = true; setTimeout(() => old.remove(), 4000); } };
-  const close = () => { if (win) { drop(); changed(null); } };
-  const show = (next, page, w, h, own) => {
-    drop();
+  const drop = (old) => { if (old) { old.hidden = true; setTimeout(() => old.remove(), 4000); } };
+  const close = () => { if (!win) return; drop(before); drop(win); win = before = null; changed(null); };
+  /** Until a window has something to show, the one before it stays. */
+  const reveal = (next) => { if (next !== win || !next.classList.contains("soon")) return; next.classList.remove("soon"); drop(before); before = null; };
+  const show = (next, page, w, h, own, loads) => {
+    if (before) drop(win); else before = win; // a window that never got to show makes way at once
     win = next;
-    win.className = "win";
+    win.className = loads ? "win soon" : "win";
+    if (loads) setTimeout(reveal, 3000, next); else { drop(before); before = null; }
     const k = Math.min(1, (W - (small ? 24 : 48)) / w, h ? (height() - (small ? 92 : 24)) / h : 1), x = document.createElement("button");
     x.type = "button";
     x.className = "x";
@@ -138,10 +145,10 @@ function place(box, W, height, size, on, changed) {
   /** `first` hears when the window is ready. */
   const open = (page, mode, first, more) => {
     const own = document.createElement("div"), [w, h] = size(page);
-    show(own, page, w, h, page !== "search" && page !== "shot");
+    show(own, page, w, h, page !== "search" && page !== "shot", true);
     let large = false;
     frame(own, page, w, h, { trap: 1, ...(mode ? { mode } : {}), ...more }, (m, el) => {
-      if (m.ready) { greet(page, el); first?.(el); }
+      if (m.ready) { greet(page, el); first?.(el); setTimeout(reveal, 60, own); } // what is typed into it shows with it
       if (m.close && own === win) close();
       if (m.move) own.shift(...m.move);
       if (m.grow && !small) {
@@ -155,9 +162,9 @@ function place(box, W, height, size, on, changed) {
   /** The small window of a screen recording: the time, a stop button, then the file. */
   const record = () => {
     const own = document.createElement("div");
-    show(own, "record", 420, 56, true);
+    show(own, "record", 420, 56, true, true);
     own.style.top = "78%";
-    frame(own, "shot", 420, 56, { label: "rec" }, (m) => { if (m.close && own === win) close(); said(m); });
+    frame(own, "shot", 420, 56, { label: "rec" }, (m) => { if (m.ready) reveal(own); if (m.close && own === win) close(); said(m); });
   };
   const note = (what) => {
     const own = document.createElement("div");
@@ -199,9 +206,7 @@ if (screen) {
 
   /** In smart mode the notch and dock step aside for a window. */
   const covered = (on) => { if (notch) tell(notch, { emit: ["notch-overlap", on] }); if (dock) tell(dock, { emit: ["dock-overlap", on] }); };
-  // The screenshot tool covers the whole screen, as on a real one.
-  const size = (page) => page === "shot" ? (small ? [1000, 620] : [1120, 640]) : small && page !== "search" && page !== "clipboard" ? [700, 620] : SIZE[page];
-  const desk = place(screen, W, () => H, size, (m) => hear(m), (page) => { covered(!!page); if (page && notch) tell(notch, { away: true }); });
+  const desk = place(screen, W, () => H, (m) => hear(m), (page) => { covered(!!page); if (page && notch) tell(notch, { away: true }); });
   glass.append(desk.wins);
   // The desktop's widgets: each is a window of its own, moved and resized as on a real one.
   const widgets = new Map();
@@ -297,23 +302,17 @@ const far = (m) => { there(m.open, m.mode); document.querySelector("[data-board]
 /** Runs `go` once `el` is about to come into view. */
 const soon = (el, go) => new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); go(); } }, { rootMargin: "300px" }).observe(el);
 
-// Portik's windows, picked from a list. A picture stands in for each until it works.
+// Portik's windows, picked from a list. A picture stands in for the first until it works.
 const board = document.querySelector("[data-board]");
 if (board) {
   const W = small ? 480 : 1120, H = small ? 480 : 760, glass = document.createElement("div");
-  const tabs = [...document.querySelectorAll("[data-tool]")], pics = [...board.querySelectorAll("[data-pic]")], abouts = [...document.querySelectorAll("[data-about]")];
+  const tabs = [...document.querySelectorAll("[data-tool]")], pic = board.querySelector("img"), abouts = [...document.querySelectorAll("[data-about]")];
   const again = board.querySelector(".again");
   let now = "search";
-  const picture = (page) => { for (const p of pics) p.hidden = p.dataset.pic !== page; };
-  const size = (page) => {
-    const pic = pics.find((p) => p.dataset.pic === page);
-    return small ? (page === "shot" ? [1000, 620] : page === "search" || page === "clipboard" ? SIZE[page] : [700, 620]) : pic ? [pic.width, pic.height] : SIZE[page];
-  };
-  const desk = place(board, W, () => H, size, afar, (page) => {
+  const desk = place(board, W, () => H, afar, (page) => {
     again.hidden = !!page;
-    if (!tabs.some((t) => t.dataset.tool === page)) return picture(null); // closed, or a window of a window
+    if (!tabs.some((t) => t.dataset.tool === page)) return; // closed, or a window of a window
     now = page;
-    picture(page);
     for (const t of tabs) t.ariaPressed = String(t.dataset.tool === page);
     for (const a of abouts) a.hidden = a.dataset.about !== page;
   });
@@ -326,7 +325,7 @@ if (board) {
   /** `text` is typed into the window once it is there. */
   const open = (page, mode, text, more) => {
     started = true;
-    desk.open(page, mode, (el) => { picture(null); if (text !== undefined) tell(el, { type: text }); }, more);
+    desk.open(page, mode, (el) => { pic.remove(); if (text !== undefined) tell(el, { type: text }); }, more);
   };
   there = open;
   let started = false;
@@ -342,7 +341,30 @@ if (board) {
     bring();
   });
   again.addEventListener("click", () => open(now));
+  const asked = new URLSearchParams(location.search).get("try"); // from the feature list
+  if (tabs.some((t) => t.dataset.tool === asked)) { open(asked, null, undefined, { quiet: 1 }); setTimeout(bring, 300); }
   soon(board, () => { if (!started) open("search", null, say("150 euro", "150 eur"), { quiet: 1 }); });
+}
+
+// The keyboard of the shortcuts: the keys of the one under the pointer light up, and in between each has its turn.
+const pad = document.querySelector(".keypad");
+if (pad) {
+  const list = [...pad.querySelectorAll("[data-keys]")], caps = [...pad.querySelectorAll("[data-cap]")];
+  const light = (b) => {
+    const need = b?.dataset.keys.split("+") ?? [];
+    for (const x of list) x.classList.toggle("lit", x === b);
+    for (const c of caps) c.classList.toggle("lit", need.includes(c.dataset.cap) && caps.find((o) => o.dataset.cap === c.dataset.cap) === c); // the left one of two
+  };
+  const of = (e) => { const cap = e.target.closest("[data-cap]"); return e.target.closest("[data-keys]") ?? (cap && list.find((b) => b.dataset.keys.split("+").at(-1) === cap.dataset.cap)); };
+  let held = false, inView = false, turn = -1;
+  pad.addEventListener("pointerover", (e) => { held = true; const b = of(e); if (b) light(b); });
+  pad.addEventListener("pointerleave", () => { held = false; });
+  pad.addEventListener("focusin", (e) => { if (of(e)) { held = true; light(of(e)); } });
+  pad.addEventListener("focusout", () => { held = false; });
+  pad.addEventListener("click", (e) => { if (e.target.closest("[data-cap]")) of(e)?.click(); });
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: 0.4 }).observe(pad);
+  light(list[0]);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => { if (inView && !held) light(list[++turn % list.length]); }, 1800);
 }
 
 // The notch pages: a click opens that page in a working notch. Until it is there the pictures change.
@@ -414,27 +436,46 @@ if (table) soon(table, () => {
   }
 });
 
-// The search box on the feature list: keeps the items that hold every word.
+// The feature list and the release notes: one topic at a time, or everything that holds the words in the search box.
 const find = document.getElementById("find");
 if (find) {
   const fold = (s) => s.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").replace(/i̇/g, "i");
+  const guide = document.querySelector(".guide"), count = document.querySelector(".count"), links = [...document.querySelectorAll(".rail a")];
   const topics = [...document.querySelectorAll(".topics section")].map((el) => ({
     el,
     name: fold(el.querySelector("h2").textContent),
-    items: [...el.querySelectorAll("dl > div")].map((item) => ({ item, text: fold(item.textContent) })),
+    items: [...el.querySelectorAll("dl > div, .notes li")].map((item) => ({ item, text: fold(item.textContent) })),
   }));
-  find.addEventListener("input", () => {
-    const words = fold(find.value).split(/\s+/).filter(Boolean);
-    let any = false;
+  const show = () => {
+    const words = fold(find.value).split(/\s+/).filter(Boolean), id = topics.some((t) => `#${t.el.id}` === location.hash) ? location.hash.slice(1) : topics[0].el.id;
+    let hits = 0;
     for (const { el, name, items } of topics) {
       let left = 0;
       for (const { item, text } of items) {
         item.hidden = !words.every((w) => `${name} ${text}`.includes(w));
         if (!item.hidden) left++;
       }
-      el.hidden = !left;
-      any ||= left > 0;
+      el.hidden = words.length ? !left : el.id !== id;
+      hits += left;
     }
-    document.querySelector(".none").hidden = any;
+    guide.classList.toggle("finding", words.length > 0);
+    count.textContent = !words.length ? "" : hits ? `${hits} ${count.dataset.found}` : count.dataset.none;
+    for (const a of links) if (!words.length && a.hash === `#${id}`) { a.setAttribute("aria-current", "true"); a.parentElement.scrollTo({ left: a.offsetLeft - (a.parentElement.clientWidth - a.offsetWidth) / 2, behavior: "smooth" }); } else a.removeAttribute("aria-current");
+  };
+  /** To the start of the topic, if it is out of view or far down. */
+  const bring = () => { const y = guide.getBoundingClientRect().top + scrollY - 96; if (scrollY > y || y - scrollY > innerHeight * 0.5) scrollTo({ top: y, behavior: "smooth" }); };
+  document.querySelector(".guide").addEventListener("click", (e) => {
+    const a = e.target.closest("a[href^='#']");
+    if (!a) return;
+    e.preventDefault();
+    find.value = "";
+    if (a.hash !== location.hash) history.pushState(null, "", a.hash);
+    show();
+    bring();
   });
+  addEventListener("popstate", show);
+  addEventListener("hashchange", show);
+  find.addEventListener("input", show);
+  show();
+  if (location.hash) bring();
 }

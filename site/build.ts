@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GuideTopic } from "../src/settings/guide";
 import { scene } from "./scene";
-import { ASK, DESK, DOCK, KEYS, PAGES, T, TOOLS } from "./texts";
+import { ASK, DESK, DOCK, KEYBOARD, KEYS, PAGES, T, TOOLS, TOPICS } from "./texts";
 
 const REPO = "admayz/portik", GITHUB = `https://github.com/${REPO}`, SITE = "https://admayz.github.io/portik/";
 const HERE = import.meta.dir, OUT = join(HERE, "dist");
@@ -61,14 +61,20 @@ function img(name: string, lang: Lang, alt: string, more = 'loading="lazy"') {
 const icon = (d: string, cls = "") => `<svg${cls && ` class="${cls}"`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const SUN = icon("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4", "sun");
 const MOON = icon("M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z", "moon");
-const DOWN = icon("M12 4v11M7 11l5 5 5-5M5 20h14"), MENU = icon("M4 8h16M4 16h16");
+const DOWN = icon("M12 4v11M7 11l5 5 5-5M5 20h14"), MENU = icon("M4 8h16", "a") + icon("M4 16h16", "b");
 
-const HOME = ["index.html", "en.html"], ALL = ["ozellikler.html", "features.html"];
+const HOME = ["index.html", "en.html"], ALL = ["ozellikler.html", "features.html"], RELEASES = ["surumler.html", "releases.html"];
 
 function page(lang: Lang, files: string[], title: string, body: string, home: boolean) {
   const t = (k: keyof typeof T) => esc(T[k][lang]);
   const other = lang ? "tr" : "en";
   const links = `<a href="${ALL[lang]}">${t("features")}</a><a href="${HOME[lang]}#news">${t("news")}</a><a href="${GITHUB}">${t("source")}</a>`;
+  const entry = (href: string, d: string, name: string, line: string) => `<a href="${href}">${icon(d)}<span><b>${name}</b>${line}</span></a>`;
+  const menu = entry(`${HOME[lang]}#tools`, "M4 5h16v11H4zM9 20h6M12 16v4", t("tools"), t("menuTools"))
+    + entry(ALL[lang], "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", t("features"), t("menuFeatures"))
+    + entry(`${HOME[lang]}#news`, "M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z", t("news"), `${t("version")} ${esc(changes[0].version)}`)
+    + entry(`${HOME[lang]}#download`, "M12 4v11M7 11l5 5 5-5M5 20h14", t("install"), t("menuInstall"))
+    + `<a class="out" href="${GITHUB}">${t("code")}, GitHub${icon("M8 16l8-8M9 8h7v7")}</a>`;
   const url = (f: string) => SITE + (f === "index.html" ? "" : f);
   return `<!doctype html>
 <html lang="${lang ? "en" : "tr"}">
@@ -100,7 +106,7 @@ function page(lang: Lang, files: string[], title: string, body: string, home: bo
 <a class="lang" href="${files[1 - lang]}" hreflang="${other}" lang="${other}" title="${t("other")}">${other.toUpperCase()}</a>
 <button type="button" class="theme" aria-label="${t("theme")}" title="${t("theme")}">${MOON}${SUN}</button>
 <a class="get" href="${esc(setup.browser_download_url)}">${DOWN}<span>${t("get")}</span></a>
-<details class="menu"><summary aria-label="${t("menu")}">${MENU}</summary><nav>${links}</nav></details>
+<details class="menu"><summary aria-label="${t("menu")}">${MENU}</summary><nav>${menu}</nav></details>
 </div></header>
 ${body}
 <footer>${scene("foot")}<div>
@@ -108,7 +114,7 @@ ${body}
 <p>${t("tagline")}</p>
 <a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a></div>
 <nav aria-label="Portik"><h2>Portik</h2><a href="${ALL[lang]}">${t("features")}</a><a href="${HOME[lang]}#news">${t("news")}</a><a href="${HOME[lang]}#download">${t("install")}</a><a href="${esc(portable.browser_download_url)}">${t("portable")}</a></nav>
-<nav aria-label="${t("project")}"><h2>${t("project")}</h2><a href="${GITHUB}">${t("code")}</a><a href="${GITHUB}/releases">${t("releases")}</a><a href="${GITHUB}/issues">${t("report")}</a><a href="${GITHUB}/blob/main/LICENSE">${t("licence")}</a></nav>
+<nav aria-label="${t("project")}"><h2>${t("project")}</h2><a href="${GITHUB}">${t("code")}</a><a href="${RELEASES[lang]}">${t("releases")}</a><a href="${GITHUB}/issues">${t("report")}</a><a href="${GITHUB}/blob/main/LICENSE">${t("licence")}</a></nav>
 </div></footer>
 <script src="site.js"></script>
 </body>
@@ -116,19 +122,20 @@ ${body}
 `;
 }
 
-function notes(c: Change, lang: Lang) {
+/** What a version added and fixed; `most` lines of each, or all. */
+function notes(c: Change, lang: Lang, most = Infinity) {
   const list = (name: "added" | "fixed") => {
-    const lines = c[lang ? "en" : "tr"][name];
-    return lines.length ? `<div><h4>${esc(T[name][lang])}</h4><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>` : "";
+    const lines = c[lang ? "en" : "tr"][name].slice(0, most);
+    return lines.length ? `<div class="${name}"><h3>${esc(T[name][lang])}</h3><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>` : "";
   };
-  return list("added") + list("fixed");
+  return `<div class="notes">${list("added") + list("fixed")}</div>`;
 }
+const day = (d: string, lang: Lang) => new Date(`${d}T12:00`).toLocaleDateString(lang ? "en-GB" : "tr-TR", { day: "numeric", month: "long", year: "numeric" });
 
 function home(lang: Lang) {
   const t = (k: keyof typeof T) => esc(T[k][lang]);
-  const day = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(lang ? "en-GB" : "tr-TR", { day: "numeric", month: "long", year: "numeric" });
   const mb = `${Math.round(setup.size / 1048576)} MB`;
-  const [last, ...older] = changes;
+  const last = changes[0];
   return page(lang, HOME, T.title[lang], `<main id="main">
 <section class="desktop" aria-label="${t("screen")}">
 <div class="screen" data-screen>${scene("top")}
@@ -144,9 +151,9 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 
 <section class="tools" id="tools">
 <div class="head"><h2>${t("tools")}</h2><p>${t("toolsText")}</p></div>
-<div class="rail" role="group" aria-label="${t("tools")}">${TOOLS.map(([page, , d, name, key], i) => `<button type="button" data-tool="${page}" aria-pressed="${i === 0}">${icon(d)}<span>${esc(name[lang])}</span>${key ? `<small>${keys(key[lang])}</small>` : ""}</button>`).join("")}</div>
-<div class="board" data-board>${scene("board")}${TOOLS.filter(([, pic]) => pic).map(([page, pic, , name], i) => img(pic, lang, name[lang], `data-pic="${page}" loading="lazy"${i ? " hidden" : ""}`)).join("")}<button type="button" class="again" hidden>${t("again")}</button></div>
-<div class="about" aria-live="polite">${TOOLS.map(([page, , , , , x], i) => `<div data-about="${page}"${i ? " hidden" : ""}><p>${esc(x[lang])}</p>${page === "search" ? `<p class="ask"><span>${t("type")}</span>${ASK.map(([q, a]) => `<button type="button" data-type="${esc(q[lang])}" title="${esc(a[lang])}">${esc(q[lang])}</button>`).join("")}</p>` : ""}</div>`).join("")}</div>
+<div class="rail" role="group" aria-label="${t("tools")}">${TOOLS.map(([page, d, name, key], i) => `<button type="button" data-tool="${page}" aria-pressed="${i === 0}">${icon(d)}<span>${esc(name[lang])}</span>${key ? `<small>${keys(key[lang])}</small>` : ""}</button>`).join("")}</div>
+<div class="board" data-board>${scene("board")}${img("search", lang, "")}<button type="button" class="again" hidden>${t("again")}</button></div>
+<div class="about" aria-live="polite">${TOOLS.map(([page, , , , x], i) => `<div data-about="${page}"${i ? " hidden" : ""}><p>${esc(x[lang])}</p>${page === "search" ? `<p class="ask"><span>${t("type")}</span>${ASK.map(([q, a]) => `<button type="button" data-type="${esc(q[lang])}" title="${esc(a[lang])}">${esc(q[lang])}</button>`).join("")}</p>` : ""}</div>`).join("")}</div>
 </section>
 
 <section class="notch">
@@ -165,13 +172,17 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 
 <section class="keys">
 <div class="head"><h2>${t("keys")}</h2><p>${t("keysText")}</p></div>
-<div class="tiles">${KEYS.map(([k, x, page, mode]) => `<button type="button" data-open="${page}"${mode ? ` data-mode="${mode}"` : ""}><span>${keys(k[lang])}</span>${esc(x[lang])}</button>`).join("")}</div>
+<div class="keypad"><div class="rail">${KEYS.map(([k, x, d, page, mode]) => `<button type="button" data-open="${page}"${mode ? ` data-mode="${mode}"` : ""} data-keys="${esc(k[lang])}">${icon(d)}<span>${esc(x[lang])}</span><small>${keys(k[lang])}</small></button>`).join("")}</div>
+<div class="board" aria-hidden="true">${scene("keys")}<div class="keyboard">${KEYBOARD.map((row) => `<div>${row[lang].split(" ").map((key) => {
+    const [, name, wide = "1"] = /^(.+?)(?::([\d.]+))?$/.exec(key)!, own = KEYS.find(([k]) => k[lang].split("+").at(-1) === name);
+    return `<i data-cap="${esc(name)}" style="flex-grow:${wide}"${own ? ' class="own"' : ""}>${own ? icon(own[2]) : ""}${esc(name)}</i>`;
+  }).join("")}</div>`).join("")}</div></div></div>
 </section>
 
 <section class="install" id="download"><div class="tile">
 <div><h2>${t("install")}</h2><p>${t("installText")}</p>
 <a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a>
-<p class="facts">${t("version")} ${esc(last.version)}, ${day(last.date)}, ${mb}<br><a href="${esc(portable.browser_download_url)}">${t("portable")}</a></p></div>
+<p class="facts">${t("version")} ${esc(last.version)}, ${day(last.date, lang)}, ${mb}<br><a href="${esc(portable.browser_download_url)}">${t("portable")}</a></p></div>
 <div><h3>${t("questions")}</h3>
 <details name="q"><summary>${t("warnTitle")}</summary><p>${t("warn")}</p></details>
 <details name="q"><summary>${t("privacy")}</summary><p>${t("privacyText")} <a href="${ALL[lang]}#privacy">${t("privacyLink")}</a></p></details>
@@ -180,9 +191,9 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 </div></section>
 
 <section class="news" id="news">
-<div class="head"><h2>${t("news")}</h2><p>${t("version")} ${esc(last.version)}, <time datetime="${last.date}">${day(last.date)}</time></p></div>
-<div class="notes">${notes(last, lang)}</div>
-${older.length ? `<details><summary>${t("older")}</summary>${older.map((c) => `<h3>${esc(c.version)} <time datetime="${c.date}">${day(c.date)}</time></h3><div class="notes">${notes(c, lang)}</div>`).join("")}</details>` : ""}
+<div class="head"><h2>${t("news")}</h2><p>${t("version")} ${esc(last.version)}, <time datetime="${last.date}">${day(last.date, lang)}</time></p></div>
+${notes(last, lang, 5)}
+<a class="more" href="${RELEASES[lang]}">${t("whole")}${icon("M5 12h14M13 6l6 6-6 6")}</a>
 </section>
 </main>`, true);
 }
@@ -191,12 +202,39 @@ function features(lang: Lang) {
   const t = (k: keyof typeof T) => esc(T[k][lang]);
   // "This guide shows the keys you chose" is only true inside the app
   const topics = GUIDE.map((g) => ({ ...g, items: g.items.filter((i) => !(g.id === "start" && i.name[1] === "Shortcuts")) }));
-  return page(lang, ALL, `${T.featuresTitle[lang]}`, `<main id="main" class="guide">
-<div class="top"><h1>${t("featuresTitle")}</h1><p>${t("featuresLead")}</p>
-<label for="find">${t("find")}</label><input id="find" type="search" autocomplete="off"></div>
-<nav class="toc">${topics.map((g) => `<a href="#${g.id}">${esc(g.name[lang])}</a>`).join("")}</nav>
-<div class="topics">${topics.map((g) => `<section id="${g.id}"><h2>${esc(g.name[lang])}</h2><p>${esc(g.about[lang])}</p><dl>${g.items.map((i) => `<div><dt>${esc(i.name[lang])}</dt><dd>${rich(i.text[lang])}</dd></div>`).join("")}</dl></section>`).join("")}
-<p class="none" role="status" hidden>${t("none")}</p></div>
+  const draw = (id: string) => icon(TOPICS[id]?.[0] ?? "M12 5v14M5 12h14"); // a topic newer than this page still shows
+  const topic = (g: (typeof topics)[number], i: number) => {
+    const [, picture, tool] = TOPICS[g.id] ?? [], next = topics[(i + 1) % topics.length];
+    return `<section id="${g.id}"><header>${scene(`t${i}`)}<div>${draw(g.id)}<h2>${esc(g.name[lang])}</h2><p>${esc(g.about[lang])}</p>
+${tool ? `<a class="button" href="${HOME[lang]}?try=${tool}#tools">${t("tryIt")}</a>` : ""}</div>${picture ? img(picture, lang, "") : ""}</header>
+<dl>${g.items.map((i) => `<div><dt>${esc(i.name[lang])}</dt><dd>${rich(i.text[lang])}</dd></div>`).join("")}</dl>
+<a class="next" href="#${next.id}"><span>${t("next")}</span><b>${esc(next.name[lang])}</b>${icon("M5 12h14M13 6l6 6-6 6")}</a></section>`;
+  };
+  return page(lang, ALL, `${T.featuresHead[lang]}`, `<main id="main">
+<div class="top">${scene("top")}<h1>${t("featuresHead")}</h1><p>${t("featuresLead")}</p>
+<label>${icon("M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5")}<span>${t("find")}</span><input id="find" type="search" autocomplete="off" placeholder="${t("findHint")}"></label></div>
+<div class="guide">
+<nav class="rail" aria-label="${t("topics")}">${topics.map((g) => `<a href="#${g.id}">${draw(g.id)}<span>${esc(g.name[lang])}</span></a>`).join("")}</nav>
+<div class="topics"><p class="count" role="status" data-found="${t("found")}" data-none="${t("none")}"></p>${topics.map(topic).join("\n")}</div>
+</div>
+</main>`, false);
+}
+
+/** Every version, one at a time, laid out like the feature list. */
+function releases(lang: Lang) {
+  const t = (k: keyof typeof T) => esc(T[k][lang]);
+  const one = (c: Change, i: number) => {
+    const next = changes[i + 1];
+    return `<section id="v${esc(c.version)}"><header class="plain"><h2>${esc(c.version)}</h2>${i ? "" : `<b>${t("newest")}</b>`}<time datetime="${c.date}">${day(c.date, lang)}</time><a href="${GITHUB}/releases/tag/v${esc(c.version)}">${t("onGithub")}${icon("M8 16l8-8M9 8h7v7")}</a></header>
+${notes(c, lang)}${next ? `<a class="next" href="#v${esc(next.version)}"><span>${t("before")}</span><b>${esc(next.version)}</b>${icon("M5 12h14M13 6l6 6-6 6")}</a>` : ""}</section>`;
+  };
+  return page(lang, RELEASES, `Portik: ${T.releasesHead[lang]}`, `<main id="main">
+<div class="top">${scene("top")}<h1>${t("releasesHead")}</h1><p>${t("releasesLead")}</p>
+<label>${icon("M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5")}<span>${t("releasesFind")}</span><input id="find" type="search" autocomplete="off" placeholder="${t("releasesHint")}"></label></div>
+<div class="guide releases">
+<nav class="rail" aria-label="${t("releases")}">${changes.map((c) => `<a href="#v${esc(c.version)}"><span>${esc(c.version)}</span><small>${day(c.date, lang)}</small></a>`).join("")}</nav>
+<div class="topics"><p class="count" role="status" data-found="${t("found")}" data-none="${t("releasesNone")}"></p>${changes.map(one).join("\n")}</div>
+</div>
 </main>`, false);
 }
 
@@ -235,6 +273,7 @@ mkdirSync(OUT, { recursive: true });
 for (const lang of [0, 1] as Lang[]) {
   writeFileSync(join(OUT, HOME[lang]), home(lang));
   writeFileSync(join(OUT, ALL[lang]), features(lang));
+  writeFileSync(join(OUT, RELEASES[lang]), releases(lang));
 }
 for (const f of ["img", "fonts", "style.css", "site.js", "demo.js", "logo.svg"]) cpSync(join(HERE, f), join(OUT, f), { recursive: true });
 cpSync(pages, join(OUT, "demo"), { recursive: true });
