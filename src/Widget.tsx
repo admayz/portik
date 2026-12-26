@@ -616,6 +616,12 @@ const LIMITS: Record<string, [number, number, number, number]> = {
 /** What a rich widget shows at this height: 0 compact, 1 medium, 2 full. */
 const tierOf = (k: string, h: number) => (k === "weather" ? (h < 170 ? 0 : h < 300 ? 1 : 2) : k === "system" ? (h < 190 ? 0 : h < 310 ? 1 : 2) : k === "music" ? (h < 225 ? 0 : h < 330 ? 1 : 2) : 1);
 
+/** The size each tier of these is drawn for: dragged bigger, their type grows with the card instead of leaving it empty. */
+const TIER_BASE: Record<string, [number, number][]> = {
+  system: [[450, 190], [450, 270], [380, 310]],
+  music: [[300, 140], [380, 236], [380, 330]],
+};
+
 export const WIDGET_STYLE_KEY = "portik-widget-style";
 const readStyle = () => localStorage.getItem(WIDGET_STYLE_KEY) || "matte";
 
@@ -662,11 +668,13 @@ export function Widget() {
   };
   const onUp = () => { if (grip.current) { cancelAnimationFrame(grip.current.raf); push(true); grip.current = null; } };
 
-  const k = RICH.has(kind) ? 1 : Math.min(1.9, Math.max(0.7, Math.min(dim.w / base[0], dim.h / base[1])));
+  const tier = tierOf(kind, dim.h);
+  const tierBase = TIER_BASE[kind]?.[tier];
+  const k = tierBase ? Math.min(1.5, Math.max(1, Math.min(dim.w / tierBase[0], dim.h / tierBase[1]))) : RICH.has(kind) ? 1 : Math.min(1.9, Math.max(0.7, Math.min(dim.w / base[0], dim.h / base[1])));
   return (
     <div className={`w-card w-${kind}-card w-style-${style}`}>
       {kind === "note" || kind === "todo" ? <div className="w-drag w-drag-top" data-tauri-drag-region /> : <div className="w-drag" data-tauri-drag-region />}
-      <div className="w-zoom" style={{ zoom: k, width: "100%", height: "100%" }}><Body size={tierOf(kind, dim.h)} width={dim.w} /></div>
+      <div className="w-zoom" style={{ zoom: k, width: "100%", height: "100%" }}><Body size={tier} width={dim.w} /></div>
       <button className="w-close" onClick={() => invoke("remove_widget", { id }).catch(() => { })} aria-label="Kaldır"><X size={12} /></button>
       <div className="w-grip" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} aria-label="Boyutlandır">
         <svg width="12" height="12" viewBox="0 0 12 12"><path d="M11 3 3 11M11 7 7 11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>

@@ -22,7 +22,9 @@
         "Küçültülen ve büyütülen widget'larda yazılar taşıyor ya da boşluk kalıyordu.",
         "Kaldırma işlemi indirme motorunu geride bırakıyordu.",
         "Ekranı kaplayan saydam bir katman varken çentik ve dock gizleniyordu.",
-        "Alt ve Boşluk içeren kısayollar kaydedilemiyordu."
+        "Alt ve Boşluk içeren kısayollar kaydedilemiyordu.",
+        "Büyütülen sistem ve müzik widget'larının içi boş kalıyordu, yazıları artık onlarla büyüyor.",
+        "Çentikte uygulama adları çok erken kesiliyordu."
       ]
     },
     "en": {
@@ -45,7 +47,9 @@
         "Text was cut off or left a gap in widgets made smaller or larger.",
         "Uninstalling left the download engine behind.",
         "The notch and dock hid while a see-through layer covered the screen.",
-        "Shortcuts with Alt and Space could not be recorded."
+        "Shortcuts with Alt and Space could not be recorded.",
+        "Large system and music widgets stayed half empty. Their text now grows with them.",
+        "App names in the notch were cut off too early."
       ]
     }
   }

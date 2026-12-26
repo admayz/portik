@@ -12,7 +12,7 @@ import {
   Music,
   Pin,
   Sparkle,
-  Activity,
+  House,
   Bot,
   CalendarDays,
   Inbox,
@@ -52,7 +52,7 @@ import type { ComponentType } from "react";
 
 const PANEL_ICONS: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
   "command-center": SlidersHorizontal,
-  status: Activity,
+  status: House,
   system: Cpu,
   notifications: Bell,
   apps: LayoutGrid,
