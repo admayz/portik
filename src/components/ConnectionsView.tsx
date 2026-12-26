@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { ChevronLeft, Lock, X, Bluetooth, Check, Speaker, LogIn, Plus } from "lucide-react";
-import { useT } from "../i18n";
+import { ChevronLeft, Lock, X, Check, Speaker, LogIn, Plus } from "lucide-react";
+import { percent, useT } from "../i18n";
 import { setVisibleInterval } from "../hooks/visibleInterval";
 import { SpeakerIcon } from "../icons";
+import { BatteryIcon } from "./BatteryIcon";
+import { BluetoothDeviceIcon, type BluetoothDeviceInfo } from "./BluetoothBattery";
 import { isLinux } from "../platform";
 
 interface WifiNetwork {
@@ -12,12 +14,6 @@ interface WifiNetwork {
   secured: boolean;
   connected: boolean;
   known: boolean;
-}
-
-interface BluetoothDeviceInfo {
-  id: string;
-  name: string;
-  connected: boolean;
 }
 
 interface OutputDevice {
@@ -30,6 +26,8 @@ interface Props {
   kind: "wifi" | "bluetooth" | "audio";
   onBack: () => void;
   onOpenWindowsSettings: () => void;
+  onBluetoothOn?: () => void;
+  lowBattery?: number;
   tip?: (text: string | undefined) => Record<string, unknown>;
 }
 
@@ -118,11 +116,12 @@ function AppVolumes() {
   );
 }
 
-export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, tip = () => ({}) }: Props) {
+export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, onBluetoothOn, lowBattery = 20, tip = () => ({}) }: Props) {
   const [networks, setNetworks] = useState<WifiNetwork[] | null>(null);
   const [devices, setDevices] = useState<BluetoothDeviceInfo[] | null>(null);
   const [outputs, setOutputs] = useState<OutputDevice[] | null>(null);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState("");
   const [passwordFor, setPasswordFor] = useState<string | null>(null);
   const [password, setPassword] = useState("");
@@ -163,15 +162,41 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, tip = () 
   const t = useT();
   const run = async (label: string, action: () => Promise<unknown>) => {
     setBusy(label);
-    setError("");
+    setActionError("");
     try {
       await action();
     } catch (e) {
-      setError(String(e));
+      setActionError(String(e));
     } finally {
       setBusy("");
       setTimeout(() => void refresh(), 1200);
     }
+  };
+
+  const connectDevice = (device: BluetoothDeviceInfo, connected: boolean) => {
+    if (device.low_energy) {
+      setActionError(t("connections.selfConnects"));
+      return;
+    }
+    void run(device.id, async () => {
+      const send = () => invoke<boolean>("bluetooth_set_connected", { id: device.id, name: device.name, connected });
+      if (!connected) {
+        if (!(await send())) throw t("connections.selfConnects");
+        return;
+      }
+      if (!(await invoke<boolean>("get_bluetooth_state"))) {
+        await invoke("set_bluetooth_state", { enabled: true });
+        onBluetoothOn?.();
+      }
+      let handled = false;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        handled = (await send()) || handled;
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        const paired = await invoke<BluetoothDeviceInfo[]>("bluetooth_devices");
+        if (paired.some((d) => d.id === device.id && d.connected)) return;
+      }
+      throw t(handled ? "connections.connectFailed" : "connections.selfConnects");
+    });
   };
 
   const joinNetwork = (network: WifiNetwork) => {
@@ -284,19 +309,34 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, tip = () 
         )}
 
         {kind === "bluetooth" && devices?.map((d) => (
-          <div key={d.id} className={`cv-row${d.connected ? " connected" : ""}`}>
-            <Bluetooth size={13} className="cv-bt-icon" />
+          <div
+            key={d.id}
+            className={`cv-row${d.connected ? " connected" : ""}${busy === d.id ? " busy" : ""}`}
+            onClick={() => { if (!d.connected && !isLinux && confirmRemove !== d.id) connectDevice(d, true); }}
+          >
+            <BluetoothDeviceIcon kind={d.kind} size={13} className="cv-bt-icon" />
             <span className="cv-name">{d.name}</span>
-            <span className="cv-status">{d.connected ? t("connections.connected") : t("connections.paired")}</span>
+            {d.connected && d.battery != null && (
+              <span className={`cv-battery${d.battery <= lowBattery ? " low" : ""}`}>
+                <BatteryIcon charging={false} level={d.battery} threshold={lowBattery} />
+                {percent(d.battery)}
+              </span>
+            )}
+            <span className="cv-status">{busy === d.id ? t("connections.connecting") : d.connected ? t("connections.connected") : t("connections.paired")}</span>
+            {d.connected && !isLinux && !d.low_energy && (
+              <button className="cv-action" onClick={(e) => { e.stopPropagation(); connectDevice(d, false); }}>
+                {t("connections.disconnect")}
+              </button>
+            )}
             {confirmRemove === d.id ? (
               <button
                 className="cv-action danger"
-                onClick={() => { setConfirmRemove(null); void run(d.id, () => invoke("bluetooth_unpair", { id: d.id })); }}
+                onClick={(e) => { e.stopPropagation(); setConfirmRemove(null); void run(d.id, () => invoke("bluetooth_unpair", { id: d.id })); }}
               >
                 {t("connections.removeConfirm")}
               </button>
             ) : (
-              <button className="cv-icon-btn" {...tip(t("connections.removeDevice"))} onClick={() => setConfirmRemove(d.id)}>
+              <button className="cv-icon-btn" {...tip(t("connections.removeDevice"))} onClick={(e) => { e.stopPropagation(); setConfirmRemove(d.id); }}>
                 <X size={12} />
               </button>
             )}
@@ -304,7 +344,7 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, tip = () 
         ))}
       </div>
 
-      {error && <div className="cv-error">{error}</div>}
+      {(actionError || error) && <div className="cv-error">{actionError || error}</div>}
     </div>
   );
 }
