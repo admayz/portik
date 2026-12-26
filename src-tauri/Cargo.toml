@@ -40,7 +40,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 rrule = "0.14"
 chrono-tz = "0.10"
 qrcode = { version = "0.14", default-features = false }
-rqrr = { version = "0.9", default-features = false }
+rqrr = { version = "0.11", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 windows-core = "0.61"
@@ -58,6 +58,7 @@ windows = { version = "0.61", features = [
   "Media_Devices",
   "Win32_Media_Audio",
   "Win32_Media_Audio_Endpoints",
+  "Win32_Media_KernelStreaming",
   "Win32_System_Threading",
   "Win32_System_Com_StructuredStorage",
   "Win32_System_SystemInformation",
@@ -81,7 +82,9 @@ windows = { version = "0.61", features = [
   "Win32_Security_Cryptography",
   "Win32_System_Registry",
   "Win32_Globalization",
+  "Win32_Devices_DeviceAndDriverInstallation",
   "Win32_Devices_FunctionDiscovery",
+  "Win32_Devices_Properties",
   "Devices_Radios",
   "Networking_Connectivity",
   "Devices_Bluetooth",

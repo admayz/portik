@@ -18,16 +18,23 @@ body=$(jq -r --arg marker "$marker" --arg sha "${SHA:0:7}" '
   + ([.findings[] | select(.severity == "minor")] | list("Minor"))
 ' <<<"$RESULT")
 
-comment=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
-  --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id][0] // empty")
-if [ -n "$comment" ]; then
-  gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" -f body="$body" --silent
-else
-  gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" --silent
-fi
+# The run's page shows the result as well, so a comment that can't be written doesn't decide the check
+[ -z "${GITHUB_STEP_SUMMARY:-}" ] || printf '%s\n' "$body" >> "$GITHUB_STEP_SUMMARY"
+
+post_comment() {
+  local comment
+  comment=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+    --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id][0] // empty") || return
+  if [ -n "$comment" ]; then
+    gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" -f body="$body" --silent
+  else
+    gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" --silent
+  fi
+}
+post_comment || echo "::warning::The review could not be posted as a comment. It is in this run's summary."
 
 if [ "$blocking" -gt 0 ]; then
-  echo "::error::Claude found $blocking blocking problem(s). See the comment on the pull request."
+  echo "::error::Claude found $blocking blocking problem(s). See the comment on the pull request or this run's summary."
   exit 1
 fi
 
