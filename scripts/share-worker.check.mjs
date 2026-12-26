@@ -51,4 +51,19 @@ same(got.headers.get("content-type"), "application/octet-stream", "never a page"
 same(got.headers.get("content-disposition").startsWith("attachment;"), true, "downloaded");
 same((await ask(new URL(shared).pathname, { method: "DELETE", headers: auth })).status, 200, "file delete");
 same(store.size, 0, "file gone");
+// What the link is named, and that it opens: no name, only dots, a normal one, one over 120 characters (the end is kept, for the extension).
+for (const [query, name] of [
+  ["", "dosya"],
+  ["&name=", "dosya"],
+  ["&name=...", "dosya"],
+  ["&name=rapor.pdf", "rapor.pdf"],
+  [`&name=${encodeURIComponent(`${"😀".repeat(200)}.pdf`)}`, `${"😀".repeat(116)}.pdf`],
+]) {
+  const path = new URL((await (await send(`days=1${query}`, "içerik")).json()).url).pathname;
+  const file = await ask(path);
+  same(file.status, 200, `opens ${path}`);
+  same(await file.text(), "içerik", "file content");
+  same(decodeURIComponent(path.split("/")[3]), name, "file name");
+  same(file.headers.get("content-disposition"), `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, "download name");
+}
 console.log("share worker ok");
