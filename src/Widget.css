@@ -334,7 +334,7 @@ body { font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; colo
 .w-card:hover .w-wicon { opacity: 0; } /* the close button sits there */
 
 /* ── The same family for every widget: one typeface, one header line, light large figures, no capitals ── */
-.w-card { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.w-card { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; line-height: 1.21; }
 .w-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; flex: none; pointer-events: none; }
 .w-head > span { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-head em { display: flex; align-items: center; gap: 7px; font-style: normal; font-size: 11.5px; opacity: 0.6; white-space: nowrap; }
@@ -373,7 +373,7 @@ body { font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; colo
 /* No boxes anywhere: the system figures sit on the card like the weather and calendar ones. */
 .w-sgrid { column-gap: 16px; row-gap: 10px; }
 .w-sc { padding: 0 !important; border-radius: 0; background: none; box-shadow: none; }
-.w-sgrid.s2 { grid-template-rows: 1fr 1fr 34px; }
+.w-sgrid.s2 { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .w-sc.full { border-top: 1px solid rgba(255, 255, 255, 0.14); padding-top: 10px !important; }
 .w-trow button { white-space: nowrap; padding: 5px 6px; }
 .w-music-card .mc-src { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #1ed760; }
