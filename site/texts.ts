@@ -15,6 +15,9 @@ export const T = {
   news: ["Yenilikler", "What's new"],
   source: ["GitHub", "GitHub"],
   other: ["English", "Türkçe"],
+  get: ["İndir", "Download"],
+  menu: ["Menü", "Menu"],
+  theme: ["Koyu ya da açık görünüm", "Dark or light look"],
 
   heading: ["Windows için çentik ve dock", "A notch and dock for Windows"],
   lead: [
@@ -24,6 +27,13 @@ export const T = {
   download: ["Windows için indir", "Download for Windows"],
   heroAlt: ["Açık çentikte çalan şarkı", "The open notch with the playing song"],
   dockAlt: ["Dock: güç, hava durumu, masaüstleri, uygulamalar, saat ve bildirimler", "The dock: power, weather, desktops, apps, clock and notifications"],
+
+  screen: ["Deneyebileceğin Portik ekranı", "A Portik screen to try"],
+  hint: ["Bu ekran çalışıyor, dene.", "This screen works, try it."],
+  hintMouse: ["Çentiğin üstüne gel, dock'taki simgelere tıkla ya da aşağıdan bir pencere aç.", "Hover over the notch, click the icons in the dock, or open a window from below."],
+  hintTouch: ["Çentiğe ve dock'taki simgelere dokun ya da aşağıdan bir pencere aç.", "Tap the notch and the icons in the dock, or open a window from below."],
+  try: ["Burada dene", "Try it here"],
+  close: ["Pencereyi kapat", "Close the window"],
 
   notch: ["Çentik", "The notch"],
   notchText: [
@@ -88,8 +98,12 @@ export const T = {
   added: ["Eklenenler", "Added"],
   fixed: ["Düzeltilenler", "Fixed"],
   older: ["Önceki sürümler", "Earlier versions"],
-  sample: ["Resimlerdeki şarkı, dosya ve sayılar örnektir.", "The songs, files and numbers in the pictures are examples."],
-  licence: ["GPLv3 ile açık kaynak.", "Open source under GPLv3."],
+  tagline: ["Windows için ücretsiz ve açık kaynak çentik ve dock.", "A free and open source notch and dock for Windows."],
+  project: ["Proje", "Project"],
+  code: ["Kaynak kod", "Source code"],
+  releases: ["Bütün sürümler", "All versions"],
+  sample: ["Bu sayfadaki şarkı, dosya ve sayılar örnektir.", "The songs, files and numbers on this page are examples."],
+  licence: ["GPLv3 lisansı", "GPLv3 licence"],
   credit: ["Nectar'ın değiştirilmiş bir sürümüdür; Nectar da Bloom'dan türemiştir.", "A modified version of Nectar, which comes from Bloom."],
   report: ["Sorun bildir", "Report a problem"],
 
@@ -99,14 +113,26 @@ export const T = {
   none: ["Eşleşen özellik yok.", "No feature matches."],
 } satisfies Record<string, Pair>;
 
-/** The notch pages to click through: picture, name, one line. */
-export const PAGES: [string, Pair, Pair][] = [
-  ["notch-control", ["Denetim Merkezi", "Control Center"], ["Wi-Fi, Bluetooth, ses, parlaklık ve odak modu.", "Wi-Fi, Bluetooth, volume, brightness and focus mode."]],
-  ["notch-summary", ["Özet", "Summary"], ["Hava, pil, sıradaki etkinlik ve hızlı not.", "Weather, battery, your next event and a quick note."]],
-  ["notch-music", ["Müzik", "Music"], ["Kapak, düğmeler ve akan şarkı sözleri.", "Cover, controls and lyrics that follow the song."]],
-  ["notch-calendar", ["Takvim ve zamanlayıcı", "Calendar and timer"], ["Etkinlikler, zamanlayıcı ve kronometre.", "Events, a timer and a stopwatch."]],
-  ["notch-system", ["Sistem", "System"], ["İşlemci, ekran kartı, bellek ve ağ.", "Processor, graphics card, memory and network."]],
-  ["notch-translate", ["Çeviri", "Translate"], ["Yazarken çevirir. OpenCode ya da kendi sunucunla çalışır.", "Translates as you type. Works with OpenCode or your own server."]],
+/** Windows to open on the screen at the top: page, name, shortcut. */
+export const OPEN: [string, Pair, Pair?][] = [
+  ["search", ["Hızlı arama", "Quick search"], ["Alt+Boşluk", "Alt+Space"]],
+  ["clipboard", ["Pano geçmişi", "Clipboard history"], ["Alt+\"", "Alt+`"]],
+  ["shot", ["Ekran görüntüsü", "Screenshot"], ["Alt+Shift+S", "Alt+Shift+S"]],
+  ["downloads", ["İndirmeler", "Downloads"], ["Alt+Shift+I", "Alt+Shift+I"]],
+  ["calendar", ["Takvim", "Calendar"]],
+  ["devtools", ["Araç kutusu", "Toolbox"]],
+  ["assistant", ["Sistem asistanı", "System assistant"]],
+  ["settings", ["Ayarlar", "Settings"]],
+];
+
+/** The notch pages to click through: picture, place in the notch's row of dots, name, one line. */
+export const PAGES: [string, number, Pair, Pair][] = [
+  ["notch-control", 0, ["Denetim Merkezi", "Control Center"], ["Wi-Fi, Bluetooth, ses, parlaklık ve odak modu.", "Wi-Fi, Bluetooth, volume, brightness and focus mode."]],
+  ["notch-summary", 2, ["Özet", "Summary"], ["Hava, pil, sıradaki etkinlik ve hızlı not.", "Weather, battery, your next event and a quick note."]],
+  ["notch-music", 1, ["Müzik", "Music"], ["Akan şarkı sözleri, istersen altında Türkçesi.", "Lyrics that follow the song, with a Turkish translation if you like."]],
+  ["notch-calendar", 4, ["Takvim ve zamanlayıcı", "Calendar and timer"], ["Etkinlikler, zamanlayıcı ve kronometre.", "Events, a timer and a stopwatch."]],
+  ["notch-system", 3, ["Sistem", "System"], ["İşlemci, ekran kartı, bellek ve ağ.", "Processor, graphics card, memory and network."]],
+  ["notch-translate", 10, ["Çeviri", "Translate"], ["Yazarken çevirir. OpenCode ya da kendi sunucunla çalışır.", "Translates as you type. Works with OpenCode or your own server."]],
 ];
 
 export const DOCK: [Pair, Pair][] = [
@@ -125,12 +151,12 @@ export const ASK: [Pair, Pair][] = [
   [["qr portik", "qr portik"], ["QR kod gösterir", "shows a QR code"]],
 ];
 
-/** Windows of their own: picture, name, text. */
-export const WINDOWS: [string, Pair, Pair][] = [
-  ["downloads", ["İndirmeler", "Downloads"], ["Dosya, video, oynatma listesi ve torrent. Kuyruk, hız sınırı ve saatli indirme var.", "Files, videos, playlists and torrents, with a queue, speed limits and a start time."]],
-  ["calendar", ["Takvim", "Calendar"], ["Google, iCloud ve Outlook takvimlerini okur. Kendi etkinlik ve görevlerini eklersin.", "Reads your Google, iCloud and Outlook calendars. Add events and tasks of your own."]],
-  ["toolbox", ["Araç kutusu", "Toolbox"], ["JSON, regex, hash, şifre, metin karşılaştırma ve portlar dahil 17 araç.", "17 tools, including JSON, regex, hashes, passwords, text compare and ports."]],
-  ["assistant", ["Sistem asistanı", "System assistant"], ["Hangi uygulamayı ne kadar kullandığını, belleği ve temizlenecek dosyaları gösterir.", "Shows how long you used each app, what fills the memory and what can be cleaned up."]],
+/** Windows of their own: picture, page, width and height, name, text. */
+export const WINDOWS: [string, string, number, number, Pair, Pair][] = [
+  ["downloads", "downloads", 900, 600, ["İndirmeler", "Downloads"], ["Dosya, video, oynatma listesi ve torrent. Kuyruk, hız sınırı ve saatli indirme var.", "Files, videos, playlists and torrents, with a queue, speed limits and a start time."]],
+  ["calendar", "calendar", 1020, 680, ["Takvim", "Calendar"], ["Google, iCloud ve Outlook takvimlerini okur. Kendi etkinlik ve görevlerini eklersin.", "Reads your Google, iCloud and Outlook calendars. Add events and tasks of your own."]],
+  ["toolbox", "devtools", 930, 620, ["Araç kutusu", "Toolbox"], ["JSON, regex, hash, şifre, metin karşılaştırma ve portlar dahil 17 araç.", "17 tools, including JSON, regex, hashes, passwords, text compare and ports."]],
+  ["assistant", "assistant", 930, 620, ["Sistem asistanı", "System assistant"], ["Hangi uygulamayı ne kadar kullandığını, belleği ve temizlenecek dosyaları gösterir.", "Shows how long you used each app, what fills the memory and what can be cleaned up."]],
 ];
 
 export const KEYS: [Pair, Pair][] = [

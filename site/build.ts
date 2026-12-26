@@ -4,13 +4,16 @@
  * The download button, the feature list and the release notes follow the last published version: its files come from the
  * GitHub release, the texts from src/settings/guide.ts and src/changelog.json as they were in that version. So nothing
  * that is only on main shows up here. The rest of the page is in texts.ts, the pictures come from scripts/site-shots.mjs.
+ *
+ * The notch, dock and windows that can be clicked are that version's own pages, built here into site/dist/demo. demo.js
+ * stands in for the part of Portik that runs on Windows.
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GuideTopic } from "../src/settings/guide";
-import { ASK, DOCK, KEYS, PAGES, T, WINDOWS } from "./texts";
+import { ASK, DOCK, KEYS, OPEN, PAGES, T, WINDOWS } from "./texts";
 
 const REPO = "admayz/portik", GITHUB = `https://github.com/${REPO}`, SITE = "https://admayz.github.io/portik/";
 const HERE = import.meta.dir, OUT = join(HERE, "dist");
@@ -56,11 +59,21 @@ function img(name: string, lang: Lang, alt: string, more = 'loading="lazy"') {
 
 /** The arches of the logo, as the wallpaper behind the pictures. */
 const ARCHES = '<svg class="arches" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M250 620V560a470 470 0 0 1 940 0v60z"/><path d="M385 620V560a335 335 0 0 1 670 0v60z"/><path d="M520 620V560a200 200 0 0 1 400 0v60z"/></svg>';
+const icon = (d: string, cls = "") => `<svg${cls && ` class="${cls}"`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const SUN = icon("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4", "sun");
+const MOON = icon("M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z", "moon");
+const DOWN = icon("M12 4v11M7 11l5 5 5-5M5 20h14"), MENU = icon("M4 8h16M4 16h16");
+
+/** A picture that turns into the working window when it is clicked. */
+const live = (id: string, lang: Lang, alt: string, page: string, w: number, h: number) =>
+  `<div class="live" data-live="${page}" data-w="${w}" data-h="${h}">${img(id, lang, alt)}<button type="button" class="try">${esc(T.try[lang])}</button></div>`;
 
 const HOME = ["index.html", "en.html"], ALL = ["ozellikler.html", "features.html"];
 
 function page(lang: Lang, files: string[], title: string, body: string, home: boolean) {
   const t = (k: keyof typeof T) => esc(T[k][lang]);
+  const other = lang ? "tr" : "en";
+  const links = `<a href="${ALL[lang]}">${t("features")}</a><a href="${HOME[lang]}#news">${t("news")}</a><a href="${GITHUB}">${t("source")}</a>`;
   const url = (f: string) => SITE + (f === "index.html" ? "" : f);
   return `<!doctype html>
 <html lang="${lang ? "en" : "tr"}">
@@ -79,32 +92,30 @@ function page(lang: Lang, files: string[], title: string, body: string, home: bo
 <meta property="og:url" content="${url(files[lang])}">
 <meta property="og:image" content="${SITE}img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#2b56d9">
+<script>(() => { let t; try { t = localStorage.getItem("theme"); } catch {} document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); })()</script>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="${home ? "home" : "inner"}">
 <a class="skip" href="#main">${t("skip")}</a>
-<header>
-<a class="name" href="${HOME[lang]}">Portik</a>
-<nav>
-<a class="wide" href="${ALL[lang]}">${t("features")}</a>
-<a class="wide" href="${HOME[lang]}#news">${t("news")}</a>
-<a href="${GITHUB}">${t("source")}</a>
-<a href="${files[1 - lang]}" hreflang="${lang ? "tr" : "en"}" lang="${lang ? "tr" : "en"}">${t("other")}</a>
-</nav>
-</header>
+<header class="bar"><div>
+<a class="name" href="${HOME[lang]}"><img src="logo.svg" width="32" height="32" alt="">Portik</a>
+<nav class="links">${links}</nav>
+<a class="lang" href="${files[1 - lang]}" hreflang="${other}" lang="${other}" title="${t("other")}">${other.toUpperCase()}</a>
+<button type="button" class="theme" aria-label="${t("theme")}" title="${t("theme")}">${MOON}${SUN}</button>
+<a class="get" href="${esc(setup.browser_download_url)}">${DOWN}<span>${t("get")}</span></a>
+<details class="menu"><summary aria-label="${t("menu")}">${MENU}</summary><nav>${links}</nav></details>
+</div></header>
 ${body}
-<footer>
-<p>${t("licence")} ${t("credit")}</p>
-<p>${t("sample")}</p>
-<nav>
-<a href="${ALL[lang]}">${t("features")}</a>
-<a href="${GITHUB}">${t("source")}</a>
-<a href="${GITHUB}/issues">${t("report")}</a>
-</nav>
-</footer>
+<footer>${ARCHES}<div>
+<div class="brand"><a class="name" href="${HOME[lang]}"><img src="logo.svg" width="44" height="44" alt="">Portik</a>
+<p>${t("tagline")}</p>
+<a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a></div>
+<nav aria-label="Portik"><h2>Portik</h2><a href="${ALL[lang]}">${t("features")}</a><a href="${HOME[lang]}#news">${t("news")}</a><a href="${HOME[lang]}#download">${t("install")}</a><a href="${esc(portable.browser_download_url)}">${t("portable")}</a></nav>
+<nav aria-label="${t("project")}"><h2>${t("project")}</h2><a href="${GITHUB}">${t("code")}</a><a href="${GITHUB}/releases">${t("releases")}</a><a href="${GITHUB}/issues">${t("report")}</a><a href="${GITHUB}/blob/main/LICENSE">${t("licence")}</a></nav>
+<p class="fine">${t("credit")} ${t("sample")}</p>
+</div></footer>
 <script src="site.js"></script>
 </body>
 </html>
@@ -123,40 +134,42 @@ function home(lang: Lang) {
   const t = (k: keyof typeof T) => esc(T[k][lang]);
   const day = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(lang ? "en-GB" : "tr-TR", { day: "numeric", month: "long", year: "numeric" });
   const mb = `${Math.round(setup.size / 1048576)} MB`;
-  const button = `<a class="button" href="${esc(setup.browser_download_url)}">${t("download")}</a>`;
   const [last, ...older] = changes;
   return page(lang, HOME, T.title[lang], `<main id="main">
 <section class="hero">
-${ARCHES}
-${img("notch-music", lang, T.heroAlt[lang], 'class="notch" fetchpriority="high"')}
-<div class="say">
 <h1>${t("heading")}</h1>
 <p>${t("lead")}</p>
-${button}
-<small>${t("version")} ${esc(last.version)}, ${mb}</small>
+<div class="go"><a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a><small>${t("version")} ${esc(last.version)}, ${mb}</small></div>
+</section>
+
+<section class="desktop" aria-label="${t("screen")}">
+<div class="screen" data-screen>${ARCHES}
+<div class="wins"></div>
+${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="high"')}
+<div class="on-dock">${img("dock", lang, T.dockAlt[lang], "")}</div>
 </div>
-<div class="dockbar">${img("dock", lang, T.dockAlt[lang], "")}</div>
+<p class="hint"><b>${t("hint")}</b> <span class="mouse">${t("hintMouse")}</span><span class="touch">${t("hintTouch")}</span></p>
+<div class="open">${OPEN.map(([page, name, key]) => `<button type="button" data-open="${page}">${esc(name[lang])}${key ? `<span>${keys(key[lang])}</span>` : ""}</button>`).join("")}</div>
 </section>
 
 <section class="pages">
 <div class="text"><h2>${t("notch")}</h2><p>${t("notchText")}</p>
-<div class="picks">${PAGES.map(([id, name, line], i) => `<button type="button" data-page="${id}" aria-pressed="${i === 0}"><b>${esc(name[lang])}</b><span>${esc(line[lang])}</span></button>`).join("")}</div>
+<div class="picks">${PAGES.map(([id, tab, name, line], i) => `<button type="button" data-page="${id}" data-tab="${tab}" aria-pressed="${i === 0}"><b>${esc(name[lang])}</b><span>${esc(line[lang])}</span></button>`).join("")}</div>
 </div>
-<div class="stage">${ARCHES}${PAGES.map(([id, name, line], i) => img(id, lang, `${name[lang]}: ${line[lang]}`, `data-shot="${id}"${i === 0 ? "" : " hidden"}`)).join("")}</div>
+<div class="stage" data-stage>${ARCHES}${PAGES.map(([id, , name, line], i) => img(id, lang, `${name[lang]}: ${line[lang]}`, `data-shot="${id}"${i === 0 ? "" : " hidden"}`)).join("")}</div>
 </section>
 
 <section class="dock">
 <h2>${t("dock")}</h2><p>${t("dockText")}</p>
-<div class="dockbar">${img("dock", lang, T.dockAlt[lang])}</div>
 <dl>${DOCK.map(([n, x]) => `<div><dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl>
 </section>
 
 <section class="pair">
 <div><h2>${t("search")}</h2><p>${t("searchText")}</p>
-${img("search", lang, T.search[lang], 'loading="lazy" class="window"')}
-<dl class="ask">${ASK.map(([q, a]) => `<div><dt>${esc(q[lang])}</dt><dd>${esc(a[lang])}</dd></div>`).join("")}</dl></div>
+${live("search", lang, T.search[lang], "search", 640, 420)}
+<dl class="ask">${ASK.map(([q, a]) => `<div><dt><button type="button" data-type="${esc(q[lang])}">${esc(q[lang])}</button></dt><dd>${esc(a[lang])}</dd></div>`).join("")}</dl></div>
 <div><h2>${t("clipboard")}</h2><p>${t("clipboardText")}</p>
-${img("clipboard", lang, T.clipboard[lang], 'loading="lazy" class="window"')}</div>
+${live("clipboard", lang, T.clipboard[lang], "clipboard", 440, 620)}</div>
 </section>
 
 <section class="shot">
@@ -164,7 +177,7 @@ ${img("clipboard", lang, T.clipboard[lang], 'loading="lazy" class="window"')}</d
 ${img("shot", lang, T.shot[lang])}
 </section>
 
-<section class="windows">${WINDOWS.map(([id, n, x]) => `<figure>${img(id, lang, n[lang], 'loading="lazy" class="window"')}<figcaption><h3>${esc(n[lang])}</h3><p>${esc(x[lang])}</p></figcaption></figure>`).join("")}</section>
+<section class="windows">${WINDOWS.map(([id, page, w, h, n, x]) => `<figure>${live(id, lang, n[lang], page, w, h)}<figcaption><h3>${esc(n[lang])}</h3><p>${esc(x[lang])}</p></figcaption></figure>`).join("")}</section>
 
 <section class="widgets">
 <div class="text"><h2>${t("widgets")}</h2><p>${t("widgetsText")}</p></div>
@@ -179,7 +192,7 @@ ${img("shot", lang, T.shot[lang])}
 
 <section class="install" id="download">
 <div><h2>${t("install")}</h2>
-${button}
+<a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a>
 <p class="facts">${t("version")} ${esc(last.version)}, ${day(last.date)}, ${mb}<br><a href="${esc(portable.browser_download_url)}">${t("portable")}</a></p></div>
 <div><h3>${t("warnTitle")}</h3><p>${t("warn")}</p><p>${t("check")} <a href="${esc(sums.browser_download_url)}">${t("checkLink")}</a></p><p>${t("updates")}</p></div>
 </section>
@@ -205,11 +218,42 @@ function features(lang: Lang) {
 </main>`, false);
 }
 
+/** Builds the pages of the published version that the site shows live. Kept in site/.demo, so the next build here is quick. */
+const LIVE = ["index", "dock", "widget", "search", "clipboard", "downloads", "calendar", "devtools", "assistant", "shot", "settings"];
+function demo(): string {
+  const kept = join(HERE, ".demo", release.tag_name);
+  if (existsSync(join(kept, "index.html"))) return kept;
+  const root = join(HERE, ".."), tree = mkdtempSync(join(tmpdir(), "portik-demo-")), out = join(tree, "out");
+  const run = (cmd: string, args: string[], cwd: string) => execFileSync(cmd, args, { cwd, stdio: "inherit" });
+  try {
+    run("git", ["worktree", "add", "--detach", "--force", tree, release.tag_name], root);
+    run("bun", ["install", "--frozen-lockfile", "--ignore-scripts"], tree);
+    run("bun", ["x", "vite", "build", "--base", "./", "--outDir", out, "--logLevel", "error"], tree);
+    const assets = join(out, "assets");
+    for (const f of readdirSync(assets)) {
+      if (f.endsWith(".svg")) rmSync(join(assets, f)); // 270 flags, for proxies the sample has none of
+      else if (f.endsWith(".js")) writeFileSync(join(assets, f), readFileSync(join(assets, f), "utf8").replace(/(["`])\/(portik\.png|windows\.svg)\1/g, "$1$2$1"));
+    }
+    for (const f of readdirSync(out)) if (f.endsWith(".html") && !LIVE.includes(f.slice(0, -5))) rmSync(join(out, f));
+    for (const f of LIVE) {
+      const file = join(out, `${f}.html`);
+      writeFileSync(file, readFileSync(file, "utf8").replace(/<head>/, '<head>\n    <meta name="robots" content="noindex" />\n    <script src="../demo.js"></script>'));
+    }
+    mkdirSync(join(HERE, ".demo"), { recursive: true });
+    cpSync(out, kept, { recursive: true });
+  } finally {
+    execFileSync("git", ["worktree", "remove", "--force", tree], { cwd: root });
+  }
+  return kept;
+}
+
+const pages = demo();
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 for (const lang of [0, 1] as Lang[]) {
   writeFileSync(join(OUT, HOME[lang]), home(lang));
   writeFileSync(join(OUT, ALL[lang]), features(lang));
 }
-for (const f of ["img", "fonts", "style.css", "site.js", "logo.svg"]) cpSync(join(HERE, f), join(OUT, f), { recursive: true });
+for (const f of ["img", "fonts", "style.css", "site.js", "demo.js", "logo.svg"]) cpSync(join(HERE, f), join(OUT, f), { recursive: true });
+cpSync(pages, join(OUT, "demo"), { recursive: true });
 console.log(`site/dist is ready, for ${release.tag_name}`);

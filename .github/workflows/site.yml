@@ -26,7 +26,7 @@ jobs:
     name: Build the website
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       # With all tags: the texts are read as they were in the last published version
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
