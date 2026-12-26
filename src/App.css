@@ -830,6 +830,10 @@ img {
 }
 
 .month-year {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--ui-t3);
     font-weight: 600;
     opacity: 0.9;
@@ -850,6 +854,7 @@ img {
 }
 
 .calendar-day {
+    position: relative;
     aspect-ratio: 1;
     display: flex;
     align-items: center;
@@ -865,7 +870,7 @@ img {
     font-weight: 600;
 }
 
-.calendar-container.with-agenda .calendar-header {
+.calendar-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -873,6 +878,7 @@ img {
 }
 
 .cal-nav-group {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 2px;

@@ -120,6 +120,7 @@ With **All Monitors** and more than one display, the **Per-Monitor Behavior** to
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `portik-calendar-enabled` | `"true"` / `"false"` | `"true"` | Show the calendar in the notch's calendar panel. |
+| `portik-holidays-enabled` | `"true"` / `"false"` | unset | Show Turkey's public holidays in the calendars. Unset means on when the interface is in Turkish and off in other languages. |
 | `portik-timer-enabled` | `"true"` / `"false"` | follows `portik-calendar-enabled` | Show the countdown timer (presets and a custom time) in the notch's calendar panel. |
 | `portik-timer-sound-enabled` | `"true"` / `"false"` | `"true"` | Play a short chime when the countdown timer finishes. |
 | `portik-stopwatch-enabled` | `"true"` / `"false"` | follows `portik-calendar-enabled` | Show the stopwatch (with laps) next to the timer. |
