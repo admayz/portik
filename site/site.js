@@ -33,7 +33,11 @@ function frame(into, page, w, h, options, on) {
   const self = el.contentWindow;
   heard.set(self, (m) => {
     if (m.hello) tell(el, { world });
-    if (m.share) { Object.assign(world, m.share); others(self, { share: m.share }); }
+    if (m.share) {
+      Object.assign(world, m.share);
+      others(self, { share: m.share });
+      if (m.share.live) document.documentElement.style.setProperty("--dim", (100 - m.share.live.brightness) / 160); // the sample screens get darker
+    }
     if (m.emit) others(self, { emit: m.emit });
     if (m.store) { if (m.store[1] === null) delete settings[m.store[0]]; else settings[m.store[0]] = m.store[1]; others(self, { store: m.store }); }
     // The notch and dock are see-through around what they draw: there the click goes to what is behind them.
@@ -279,7 +283,7 @@ if (screen) {
       if (m.ready && small && el === dock) tell(dock, { unwidget: "t" }); // the weather widget the sample data starts with
       desk.said(m);
     };
-    notch = frame(glass, "index", W, 420, { page: 1, trap: 1 }, (m) => { if (m.turn) turned = Date.now(); swap(".on-notch")(m); });
+    notch = frame(glass, "index", W, 420, { page: "music", trap: 1 }, (m) => { if (m.turn) turned = Date.now(); swap(".on-notch")(m); });
     notch.className = "f-notch";
     // On a phone the middle of the dock shows, with the apps in it.
     dock = frame(glass, "dock", 1460, small ? 420 : 600, { trap: 1 }, swap(".on-dock"));
@@ -376,7 +380,7 @@ if (stage) {
   let notch, ready = false;
   const turn = (tab) => {
     tell(notch, { page: tab });
-    if (tab === 10) setTimeout(() => tell(notch, { type: say("Toplantı saat kaçta başlıyor?", "What time does the meeting start?") }), 900);
+    if (tab === "languages") setTimeout(() => tell(notch, { type: say("Toplantı saat kaçta başlıyor?", "What time does the meeting start?") }), 900);
   };
   const wake = (tab) => {
     if (notch) return;
@@ -390,16 +394,18 @@ if (stage) {
       if (!m.ready) return;
       ready = true;
       for (const s of shots) s.remove();
-      turn(Number(picks.find((p) => p.ariaPressed === "true").dataset.tab));
+      turn(picks.find((p) => p.ariaPressed === "true").dataset.tab);
     });
   };
   for (const pick of picks) pick.addEventListener("click", () => {
     for (const p of picks) p.ariaPressed = String(p === pick);
-    for (const x of [...shots, ...lines]) x.hidden = (x.dataset.shot ?? x.dataset.line) !== pick.dataset.page;
+    for (const x of lines) x.hidden = x.dataset.line !== pick.dataset.page;
+    if (shots.some((s) => s.dataset.shot === pick.dataset.page)) for (const s of shots) s.hidden = s.dataset.shot !== pick.dataset.page;
+    pick.parentElement.scrollTo({ left: pick.offsetLeft - (pick.parentElement.clientWidth - pick.offsetWidth) / 2, behavior: "smooth" });
     wake(pick.dataset.tab);
-    if (ready) turn(Number(pick.dataset.tab));
+    if (ready) turn(pick.dataset.tab);
   });
-  soon(stage, () => wake(0));
+  soon(stage, () => wake("sliders-horizontal"));
 }
 
 // A few widgets on a desktop of their own: they are dragged and resized as on the real one.

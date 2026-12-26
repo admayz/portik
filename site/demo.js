@@ -228,17 +228,17 @@
   // ── What Portik answers ──
   const time = () => (opt.now ? Number(opt.now) : Date.now());
   let tick = 0, id = 100, widgetPage = 0;
-  data.live = { song: 0, playing: true, from: 32_000, since: NOW, volume: { volume: 0.6, is_muted: false }, wifi: true, bluetooth: true, brightness: 70 };
+  data.live = { song: 0, playing: true, from: 32_000, since: NOW, volume: { volume: 0.6, is_muted: false }, wifi: true, bluetooth: true, brightness: opt.now ? 70 : 100 };
   data.running = Object.fromEntries(data.__apps.map((a) => [a.id, a.all_hwnds]));
   data.pinned = data.load_pinned_apps.map((a) => a.id);
   data.thumbs = {};
   data.widgets = [{ id: "t", kind: "weather", page: 0 }, { id: "todo", kind: "todo", page: 0 }];
   const me = () => data.live;
-  const media = () => ({ ...SONGS[me().song], album: "", has_media: true, seek_enabled: true, is_playing: me().playing, position_ms: me().from, position_updated_at: me().since });
+  const media = () => ({ ...SONGS[me().song], album: "", has_media: true, source_id: "music.exe", seek_enabled: true, is_playing: me().playing, position_ms: me().from, position_updated_at: me().since });
 
   // What one window changes, the others see: the page hands it on. Each kind tells the window's own code in its own way.
   const NEWS = {
-    live: () => { emit("media-update", media()); emit("volume-change", me().volume); emit("brightness-change", me().brightness); },
+    live: () => { emit("media-update", media()); emit("volume-change", me().volume); emit("brightness-change", { brightness: me().brightness }); },
     todo_list: () => emit("todos-updated", data.todo_list), timer_list: () => emit("timers", data.timer_list),
     clip_list: () => { emit("clips-changed"); emit("clipboard-history", does.get_clipboard_history()); },
     running: () => emit("windows-changed"), pinned: () => emit("pinned-apps-changed"), caldav_get_cache: () => emit("caldav-updated", data.caldav_get_cache),
@@ -255,6 +255,25 @@
   const moved = (ms, more) => { Object.assign(me(), { from: ms, since: time() }, more); put("live"); };
   const here = () => me().from + (me().playing ? time() - me().since : 0);
   const skip = (n) => moved(0, { song: (me().song + n + SONGS.length) % SONGS.length, playing: true });
+  /** The short tone Windows plays at the volume just chosen, once the slider rests. */
+  let air = null, resting = 0;
+  const ding = (volume) => {
+    clearTimeout(resting);
+    if (opt.now || !volume) return;
+    resting = setTimeout(() => {
+      try {
+        air ??= new AudioContext();
+        const tone = air.createOscillator(), level = air.createGain(), t = air.currentTime;
+        tone.frequency.value = 660;
+        level.gain.setValueAtTime(0, t);
+        level.gain.linearRampToValueAtTime(volume * volume * 0.3, t + 0.015);
+        level.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+        tone.connect(level).connect(air.destination);
+        tone.start(t);
+        tone.stop(t + 0.36);
+      } catch { /* no sound here */ }
+    }, 160);
+  };
   const loud = (next) => { me().volume = { ...me().volume, ...next }; put("live"); };
   const clips = () => data.clip_list, clipOf = (a) => clips().items.find((i) => i.id === a.id);
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -412,7 +431,7 @@
     open_media_source_app: () => shown(data.__apps.find((a) => a.id === "music")),
     translate_lines: () => LINES.map((x) => x.tr),
     recognize_song: async () => { await wait(2500); const s = SONGS[me().song]; return { title: s.title, artist: s.artist, cover: s.artwork[0], url: null }; },
-    get_volume_state: () => me().volume, set_volume: (a) => loud({ volume: a.volume, is_muted: false }), toggle_mute: () => loud({ is_muted: !me().volume.is_muted }),
+    get_volume_state: () => me().volume, set_volume: (a) => { loud({ volume: a.volume, is_muted: false }); ding(a.volume); }, toggle_mute: () => loud({ is_muted: !me().volume.is_muted }),
     set_app_volume: (a) => connect("get_audio_sessions", (s) => s.pid === a.pid, () => ({ volume: a.volume, is_muted: false })), set_app_mute: (a) => connect("get_audio_sessions", (s) => s.pid === a.pid, () => ({ is_muted: a.muted })),
     set_default_audio_device: (a) => connect("get_audio_devices", () => true, (d) => ({ is_default: d.id === a.id })),
     get_brightness: () => me().brightness, set_brightness: (a) => { me().brightness = a.brightness; put("live"); },
@@ -447,6 +466,11 @@
     },
     remove_widget: (a) => { data.widgets = data.widgets.filter((w) => w.id !== a.id); put("widgets"); say({ unwidget: a.id }); },
     set_widget_size: (a) => { say({ size: [a.w, a.h] }); emit("widget-size", { id: a.id, w: a.w, h: a.h }); },
+    shelf_thumbnail: (a) => {
+      const [bg, kind] = /pdf$/.test(a.path) ? ["%23d9534f", "PDF"] : ["%23d9a441", "ZIP"];
+      return `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><path d='M22 8h36l18 18v62H22z' fill='%23eef1f4'/><path d='M58 8l18 18H58z' fill='%23c3cbd3'/><rect x='14' y='50' width='52' height='24' rx='5' fill='${bg}'/><text x='40' y='67' font-family='sans-serif' font-size='15' font-weight='700' text-anchor='middle' fill='white'>${kind}</text></svg>`;
+    },
+    shelf_open: windows("Dosya", "File"), shelf_prune: (a) => a.paths,
     get_app_icon: (a) => data.__apps.find((x) => x.path === a.path)?.icon ?? null,
     get_active_windows: () => programs().filter((x) => x.is_running), get_installed_apps: programs, load_pinned_apps: () => programs().filter((a) => a.is_pinned).sort((a, b) => data.pinned.indexOf(a.id) - data.pinned.indexOf(b.id)),
     save_pinned_apps: (a) => { data.pinned = a.apps.map((x) => x.id ?? data.__apps.find((y) => y.path === x.path)?.id).filter(Boolean); say({ share: { pinned: data.pinned } }); },
@@ -607,7 +631,27 @@
   };
   let pointer = null; // where it is, also when it is on the page around this window
   addEventListener("pointermove", (e) => { pointer = [e.clientX, e.clientY]; });
+  // 1.0.1 leaves these out of the screenshot tool, which then has square corners. A version that has them wins.
+  if (name === "shot") addEventListener("DOMContentLoaded", () => {
+    const own = document.createElement("style");
+    own.textContent = ":where(:root) { --ui-r-xs: 6px; --ui-r-s: 9px; --ui-r: 12px; --ui-r-l: 18px; --ui-t1: 11px; --ui-t2: 12px; --ui-t3: 13px; --ui-t4: 14px; }";
+    document.head.prepend(own);
+  });
   if (opt.now) return;
+  // The notch shows a change of volume or brightness once it knows what they were.
+  if (name === "index") setTimeout(() => NEWS.live(), 2500);
+  /** Something on the shelf and in the list of notifications, put there without opening the notch. */
+  const stock = () => {
+    emit("shelf-drag-drop", { label: "", text: l("Toplantı saat 15:00'te", "The meeting is at 15:00") });
+    emit("shelf-drag-drop", { label: "", paths: [l("sunum-son.pdf", "slides-final.pdf"), l("fotoğraf-arşivi.zip", "photo-archive.zip")].map((f) => `C:\\Downloads\\${f}`) });
+    const focus = kept.get("portik-focus");
+    kept.set("portik-focus", "1");
+    for (const [app, title, body] of l(
+      [["Posta", "Haftalık plan", "Cuma gününe kadar bakabilir misin?"], ["İndirmeler", "sunum-son.pdf", "İndirme bitti"], ["Takvim", "Sunum provası", "Yarın 16:00"]],
+      [["Mail", "Weekly plan", "Could you look at it by Friday?"], ["Downloads", "slides-final.pdf", "Download finished"], ["Calendar", "Slide rehearsal", "Tomorrow at 16:00"]],
+    )) emit("notification-toast", { app, title, body, icon: null, aumid: "" });
+    if (focus === undefined) kept.delete("portik-focus"); else kept.set("portik-focus", focus);
+  };
 
   addEventListener("message", (e) => {
     if (e.source !== parent || !e.data) return;
@@ -638,11 +682,14 @@
     const el = document.querySelector(".portik");
     if (el?.contains(e.target) && !el.classList.contains("expanded")) { e.stopPropagation(); hover(true); }
   }, true);
-  function showPage(i) {
+  /** `icon` is the name of the page's icon: the pages change places when music starts or stops. */
+  let going = 0;
+  function showPage(icon) {
     hover(true);
     let tries = 0;
-    const go = setInterval(() => {
-      const tab = document.querySelectorAll(".panel-tab")[i];
+    clearInterval(going);
+    const go = going = setInterval(() => {
+      const tab = document.querySelector(`.panel-tab:has(.lucide-${icon})`);
       if (tab) tab.click();
       if (tab || ++tries > 20) clearInterval(go);
     }, 100);
@@ -700,7 +747,8 @@
   addEventListener("load", () => {
     setTimeout(() => {
       emit("splash-done");
-      if (opt.page !== undefined) setTimeout(() => showPage(Number(opt.page)), 600);
+      if (name === "index" && !opt.now) setTimeout(stock, 300);
+      if (opt.page !== undefined) setTimeout(() => showPage(opt.page), 600);
       if (name === "index" || name === "dock") setInterval(outline, 120);
       setTimeout(() => { if (document.getElementById("root")?.children.length) say({ ready: true }); }, name === "index" || name === "dock" ? 900 : 250);
     }, 100);

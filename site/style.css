@@ -168,18 +168,20 @@ main > section:where(:not(.desktop)) > * { max-width: 1360px; margin-inline: aut
 .ask button:hover { background: var(--press); }
 
 /* The notch hangs from the panel's top edge; its pages are changed from a bar like the dock. */
+.screen::after, .stage::after { content: ""; position: absolute; inset: 0; z-index: 50; background: #000; opacity: var(--dim, 0); pointer-events: none; }
 .stage { height: clamp(520px, 46vw, 620px); }
 .hang { position: relative; display: grid; justify-items: center; width: min(820px, 94%); margin-inline: auto; }
 .turn { position: absolute; inset: auto 16px 24px; display: grid; justify-items: center; gap: 12px; text-align: center; pointer-events: none; }
 .turn p { padding: 8px 18px; border-radius: 20px; background: var(--raise); font-size: 16px; }
 .picks { display: flex; gap: 2px; max-width: 100%; padding: 6px; border-radius: 28px; background: #14181d; color: #c3c9d1; box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.6); overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
-.picks button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: none; font-size: 16px; font-weight: 500; }
+.picks button { flex: none; display: grid; justify-items: center; gap: 6px; min-width: 82px; padding: 10px 8px 9px; border: 0; border-radius: 22px; background: none; font-size: 14px; font-weight: 500; line-height: 1.2; transition: background 0.15s; }
+.picks svg { width: 21px; height: 21px; }
 .picks button:hover { color: #fff; }
 .picks [aria-pressed=true] { background: #fff; color: #14181d !important; }
 .picks :focus-visible { outline-color: #fff; outline-offset: -3px; }
 
 .halves { display: grid; grid-template-columns: 5fr 7fr; gap: 24px; max-width: calc(1360px + 2 * var(--side)); margin-inline: auto; }
-.halves > * { width: 100%; }
+.halves > *, .news > *, .faq > * { width: 100%; }
 .tile { padding: clamp(28px, 3.2vw, 48px); background: var(--wall); }
 .tile.dock { display: flex; flex-direction: column; }
 .tile.dock dl { flex: 1; display: grid; align-content: space-evenly; gap: 26px; margin-top: 24px; }
@@ -219,14 +221,40 @@ dd { color: var(--soft); }
 .install [open] summary::after { rotate: 225deg; translate: 0 2px; }
 .install details p { padding: 0 32px 20px 0; color: var(--soft); font-size: 16px; }
 
-main > section.news { padding-bottom: clamp(80px, 9vw, 140px); }
+main > section.faq { padding-bottom: clamp(80px, 9vw, 140px); }
+.news { display: grid; max-width: calc(1360px + 2 * var(--side)); margin-inline: auto; grid-template-columns: minmax(300px, 4fr) minmax(0, 7fr); gap: 24px; }
+.cover { position: relative; display: grid; align-items: end; min-height: 520px; padding: 20px; border-radius: 40px; overflow: hidden; isolation: isolate; }
+.cover > div { display: flex; flex-direction: column; gap: 18px; padding: 26px 28px; border-radius: 24px; background: var(--raise); }
+.cover h2 { font-size: 26px; }
+.cover p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0; }
+.cover b { color: var(--ink); font-size: clamp(56px, 5.4vw, 76px); font-weight: 600; line-height: 0.9; letter-spacing: -0.05em; }
+.cover span { color: var(--ink); font-size: 16px; font-weight: 500; }
+.cover time { display: block; color: var(--soft); font-weight: 400; }
+.sheet { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: clamp(26px, 3.2vw, 44px); border-radius: 40px; background: var(--wall); }
+.sheet .notes { grid-template-columns: 1fr; }
+.sheet h3 { width: fit-content; padding: 6px 15px; border-radius: 17px; background: var(--sea); font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.sheet .notes ul { display: grid; gap: 4px; margin-top: 14px; }
+.sheet .notes li { position: relative; padding: 11px 0 11px 44px; border: 0; font-size: 17px; line-height: 1.5; }
+.sheet .notes li::before { content: ""; position: absolute; left: 0; top: 10px; width: 28px; height: 28px; border-radius: 10px; background: var(--raise); }
+.sheet .notes li::after { content: ""; position: absolute; left: 11px; top: 16px; width: 6px; height: 11px; border: solid var(--link); border-width: 0 2px 2px 0; rotate: 45deg; }
+.sheet .added li::after { left: 8px; top: 18px; width: 12px; height: 12px; border: 0; rotate: none; background: linear-gradient(var(--link) 0 0) center / 12px 2px no-repeat, linear-gradient(var(--link) 0 0) center / 2px 12px no-repeat; }
+.sheet .more { background: var(--raise); border-color: transparent; font-weight: 500; }
+
+.faq { display: grid; max-width: calc(1360px + 2 * var(--side)); margin-inline: auto; grid-template-columns: 4fr 7fr; gap: 24px clamp(24px, 5vw, 80px); align-items: start; }
+.faq .head { position: sticky; top: 110px; margin: 0; }
+.faq .more { margin-top: 26px; font-weight: 500; }
+.faq details { margin-bottom: 10px; border-radius: 24px; background: var(--wall); }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 72px; padding: 14px 20px 14px 28px; border-radius: 24px; font-size: 18px; font-weight: 500; cursor: pointer; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ""; flex: none; width: 36px; height: 36px; border-radius: 13px; background: linear-gradient(var(--ink) 0 0) center / 14px 2px no-repeat, linear-gradient(var(--ink) 0 0) center / 2px 14px no-repeat, var(--raise); transition: rotate 0.2s; }
+.faq [open] summary::after { rotate: 45deg; }
+.faq details p { max-width: 62ch; margin: 0; padding: 0 76px 26px 28px; color: var(--soft); }
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 28px clamp(32px, 5vw, 80px); }
 .notes h3 { font-size: 18px; }
 .notes ul { margin: 10px 0 0; padding: 0; list-style: none; }
 .notes li { padding: 12px 0; border-top: 1px solid var(--line); font-size: 16px; }
 .more, .next { display: flex; align-items: center; gap: 10px; width: fit-content; min-height: 52px; padding: 0 22px; border: 1px solid var(--line); border-radius: 26px; color: var(--ink); text-decoration: none; }
 .more:hover, .next:hover { background: var(--press); }
-main > .news > .more { margin: 32px 0 0; font-weight: 500; }
 
 /* Always night down here. */
 footer { position: relative; overflow: hidden; color: #fff; isolation: isolate; }
@@ -318,13 +346,20 @@ footer :focus-visible { outline-color: #fff; }
   .rail small { display: none; }
   .board { grid-area: auto; }
   .about { padding: 6px 4px 0; }
-  .halves, .install .tile, .keypad { grid-template-columns: minmax(0, 1fr); }
+  .halves, .install .tile, .keypad, .news, .faq { grid-template-columns: minmax(0, 1fr); }
+  .faq .head { position: static; }
+  .cover { min-height: 400px; }
   .keypad .board { min-height: 0; padding-block: 6%; }
   .keypad .rail { order: 1; }
   .guide { grid-template-columns: minmax(0, 1fr); }
   .guide .rail { position: static; }
 }
 @media (max-width: 760px) {
+  .cover { min-height: 340px; padding: 12px; border-radius: 28px; }
+  .cover > div { padding: 20px 22px; }
+  .sheet { border-radius: 28px; }
+  .faq summary { padding: 14px 16px 14px 20px; font-size: 17px; }
+  .faq details p { padding: 0 20px 22px; }
   body { font-size: 16px; }
   .bar { padding: 8px 10px 0; }
   .bar .links { display: none; }
@@ -364,4 +399,4 @@ footer :focus-visible { outline-color: #fff; }
   footer > div { grid-template-columns: 1fr 1fr; gap: 40px 24px; }
   .brand { grid-column: 1 / -1; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } iframe, .win, .keyboard i { transition: none; } .notice, .menu nav { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } iframe, .win, .keyboard i, .faq summary::after { transition: none; } .notice, .menu nav { animation: none; } }

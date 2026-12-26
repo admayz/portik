@@ -90,10 +90,14 @@ export const T = {
   ],
   portable: ["Kurulumsuz sürüm (zip)", "Portable version (zip)"],
 
+  faq: ["Sıkça sorulan sorular", "Frequently asked questions"],
+  faqText: ["Aradığın cevap burada yoksa GitHub'da sorabilirsin.", "If your answer is not here, you can ask on GitHub."],
+  faqAsk: ["Soru sor", "Ask a question"],
+  menuFaq: ["Merak edilenler ve cevapları", "Common questions, answered"],
   added: ["Eklenenler", "Added"],
   fixed: ["Düzeltilenler", "Fixed"],
   older: ["Önceki sürümler", "Earlier versions"],
-  whole: ["Bütün değişiklikler ve önceki sürümler", "All changes and earlier versions"],
+  whole: ["Önceki sürümlere bak", "See earlier versions"],
   releasesHead: ["Sürüm notları", "Release notes"],
   releasesLead: ["Her sürümde neyin eklendiği ve düzeldiği. Bir sürüm seç ya da aradığını yaz.", "What each version added and fixed. Pick a version or type what you are looking for."],
   releasesFind: ["Sürüm notlarında ara", "Search the release notes"],
@@ -141,14 +145,19 @@ export const TOOLS: [string, string, Pair, Pair | null, Pair][] = [
     ["Renk, yerleşim, kısayollar ve hangi parçaların açık olacağı. Buradaki değişiklik yukarıdaki çentiğe ve dock'a da işler.", "Colours, layout, shortcuts and which parts are on. What you change here also reaches the notch and dock above."]],
 ];
 
-/** The notch pages to click through: picture, place in the notch's row of dots, name, one line. */
-export const PAGES: [string, number, Pair, Pair][] = [
-  ["notch-control", 0, ["Denetim Merkezi", "Control Center"], ["Wi-Fi, Bluetooth, ses, parlaklık ve odak modu.", "Wi-Fi, Bluetooth, volume, brightness and focus mode."]],
-  ["notch-summary", 2, ["Özet", "Summary"], ["Hava, pil, sıradaki etkinlik ve hızlı not.", "Weather, battery, your next event and a quick note."]],
-  ["notch-music", 1, ["Müzik", "Music"], ["Akan şarkı sözleri, istersen altında Türkçesi.", "Lyrics that follow the song, with a Turkish translation if you like."]],
-  ["notch-calendar", 4, ["Takvim ve zamanlayıcı", "Calendar and timer"], ["Etkinlikler, zamanlayıcı ve kronometre.", "Events, a timer and a stopwatch."]],
-  ["notch-system", 3, ["Sistem", "System"], ["İşlemci, ekran kartı, bellek ve ağ.", "Processor, graphics card, memory and network."]],
-  ["notch-translate", 10, ["Çeviri", "Translate"], ["Yazarken çevirir. OpenCode ya da kendi sunucunla çalışır.", "Translates as you type. Works with OpenCode or your own server."]],
+/** The notch pages to click through: picture, the icon Portik has on that page, name, one line, drawing. */
+export const PAGES: [string, string, Pair, Pair, string][] = [
+  ["notch-control", "sliders-horizontal", ["Denetim", "Control"], ["Wi-Fi, Bluetooth, ses, parlaklık ve odak modu.", "Wi-Fi, Bluetooth, volume, brightness and focus mode."], "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"],
+  ["notch-summary", "house", ["Özet", "Summary"], ["Hava, pil, sıradaki etkinlik ve hızlı not.", "Weather, battery, your next event and a quick note."], "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"],
+  ["notch-music", "music", ["Müzik", "Music"], ["Akan şarkı sözleri, istersen altında Türkçesi.", "Lyrics that follow the song, with a Turkish translation if you like."], "M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"],
+  ["notch-calendar", "calendar-days", ["Takvim", "Calendar"], ["Etkinlikler, zamanlayıcı ve kronometre.", "Events, a timer and a stopwatch."], "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 11h16M8 3v4M16 3v4"],
+  ["notch-system", "cpu", ["Sistem", "System"], ["İşlemci, ekran kartı, bellek ve ağ.", "Processor, graphics card, memory and network."], "M7 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM10 10h4v4h-4zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"],
+  ["notch-shelf", "inbox", ["Raf", "Shelf"], ["Dosyayı çentiğe bırak, sonra istediğin programa sürükle.", "Drop a file on the notch, then drag it into any program."], "M4 13l2.5-8h11L20 13v6H4zM4 13h5l1 2.5h4l1-2.5h5"],
+  ["notch-notifications", "bell", ["Bildirimler", "Notifications"], ["Son 20 bildirim tek listede.", "Your last 20 notifications in one list."], "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"],
+  ["notch-apps", "layout-grid", ["Uygulamalar", "Apps"], ["Dock'a sabitlediklerin burada da var.", "The apps you pinned to the dock are here too."], "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"],
+  ["notch-clipboard", "clipboard-list", ["Pano", "Clipboard"], ["Son kopyaladıkların, tıklayınca yapıştırılır.", "What you copied last, pasted with a click."], "M9 4h6v3H9zM9 5.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5a2 2 0 0 0-2-2h-2M9 12h6M9 16h4"],
+  ["notch-ask", "message-circle", ["Sor", "Ask"], ["Bir şey sor, cevabı çentikte oku. OpenCode ile çalışır.", "Ask something and read the answer in the notch. Works with OpenCode."], "M12 4a8 8 0 0 0-6.9 12L4 20l4-1.1A8 8 0 1 0 12 4z"],
+  ["notch-translate", "languages", ["Çeviri", "Translate"], ["Yazarken çevirir. OpenCode ya da kendi sunucunla çalışır.", "Translates as you type. Works with OpenCode or your own server."], "M4 6h9M8.5 4v2M11 6c-1 4-4 7-7 8M6 9c1 2 3 4 5.5 5M12 20l4.5-10L21 20M13.5 17h6"],
 ];
 
 /** What the dock does: drawing, name, one line. */
@@ -166,6 +175,28 @@ export const ASK: [Pair, Pair][] = [
   [["12*(3+1)", "12*(3+1)"], ["48", "48"]],
   [["10 km mil", "10 km mi"], ["6,214 mil", "6.214 mi"]],
   [["qr portik", "qr portik"], ["QR kod gösterir", "shows a QR code"]],
+];
+
+/** The questions people ask, for every version until its answer changes. The facts are in src/settings/guide.ts. */
+export const FAQ: [question: Pair, answer: Pair][] = [
+  [["Windows görev çubuğuma ne oluyor?", "What happens to my Windows taskbar?"],
+    ["Dock onun yerine geçer, görev çubuğu bu sırada gizlenir. Portik'ten çıkınca ya da dock'u Ayarlar'dan kapatınca geri gelir.", "The dock takes its place and the taskbar is hidden meanwhile. It comes back when you quit Portik or turn the dock off in Settings."]],
+  [["Yalnız çentiği ya da yalnız dock'u kullanabilir miyim?", "Can I use only the notch, or only the dock?"],
+    ["Evet. İkisi Ayarlar'dan ayrı ayrı kapatılır. Hep görünmelerini istemiyorsan, bir pencere üstlerine gelince ya da imleç kenardan ayrılınca gizlenmelerini seçebilirsin.", "Yes. Each has its own switch in Settings. If you don't want them always in view, they can hide when a window covers them or when the pointer leaves the edge."]],
+  [["Oyun oynarken ya da film izlerken araya girer mi?", "Does it get in the way of games and films?"],
+    ["Ayarlar › Genel'den Oyun modu'nu aç. Tam ekran bir uygulama öndeyken çentik ve dock gizlenir. Bu ayar başta kapalıdır.", "Turn on Game mode in Settings › General. The notch and dock then hide while a full-screen app is in front. It is off at first."]],
+  [["Birden çok monitörle çalışır mı?", "Does it work with several monitors?"],
+    ["Evet. Her monitörde ayrı bir dock olabilir ve istersen yalnız o ekranın uygulamalarını gösterir. Çentiğin hangi monitörlerde duracağını da sen seçersin.", "Yes. Every monitor can have its own dock, listing only that screen's apps if you like. You also choose which monitors show the notch."]],
+  [["İnternet olmadan çalışır mı?", "Does it work without the internet?"],
+    ["Evet. Dock, pano geçmişi, ekran görüntüsü, zamanlayıcı ve araç kutusunun çoğu internetsiz çalışır. Hava durumu, şarkı sözü, döviz kuru, çeviri ve Sor için bağlantı gerekir.", "Yes. The dock, clipboard history, screenshots, timers and most of the toolbox work offline. Weather, lyrics, exchange rates, translation and Ask need a connection."]],
+  [["Sor ve çeviri için ek bir şey kurmam gerekir mi?", "Do Ask and translation need anything extra?"],
+    ["Evet, ikisi de isteğe bağlıdır. Sor, bilgisayarındaki OpenCode ile cevap verir. Ekrandan ve seçili yazıdan çeviri kendi Cloudflare hesabını kullanır.", "Yes, and both are optional. Ask answers through OpenCode on your computer. Translating from the screen or from selected text uses your own Cloudflare account."]],
+  [["Hangi dilleri destekliyor?", "Which languages does it support?"],
+    ["Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, Lehçe, Çince ve Arapça. Pano ve indirmeler gibi bazı pencereler yalnız Türkçe ya da İngilizce görünür.", "English, Turkish, German, Spanish, French, Polish, Chinese and Arabic. Some windows, such as the clipboard and downloads, are in English or Turkish only."]],
+  [["Ayarlarımı başka bir bilgisayara taşıyabilir miyim?", "Can I move my settings to another computer?"],
+    ["Evet. Ayarlar › Hakkında'dan ayarlarını ve hazır metinlerini bir dosyaya aktar, öbür bilgisayarda aynı yerden geri yükle.", "Yes. Export your settings and snippets to a file in Settings › About, then import it from the same place on the other computer."]],
+  [["Portik'i nasıl kaldırırım?", "How do I uninstall Portik?"],
+    ["Ayarlar › Hakkında'dan ya da Windows'un uygulama listesinden. Görev çubuğun eski haline döner.", "From Settings › About, or from the list of apps in Windows. Your taskbar goes back to how it was."]],
 ];
 
 /** Shortcuts: keys, name, drawing, the page that opens and what for. */

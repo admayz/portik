@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GuideTopic } from "../src/settings/guide";
 import { scene } from "./scene";
-import { ASK, DESK, DOCK, KEYBOARD, KEYS, PAGES, T, TOOLS, TOPICS } from "./texts";
+import { ASK, DESK, DOCK, FAQ, KEYBOARD, KEYS, PAGES, T, TOOLS, TOPICS } from "./texts";
 
 const REPO = "admayz/portik", GITHUB = `https://github.com/${REPO}`, SITE = "https://admayz.github.io/portik/";
 const HERE = import.meta.dir, OUT = join(HERE, "dist");
@@ -74,6 +74,7 @@ function page(lang: Lang, files: string[], title: string, body: string, home: bo
     + entry(ALL[lang], "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", t("features"), t("menuFeatures"))
     + entry(`${HOME[lang]}#news`, "M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z", t("news"), `${t("version")} ${esc(changes[0].version)}`)
     + entry(`${HOME[lang]}#download`, "M12 4v11M7 11l5 5 5-5M5 20h14", t("install"), t("menuInstall"))
+    + entry(`${HOME[lang]}#faq`, "M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", t("faq"), t("menuFaq"))
     + `<a class="out" href="${GITHUB}">${t("code")}, GitHub${icon("M8 16l8-8M9 8h7v7")}</a>`;
   const url = (f: string) => SITE + (f === "index.html" ? "" : f);
   return `<!doctype html>
@@ -113,7 +114,7 @@ ${body}
 <div class="brand"><a class="name" href="${HOME[lang]}"><img src="logo.svg" width="44" height="44" alt="">Portik</a>
 <p>${t("tagline")}</p>
 <a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a></div>
-<nav aria-label="Portik"><h2>Portik</h2><a href="${ALL[lang]}">${t("features")}</a><a href="${HOME[lang]}#news">${t("news")}</a><a href="${HOME[lang]}#download">${t("install")}</a><a href="${esc(portable.browser_download_url)}">${t("portable")}</a></nav>
+<nav aria-label="Portik"><h2>Portik</h2><a href="${ALL[lang]}">${t("features")}</a><a href="${HOME[lang]}#news">${t("news")}</a><a href="${HOME[lang]}#download">${t("install")}</a><a href="${HOME[lang]}#faq">${t("faq")}</a><a href="${esc(portable.browser_download_url)}">${t("portable")}</a></nav>
 <nav aria-label="${t("project")}"><h2>${t("project")}</h2><a href="${GITHUB}">${t("code")}</a><a href="${RELEASES[lang]}">${t("releases")}</a><a href="${GITHUB}/issues">${t("report")}</a><a href="${GITHUB}/blob/main/LICENSE">${t("licence")}</a></nav>
 </div></footer>
 <script src="site.js"></script>
@@ -158,9 +159,9 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 
 <section class="notch">
 <div class="head"><h2>${t("notch")}</h2><p>${t("notchText")}</p></div>
-<div class="stage">${scene("stage")}<div class="hang" data-stage>${PAGES.map(([id, , name, line], i) => img(id, lang, `${name[lang]}: ${line[lang]}`, `data-shot="${id}"${i === 0 ? "" : " hidden"}`)).join("")}</div>
+<div class="stage">${scene("stage")}<div class="hang" data-stage>${PAGES.filter(([id]) => existsSync(join(HERE, `img/${id}-tr.webp`))).map(([id, , name, line], i) => img(id, lang, `${name[lang]}: ${line[lang]}`, `data-shot="${id}"${i === 0 ? "" : " hidden"}`)).join("")}</div>
 <div class="turn">${PAGES.map(([id, , , line], i) => `<p data-line="${id}"${i ? " hidden" : ""}>${esc(line[lang])}</p>`).join("")}
-<div class="picks">${PAGES.map(([id, tab, name], i) => `<button type="button" data-page="${id}" data-tab="${tab}" aria-pressed="${i === 0}">${esc(name[lang])}</button>`).join("")}</div></div></div>
+<div class="picks">${PAGES.map(([id, tab, name, , d], i) => `<button type="button" data-page="${id}" data-tab="${tab}" aria-pressed="${i === 0}">${icon(d)}${esc(name[lang])}</button>`).join("")}</div></div></div>
 </section>
 
 <section class="halves">
@@ -191,9 +192,14 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 </div></section>
 
 <section class="news" id="news">
-<div class="head"><h2>${t("news")}</h2><p>${t("version")} ${esc(last.version)}, <time datetime="${last.date}">${day(last.date, lang)}</time></p></div>
-${notes(last, lang, 5)}
-<a class="more" href="${RELEASES[lang]}">${t("whole")}${icon("M5 12h14M13 6l6 6-6 6")}</a>
+<div class="cover">${scene("news")}<div><h2>${t("news")}</h2><p><b>${esc(last.version)}</b><span>${t("newest")}<time datetime="${last.date}">${day(last.date, lang)}</time></span></p></div></div>
+<div class="sheet">${notes(last, lang, 5)}
+<a class="more" href="${RELEASES[lang]}">${t("whole")}${icon("M5 12h14M13 6l6 6-6 6")}</a></div>
+</section>
+
+<section class="faq" id="faq">
+<div class="head"><h2>${t("faq")}</h2><p>${t("faqText")}</p><a class="more" href="${GITHUB}/issues">${t("faqAsk")}${icon("M8 16l8-8M9 8h7v7")}</a></div>
+<div>${FAQ.map(([q, a]) => `<details name="faq"><summary>${esc(q[lang])}</summary><p>${esc(a[lang])}</p></details>`).join("\n")}</div>
 </section>
 </main>`, true);
 }
