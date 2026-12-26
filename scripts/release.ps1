@@ -2,6 +2,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Version,
     [switch]$DryRun,
     [switch]$Prerelease,
+    # Installs the update over a made-up copy first. For CI: it also registers that copy on this computer
+    [switch]$TryUpdate,
     [string]$NotesFile
 )
 
@@ -84,6 +86,25 @@ if ((Get-KeyId (Get-Content "$setup.sig" -Raw)) -ne (Get-KeyId $pubkey)) {
     throw "The update is signed with a key that does not match the pubkey in src-tauri/tauri.conf.json, so no installed copy would accept it."
 }
 
+if ($TryUpdate) {
+    # The same command line the updater uses, over an "installed" copy with a space in its path
+    Write-Host "`n==> Trying the update installer" -ForegroundColor Cyan
+    $dir = Join-Path $env:LOCALAPPDATA "Programs\Portik Trial"
+    New-Item -ItemType Directory $dir -Force | Out-Null
+    Set-Content (Join-Path $dir "portik.exe") "old version"
+    Set-Content (Join-Path $dir ".install-scope") "user" -NoNewline
+    $run = Start-Process $setup -ArgumentList "/S /UPDATE /CURRENTUSER /D=$dir" -PassThru
+    $null = $run.Handle # without this the exit code stays empty
+    if (-not $run.WaitForExit(300000)) { throw "The update installer did not finish in 5 minutes." }
+    Get-ChildItem $dir -Force | Format-Table Name, Length | Out-Host
+    # Not by hash: Tauri marks the bundled copy as "installed by NSIS", in place
+    $new = Get-Item (Join-Path $dir "portik.exe")
+    if ($run.ExitCode -ne 0 -or $new.Length -ne (Get-Item $exe).Length -or -not "$($new.VersionInfo.ProductVersion)".StartsWith($Version)) {
+        throw "The update did not replace portik.exe (exit code $($run.ExitCode))."
+    }
+    if ((Get-Content (Join-Path $dir ".install-scope")) -ne "user") { throw "The update changed the install scope." }
+}
+
 Write-Host "`n==> Packaging portable build" -ForegroundColor Cyan
 $portable = "portik-$Version-portable-windows-x64.zip"
 Compress-Archive -Path $exe -DestinationPath (Join-Path $out $portable)
@@ -139,9 +160,14 @@ git merge-base --is-ancestor HEAD origin/main
 if ($LASTEXITCODE -ne 0) { throw "This commit is not on main yet. Merge it with a pull request first." }
 
 $ErrorActionPreference = "Continue"
-gh release view $tag --repo $repo *> $null
+$draft = gh release view $tag --repo $repo --json isDraft --jq .isDraft 2>$null
 $exists = $LASTEXITCODE -eq 0
 $ErrorActionPreference = "Stop"
+if ($exists -and $draft -eq "true") {
+    # Left by a run that stopped halfway, maybe from an older commit: start it again
+    Invoke-Step "Removing the unfinished draft of $tag" { gh release delete $tag --repo $repo --yes }
+    $exists = $false
+}
 if ($exists) {
     Invoke-Step "Release $tag already exists, replacing its assets" { gh release upload $tag --repo $repo --clobber @assets }
 } else {

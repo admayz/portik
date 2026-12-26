@@ -14,6 +14,8 @@ const CHECK_TIMEOUT_SECS: u64 = 10;
 /// A release must be at least this old before auto-update installs it, so a
 /// broken release cannot reach everyone within minutes of being published.
 const MIN_AUTO_INSTALL_AGE_SECS: i64 = 24 * 60 * 60;
+/// Waits between tries when the startup check fails: at sign-in the network is often not up yet.
+const STARTUP_RETRY_SECS: [u64; 3] = [10, 30, 60];
 const STATE_FILE: &str = "update-state.json";
 const RELEASES_API: &str = "https://api.github.com/repos/admayz/portik/releases?per_page=10";
 
@@ -136,10 +138,12 @@ fn cached_result(app: &AppHandle) -> Option<UpdateCheckResult> {
     if state.last_check == 0 || now_secs() - state.last_check >= CHECK_INTERVAL_SECS {
         return None;
     }
-    if state.app_version != app.package_info().version.to_string() || state.channel != channel_name(app) {
-        return None;
-    }
-    Some(result_from_state(&state))
+    is_current(app, &state).then(|| result_from_state(&state))
+}
+
+/// What another version or channel found says nothing any more: it may be the version now running.
+fn is_current(app: &AppHandle, state: &PersistedUpdateState) -> bool {
+    state.app_version == app.package_info().version.to_string() && state.channel == channel_name(app)
 }
 
 pub fn release_is_old_enough(result: &UpdateCheckResult) -> bool {
@@ -252,18 +256,35 @@ fn install_needs_unavailable_elevation() -> bool {
     crate::uninstall_registry::install_scope(&dir) == Some(true) && !crate::native_uninstall::is_elevated()
 }
 
+/// Windows runs the installer with the rights Portik has, whatever its manifest asks for.
+const RUN_AS_INVOKER: (&str, &str) = ("__COMPAT_LAYER", "RunAsInvoker");
+
+/// The updated Portik inherits this from the installer. Left in place, no app started from the dock could ask for admin rights.
+pub fn forget_run_as_invoker() {
+    if std::env::var(RUN_AS_INVOKER.0).is_ok_and(|v| v == RUN_AS_INVOKER.1) {
+        std::env::remove_var(RUN_AS_INVOKER.0);
+    }
+}
+
 async fn install_inner(app: &AppHandle) -> Result<(), String> {
     // Hold the check lock so a concurrent check cannot mutate state mid-install.
     let _guard = CHECK_LOCK.lock().await;
 
     let hook_handle = app.clone();
+    let args = installer_scope_args();
+    let just_me = args.iter().any(|arg| arg == "/CURRENTUSER");
     let updater = channel_updater(app)
         .await
-        .installer_args(installer_scope_args())
+        .installer_args(args)
         .on_before_exit(move || {
             crate::state::SHUTTING_DOWN.store(true, Ordering::Relaxed);
             let _ = hook_handle.emit("auto-update-status", serde_json::json!({ "status": "installing" }));
             hook_handle.cleanup_before_exit();
+            // The installer asks for the highest rights the account has, so an administrator would get a prompt
+            // for a "just me" update that needs none, with Portik already closed behind it.
+            if just_me {
+                std::env::set_var(RUN_AS_INVOKER.0, RUN_AS_INVOKER.1);
+            }
         })
         .build()
         .map_err(|e| e.to_string())?;
@@ -321,13 +342,20 @@ pub async fn run_startup_check(app: AppHandle) {
 
     let ready_to_install = |result: &UpdateCheckResult| prerelease_channel(&app) || release_is_old_enough(result);
 
-    let result = match check(&app, false).await {
-        Ok(result) => result,
-        Err(_) => {
-            if auto_update {
-                let _ = app.emit("auto-update-status", serde_json::json!({ "status": "done" }));
+    let mut retries = STARTUP_RETRY_SECS.iter();
+    let result = loop {
+        match check(&app, false).await {
+            Ok(result) => break result,
+            Err(e) => {
+                if auto_update {
+                    let _ = app.emit("auto-update-status", serde_json::json!({ "status": "done" }));
+                }
+                let Some(wait) = retries.next() else {
+                    crate::diagnostics::log(&format!("update check failed: {e}"));
+                    return;
+                };
+                tokio::time::sleep(Duration::from_secs(*wait)).await;
             }
-            return;
         }
     };
 
@@ -375,7 +403,8 @@ pub fn get_update_state(app: AppHandle) -> UpdateCheckResult {
             return result.clone();
         }
     }
-    result_from_state(&read_state(&app))
+    let state = read_state(&app);
+    if is_current(&app, &state) { result_from_state(&state) } else { UpdateCheckResult::default() }
 }
 
 fn parse_rfc3339_utc(value: &str) -> Option<i64> {

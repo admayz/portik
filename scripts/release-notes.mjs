@@ -1,4 +1,4 @@
-// Writes the notes of one version as Markdown, from src/changelog.json: node scripts/release-notes.mjs 1.15.0 notes.md
+// Writes the notes of one version as Markdown, from src/changelog.json: node scripts/release-notes.mjs 1.1.0 notes.md
 import { readFileSync, writeFileSync } from "node:fs";
 
 const [version, out] = process.argv.slice(2);
