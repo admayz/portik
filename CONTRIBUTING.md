@@ -35,6 +35,7 @@ To try a release build, run `bun run tauri build --no-bundle`. The exe is `src-t
 - Say what changed and why, and which Windows version and monitor setup you tested on.
 - Test on a real build. Many things, like the dock, the taskbar and the tray flyout, behave differently in a dev server than in the real app.
 - If you add or change a `portik-*` setting, document it in [SETTINGS.md](SETTINGS.md) in the same pull request.
+- If you add, change or remove a feature, update [README.md](README.md), [README.en.md](README.en.md) and the in-app guide (`src/settings/guide.ts`) in the same pull request.
 - User-facing text goes in `src/locales/en.json`. Add the same keys to the other languages if you can; missing keys fall back to English.
 - Keep code comments to a minimum. Match the style of the code around your change.
 - Do not commit generated files, build output or your own settings.

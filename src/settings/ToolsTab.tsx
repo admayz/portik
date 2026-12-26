@@ -28,7 +28,7 @@ export const TOOLS: Tool[] = [
   { name: "Seçili yazıyı çevir", desc: "Her programda seç, çevir", key: "portik-selection-hotkey", keys: "Alt+Shift+D", icon: TextSelect, color: "#fbbf24" },
 ];
 
-function useCustomKeys() {
+export function useCustomKeys() {
   const [custom, setCustom] = useState<Record<string, string>>(() =>
     Object.fromEntries(TOOLS.flatMap((tool) => (tool.key ? [[tool.key, localStorage.getItem(tool.key) || ""]] : []))),
   );

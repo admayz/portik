@@ -7,12 +7,13 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Settings, Palette, PanelTop, Monitor, Layers, Info, Bug, LayoutGrid, MessageCircle, Keyboard } from "lucide-react";
+import { Settings, Palette, PanelTop, Monitor, Layers, Info, Bug, LayoutGrid, MessageCircle, Keyboard, BookOpen } from "lucide-react";
 import { WindowControls } from "./components/WindowControls";
 import {
   useSettings,
   ToolsTab,
   ShortcutsTab,
+  GuideTab,
   AskModel,
   GeneralTab,
   AppearanceTab,
@@ -34,6 +35,7 @@ const appWindow = getCurrentWebviewWindow();
 
 const TABS: { id: SettingsTab; labelKey: string; icon: typeof Settings; color: string; desc: string; group?: string }[] = [
   { id: "tools", labelKey: "tabs.tools", icon: LayoutGrid, color: "#5b8cff", desc: "İndirme, ekran, çeviri ve diğer araçlar", group: "Portik" },
+  { id: "guide", labelKey: "tabs.guide", icon: BookOpen, color: "#fb923c", desc: "Portik'in yapabildiği her şey, ayrıntısıyla" },
   { id: "ask", labelKey: "tabs.ask", icon: MessageCircle, color: "#818cf8", desc: "Çentikteki soru ve çeviri modeli" },
   { id: "shortcuts", labelKey: "tabs.shortcuts", icon: Keyboard, color: "#2dd4bf", desc: "Tıkla, yeni tuşlara bas" },
   { id: "general", labelKey: "tabs.general", icon: Settings, color: "#94a3b8", desc: "Başlangıç, dil, saat ve bellek", group: "Uygulama" },
@@ -160,6 +162,7 @@ function SettingsApp() {
             </header>
           ))}
           {!query.trim() && activeTab === "tools" && <ToolsTab />}
+          {!query.trim() && activeTab === "guide" && <GuideTab />}
           {!query.trim() && activeTab === "ask" && <AskModel />}
           {!query.trim() && activeTab === "shortcuts" && <ShortcutsTab />}
           {!query.trim() && activeTab === "general" && (
