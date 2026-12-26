@@ -2,7 +2,7 @@
 # Posts the result of .github/workflows/review.yml as one comment, and fails when the pull request must not be merged
 set -euo pipefail
 
-if ! jq -e '(.summary | type == "string") and (.findings | type == "array")' <<<"${RESULT:-}" >/dev/null 2>&1; then
+if ! jq -e '(.summary | type == "string") and (.findings | type == "array") and (.complete | type == "boolean")' <<<"${RESULT:-}" >/dev/null 2>&1; then
   echo "::error::Claude did not review this pull request. Check the CLAUDE_CODE_OAUTH_TOKEN secret and the usage limit, then re-run this job."
   exit 1
 fi
@@ -13,6 +13,7 @@ blocking=$(jq '[.findings[] | select(.severity != "minor")] | length' <<<"$RESUL
 body=$(jq -r --arg marker "$marker" --arg sha "${SHA:0:7}" '
   def list($title): if length > 0 then "\n### \($title)\n" + (map("- `\(.file):\(.line)` \(.problem)") | join("\n")) + "\n" else "" end;
   "\($marker)\n## Claude review of \($sha)\n\n\(.summary)\n"
+  + (if .complete then "" else "\n**Not everything was read, so this check fails.** Re-run it, or split the pull request.\n" end)
   + ([.findings[] | select(.severity != "minor")] | list("Blocking"))
   + ([.findings[] | select(.severity == "minor")] | list("Minor"))
 ' <<<"$RESULT")
@@ -27,5 +28,10 @@ fi
 
 if [ "$blocking" -gt 0 ]; then
   echo "::error::Claude found $blocking blocking problem(s). See the comment on the pull request."
+  exit 1
+fi
+
+if [ "$(jq .complete <<<"$RESULT")" != true ]; then
+  echo "::error::Claude did not read the whole change. Re-run this job, or split the pull request."
   exit 1
 fi
