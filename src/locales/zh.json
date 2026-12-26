@@ -453,6 +453,8 @@
   "widgets.weather": "天气",
   "widgets.battery": "电池",
   "widgets.bluetooth": "蓝牙设备电量",
+  "widgets.keyboard": "键盘语言",
+  "widgets.keyboard.tip": "当前键盘语言",
   "widgets.cpu": "CPU",
   "widgets.ram": "内存",
   "widgets.disk": "磁盘",

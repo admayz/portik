@@ -453,6 +453,8 @@
   "widgets.weather": "Wetter",
   "widgets.battery": "Akku",
   "widgets.bluetooth": "Bluetooth-Akku",
+  "widgets.keyboard": "Tastatursprache",
+  "widgets.keyboard.tip": "Aktuelle Tastatursprache",
   "widgets.cpu": "CPU",
   "widgets.ram": "RAM",
   "widgets.disk": "Disk",

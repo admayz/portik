@@ -453,6 +453,8 @@
   "widgets.weather": "الطقس",
   "widgets.battery": "البطارية",
   "widgets.bluetooth": "بطارية Bluetooth",
+  "widgets.keyboard": "لغة لوحة المفاتيح",
+  "widgets.keyboard.tip": "لغة لوحة المفاتيح الحالية",
   "widgets.cpu": "المعالج",
   "widgets.ram": "الذاكرة",
   "widgets.disk": "القرص",

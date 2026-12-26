@@ -261,6 +261,7 @@ fn main() {
             get_disk_space,
             get_network_speed,
             get_ping_ms,
+            crate::keyboard_language::get_keyboard_language,
             get_running_processes,
             kill_process,
             export_settings,
