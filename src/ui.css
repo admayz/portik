@@ -146,6 +146,7 @@ html .t-net, html .b-gear, html .r-vol { --tool: #38bdf8; }
 html .t-dock, html .b-power { --tool: #34d399; }
 html .t-bt, html .b-tray { --tool: #818cf8; }
 html .t-notch, html .b-dnd { --tool: #a78bfa; }
+html .b-night { --tool: #fb923c; }
 html .b-bell, html .r-sun { --tool: #fbbf24; }
 html .b-restart { --tool: #f87171; }
 html .cc-pill-tile, html .cc-pill-tile.active { position: relative; border-radius: var(--ui-r); background: var(--ui-fill); border: 1px solid var(--ui-line); }
