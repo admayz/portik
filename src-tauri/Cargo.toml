@@ -40,7 +40,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 rrule = "0.14"
 chrono-tz = "0.10"
 qrcode = { version = "0.14", default-features = false }
-rqrr = { version = "0.9", default-features = false }
+rqrr = { version = "0.11", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 windows-core = "0.61"
