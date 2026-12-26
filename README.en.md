@@ -25,7 +25,7 @@
 
 | Shortcut | What it does |
 | --- | --- |
-| `Shift` + `Alt` + `Space` | Quick search (`Alt` + `Space` too, when free) |
+| `Alt` + `Space` | Quick search (`Shift` + `Alt` + `Space` when another program has it) |
 | `Alt` + `"` (the key left of 1) | Clipboard history |
 | `Alt` + `Shift` + `S` or `PrtSc` | Screenshot |
 | `Alt` + `Shift` + `V` | Screen recording (again to stop) |

@@ -3047,6 +3047,27 @@ fn kill_elevated(pid: u32) -> bool {
     (result.0 as isize) > 32
 }
 
+/// The dock names the main window on its own and again among all of them. A second close request answers the
+/// "save?" box the first one opened, so every window is listed once.
+fn each_once(first: isize, rest: Vec<isize>) -> Vec<isize> {
+    let mut handles = vec![first];
+    for h in rest {
+        if !handles.contains(&h) {
+            handles.push(h);
+        }
+    }
+    handles
+}
+
+#[cfg(test)]
+mod end_task_tests {
+    #[test]
+    fn asks_every_window_once() {
+        assert_eq!(super::each_once(7, vec![5, 7, 5, 9]), [7, 5, 9]);
+        assert_eq!(super::each_once(7, vec![]), [7]);
+    }
+}
+
 #[tauri::command]
 pub async fn end_task(hwnd: isize, all_hwnds: Option<Vec<isize>>) {
     use std::os::windows::process::CommandExt;
@@ -3124,8 +3145,7 @@ pub async fn end_task(hwnd: isize, all_hwnds: Option<Vec<isize>>) {
     }
 
     tauri::async_runtime::spawn_blocking(move || unsafe {
-        let mut handles = vec![hwnd];
-        handles.extend(all_hwnds.unwrap_or_default());
+        let handles = each_once(hwnd, all_hwnds.unwrap_or_default());
 
         let own_pid = std::process::id();
         let mut by_pid: std::collections::BTreeMap<u32, Vec<isize>> = std::collections::BTreeMap::new();

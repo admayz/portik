@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Activity, Camera, ClipboardList, Download, Languages, MessageCircle, Pipette, Search, TextSelect, Video, Wrench } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -24,7 +24,7 @@ export const TOOLS: Tool[] = [
   { name: "Sor", desc: "OpenCode ile konuş", key: "portik-ask-hotkey", keys: "Alt+Shift+A", icon: MessageCircle, color: "#818cf8", run: () => invoke("notch_ask", { tab: "ask" }) },
   { name: "Sistem asistanı", desc: "Kullanım, bellek, paylaşımlar", icon: Activity, color: "#22d3ee", run: () => invoke("open_assistant_window") },
   { name: "Araç kutusu", desc: "JSON, portlar, pencere düzeni", icon: Wrench, color: "#94a3b8", run: () => invoke("open_devtools_window") },
-  { name: "Hızlı arama", desc: "Uygulama, hesap, birim ara", key: "portik-search-hotkey", keys: "Shift+Alt+Space", icon: Search, color: "#38bdf8" },
+  { name: "Hızlı arama", desc: "Uygulama, hesap, birim ara", key: "portik-search-hotkey", keys: "Alt+Space", icon: Search, color: "#38bdf8" },
   { name: "Seçili yazıyı çevir", desc: "Her programda seç, çevir", key: "portik-selection-hotkey", keys: "Alt+Shift+D", icon: TextSelect, color: "#fbbf24" },
 ];
 
@@ -42,6 +42,15 @@ function useCustomKeys() {
 
 export function ShortcutsTab() {
   const [custom, commit] = useCustomKeys();
+  // Alt+Space can belong to another launcher; Portik then takes Shift+Alt+Space, so ask which one it got.
+  const [searchKeys, setSearchKeys] = useState<string | null>(null);
+  const ownSearch = custom["portik-search-hotkey"];
+  useEffect(() => {
+    const ask = () => invoke<string>("search_shortcut").then(setSearchKeys).catch(() => {});
+    ask();
+    const later = setTimeout(ask, 500); // a shortcut just cleared here is registered a moment later
+    return () => clearTimeout(later);
+  }, [ownSearch]);
   return (
     <div className="key-list">
       {TOOLS.filter((tool) => tool.key).map(({ name, desc, key, keys, icon: Icon, color }) => (
@@ -51,7 +60,7 @@ export function ShortcutsTab() {
             <span className="tool-name">{name}</span>
             <span className="tool-desc">{desc}</span>
           </span>
-          <ShortcutRecorder value={custom[key!]} fallback={keys} onCommit={(v) => commit(key!, v)} />
+          <ShortcutRecorder value={custom[key!]} fallback={key === "portik-search-hotkey" ? searchKeys ?? keys : keys} onCommit={(v) => commit(key!, v)} />
         </div>
       ))}
     </div>

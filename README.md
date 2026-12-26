@@ -25,7 +25,7 @@
 
 | Kısayol | Ne yapar |
 | --- | --- |
-| `Shift` + `Alt` + `Boşluk` | Hızlı arama (`Alt` + `Boşluk` boştaysa o da olur) |
+| `Alt` + `Boşluk` | Hızlı arama (başka bir program kullanıyorsa `Shift` + `Alt` + `Boşluk`) |
 | `Alt` + `"` (1'in solundaki tuş) | Pano geçmişi |
 | `Alt` + `Shift` + `S` veya `PrtSc` | Ekran görüntüsü |
 | `Alt` + `Shift` + `V` | Ekran kaydı (tekrar basınca durur) |

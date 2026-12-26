@@ -2405,7 +2405,51 @@ pub async fn downloads_grab(input: String) -> Result<Vec<Value>, String> {
     .await
 }
 
-/// "pause", "resume" or "remove" (the file stays on disk).
+/// What the engine keeps beside a download it has not finished: the half file and its notes.
+fn partial_files(path: &str) -> Vec<PathBuf> {
+    if !std::path::Path::new(path).is_absolute() {
+        return Vec::new(); // no name yet
+    }
+    vec![PathBuf::from(format!("{path}.mdm.part")), PathBuf::from(format!("{path}.mdm.json"))]
+}
+
+/// Where a download is being written, if it has not finished.
+fn unfinished_paths(status: &Value) -> Vec<String> {
+    if status["status"].as_str().is_none_or(|s| s == "complete") {
+        return Vec::new();
+    }
+    status["files"].as_array().into_iter().flatten().filter_map(|f| f["path"].as_str()).map(String::from).collect()
+}
+
+/// Deletes the half files of a download just taken off the list, unless another one on it writes to the same place.
+/// The engine can hold them a moment longer, hence the tries.
+fn delete_partials(secret: &str, mut paths: Vec<String>) {
+    if paths.is_empty() {
+        return;
+    }
+    let keys = json!(["files"]);
+    for (method, params) in [
+        ("aria2.tellActive", vec![keys.clone()]),
+        ("aria2.tellWaiting", vec![json!(0), json!(1000), keys.clone()]),
+        ("aria2.tellStopped", vec![json!(0), json!(1000), keys]),
+    ] {
+        let Ok(list) = call(secret, method, params) else { return };
+        for f in list.as_array().into_iter().flatten().flat_map(|d| d["files"].as_array().into_iter().flatten()) {
+            paths.retain(|p| f["path"].as_str() != Some(p));
+        }
+    }
+    let mut left: Vec<PathBuf> = paths.iter().flat_map(|p| partial_files(p)).collect();
+    for _ in 0..10 {
+        left.retain(|p| p.exists() && std::fs::remove_file(p).is_err());
+        if left.is_empty() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    crate::diagnostics::log(&format!("downloads: could not delete {} half file(s)", left.len()));
+}
+
+/// "pause", "resume" or "remove" (a finished file stays on disk, a half one goes).
 #[tauri::command]
 pub async fn downloads_action(app: AppHandle, gid: String, action: String) -> Result<(), String> {
     blocking(move || {
@@ -2440,7 +2484,11 @@ pub async fn downloads_action(app: AppHandle, gid: String, action: String) -> Re
             "remove" => {
                 let _ = call(&secret, "aria2.remove", id.clone()); // fails for one already finished, which is fine
                 std::thread::sleep(Duration::from_millis(200));
-                call(&secret, "aria2.removeDownloadResult", id)?
+                // Asked only now, so one that finished in the meantime counts as finished.
+                let half = call(&secret, "aria2.tellStatus", vec![id[0].clone(), json!(["status", "files"])]).map(|s| unfinished_paths(&s)).unwrap_or_default();
+                let gone = call(&secret, "aria2.removeDownloadResult", id)?;
+                delete_partials(&secret, half);
+                gone
             }
             _ => return Err("bilinmeyen işlem".into()),
         };
@@ -2521,6 +2569,16 @@ fn pairing_from(text: &str) -> Option<Pairing> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_half_files_go_with_a_removed_download() {
+        let files = serde_json::json!([{ "path": r"C:\d\film.mkv" }, { "path": "" }]);
+        let paths = |status: &str| super::unfinished_paths(&serde_json::json!({ "status": status, "files": files }));
+        assert!(paths("complete").is_empty());
+        assert!(super::unfinished_paths(&serde_json::json!({})).is_empty());
+        let half: Vec<_> = paths("removed").iter().flat_map(|p| super::partial_files(p)).collect();
+        assert_eq!(half, [std::path::PathBuf::from(r"C:\d\film.mkv.mdm.part"), std::path::PathBuf::from(r"C:\d\film.mkv.mdm.json")]);
+    }
+
     #[test]
     fn sorts_rules_and_totals() {
         assert_eq!(super::category_of("a.MKV"), Some("Video"));

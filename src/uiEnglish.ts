@@ -577,6 +577,7 @@ Devam et ~ Resume
 Şimdi başlat ~ Start now
 Durdur ~ Stop
 Listeden kaldır (dosya silinmez) ~ Remove from list (the file stays)
+İptal et (yarım dosya silinir) ~ Cancel (the half file is deleted)
 Kaldır ~ Remove
 Boşluk ~ Space
 Menü ~ Menu
