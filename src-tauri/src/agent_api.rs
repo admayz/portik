@@ -389,8 +389,11 @@ pub fn set_hooks(enable: bool) {
 }
 
 pub fn start(app: AppHandle) {
-    let enabled = crate::utils::get_setting_str(&app, SETTING).as_deref() == Some("true");
-    std::thread::spawn(move || set_hooks(enabled));
+    let enabled = crate::utils::setting_flag(SETTING);
+    // An empty cache means settings.json is missing or could not be read: leave the hooks as they are.
+    if crate::utils::settings_loaded() {
+        std::thread::spawn(move || set_hooks(enabled));
+    }
     if !enabled {
         return;
     }
