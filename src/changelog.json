@@ -4,12 +4,12 @@
     "date": "2026-12-26",
     "tr": {
       "added": [
+        "Dock artık hep geniş ve yüzen çubuk; kenara bitişik küçük dock kaldırıldı. Yeni kurulum grafit temayla açılıyor.",
         "Otomatik güncelleme: Hakkında sayfasından açarsan Portik yeni sürümü kendisi kurar.",
         "Yenilikler sayfası: her güncellemeden sonra nelerin değiştiğini burada görürsün.",
         "Rehber: Ayarlar'da bütün özelliklerin ayrıntılı anlatımı, arama kutusuyla.",
         "Çentikteki sayfalar nokta yerine kendi simgesiyle görünüyor.",
-        "Yüzdeler, hızlar ve süreler her yerde seçtiğin dile göre yazılıyor.",
-        "Dock artık hep geniş ve yüzen çubuk; kenara bitişik küçük dock kaldırıldı. Yeni kurulum grafit temayla açılıyor."
+        "Yüzdeler, hızlar ve süreler her yerde seçtiğin dile göre yazılıyor."
       ],
       "fixed": [
         "Alttaki bir simgeye tıklayınca çentik kısalıp kapanıyordu, artık açık kalıyor.",
@@ -21,12 +21,12 @@
     },
     "en": {
       "added": [
+        "The dock is now always the wide floating bar; the small one joined to the screen edge is gone. A new install starts with the graphite theme.",
         "Automatic updates: turn them on in About and Portik installs new versions by itself.",
         "What's New page: see here what changed after every update.",
         "Guide: every feature explained in detail in Settings, with a search box.",
         "Pages in the notch show their own icon instead of a dot.",
-        "Percentages, speeds and lengths of time follow your language everywhere.",
-        "The dock is now always the wide floating bar; the small one joined to the screen edge is gone. A new install starts with the graphite theme."
+        "Percentages, speeds and lengths of time follow your language everywhere."
       ],
       "fixed": [
         "Clicking an icon at the bottom could shrink the notch and close it. It now stays open.",
