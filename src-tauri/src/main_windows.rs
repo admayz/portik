@@ -202,8 +202,6 @@ fn main() {
             connections::bluetooth_devices,
             connections::bluetooth_unpair,
             crate::bluetooth_audio::bluetooth_set_connected,
-            crate::night_light::get_night_light,
-            crate::night_light::set_night_light,
             focus_window,
             bring_window_forward,
             focus_app_windows,

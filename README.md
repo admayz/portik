@@ -75,7 +75,7 @@ Diğer sayfalar: **Özet**, **Raf** ve **Bildirimler**; hepsi aşağıda.
 </tr>
 </table>
 
-- **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, gece ışığı, pil tasarrufu, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları: pilleri görünür, tıklayınca kulaklık ya da hoparlör bağlanır, **Bağlantıyı kes** ayırır. Fare ve klavye gibi cihazlar kendiliğinden bağlanır; her cihaz pilini bildirmez. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
+- **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, pil tasarrufu, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları: pilleri görünür, tıklayınca kulaklık ya da hoparlör bağlanır, **Bağlantıyı kes** ayırır. Fare ve klavye gibi cihazlar kendiliğinden bağlanır; her cihaz pilini bildirmez. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
 - **Özet:** saat, hava durumu, pil, 48 saat içindeki sıradaki etkinlik ve hemen yazılabilen bir **hızlı not**.
 - **Sistem:** CPU, ekran kartı, RAM ve ağ, küçük grafikleriyle. NVIDIA kartlarda sıcaklık ve ekran belleği de görünür.
 - **Müzik:** oynat, geç, sar; birden çok kaynaktan birini seç; oynatıcının penceresini aç. Kapağa tıklayınca büyük ve küçük düzen arasında geçer. Müzik başlayınca sayfa kendiliğinden öne gelir, durunca eskisine döner. Şarkı sözleri çalan satırla akar; altında Türkçe çevirisi gösterilebilir.
@@ -147,7 +147,6 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 - **Birim:** `10 km mil`, `100 c f`, `5 gb mb`. Uzunluk (mm, cm, m, km, mil, ft, in), ağırlık (g, kg, ton, lb, oz), hacim (ml, l, gal), veri (kb, mb, gb, tb), hız (km/h, mph), sıcaklık (c, f, k).
 - **Kur:** `100 dolar`, `50 euro usd`, `1000 tl`. Dolar, euro, lira, sterlin, yen, frank, ruble. Hedef yazılmazsa liraya, lira ise dolara çevrilir. Kurlar 6 saat saklanır.
 - **Zamanlayıcı ve hatırlatıcı:** `10 dk çay`, `1 saat 30 dk mola`, `17:30 toplantı`. En çok 7 gün; geçmiş saat yarına kurulur; Portik kapanıp açılsa da sürer. Görmek ve iptal etmek için `zamanlayıcı` yazın.
-- **Hızlı komutlar:** `ses 30`, `parlaklık 60`, çalan bir uygulama için `spotify 20`; `wifi kapat`, `bluetooth aç`, `gece ışığı aç`.
 - **Hazır metinler:** yazıyı kopyalayıp `+adres` ile saklayın, `adres` yazıp `Enter` ile yapıştırın, `-adres` ile silin. Metin başına 5000 harf; ayar yedeğine de girer.
 - **Pano geçmişi:** en az 3 harf yazınca geçmişte de arar, seçileni yapıştırır.
 - **QR kod:** `qr` ve ardından yazı ya da bağlantı.

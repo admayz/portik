@@ -73,9 +73,7 @@ import { BellRing, Headphones,
   Bell,
   RotateCw,
   BatteryCharging,
-  Sunset,
 } from "lucide-react";
-import { isLinux } from "./platform";
 import { setVisibleInterval } from "./hooks/visibleInterval";
 import { LISTENING, SONG_APP } from "./components/songId";
 import { weeklyNotice } from "./weekly";
@@ -456,7 +454,6 @@ function App() {
   const [lanStatus, setLanStatus] = useState<{ present: boolean; connected: boolean; name: string } | null>(null);
   const showLan = !settingsLegacyMode && !!lanStatus?.connected && !(wifiStatus?.enabled && wifiStatus.connected);
   const [batterySaverEnabled, setBatterySaverEnabled] = useState(false);
-  const [nightLight, setNightLight] = useState(false);
   const [currentBrightness, setCurrentBrightness] = useState(50);
 
   // System metrics for status widgets
@@ -1795,12 +1792,6 @@ function App() {
   const bluetoothWidget = [...statusWidgets.left, ...statusWidgets.right].includes("bluetooth");
   const bluetoothBatteries = useBluetoothBatteries(isNotchWindow && bluetoothWidget, isHovered);
 
-  // Night light can also be changed in Windows, so it is read each time the Control Center opens.
-  const controlCenterOpen = isHovered && portikMode === 'command-center';
-  useEffect(() => {
-    if (controlCenterOpen && !isLinux) invoke<boolean>("get_night_light").then(setNightLight).catch(() => { });
-  }, [controlCenterOpen]);
-
   const pingActive = isHovered && (statusWidgets.left.includes("ping") || statusWidgets.right.includes("ping"));
   useEffect(() => {
     if (!pingActive) return;
@@ -3137,19 +3128,6 @@ function App() {
                       >
                         <MoonIcon />
                       </button>
-                      {!isLinux && <button
-                        className={`cc-circular-btn b-night ${nightLight ? 'active' : ''}`}
-                        style={ccStyle("buttons", "night-light")}
-                        {...tip(t("cc.layout.night-light"))}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const on = !nightLight;
-                          setNightLight(on);
-                          invoke("set_night_light", { on }).catch(() => setNightLight(!on));
-                        }}
-                      >
-                        <Sunset size={16} strokeWidth={2} />
-                      </button>}
                       <button
                         className={`cc-circular-btn b-power ${batterySaverEnabled ? 'active' : ''}`}
                         style={ccStyle("buttons", "battery-saver")}
