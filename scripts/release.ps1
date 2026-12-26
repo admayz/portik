@@ -139,9 +139,14 @@ git merge-base --is-ancestor HEAD origin/main
 if ($LASTEXITCODE -ne 0) { throw "This commit is not on main yet. Merge it with a pull request first." }
 
 $ErrorActionPreference = "Continue"
-gh release view $tag --repo $repo *> $null
+$draft = gh release view $tag --repo $repo --json isDraft --jq .isDraft 2>$null
 $exists = $LASTEXITCODE -eq 0
 $ErrorActionPreference = "Stop"
+if ($exists -and $draft -eq "true") {
+    # Left by a run that stopped halfway, maybe from an older commit: start it again
+    Invoke-Step "Removing the unfinished draft of $tag" { gh release delete $tag --repo $repo --yes }
+    $exists = $false
+}
 if ($exists) {
     Invoke-Step "Release $tag already exists, replacing its assets" { gh release upload $tag --repo $repo --clobber @assets }
 } else {
