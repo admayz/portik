@@ -90,6 +90,7 @@ export const KEYWORDS: Record<string, string> = {
   "about.export": "backup save file",
   "about.import": "restore load file backup",
   "about.autoUpdate": "upgrade version",
+  "about.update.check": "upgrade version",
   "about.whatsNew": "changelog release notes",
   "about.logs": "debug folder",
 };
