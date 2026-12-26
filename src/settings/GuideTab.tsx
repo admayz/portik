@@ -6,7 +6,7 @@ import {
 import { uiLanguage, useT } from "../i18n";
 import { english } from "../uiEnglish";
 import { GUIDE, searchGuide } from "./guide";
-import { TOOLS, useCustomKeys } from "./ToolsTab";
+import { TOOLS, useBuiltInKeys, useCustomKeys } from "./ToolsTab";
 
 const LOOK: Record<string, [icon: typeof Search, color: string]> = {
   start: [BookOpen, "#5b8cff"],
@@ -40,6 +40,7 @@ export function GuideTab() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [custom] = useCustomKeys();
+  const builtIn = useBuiltInKeys(custom);
   const topics = useMemo(() => searchGuide(query, lang), [query, lang]);
   const searching = topics !== GUIDE;
 
@@ -73,10 +74,11 @@ export function GuideTab() {
               <div className="guide-body">
                 {keys?.map((key) => {
                   const tool = TOOLS.find((x) => x.key === key)!;
-                  return (
+                  const pressed = custom[key] || builtIn(tool);
+                  return pressed && (
                     <p key={key} className="guide-keys">
                       <span>{lang ? english(tool.name) : tool.name}</span>
-                      <kbd>{custom[key] || tool.keys}</kbd>
+                      <kbd>{pressed}</kbd>
                     </p>
                   );
                 })}
