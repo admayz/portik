@@ -290,8 +290,19 @@ pub async fn sync_appbar(app: AppHandle) {
     sync_overlays(&app);
 }
 
+/// One mode change is asked for from several places at once. True only for the last request, so it is applied once.
+async fn is_last_request(requests: &std::sync::atomic::AtomicU64) -> bool {
+    let mine = requests.fetch_add(1, Ordering::SeqCst) + 1;
+    tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+    requests.load(Ordering::SeqCst) == mine
+}
+
 #[tauri::command]
 pub async fn change_dock_mode(app: AppHandle) {
+    static REQUESTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    if !is_last_request(&REQUESTS).await {
+        return;
+    }
     // A disabled dock keeps the mode in settings (init_dock applies it on re-enable),
     // just don't show it now.
     let enabled = get_setting_str(&app, "portik-dock-enabled").unwrap_or_else(|| "true".to_string());
@@ -390,6 +401,10 @@ async fn change_dock_mode_for_window(app: &AppHandle, dock_win: tauri::WebviewWi
 
 #[tauri::command]
 pub async fn change_notch_mode(app: AppHandle) {
+    static REQUESTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    if !is_last_request(&REQUESTS).await {
+        return;
+    }
     wait_for_splash().await;
     let labels: Vec<String> = app.webview_windows().keys()
         .filter(|l| crate::state::is_notch_label(l))
