@@ -157,13 +157,17 @@ if (screen) {
   let turned = 0;
 
   const start = () => {
-    const swap = (cls) => (m) => { if (m.ready) screen.querySelector(cls)?.remove(); hear(m); };
+    const swap = (cls) => (m, el) => {
+      if (m.ready) screen.querySelector(cls)?.remove();
+      if (m.ready && small && el === dock) tell(dock, { unwidget: "t" }); // the weather widget the sample data starts with
+      hear(m);
+    };
     notch = frame(glass, "index", W, 420, { page: 1, trap: 1 }, (m) => { if (m.turn) turned = Date.now(); swap(".on-notch")(m); });
     notch.className = "f-notch";
     // On a phone the middle of the dock shows, with the apps in it.
     dock = frame(glass, "dock", 1460, small ? 420 : 600, { trap: 1 }, swap(".on-dock"));
     dock.className = "f-dock";
-    if (small) return tell(dock, { unwidget: "t" }); // no room for widgets at first
+    if (small) return; // no room for widgets at first
     place({ id: "t", kind: "weather", page: 0, w: 320, h: 200 }, 40, 280);
     place({ id: "todo", kind: "todo", page: 0, w: 230, h: 200 }, 1180, 280);
   };
