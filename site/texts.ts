@@ -94,9 +94,7 @@ export const T = {
   project: ["Proje", "Project"],
   code: ["Kaynak kod", "Source code"],
   releases: ["Bütün sürümler", "All versions"],
-  sample: ["Bu sayfadaki şarkı, dosya ve sayılar örnektir.", "The songs, files and numbers on this page are examples."],
   licence: ["GPLv3 lisansı", "GPLv3 licence"],
-  credit: ["Nectar'ın değiştirilmiş bir sürümüdür; Nectar da Bloom'dan türemiştir.", "A modified version of Nectar, which comes from Bloom."],
   report: ["Sorun bildir", "Report a problem"],
 
   featuresTitle: ["Portik'in tüm özellikleri", "Everything Portik can do"],

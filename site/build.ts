@@ -109,7 +109,6 @@ ${body}
 <a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a></div>
 <nav aria-label="Portik"><h2>Portik</h2><a href="${ALL[lang]}">${t("features")}</a><a href="${HOME[lang]}#news">${t("news")}</a><a href="${HOME[lang]}#download">${t("install")}</a><a href="${esc(portable.browser_download_url)}">${t("portable")}</a></nav>
 <nav aria-label="${t("project")}"><h2>${t("project")}</h2><a href="${GITHUB}">${t("code")}</a><a href="${GITHUB}/releases">${t("releases")}</a><a href="${GITHUB}/issues">${t("report")}</a><a href="${GITHUB}/blob/main/LICENSE">${t("licence")}</a></nav>
-<p class="fine">${t("credit")} ${t("sample")}</p>
 </div></footer>
 <script src="site.js"></script>
 </body>
