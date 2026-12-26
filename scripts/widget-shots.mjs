@@ -7,7 +7,7 @@
  */
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { createServer } from "vite";
+import { build, preview } from "vite";
 
 const OUT = "widget-shots";
 const MARGIN = 10; // widgets.rs opens the window this much larger than the card, on every side
@@ -121,8 +121,10 @@ function findFaults() {
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
-const server = await createServer({ server: { port: 0, strictPort: false, watch: null }, logLevel: "error" });
-await server.listen();
+// The built pages, as the app ships them: the dev server sends every module on its own, and a page can hang on one
+const site = { build: { outDir: "node_modules/.widget-shots", emptyOutDir: true }, logLevel: "error" };
+await build(site);
+const server = await preview({ ...site, preview: { port: 0, strictPort: false } });
 const origin = `http://localhost:${server.httpServer.address().port}`;
 const browser = await chromium.launch(process.env.PORTIK_BROWSER ? { executablePath: process.env.PORTIK_BROWSER } : { channel: process.platform === "win32" ? "msedge" : "chrome" });
 
@@ -134,8 +136,9 @@ async function worker() {
     const { kind, language, name, w, h } = job;
     const context = await browser.newContext({ viewport: { width: w + MARGIN * 2, height: h + MARGIN * 2 }, deviceScaleFactor: 2, locale: language });
     const page = await context.newPage();
-    const errors = [];
+    const errors = [], unloaded = [];
     page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("requestfailed", (r) => unloaded.push(`${r.url()} ${r.failure()?.errorText}`));
     await page.clock.setFixedTime(NOW);
     await page.addInitScript(fakeTauri, { answers: ANSWERS, language });
     await page.route((url) => url.origin !== origin, (route) => {
@@ -145,7 +148,9 @@ async function worker() {
     });
     await page.goto(`${origin}/widget.html?kind=${kind}&id=t&w=${w}&h=${h}`);
     await page.addStyleTag({ content: FONT + "html { background: #31405e !important; } * { transition: none !important; animation: none !important; }" });
-    await page.waitForSelector(".w-card");
+    await page.waitForSelector(".w-card").catch((e) => {
+      throw new Error(`${kind} ${name} (${language}) did not open\n  ${[...errors, ...unloaded].join("\n  ")}`, { cause: e });
+    });
     await page.waitForTimeout(kind === "system" ? 6500 : 700); // the graphs need a second reading
     const faults = [...(await page.evaluate(findFaults)), ...errors];
     await page.screenshot({ path: `${OUT}/${kind}-${name}-${language}.png` });
