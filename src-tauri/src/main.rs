@@ -6,6 +6,7 @@
 mod types;
 #[cfg(windows)]
 mod game_mode;
+#[cfg(windows)] mod game_boost;
 mod caldav;
 mod calendar_sync;
 mod local_calendar;

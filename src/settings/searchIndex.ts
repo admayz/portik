@@ -11,7 +11,7 @@ const group = (tab: SettingsTab, keys: string[]): SearchEntry[] => keys.map((key
 export const SEARCH_ENTRIES: SearchEntry[] = [
   ...group("general", [
     "general.launchAtLogin", "general.updateIndicator", "general.language", "general.weekStart", "general.time24h",
-    "general.legacyMode", "general.ramSaver", "general.ramUltra", "general.gameMode", "general.lowBattery", "general.restart", "general.quit",
+    "general.legacyMode", "general.ramSaver", "general.ramUltra", "general.gameMode", "general.gameBoost", "general.lowBattery", "general.restart", "general.quit",
   ]),
   ...group("appearance", [
     "appearance.winter", "appearance.snow", "appearance.style", "appearance.mode", "appearance.presets", "appearance.accent", "appearance.accentColor",

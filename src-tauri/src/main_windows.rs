@@ -398,6 +398,7 @@ fn main() {
         .setup(|app| {
             startup::mark("setup started");
             crate::utils::init_settings_cache(app.handle());
+            crate::game_boost::restore(app.handle());
             hotkeys::start(app.handle().clone());
             init_taskbar_marker(app.handle());
             // Crash-recovery: if a previous session was force-killed while the native
@@ -594,12 +595,12 @@ fn main() {
         })
         .build(context())
         .expect("error while building tauri application");
-    app.run(|_, event| {
+    app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
             crate::diagnostics::clean_exit("event loop ended");
             set_taskbar_visibility(true, true);
             NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
-
+            crate::game_boost::restore(app);
         }
     });
 }
