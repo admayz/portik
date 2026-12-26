@@ -23,7 +23,7 @@ unsafe fn bluetooth_driver(enumerator: &IMMDeviceEnumerator, endpoint: &IMMDevic
     Some((path, driver.ok()?.Activate(CLSCTX_ALL, None).ok()?))
 }
 
-/// `Bluetooth#Bluetooth<radio>-41:42:36:29:8b:d8` to `414236298bd8`.
+/// `Bluetooth#Bluetooth<radio>-11:22:33:44:55:66` to `112233445566`.
 pub fn address_of(id: &str) -> Option<String> {
     let address = id.rsplit('-').next()?.replace(':', "").to_ascii_lowercase();
     is_address(&address).then_some(address)
