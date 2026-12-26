@@ -168,6 +168,9 @@ main > section:where(:not(.desktop)) > * { max-width: 1360px; margin-inline: aut
 .ask button:hover { background: var(--press); }
 
 /* The notch hangs from the panel's top edge; its pages are changed from a bar like the dock. */
+.peek { position: absolute; left: 50%; bottom: 84px; z-index: 40; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 32px); translate: -50%; padding: 8px 8px 8px 20px; border-radius: 26px; background: var(--raise); color: var(--ink); font-size: 16px; line-height: 1.35; box-shadow: 0 16px 36px -16px var(--shade); }
+.peek[hidden] { display: none; }
+.peek button { flex: none; min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--ink); color: var(--bg); font: inherit; font-weight: 500; }
 .screen::after, .stage::after { content: ""; position: absolute; inset: 0; z-index: 50; background: #000; opacity: var(--dim, 0); pointer-events: none; }
 .stage { height: clamp(520px, 46vw, 620px); }
 .hang { position: relative; display: grid; justify-items: center; width: min(820px, 94%); margin-inline: auto; }

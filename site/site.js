@@ -36,6 +36,7 @@ function frame(into, page, w, h, options, on) {
     if (m.share) {
       Object.assign(world, m.share);
       others(self, { share: m.share });
+      if (m.share.modes) modes();
       if (m.share.live) document.documentElement.style.setProperty("--dim", (100 - m.share.live.brightness) / 160); // the sample screens get darker
     }
     if (m.emit) others(self, { emit: m.emit });
@@ -43,6 +44,7 @@ function frame(into, page, w, h, options, on) {
     // The notch and dock are see-through around what they draw: there the click goes to what is behind them.
     if (m.parts) el.style.clipPath = `path("${m.parts.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}z`).join("")}")`;
     if (m.ready) el.classList.add("ready");
+    if (m.broken) { el.src = `${el.src.split("#")[0]}&again=1#${known()}`; return; }
     on(m, el);
   });
   return el;
@@ -109,7 +111,7 @@ const notice = (what) => {
   document.body.append(box);
   setTimeout(() => box.remove(), what.qr ? 15000 : 5000);
 };
-let tellNotch = () => {}, hear = () => {}, seen = false; // what the first screen does with a window's words, and whether it is in view
+let modes = () => {}, tellNotch = () => {}, hear = () => {}, seen = false; // what the first screen does with a window's words, and whether it is in view
 
 const SIZE = { search: [640, 420], clipboard: [420, 560], downloads: [820, 560], calendar: [980, 600], devtools: [900, 580], assistant: [900, 580], settings: [820, 580], "claude-usage": [760, 560] };
 
@@ -269,8 +271,26 @@ if (screen) {
     // At the edge of the screen a hidden notch or dock comes back.
     const y = e ? (e.clientY - box.top) / k : H / 2;
     near(notch, "notch-edge-hover", y < 8 || (!!edge["notch-edge-hover"] && y < 90));
-    near(dock, "dock-edge-hover", y > H - 8 || (!!edge["dock-edge-hover"] && y > H - 110));
+    near(dock, "dock-edge-hover", y > H - 60 || (!!edge["dock-edge-hover"] && y > H - 110));
   };
+  // In Peek mode the dock is out of sight, as on Windows. Here nobody should have to guess where it went.
+  const hint = document.createElement("p");
+  hint.className = "peek";
+  hint.hidden = true;
+  hint.append(say("Dock gizleniyor, imleç alt kenara gelince çıkar.", "The dock hides until the pointer reaches the bottom edge."));
+  const back = document.createElement("button");
+  back.type = "button";
+  back.textContent = say("Hep göster", "Always show");
+  hint.append(back);
+  screen.append(hint);
+  modes = () => { hint.hidden = world.modes?.dock !== "peek"; };
+  back.addEventListener("click", () => {
+    world.modes = { ...world.modes, dock: "fixed" };
+    settings["portik-dock-mode"] = "fixed";
+    others(null, { store: ["portik-dock-mode", "fixed"] });
+    others(null, { share: { modes: world.modes } });
+    modes();
+  });
   screen.addEventListener("pointermove", (e) => { if (notch) point(e); });
   screen.addEventListener("pointerleave", () => { if (notch) point(); });
   // Turning the wheel over the notch changes its page. It shrinks and grows under the pointer, so the page stays put around it too.

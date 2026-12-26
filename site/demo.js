@@ -752,6 +752,9 @@
       if (name === "index" || name === "dock") setInterval(outline, 120);
       setTimeout(() => { if (document.getElementById("root")?.children.length) say({ ready: true }); }, name === "index" || name === "dock" ? 900 : 250);
     }, 100);
+    // A part that broke leaves an empty window: the page starts it again.
+    let empty = 0;
+    if (!opt.now) setInterval(() => { empty = document.getElementById("root")?.children.length ? 0 : empty + 1; if (empty === 3) say({ broken: true }); }, 700);
     if (name === "index" || name === "widget") setInterval(() => me().playing && emit("audio-visualization", { frequencies: [0, 1, 2, 3, 4].map((i) => 0.3 + 0.7 * Math.abs(Math.sin(Date.now() / (260 + i * 70) + i))) }), 130);
   });
 })();
