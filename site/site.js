@@ -41,11 +41,13 @@ const SIZE = { search: [640, 420], clipboard: [420, 560], downloads: [820, 560],
 
 const screen = document.querySelector("[data-screen]");
 if (screen) {
-  const W = small ? 480 : 1460, H = small ? 680 : 790;
+  // It is drawn 1460 wide (480 on a phone) and scaled; as tall as its box asks.
+  const W = small ? 480 : 1460;
+  let H = small ? 680 : 790;
   const glass = document.createElement("div"), wins = screen.querySelector(".wins");
   glass.className = "glass";
   glass.style.width = `${W}px`;
-  glass.style.height = `${H}px`;
+  new ResizeObserver(() => { H = Math.round(screen.clientHeight * W / screen.clientWidth); glass.style.height = `${H}px`; }).observe(screen);
   wins.remove();
   screen.append(glass);
   glass.append(wins);
