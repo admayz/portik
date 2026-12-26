@@ -6,6 +6,7 @@
 
 Gerisi kendiliğinden olur: `main`'in testleri geçince Portik derlenir, imzalanır ve [Releases](https://github.com/admayz/portik/releases) sayfasında yayınlanır. Numara artmadıysa hiçbir şey yayınlanmaz. Otomatik güncellemesi açık olanlar sürümü yayından 24 saat sonra, Portik'in ilk açılışında alır.
 
+- **Tanıtım sitesi** (https://admayz.github.io/portik/) yayından sonra kendini yeniler: indirme düğmesi, özellik listesi ve sürüm notları son sürümden gelir. Sayfanın yazıları [site/texts.ts](../site/texts.ts) içinde; resimler `node scripts/site-shots.mjs` ile örnek verilerle yeniden çekilir.
 - **İlk sürüm** elle başlatılır: [Actions > Release](https://github.com/admayz/portik/actions/workflows/release.yml) sayfasında **Run workflow**. Yarıda kalan bir yayın da böyle yeniden başlatılır.
 - **Ön sürüm:** changelog kaydına `"prerelease": true` ekle. Yalnız "Ön sürümleri al" ayarı açık olanlara, 24 saat beklemeden gider.
 - **Deneme:** Run workflow'da `dry_run` işaretlenirse her şey derlenir, güncelleme kurucusu denenir, hiçbir şey yayınlanmaz.

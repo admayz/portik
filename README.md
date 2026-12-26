@@ -6,7 +6,7 @@
 
 **Windows için çentik ve dock. Pano geçmişi, hızlı arama, ekran görüntüsü ve kaydı, indirmeler, çeviri, "Sor", araç kutusu, widget'lar ve sistem asistanı tek uygulamada.**
 
-**Türkçe** · [English](README.en.md)
+**Türkçe** · [English](README.en.md) · [Web sitesi](https://admayz.github.io/portik/)
 
 <img src="docs/screenshots/desktop.jpg" width="860" alt="Portik: açık çentik ve dock" />
 
