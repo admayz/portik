@@ -13,6 +13,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GuideTopic } from "../src/settings/guide";
+import { scene } from "./scene";
 import { ASK, DOCK, KEYS, OPEN, PAGES, T, WINDOWS } from "./texts";
 
 const REPO = "admayz/portik", GITHUB = `https://github.com/${REPO}`, SITE = "https://admayz.github.io/portik/";
@@ -57,8 +58,6 @@ function img(name: string, lang: Lang, alt: string, more = 'loading="lazy"') {
   return `<img src="img/${file}" width="${Math.round(w / 2)}" height="${Math.round(h / 2)}" alt="${esc(alt)}" ${more}>`;
 }
 
-/** The arches of the logo, as the wallpaper behind the pictures. */
-const ARCHES = '<svg class="arches" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M250 620V560a470 470 0 0 1 940 0v60z"/><path d="M385 620V560a335 335 0 0 1 670 0v60z"/><path d="M520 620V560a200 200 0 0 1 400 0v60z"/></svg>';
 const icon = (d: string, cls = "") => `<svg${cls && ` class="${cls}"`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const SUN = icon("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4", "sun");
 const MOON = icon("M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z", "moon");
@@ -99,7 +98,7 @@ function page(lang: Lang, files: string[], title: string, body: string, home: bo
 </head>
 <body class="${home ? "home" : "inner"}">
 <a class="skip" href="#main">${t("skip")}</a>
-<header class="bar"><div>
+<header class="bar${home ? " over" : ""}"><div>
 <a class="name" href="${HOME[lang]}"><img src="logo.svg" width="32" height="32" alt="">Portik</a>
 <nav class="links">${links}</nav>
 <a class="lang" href="${files[1 - lang]}" hreflang="${other}" lang="${other}" title="${t("other")}">${other.toUpperCase()}</a>
@@ -108,7 +107,7 @@ function page(lang: Lang, files: string[], title: string, body: string, home: bo
 <details class="menu"><summary aria-label="${t("menu")}">${MENU}</summary><nav>${links}</nav></details>
 </div></header>
 ${body}
-<footer>${ARCHES}<div>
+<footer>${scene("foot")}<div>
 <div class="brand"><a class="name" href="${HOME[lang]}"><img src="logo.svg" width="44" height="44" alt="">Portik</a>
 <p>${t("tagline")}</p>
 <a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a></div>
@@ -136,14 +135,13 @@ function home(lang: Lang) {
   const mb = `${Math.round(setup.size / 1048576)} MB`;
   const [last, ...older] = changes;
   return page(lang, HOME, T.title[lang], `<main id="main">
-<section class="hero">
+<section class="desktop" aria-label="${t("screen")}">
+<div class="screen" data-screen>${scene("top")}
+<div class="hero">
 <h1>${t("heading")}</h1>
 <p>${t("lead")}</p>
-<div class="go"><a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a><small>${t("version")} ${esc(last.version)}, ${mb}</small></div>
-</section>
-
-<section class="desktop" aria-label="${t("screen")}">
-<div class="screen" data-screen>${ARCHES}
+<a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a><small>${t("version")} ${esc(last.version)}, ${mb}</small>
+</div>
 <div class="wins"></div>
 ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="high"')}
 <div class="on-dock">${img("dock", lang, T.dockAlt[lang], "")}</div>
@@ -156,7 +154,7 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 <div class="text"><h2>${t("notch")}</h2><p>${t("notchText")}</p>
 <div class="picks">${PAGES.map(([id, tab, name, line], i) => `<button type="button" data-page="${id}" data-tab="${tab}" aria-pressed="${i === 0}"><b>${esc(name[lang])}</b><span>${esc(line[lang])}</span></button>`).join("")}</div>
 </div>
-<div class="stage" data-stage>${ARCHES}${PAGES.map(([id, , name, line], i) => img(id, lang, `${name[lang]}: ${line[lang]}`, `data-shot="${id}"${i === 0 ? "" : " hidden"}`)).join("")}</div>
+<div class="stage" data-stage>${scene("stage")}${PAGES.map(([id, , name, line], i) => img(id, lang, `${name[lang]}: ${line[lang]}`, `data-shot="${id}"${i === 0 ? "" : " hidden"}`)).join("")}</div>
 </section>
 
 <section class="dock">
@@ -179,7 +177,7 @@ ${img("shot", lang, T.shot[lang])}
 
 <section class="windows">${WINDOWS.map(([id, page, w, h, n, x]) => `<figure>${live(id, lang, n[lang], page, w, h)}<figcaption><h3>${esc(n[lang])}</h3><p>${esc(x[lang])}</p></figcaption></figure>`).join("")}</section>
 
-<section class="widgets">
+<section class="widgets">${scene("desk")}
 <div class="text"><h2>${t("widgets")}</h2><p>${t("widgetsText")}</p></div>
 <div class="desk">${["weather", "clock", "system", "music", "todo"].map((w) => img(`widget-${w}`, lang, "", `loading="lazy" class="w-${w}"`)).join("")}</div>
 </section>

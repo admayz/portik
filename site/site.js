@@ -167,6 +167,10 @@ if (screen) {
     place({ id: "t", kind: "weather", page: 0, w: 320, h: 200 }, 40, 280);
     place({ id: "todo", kind: "todo", page: 0, w: 230, h: 200 }, 1180, 280);
   };
+  // The bar shows whole once the first screen, where the notch hangs, is behind.
+  const bar = document.querySelector(".bar");
+  new IntersectionObserver(([e]) => bar.classList.toggle("over", e.isIntersecting), { rootMargin: "-90px 0px 0px" }).observe(screen);
+
   if (document.readyState === "complete") start(); else addEventListener("load", start);
 }
 
