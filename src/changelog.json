@@ -4,6 +4,7 @@
     "date": "2026-12-26",
     "tr": {
       "added": [
+        "Dock artık hep geniş ve yüzen çubuk; kenara bitişik küçük dock kaldırıldı. Dokunmadığın dock ve tema ayarları da yeni görünüme geçiyor: grafit tema, yalnız simgeler, görev görünümü.",
         "Otomatik güncelleme: Hakkında sayfasından açarsan Portik yeni sürümü kendisi kurar.",
         "Yenilikler sayfası: her güncellemeden sonra nelerin değiştiğini burada görürsün.",
         "Rehber: Ayarlar'da bütün özelliklerin ayrıntılı anlatımı, arama kutusuyla.",
@@ -23,6 +24,7 @@
     },
     "en": {
       "added": [
+        "The dock is now always the wide floating bar; the small one joined to the screen edge is gone. Dock and theme settings you never changed take the new look too: graphite theme, icons only, task view.",
         "Automatic updates: turn them on in About and Portik installs new versions by itself.",
         "What's New page: see here what changed after every update.",
         "Guide: every feature explained in detail in Settings, with a search box.",

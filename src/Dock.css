@@ -1151,8 +1151,8 @@ body {
   color: var(--portik-bg-expanded, #000);
 }
 
-.dock.dock-floating::before,
-.dock.dock-floating::after {
+.dock.dock-wide::before,
+.dock.dock-wide::after {
   display: none;
 }
 

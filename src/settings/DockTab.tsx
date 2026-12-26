@@ -455,7 +455,6 @@ export function DockTab({
               <Dropdown
                 value={dockFloatGap}
                 options={[
-                  { value: "0", label: t("dock.float.off") },
                   { value: "8", label: t("dock.float.small") },
                   { value: "16", label: t("dock.float.medium") },
                   { value: "28", label: t("dock.float.large") },

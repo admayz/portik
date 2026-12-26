@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { dockGap, fillDefaultLook } from "../defaultLook";
 import { parseCcLayout, parsePanelOrder, type CcLayout, type PanelId } from "../panelOrder";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, emit } from "@tauri-apps/api/event";
@@ -208,7 +209,7 @@ export function useSettings() {
     () => localStorage.getItem("portik-dock-adaptive") === "true"
   );
   const [dockFloatGap, setDockFloatGap] = useState(
-    () => localStorage.getItem("portik-dock-float-gap") ?? "0"
+    () => String(dockGap(localStorage.getItem("portik-dock-float-gap")))
   );
   const [dockWinNumberEnabled, setDockWinNumberEnabled] = useState(
     () => localStorage.getItem("portik-dock-win-number-enabled") !== "false"
@@ -355,7 +356,7 @@ export function useSettings() {
       apply(getVal("portik-start-icon"), setStartIcon, (v) => v);
       apply(getVal("portik-dock-adaptive"), setDockAdaptive, readBool);
       apply(getVal("portik-notch-enabled"), setNotchEnabled, (v) => String(v) !== "false");
-      apply(getVal("portik-dock-float-gap"), setDockFloatGap, (v) => String(v ?? "0"));
+      apply(getVal("portik-dock-float-gap"), setDockFloatGap, (v) => String(dockGap(v)));
       apply(getVal("portik-dock-win-number-enabled"), setDockWinNumberEnabled, readBool);
       apply(getVal("portik-dock-mixed-reorder"), setDockMixedReorder, readBool);
 
@@ -470,7 +471,7 @@ export function useSettings() {
     "portik-start-icon": setStartIcon,
     "portik-dock-adaptive": setDockAdaptive,
     "portik-notch-enabled": (v) => setNotchEnabled(String(v) !== "false"),
-    "portik-dock-float-gap": (v) => setDockFloatGap(String(v)),
+    "portik-dock-float-gap": (v) => setDockFloatGap(String(dockGap(v))),
     "portik-dock-win-number-enabled": setDockWinNumberEnabled,
     "portik-dock-preview-enabled": setDockPreviewEnabled,
     "portik-dock-attention-enabled": (v) => setDockAttentionEnabled(v !== false && v !== "false"),
@@ -1260,6 +1261,7 @@ export function useSettings() {
           if (value === null) localStorage.removeItem(key);
           else localStorage.setItem(key, typeof value === "object" ? JSON.stringify(value) : String(value));
         }
+        fillDefaultLook(localStorage);
         const added = readArray<{ name: string }>("portik-snippets");
         const all = [...added, ...snippets.filter((s) => !added.some((a) => a.name === s.name))];
         if (all.length) saveSetting("portik-snippets", JSON.stringify(all));
