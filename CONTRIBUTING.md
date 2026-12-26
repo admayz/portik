@@ -31,7 +31,7 @@ To try a release build, run `bun run tauri build --no-bundle`. The exe is `src-t
 
 ## Pull requests
 
-- Every change reaches `main` through a pull request, and is merged only after the **Tests passed** check is green.
+- Every change reaches `main` through a pull request, and is merged only after the **Tests passed** and **Claude review** checks are green. If a review finding is wrong, say why in the description and re-run the check.
 - Keep one change per pull request. A small, focused change is reviewed much faster.
 - Say what changed and why, and which Windows version and monitor setup you tested on.
 - Test on a real build. Many things, like the dock, the taskbar and the tray flyout, behave differently in a dev server than in the real app.
