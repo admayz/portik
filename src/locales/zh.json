@@ -317,8 +317,6 @@
   "about.uninstall.desc": "无需打开 Windows 设置",
   "about.version": "版本 {version}",
   "about.updates.group": "软件更新",
-  "about.autoUpdate": "自动更新",
-  "about.autoUpdate.desc": "启动时自动更新",
   "about.prerelease": "获取预发布版本",
   "about.prerelease.desc": "在每周正式版之前获取早期构建。可能不稳定。",
   "about.data.group": "数据",

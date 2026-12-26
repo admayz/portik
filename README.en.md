@@ -291,7 +291,7 @@ bun run tauri build --no-bundle
 
 Output: `src-tauri\target\release\portik.exe`.
 
-> Keep **Auto Update** off in Settings: it would install the official release over this fork.
+> Portik does not update itself: it never looks for, downloads or installs a new version. To update, pull the code and build again.
 
 Tests:
 
@@ -326,7 +326,7 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 - **Translation:** the text goes to your own Worker or the chosen model (no image).
 - **Get link:** the chosen image or file is uploaded to your server; anyone with the link can see it.
 - **Downloads:** to the sites you download from; VirusTotal only gets the file hash.
-- **Exchange rates, markets, weather, lyrics, album art, calendar sync, update checks.**
+- **Exchange rates, markets, weather, lyrics, album art, calendar sync.**
 
 ## Troubleshooting
 

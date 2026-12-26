@@ -317,8 +317,6 @@
   "about.uninstall.desc": "Die Windows-Einstellungen müssen dafür nicht offen sein",
   "about.version": "Version {version}",
   "about.updates.group": "Software-Updates",
-  "about.autoUpdate": "Automatisch aktualisieren",
-  "about.autoUpdate.desc": "Beim Start automatisch updaten",
   "about.prerelease": "Vorabversionen erhalten",
   "about.prerelease.desc": "Frühe Builds vor dem wöchentlichen Release erhalten. Sie können instabil sein.",
   "about.data.group": "Daten",

@@ -317,8 +317,6 @@
   "about.uninstall.desc": "Nie wymaga otwierania Ustawień Windows",
   "about.version": "Wersja {version}",
   "about.updates.group": "Aktualizacje oprogramowania",
-  "about.autoUpdate": "Automatyczna aktualizacja",
-  "about.autoUpdate.desc": "Aktualizuj automatycznie przy uruchomieniu",
   "about.prerelease": "Pobieraj wersje przedpremierowe",
   "about.prerelease.desc": "Otrzymuj wczesne kompilacje przed cotygodniowym wydaniem. Mogą być niestabilne.",
   "about.data.group": "Dane",

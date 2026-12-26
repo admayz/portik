@@ -317,8 +317,6 @@
   "about.uninstall.desc": "Pas besoin d’ouvrir les Paramètres Windows",
   "about.version": "Version {version}",
   "about.updates.group": "Mises à jour du logiciel",
-  "about.autoUpdate": "Mise à jour automatique",
-  "about.autoUpdate.desc": "Mettre à jour automatiquement au démarrage",
   "about.prerelease": "Recevoir les préversions",
   "about.prerelease.desc": "Recevez des versions en avance, avant la version hebdomadaire. Elles peuvent être instables.",
   "about.data.group": "Données",

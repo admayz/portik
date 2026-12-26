@@ -243,9 +243,6 @@ export function useSettings() {
   >("idle");
   const [updateVersion, setUpdateVersion] = useState("");
   const [appVersion, setAppVersion] = useState("");
-  const [autoUpdate, setAutoUpdate] = useState(
-    () => localStorage.getItem("portik-auto-update") === "true"
-  );
   const [prereleaseChannel, setPrereleaseChannel] = useState(
     () => localStorage.getItem("portik-update-channel") === "prerelease"
   );
@@ -324,7 +321,6 @@ export function useSettings() {
       apply(getVal("portik-show-update-indicator"), setShowUpdateIndicator, readBool);
       apply(getVal("portik-ram-saver"), setRamSaver, (v) => v === "true");
       apply(getVal("portik-ram-ultra"), setRamUltra, readBool);
-      apply(getVal("portik-auto-update"), setAutoUpdate, readBool);
       apply(getVal("portik-update-channel"), setPrereleaseChannel, (v) => v === "prerelease");
       apply(getVal("portik-volume-edge-enabled"), setVolumeEdgeEnabled, readBool);
       apply(getVal("portik-brightness-edge-enabled"), setBrightnessEdgeEnabled, readBool);
@@ -511,7 +507,6 @@ export function useSettings() {
     "portik-low-battery-threshold": setLowBatteryThreshold,
     "portik-scale": setScale,
     "portik-temp-unit": (v) => setTempUnitFahrenheit(v === "fahrenheit"),
-    "portik-auto-update": setAutoUpdate,
     "portik-update-channel": (v) => setPrereleaseChannel(v === "prerelease"),
     "portik-volume-overlay-enabled": setVolumeOverlayEnabled,
     "portik-volume-edge-enabled": setVolumeEdgeEnabled,
@@ -1018,12 +1013,6 @@ export function useSettings() {
     saveSetting("portik-dock-win-number-enabled", String(next));
   };
 
-  const toggleAutoUpdate = () => {
-    const next = !autoUpdate;
-    setAutoUpdate(next);
-    saveSetting("portik-auto-update", String(next));
-  };
-
   const togglePrereleaseChannel = async () => {
     const next = !prereleaseChannel;
     const value = next ? "prerelease" : "stable";
@@ -1324,8 +1313,6 @@ export function useSettings() {
     // System
     autostart,
     toggleAutostart,
-    autoUpdate,
-    toggleAutoUpdate,
     prereleaseChannel,
     togglePrereleaseChannel,
     lowBatteryThreshold,
