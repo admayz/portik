@@ -14,7 +14,7 @@
   height: 26px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--ui-r-xs);
   background: transparent;
   color: rgba(255, 255, 255, 0.75);
   cursor: pointer;

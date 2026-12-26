@@ -450,7 +450,7 @@
   "clock.pause": "Pausa",
   "clock.start": "Iniciar",
   "clock.reset": "Reiniciar",
-  "clock.custom.placeholder": "Otro: 12, 1:30 o 0:45:00",
+  "clock.custom.placeholder": "p. ej. 12 o 1:30",
   "clock.custom.label": "Duración personalizada",
   "clock.go": "Ir",
   "clock.lap": "Vuelta",

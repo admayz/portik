@@ -450,7 +450,7 @@
   "clock.pause": "إيقاف مؤقت",
   "clock.start": "ابدأ",
   "clock.reset": "إعادة",
-  "clock.custom.placeholder": "مخصص: 12 أو 1:30 أو 0:45:00",
+  "clock.custom.placeholder": "مثال: 12 أو 1:30",
   "clock.custom.label": "مدة مؤقت مخصصة",
   "clock.go": "انطلق",
   "clock.lap": "لفة",

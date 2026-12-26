@@ -450,7 +450,7 @@
   "clock.pause": "Pauza",
   "clock.start": "Start",
   "clock.reset": "Resetuj",
-  "clock.custom.placeholder": "Własny: 12, 1:30 lub 0:45:00",
+  "clock.custom.placeholder": "np. 12 lub 1:30",
   "clock.custom.label": "Własny czas minutnika",
   "clock.go": "Start",
   "clock.lap": "Okrążenie",

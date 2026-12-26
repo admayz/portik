@@ -450,7 +450,7 @@
   "clock.pause": "Pause",
   "clock.start": "Start",
   "clock.reset": "Zurück",
-  "clock.custom.placeholder": "Eigene: 12, 1:30 oder 0:45:00",
+  "clock.custom.placeholder": "z. B. 12 oder 1:30",
   "clock.custom.label": "Eigene Timer-Dauer",
   "clock.go": "Los",
   "clock.lap": "Runde",

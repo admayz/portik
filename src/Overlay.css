@@ -82,7 +82,7 @@ body,
     padding: 28px 36px;
     background: var(--portik-bg, rgba(0, 0, 0, 0.8));
     border: 1px solid var(--portik-border, rgba(255, 255, 255, 0.1));
-    border-radius: 20px;
+    border-radius: var(--ui-r-l);
 }
 
 .update-splash-logo {
@@ -95,7 +95,7 @@ body,
 .update-splash-text {
     color: var(--portik-text, rgba(255, 255, 255, 0.9));
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    font-size: 14px;
+    font-size: var(--ui-t4);
     font-weight: 500;
     margin-bottom: 16px;
     text-align: center;
@@ -134,7 +134,7 @@ body,
   justify-content: space-between;
   padding: 16px 0 14px;
   background: var(--portik-bg, rgba(0, 0, 0, 0.8));
-  border-radius: 0 18px 18px 0;
+  border-radius: 0 var(--ui-r-l) var(--ui-r-l) 0;
   border: 1px solid var(--portik-border, rgba(255, 255, 255, 0.1));
   border-left: none;
   border-top: none;
@@ -222,7 +222,7 @@ body,
   border: none;
   background: transparent;
   color: var(--portik-text, white);
-  opacity: 0.6;
+  opacity: var(--ui-dim);
   cursor: pointer;
   transition:
     opacity 0.16s ease,
@@ -243,7 +243,7 @@ body,
   flex: 1;
   min-height: 0;
   background: rgba(255, 255, 255, 0.2);
-  border-radius: 20px;
+  border-radius: var(--ui-r-l);
   position: relative;
   overflow: hidden;
 }
@@ -254,7 +254,7 @@ body,
   left: 0;
   width: 100%;
   background: var(--portik-highlight, var(--portik-text, white));
-  border-radius: 20px;
+  border-radius: var(--ui-r-l);
 }
 
 .volume-notch-action {
@@ -294,7 +294,7 @@ body,
 }
 
 .volume-notch-action-percent {
-  font-size: 10px;
+  font-size: var(--ui-t1);
   font-weight: 700;
   font-family:
     "Inter",
@@ -374,10 +374,10 @@ body,
   gap: 2px;
   padding: 0 4px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--ui-r-xs);
   background: transparent;
   color: var(--portik-text-muted, rgba(255, 255, 255, 0.6));
-  font-size: 10px;
+  font-size: var(--ui-t1);
   font-weight: 600;
   font-family:
     "Inter",
@@ -435,10 +435,10 @@ body,
   flex-shrink: 0;
   padding: 0 8px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--ui-r-s);
   background: transparent;
   color: var(--portik-text, white);
-  font-size: 11px;
+  font-size: var(--ui-t1);
   font-weight: 500;
   font-family:
     "Inter",
@@ -479,7 +479,7 @@ body,
 
 .volume-mixer-empty {
   color: var(--portik-text-muted, rgba(255, 255, 255, 0.6));
-  font-size: 11px;
+  font-size: var(--ui-t1);
   font-weight: 500;
   font-family:
     "Inter",
@@ -511,7 +511,7 @@ body,
   flex: 1;
   min-height: 48px;
   background: rgba(255, 255, 255, 0.2);
-  border-radius: 20px;
+  border-radius: var(--ui-r-l);
   overflow: hidden;
 }
 
@@ -521,7 +521,7 @@ body,
   left: 0;
   width: 100%;
   background: var(--portik-highlight, var(--portik-text, white));
-  border-radius: 20px;
+  border-radius: var(--ui-r-l);
   pointer-events: none;
 }
 
@@ -556,10 +556,10 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
+  border-radius: var(--ui-r-xs);
   background: var(--portik-border, rgba(255, 255, 255, 0.15));
   color: var(--portik-text, white);
-  font-size: 9px;
+  font-size: var(--ui-t1);
   font-weight: 700;
   font-family:
     "Inter",
@@ -584,7 +584,7 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 9px;
+  font-size: var(--ui-t1);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -625,7 +625,7 @@ body,
     justify-content: space-between;
     padding: 16px 0;
     background: var(--portik-bg, rgba(0, 0, 0, 0.8));
-    border-radius: 18px 0 0 18px;
+    border-radius: var(--ui-r-l) 0 0 var(--ui-r-l);
     border: 1px solid var(--portik-border, rgba(255, 255, 255, 0.1));
     border-right: none;
     width: 42px;
@@ -676,7 +676,7 @@ body,
     width: 10px;
     height: 136px;
     background: rgba(255, 255, 255, 0.2);
-    border-radius: 20px;
+    border-radius: var(--ui-r-l);
     position: relative;
     overflow: hidden;
     margin-top: 4px;
@@ -688,7 +688,7 @@ body,
     left: 0;
     width: 100%;
     background: var(--portik-highlight, var(--portik-text, white));
-    border-radius: 20px;
+    border-radius: var(--ui-r-l);
 }
 
 .brightness-notch-icon {
@@ -722,7 +722,7 @@ body,
 }
 
 .side-right .volume-notch {
-  border-radius: 18px 0 0 18px;
+  border-radius: var(--ui-r-l) 0 0 var(--ui-r-l);
   border: 1px solid var(--portik-border, rgba(255, 255, 255, 0.1));
   border-right: none;
   border-top: none;
@@ -771,7 +771,7 @@ body,
 }
 
 .side-left .brightness-notch {
-  border-radius: 0 18px 18px 0;
+  border-radius: 0 var(--ui-r-l) var(--ui-r-l) 0;
   border: 1px solid var(--portik-border, rgba(255, 255, 255, 0.1));
   border-left: none;
 }

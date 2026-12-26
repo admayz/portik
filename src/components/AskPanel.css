@@ -1,7 +1,7 @@
 .ap { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; color: var(--portik-text, #fff); }
 .ap-bar { display: flex; align-items: center; gap: 10px; flex: none; padding: 0 2px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-.ap-bar textarea { flex: 1; resize: none; height: 22px; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 22px; overflow: hidden; }
-.ap-bar textarea::placeholder { color: inherit; opacity: 0.4; }
+.ap-bar textarea { flex: 1; resize: none; height: 22px; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; font-size: var(--ui-t4); line-height: 22px; overflow: hidden; }
+.ap-bar textarea::placeholder { color: inherit; opacity: var(--ui-faint); }
 .ap-bar button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.1); color: inherit; cursor: pointer; opacity: 0.8; }
 .ap-bar button.on { background: #0a84ff; color: #fff; opacity: 1; }
 .ap-eyes { display: flex; gap: 5px; flex: none; }
@@ -11,23 +11,23 @@
 @keyframes ap-blink { 0%, 86%, 100% { transform: scaleY(1); } 92% { transform: scaleY(0.12); } }
 /* The answer is plain text that fades out at the bottom, the question a quiet bubble on the right. */
 .ap-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; user-select: text; padding: 0 2px 14px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); }
-.ap-quiet { opacity: 0.55; font-size: 13px; margin: 0; }
-.ap-turn { white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
-.ap-turn.me { align-self: flex-end; max-width: 85%; padding: 8px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.12); }
+.ap-quiet { opacity: var(--ui-dim); font-size: var(--ui-t3); margin: 0; }
+.ap-turn { white-space: pre-wrap; font-size: var(--ui-t4); line-height: 1.5; }
+.ap-turn.me { align-self: flex-end; max-width: 85%; padding: 8px 14px; border-radius: var(--ui-r-l); background: rgba(255, 255, 255, 0.12); }
 .ap-turn.failed { color: #ff8a80; }
-.ap-out { font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
-.ap-top b { flex: 1; font-size: 14px; font-weight: 600; }
+.ap-out { font-size: var(--ui-t4); line-height: 1.5; white-space: pre-wrap; }
+.ap-top b { flex: 1; font-size: var(--ui-t4); font-weight: 600; }
 .ap-swap { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: inherit; cursor: pointer; }
 .ap-pair { display: flex; gap: 10px; flex: 1; min-height: 0; }
-.ap-box { position: relative; flex: 1; min-width: 0; display: flex; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
-.ap-box textarea { flex: 1; resize: none; padding: 12px 12px 28px; border: 0; outline: none; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.45; }
-.ap-box textarea::placeholder { color: inherit; opacity: 0.4; }
-.ap-result { flex: 1; padding: 12px 12px 34px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-y: auto; user-select: text; }
-.ap-count { position: absolute; right: 12px; bottom: 8px; font-size: 11px; opacity: 0.45; }
-.ap-copy { position: absolute; right: 10px; bottom: 8px; padding: 4px 14px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.ap-box { position: relative; flex: 1; min-width: 0; display: flex; border-radius: var(--ui-r); background: rgba(255, 255, 255, 0.06); }
+.ap-box textarea { flex: 1; resize: none; padding: 12px 12px 28px; border: 0; outline: none; background: none; color: inherit; font: inherit; font-size: var(--ui-t4); line-height: 1.45; }
+.ap-box textarea::placeholder { color: inherit; opacity: var(--ui-faint); }
+.ap-result { flex: 1; padding: 12px 12px 34px; font-size: var(--ui-t4); line-height: 1.45; white-space: pre-wrap; overflow-y: auto; user-select: text; }
+.ap-count { position: absolute; right: 12px; bottom: 8px; font-size: var(--ui-t1); opacity: var(--ui-dim); }
+.ap-copy { position: absolute; right: 10px; bottom: 8px; padding: 4px 14px; border: 0; border-radius: var(--ui-r); background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; font-size: var(--ui-t2); cursor: pointer; }
 .ap-copy:disabled { opacity: 0.35; cursor: default; }
-.ap-hint { flex: none; text-align: center; font-size: 11px; opacity: 0.4; }
+.ap-hint { flex: none; text-align: center; font-size: var(--ui-t1); opacity: var(--ui-dim); }
 .ap-langs { display: flex; align-items: center; gap: 8px; flex: none; }
-.ap-chip { display: flex; align-items: center; gap: 8px; flex: none; padding: 5px 6px 5px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.07); font-size: 12px; }
+.ap-chip { display: flex; align-items: center; gap: 8px; flex: none; padding: 5px 6px 5px 12px; border-radius: var(--ui-r); background: rgba(255, 255, 255, 0.07); font-size: var(--ui-t2); }
 .ap-chip span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.75; }
 .ap-chip button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; opacity: 0.6; }

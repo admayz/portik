@@ -922,6 +922,8 @@ Sonuç yok ~ No results
 Kaynak dil ~ Source language
 Hedef dil ~ Target language
 Bir şey sor ~ Ask anything
+Enter sorar · Shift+Enter yeni satır · Esc kapat ~ Enter asks · Shift+Enter new line · Esc closes
+Enter çeviriyi kopyalar · Shift+Enter yeni satır · Esc kapat ~ Enter copies the translation · Shift+Enter new line · Esc closes
 Düşünüyor… ~ Thinking…
 Sor ve Enter'a bas ~ Ask and press Enter
 Gönder ~ Send
