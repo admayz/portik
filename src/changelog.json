@@ -1,0 +1,38 @@
+[
+  {
+    "version": "1.14.0",
+    "date": "2026-12-26",
+    "tr": {
+      "added": [
+        "Otomatik güncelleme: Hakkında sayfasından açarsan Portik yeni sürümü kendisi kurar.",
+        "Yenilikler sayfası: her güncellemeden sonra nelerin değiştiğini burada görürsün.",
+        "Rehber: Ayarlar'da bütün özelliklerin ayrıntılı anlatımı, arama kutusuyla.",
+        "Çentikteki sayfalar nokta yerine kendi simgesiyle görünüyor.",
+        "Yüzdeler, hızlar ve süreler her yerde seçtiğin dile göre yazılıyor."
+      ],
+      "fixed": [
+        "Alttaki bir simgeye tıklayınca çentik kısalıp kapanıyordu, artık açık kalıyor.",
+        "Dock'tan çıkışta bazı uygulamalar kaydetme sorusunu göstermeden bekliyordu.",
+        "Yarım kalan bir indirme silinince parçaları diskte kalıyordu.",
+        "Küçültülen ve büyütülen widget'larda yazılar taşıyor ya da boşluk kalıyordu.",
+        "Kaldırma işlemi indirme motorunu geride bırakıyordu."
+      ]
+    },
+    "en": {
+      "added": [
+        "Automatic updates: turn them on in About and Portik installs new versions by itself.",
+        "What's New page: see here what changed after every update.",
+        "Guide: every feature explained in detail in Settings, with a search box.",
+        "Pages in the notch show their own icon instead of a dot.",
+        "Percentages, speeds and lengths of time follow your language everywhere."
+      ],
+      "fixed": [
+        "Clicking an icon at the bottom could shrink the notch and close it. It now stays open.",
+        "Quitting some apps from the dock got stuck without showing their save question.",
+        "Removing an unfinished download left its parts on the disk.",
+        "Text was cut off or left a gap in widgets made smaller or larger.",
+        "Uninstalling left the download engine behind."
+      ]
+    }
+  }
+]

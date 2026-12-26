@@ -64,3 +64,4 @@ updatePackageLockJson("installer-app/package-lock.json");
 updateReleaseBadge();
 
 console.log(`Bumped package.json, tauri.conf.json, Cargo.toml, Cargo.lock and package-lock.json (main app + installer-app) to ${version}`);
+console.log(`Now add what is new in ${version} to the top of src/changelog.json (tr and en).`);

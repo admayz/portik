@@ -245,7 +245,9 @@ Example:
 |-----|------|---------|-------------|
 | `portik-scale` | float string | `"1.0"` | UI scale factor (0.8 to 1.3). Changing this re-registers AppBars to resize the reserved screen area. |
 | `portik-low-battery-threshold` | integer string | `"20"` | Battery percentage that triggers the low-battery alert pulse (5 to 50, step 5). |
+| `portik-auto-update` | `"true"` / `"false"` | `"false"` | Install a new release on startup, once it has been out for 24 hours (pre-releases: at once). Settings > About > Auto Update. |
 | `portik-update-channel` | `"stable"` / `"prerelease"` | `"stable"` | Which releases the updater offers. `"prerelease"` also offers releases published with the pre-release flag, the newest release wins. Never offers a version lower than the running one. Settings > About > Get pre-releases. |
+| `portik-last-version` | version string | unset | The version that last ran. When it differs, the next start opens Settings > About > What's New. |
 | `portik-show-update-indicator` | `"true"` / `"false"` | `"true"` | Show a green dot on the notch when an update is available. |
 | `portik-time-format-24h` | `"true"` / `"false"` | `"false"` | Use 24-hour clock format in the notch. When `"false"`, displays 12-hour format with AM/PM. |
 | `portik-week-start` | `"auto"` / `"sunday"` / `"monday"` | `"auto"` | First day of the week in the notch and Calendar window. `"auto"` follows the language's region. |

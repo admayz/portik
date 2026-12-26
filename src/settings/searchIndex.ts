@@ -35,7 +35,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     "overlays.volume", "overlays.brightness",
   ]),
   ...group("about", [
-    "about.prerelease", "about.update.check", "about.tour", "about.export", "about.import", "about.reset", "about.uninstall",
+    "about.autoUpdate", "about.prerelease", "about.update.check", "about.whatsNew", "about.tour", "about.export", "about.import", "about.reset", "about.uninstall",
   ]),
   ...group("diagnostics", [
     "about.diagnostics.copy", "about.logs", "about.hitbox", "about.icons",
@@ -91,6 +91,8 @@ export const KEYWORDS: Record<string, string> = {
   "about.uninstall": "remove delete",
   "about.export": "backup save file",
   "about.import": "restore load file backup",
+  "about.autoUpdate": "upgrade version",
   "about.update.check": "upgrade version",
+  "about.whatsNew": "changelog release notes",
   "about.logs": "debug folder",
 };

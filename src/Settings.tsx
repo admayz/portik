@@ -22,6 +22,7 @@ import {
   DockTab,
   OverlaysTab,
   AboutTab,
+  WhatsNewPage,
   DiagnosticsTab,
 } from "./settings/index";
 import type { SettingsTab } from "./settings/index";
@@ -32,6 +33,10 @@ import type { SearchEntry } from "./settings/searchIndex";
 import "./Settings.css";
 
 const appWindow = getCurrentWebviewWindow();
+
+// Pages that other windows can open
+const GOTO: SettingsTab[] = ["calendar-sync", "whats-new"];
+const gotoTab = (value: string | null) => GOTO.find((tab) => tab === value);
 
 const TABS: { id: SettingsTab; labelKey: string; icon: typeof Settings; color: string; desc: string; group?: string }[] = [
   { id: "tools", labelKey: "tabs.tools", icon: LayoutGrid, color: "#5b8cff", desc: "İndirme, ekran, çeviri ve diğer araçlar", group: "Portik" },
@@ -49,7 +54,7 @@ const TABS: { id: SettingsTab; labelKey: string; icon: typeof Settings; color: s
 
 function SettingsApp() {
   const t = useT();
-  const [activeTab, setActiveTab] = useState<SettingsTab>(() => (localStorage.getItem("settings-goto") === "calendar-sync" ? "calendar-sync" : "tools"));
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => gotoTab(localStorage.getItem("settings-goto")) ?? "tools");
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const settings = useSettings();
@@ -93,7 +98,8 @@ function SettingsApp() {
     localStorage.removeItem("settings-goto");
     const unlisten = listen<string>("settings-navigate", (e) => {
       localStorage.removeItem("settings-goto");
-      if (e.payload === "calendar-sync") setActiveTab("calendar-sync");
+      const tab = gotoTab(e.payload);
+      if (tab) setActiveTab(tab);
     });
     return () => {
       unlisten.then((fn) => fn());
@@ -140,7 +146,7 @@ function SettingsApp() {
             <Fragment key={id}>
               {group && <h2 className="sidebar-group">{group}</h2>}
               <button
-                className={`sidebar-tab ${activeTab === id || (id === "notch" && activeTab === "calendar-sync") ? "active" : ""}`}
+                className={`sidebar-tab ${activeTab === id || (id === "notch" && activeTab === "calendar-sync") || (id === "about" && activeTab === "whats-new") ? "active" : ""}`}
                 style={{ ["--tool" as string]: color }}
                 onClick={() => setActiveTab(id)}
               >
@@ -377,6 +383,8 @@ function SettingsApp() {
           {!query.trim() && activeTab === "about" && (
             <AboutTab
               appVersion={settings.appVersion}
+              autoUpdate={settings.autoUpdate}
+              toggleAutoUpdate={settings.toggleAutoUpdate}
               prereleaseChannel={settings.prereleaseChannel}
               togglePrereleaseChannel={settings.togglePrereleaseChannel}
               updateStatus={settings.updateStatus}
@@ -392,8 +400,10 @@ function SettingsApp() {
               uninstallStatus={settings.uninstallStatus}
               uninstallError={settings.uninstallError}
               handleUninstallPortik={settings.handleUninstallPortik}
+              onOpenWhatsNew={() => setActiveTab("whats-new")}
             />
           )}
+          {!query.trim() && activeTab === "whats-new" && <WhatsNewPage appVersion={settings.appVersion} onBack={() => setActiveTab("about")} />}
           {!query.trim() && activeTab === "diagnostics" && <DiagnosticsTab />}
         </div>
       </div>
