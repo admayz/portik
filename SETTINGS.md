@@ -234,8 +234,8 @@ Example:
 | `portik-typed-hotkey` | shortcut string | `""` | Typed translation in the notch. Empty = `Alt+Shift+Y`. |
 | `portik-ask-hotkey` | shortcut string | `""` | Ask. Empty = `Alt+Shift+A`. |
 | `portik-downloads-hotkey` | shortcut string | `""` | Downloads. Empty = `Alt+Shift+I`. |
-| `portik-ask-provider` | `"opencode"` / `"openrouter"` / `"gemini"` / `"openai"` / `"claude"` / `"custom"` | unset | Who answers in Ask. Unset = OpenCode where it is installed. Keys are not settings: they are in Windows' credential store. Set in Settings > Ask & translate, like the ones below. |
-| `portik-translate-provider` | the same, or `"ask"` / `"cloudflare"` | unset | Who translates. `"ask"` = the same as Ask. Unset = the Cloudflare server where it is set up, otherwise Ask. |
+| `portik-ask-provider` | `"opencode"` / `"openrouter"` / `"gemini"` / `"openai"` / `"claude"` / `"groq"` / `"mistral"` / `"nvidia"` / `"deepseek"` / `"moonshot"` / `"minimax"` / `"zai"` / `"ollama"` / `"lmstudio"` / `"custom"` | unset | Who answers in Ask. Unset = OpenCode where it is installed. Keys are not settings: they are in Windows' credential store. Set in Settings > Ask & translate, like the ones below. |
+| `portik-translate-provider` | the same, or `"ask"` / `"cloudflare"` / `"deepl"` | unset | Who translates. `"ask"` = the same as Ask. Unset = the Cloudflare server where it is set up, otherwise Ask. |
 | `portik-ask-model` | OpenCode model name | `"openrouter/deepseek/deepseek-v4.1-flash"` | OpenCode's model for Ask. |
 | `portik-ask-model-<provider>` | model name | the service's own default | Model for Ask with that service. |
 | `portik-translate-model-<provider>` | model name | a quick model of that service | Model for translation when that service is chosen for it. |

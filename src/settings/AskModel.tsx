@@ -15,17 +15,36 @@ type Status = {
   cloudflare: string | null;
 };
 
-/** `keys`: the page where the user makes a key. `note`: what surprises people about it. */
-const SERVICES: Record<string, { name: string; keys?: string; note: string }> = {
-  gemini: { name: "Gemini (Google)", keys: "https://aistudio.google.com/apikey", note: "Google hesabı yeter; ücretsiz kullanım sınırı vardır." },
-  openrouter: { name: "OpenRouter", keys: "https://openrouter.ai/settings/keys", note: "Tek anahtarla bütün şirketlerin modelleri. Hesaba bakiye yüklenir, bazı modeller ücretsizdir." },
-  openai: { name: "ChatGPT (OpenAI)", keys: "https://platform.openai.com/api-keys", note: "ChatGPT Plus ya da Pro aboneliği burada geçmez: API ayrı bir hesaptır ve bakiye ister." },
-  claude: { name: "Claude (Anthropic)", keys: "https://platform.claude.com/settings/keys", note: "Claude Pro ya da Max aboneliği burada geçmez: API ayrı bir hesaptır ve bakiye ister." },
-  opencode: { name: "OpenCode (bu bilgisayardaki)", note: "Bilgisayarındaki OpenCode programı cevaplar; anahtarları kendisi tutar." },
-  custom: { name: "Başka bir hizmet ya da yerel model", note: "OpenAI biçimini konuşan her hizmet olur: Groq, DeepSeek, Mistral ya da bilgisayarındaki Ollama ve LM Studio." },
+type Service = { name: string; group: string; hint?: string; keys?: string; get?: string; steps?: string; note: string };
+const FREE = "Ücretsiz başlanabilenler";
+const PAID = "Bakiye yüklenenler";
+const HERE = "Bu bilgisayarda çalışanlar";
+
+/** In the order of the list. `hint`: beside the name there. `keys`: the page where the user makes a key.
+ *  `get` and `steps`: for a program on this computer, where it comes from and what to do in it. `note`: what surprises people about it. */
+const SERVICES: Record<string, Service> = {
+  gemini: { name: "Gemini (Google)", group: FREE, hint: "Google hesabı yeter", keys: "https://aistudio.google.com/apikey", note: "Google hesabı yeter; ücretsiz kullanım sınırı vardır." },
+  groq: { name: "Groq", group: FREE, hint: "Çok hızlı", keys: "https://console.groq.com/keys", note: "Açık modelleri çok hızlı çalıştırır. Ücretsiz planda günlük istek sayısı sınırlıdır." },
+  mistral: { name: "Mistral", group: FREE, hint: "Kart istemez", keys: "https://console.mistral.ai/api-keys", note: "Ücretsiz plan kart istemez, telefon doğrulaması ister. Bu planda yazdıkların modellerin eğitiminde kullanılabilir." },
+  nvidia: { name: "NVIDIA", group: FREE, hint: "Deneme amaçlı", keys: "https://build.nvidia.com/settings/api-keys", note: "NVIDIA hesabıyla birçok şirketin açık modeli. Ücretsiz erişim deneme amaçlıdır, sınırı modele göre değişir." },
+  openrouter: { name: "OpenRouter", group: PAID, hint: "Tek anahtarla hepsi", keys: "https://openrouter.ai/settings/keys", note: "Tek anahtarla bütün şirketlerin modelleri. Hesaba bakiye yüklenir, bazı modeller ücretsizdir." },
+  openai: { name: "ChatGPT (OpenAI)", group: PAID, keys: "https://platform.openai.com/api-keys", note: "ChatGPT Plus ya da Pro aboneliği burada geçmez: API ayrı bir hesaptır ve bakiye ister." },
+  claude: { name: "Claude (Anthropic)", group: PAID, keys: "https://platform.claude.com/settings/keys", note: "Claude Pro ya da Max aboneliği burada geçmez: API ayrı bir hesaptır ve bakiye ister." },
+  deepseek: { name: "DeepSeek", group: PAID, keys: "https://platform.deepseek.com/api_keys", note: "Hesaba bakiye yüklenir." },
+  moonshot: { name: "Kimi (Moonshot AI)", group: PAID, keys: "https://platform.kimi.ai/console/api-keys", note: "Hesaba bakiye yüklenir. Anahtar platform.kimi.ai'den alınmalı; platform.kimi.com'un anahtarı burada geçmez." },
+  minimax: { name: "MiniMax", group: PAID, keys: "https://platform.minimax.io/user-center/basic-information/interface-key", note: "Hesaba bakiye yüklenir." },
+  zai: { name: "GLM (Z.ai)", group: PAID, hint: "Ücretsiz modeli de var", keys: "https://z.ai/manage-apikey/apikey-list", note: "Hesaba bakiye yüklenir; GLM-4.7-Flash modeli ücretsizdir. GLM Coding Plan aboneliği burada geçmez." },
+  ollama: { name: "Ollama", group: HERE, hint: "Anahtarsız, ücretsiz", get: "https://ollama.com/download", steps: "Ollama'yı aç ve bir model indir", note: "Model bu bilgisayarda çalışır: anahtar istemez, ücretsizdir ve yazdıkların dışarı çıkmaz. Güçlü bir bilgisayar ister." },
+  lmstudio: { name: "LM Studio", group: HERE, hint: "Anahtarsız, ücretsiz", get: "https://lmstudio.ai/download", steps: "Bir model indir, sonra Developer sayfasında “Start server”ı aç", note: "Model bu bilgisayarda çalışır: anahtar istemez, ücretsizdir ve yazdıkların dışarı çıkmaz. Güçlü bir bilgisayar ister." },
+  opencode: { name: "OpenCode", group: HERE, hint: "Kendi anahtarlarıyla", note: "Bilgisayarındaki OpenCode programı cevaplar; anahtarları kendisi tutar." },
+  custom: { name: "Başka bir hizmet", group: "Listede olmayanlar", hint: "Adresini yazarsın", note: "OpenAI biçimini konuşan her hizmet ya da ev ağındaki bir model olur." },
 };
-const PROVIDERS: Choice[] = Object.entries(SERVICES).map(([value, s]) => ({ value, label: s.name }));
-const TRANSLATORS: Choice[] = [{ value: "ask", label: "Sor ile aynı" }, { value: "cloudflare", label: "Cloudflare sunucum" }, ...PROVIDERS];
+/** Only translates, so it is not among the ones that answer. */
+const DEEPL: Service = { name: "DeepL", group: "Çeviri hizmeti", hint: "Yalnız çeviri", keys: "https://www.deepl.com/your-account/keys", note: "Yalnız çeviri yapar. Ücretsiz API planına artık yeni kayıt alınmıyor; eski ücretsiz anahtarın varsa çalışır. Yeni hesapta Developer planının 1.000.000 harflik denemesi var." };
+const service = (id: string): Service | undefined => (id === "deepl" ? DEEPL : SERVICES[id]);
+const choice = ([value, s]: [string, Service]): Choice => ({ value, label: s.name, hint: s.hint, group: s.group });
+const PROVIDERS = Object.entries(SERVICES).map(choice);
+const TRANSLATORS: Choice[] = [{ value: "ask", label: "Sor ile aynı" }, { value: "cloudflare", label: "Cloudflare sunucum", hint: "Türkçe ve İngilizce" }, choice(["deepl", DEEPL]), ...PROVIDERS];
 
 const CF_TOKEN = `https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=${encodeURIComponent(JSON.stringify([
   { key: "workers_scripts", type: "edit" }, { key: "workers_r2", type: "edit" }, { key: "account_settings", type: "read" },
@@ -41,15 +60,15 @@ function Out({ to, children }: { to: string; children: ReactNode }) {
 
 /** The steps to a key, or the word that it is there. */
 function Key({ id, status, onChange }: { id: string; status: Status; onChange: (models?: Model[]) => Promise<void> }) {
-  const service = SERVICES[id];
+  const chosen = service(id);
   const [key, setKey] = useState("");
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  if (!service) return null;
+  if (!chosen) return null;
 
   if (id === "opencode") {
-    return status.ready.includes(id) ? <p>{service.note}</p> : (
+    return status.ready.includes(id) ? <p>{chosen.note}</p> : (
       <div className="ai-steps">
         <p>OpenCode bu bilgisayarda bulunamadı. Kurmak istemiyorsan listeden başka birini seç; onlar için program gerekmez.</p>
         <Out to="https://opencode.ai">OpenCode'u indir</Out>
@@ -59,9 +78,9 @@ function Key({ id, status, onChange }: { id: string; status: Status; onChange: (
   if (status.ready.includes(id)) {
     return (
       <div className="ai-ready">
-        <Check size={15} /><span>Anahtar kayıtlı</span>
+        <Check size={15} /><span>{chosen.get ? "Bağlı" : "Anahtar kayıtlı"}</span>
         {id === "custom" && <code>{status.custom_url}</code>}
-        <button type="button" onClick={() => invoke("ai_forget", { provider: id }).then(() => onChange(), (e) => setError(why(e)))}>Anahtarı sil</button>
+        <button type="button" onClick={() => invoke("ai_forget", { provider: id }).then(() => onChange(), (e) => setError(why(e)))}>{chosen.get ? "Bağlantıyı kaldır" : "Anahtarı sil"}</button>
         {error && <p className="ai-error">{error}</p>}
       </div>
     );
@@ -75,17 +94,23 @@ function Key({ id, status, onChange }: { id: string; status: Status; onChange: (
   };
   return (
     <form className="ai-steps" onSubmit={connect}>
-      <p>{service.note}</p>
-      {service.keys ? (
+      <p>{chosen.note}</p>
+      {chosen.get ? (
         <ol>
-          <li><span>Anahtar sayfasını aç ve giriş yap</span><Out to={service.keys}>Sayfayı aç</Out></li>
+          <li><span>Programı indir ve kur. Kuruluysa bu adımı geç.</span><Out to={chosen.get}>İndir</Out></li>
+          <li><span>{chosen.steps}</span></li>
+          <li><span>“Bağla”ya bas</span></li>
+        </ol>
+      ) : chosen.keys ? (
+        <ol>
+          <li><span>Anahtar sayfasını aç ve giriş yap</span><Out to={chosen.keys}>Sayfayı aç</Out></li>
           <li><span>Yeni bir anahtar oluştur ve kopyala</span></li>
           <li><span>Buraya yapıştır</span></li>
         </ol>
       ) : <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Adres, örneğin http://localhost:11434/v1" aria-label="Adres" spellCheck={false} />}
       <div className="ai-line">
-        <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={service.keys ? "API anahtarı" : "API anahtarı (yerel modelde boş bırak)"} aria-label="API anahtarı" autoComplete="off" />
-        <button type="submit" className="ai-go" disabled={busy || !(service.keys ? key : url).trim()}>{busy ? "Deneniyor…" : "Bağla"}</button>
+        {!chosen.get && <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={chosen.keys ? "API anahtarı" : "API anahtarı (istemiyorsa boş bırak)"} aria-label="API anahtarı" autoComplete="off" />}
+        <button type="submit" className="ai-go" disabled={busy || !(chosen.get || (chosen.keys ? key : url).trim())}>{busy ? "Deneniyor…" : "Bağla"}</button>
       </div>
       {error && <p className="ai-error" role="alert">{error}</p>}
     </form>
@@ -188,7 +213,7 @@ export function AskModel() {
     setAsking(null);
   };
   const pickTranslate = async (id: string) => {
-    if (SERVICES[id] && !status.ready.includes(id)) return setTranslating(id);
+    if (service(id) && !status.ready.includes(id)) return setTranslating(id);
     await save("portik-translate-provider", id);
     await load();
     setTranslating(null);
@@ -203,7 +228,7 @@ export function AskModel() {
   const keyed = (kind: "ask" | "translate", id: string) => async (models?: Model[]) => {
     if (models) {
       // Only these have no model of their own to start with.
-      if (id === "custom" && models[0]) for (const k of ["ask", "translate"] as const) await save(modelKey(k, id), models[0].id);
+      if ((id === "custom" || service(id)?.get) && models[0]) for (const k of ["ask", "translate"] as const) await save(modelKey(k, id), models[0].id);
       await save(`portik-${kind}-provider`, id);
       setAsking((a) => (a === id ? null : a));
       setTranslating((t) => (t === id ? null : t));

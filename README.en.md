@@ -221,7 +221,7 @@ Country data: [IP Geolocation by DB-IP](https://db-ip.com), CC BY 4.0.
 | From clipboard | `Ctrl` + `K` → Translate |
 | Lyrics | Translated line by line on the music page |
 
-You choose who translates in **Settings › Ask & translate**: the AI under [Ask](#ask), another service, or your own Cloudflare server. The server only does Turkish and English; the AI under Ask does the other languages, and typed text and lyrics when the server does not answer.
+You choose who translates in **Settings › Ask & translate**: the AI under [Ask](#ask), DeepL, another service, or your own Cloudflare server. The server only does Turkish and English; the AI under Ask does the other languages, and typed text and lyrics when the server does not answer.
 
 <img src="docs/screenshots/translate.png" width="420" alt="Translation window" />
 
@@ -229,8 +229,12 @@ You choose who translates in **Settings › Ask & translate**: the AI under [Ask
 
 `Alt` + `Shift` + `A`: ask anything in the notch. Text you selected first is added to the question, and the clipboard button beside the box adds what you copied last. Follow-up questions continue the conversation, which stays when the notch closes and is gone when Portik quits. A double click on an answer copies it, the bin clears the conversation.
 
-- The AI you choose in **Settings › Ask & translate** answers: Gemini, OpenRouter, ChatGPT (OpenAI), Claude, [OpenCode](https://opencode.ai) on your computer, or any other service or local model that speaks OpenAI's format (Groq, DeepSeek, Ollama, LM Studio). The page shows step by step where to get the key.
-- An API key is separate from subscriptions such as ChatGPT Plus or Claude Pro, and the service charges for its use. Gemini has a free allowance and a local model is free.
+- The AI you choose in **Settings › Ask & translate** answers. The page shows step by step where to get the key.
+  - Free to start: Gemini, Groq, Mistral, NVIDIA
+  - With credit you add: OpenRouter, ChatGPT (OpenAI), Claude, DeepSeek, Kimi (Moonshot AI), MiniMax, GLM (Z.ai)
+  - On your computer: Ollama, LM Studio, [OpenCode](https://opencode.ai)
+  - Any other service that speaks OpenAI's format, by its address
+- An API key is separate from subscriptions such as ChatGPT Plus or Claude Pro, and the service charges for its use. Some have a free allowance; Ollama and LM Studio are free and need no key.
 - The key stays in Windows' credential store and is sent only to its own service; it is not in the settings backup or the diagnostics.
 - It cannot see or change your files. OpenCode too runs read only ("plan" mode), in an empty folder.
 - With OpenCode chosen and [Argus](https://github.com/Ray-lea/Argus) installed (and AI access enabled there) questions like "why is my PC slow" are answered from live process and history data.

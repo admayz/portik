@@ -47,6 +47,7 @@ mod i18n;
 #[cfg(windows)] mod share;
 #[cfg(windows)] mod translate;
 #[cfg(windows)] mod ai;
+#[cfg(windows)] mod deepl;
 #[cfg(windows)] mod ask;
 #[cfg(windows)] mod cloudflare;
 #[cfg(windows)] mod timers;

@@ -972,10 +972,44 @@ Google hesabı yeter; ücretsiz kullanım sınırı vardır. ~ A Google account 
 Tek anahtarla bütün şirketlerin modelleri. Hesaba bakiye yüklenir, bazı modeller ücretsizdir. ~ Models from every company with one key. You add credit to the account; some models are free.
 ChatGPT Plus ya da Pro aboneliği burada geçmez: API ayrı bir hesaptır ve bakiye ister. ~ A ChatGPT Plus or Pro subscription does not work here: the API is a separate account and needs credit.
 Claude Pro ya da Max aboneliği burada geçmez: API ayrı bir hesaptır ve bakiye ister. ~ A Claude Pro or Max subscription does not work here: the API is a separate account and needs credit.
-OpenCode (bu bilgisayardaki) ~ OpenCode (on this computer)
 Bilgisayarındaki OpenCode programı cevaplar; anahtarları kendisi tutar. ~ The OpenCode program on your computer answers and keeps its own keys.
-Başka bir hizmet ya da yerel model ~ Another service or a local model
-OpenAI biçimini konuşan her hizmet olur: Groq, DeepSeek, Mistral ya da bilgisayarındaki Ollama ve LM Studio. ~ Any service that speaks OpenAI's format: Groq, DeepSeek, Mistral, or Ollama and LM Studio on your computer.
+Başka bir hizmet ~ Another service
+Adresini yazarsın ~ You type its address
+OpenAI biçimini konuşan her hizmet ya da ev ağındaki bir model olur. ~ Any service that speaks OpenAI's format, or a model on your home network.
+Ücretsiz başlanabilenler ~ Free to start
+Bakiye yüklenenler ~ You add credit
+Bu bilgisayarda çalışanlar ~ Runs on this computer
+Listede olmayanlar ~ Not in the list
+Çeviri hizmeti ~ Translation service
+Google hesabı yeter ~ A Google account is enough
+Çok hızlı ~ Very fast
+Kart istemez ~ No card needed
+Deneme amaçlı ~ For trying out
+Tek anahtarla hepsi ~ All with one key
+Ücretsiz modeli de var ~ Has a free model too
+Anahtarsız, ücretsiz ~ No key, free
+Kendi anahtarlarıyla ~ With its own keys
+Yalnız çeviri ~ Translation only
+Türkçe ve İngilizce ~ Turkish and English
+Açık modelleri çok hızlı çalıştırır. Ücretsiz planda günlük istek sayısı sınırlıdır. ~ Runs open models very fast. The free plan limits the number of requests a day.
+Ücretsiz plan kart istemez, telefon doğrulaması ister. Bu planda yazdıkların modellerin eğitiminde kullanılabilir. ~ The free plan needs no card but asks to verify a phone number. On it, what you write may be used to train models.
+NVIDIA hesabıyla birçok şirketin açık modeli. Ücretsiz erişim deneme amaçlıdır, sınırı modele göre değişir. ~ Open models from many companies with an NVIDIA account. The free access is for trying out, and its limits depend on the model.
+Hesaba bakiye yüklenir. ~ You add credit to the account.
+Hesaba bakiye yüklenir. Anahtar platform.kimi.ai'den alınmalı; platform.kimi.com'un anahtarı burada geçmez. ~ You add credit to the account. The key must come from platform.kimi.ai; one from platform.kimi.com does not work here.
+Hesaba bakiye yüklenir; GLM-4.7-Flash modeli ücretsizdir. GLM Coding Plan aboneliği burada geçmez. ~ You add credit to the account; the GLM-4.7-Flash model is free. A GLM Coding Plan subscription does not work here.
+Model bu bilgisayarda çalışır: anahtar istemez, ücretsizdir ve yazdıkların dışarı çıkmaz. Güçlü bir bilgisayar ister. ~ The model runs on this computer: no key, free, and what you write does not leave it. It needs a powerful computer.
+Yalnız çeviri yapar. Ücretsiz API planına artık yeni kayıt alınmıyor; eski ücretsiz anahtarın varsa çalışır. Yeni hesapta Developer planının 1.000.000 harflik denemesi var. ~ It only translates. The free API plan takes no new sign-ups; an older free key still works. For a new account, the Developer plan has a trial of 1,000,000 characters.
+Ollama'yı aç ve bir model indir ~ Open Ollama and download a model
+Bir model indir, sonra Developer sayfasında “Start server”ı aç ~ Download a model, then turn on “Start server” on the Developer page
+Programı indir ve kur. Kuruluysa bu adımı geç. ~ Download and install the program. Skip this if you have it.
+“Bağla”ya bas ~ Press “Connect”
+Bağlı ~ Connected
+Bağlantıyı kaldır ~ Disconnect
+Ollama bu bilgisayarda açık değil ~ Ollama is not running on this computer
+LM Studio'nun sunucusu bu bilgisayarda açık değil ~ LM Studio's server is not running on this computer
+Program açık ama içinde model yok. Önce programda bir model indir ~ The program is running but has no model. Download one in it first
+DeepL bu dili bilmiyor ~ DeepL does not know this language
+DeepL'den eksik cevap geldi ~ DeepL sent an incomplete answer
 Sor ile aynı ~ Same as Ask
 Cloudflare sunucum ~ My Cloudflare server
 OpenCode bu bilgisayarda bulunamadı. Kurmak istemiyorsan listeden başka birini seç; onlar için program gerekmez. ~ OpenCode was not found on this computer. If you don't want to install it, pick another one from the list; those need no program.
@@ -986,7 +1020,7 @@ Sayfayı aç ~ Open the page
 Yeni bir anahtar oluştur ve kopyala ~ Make a new key and copy it
 Buraya yapıştır ~ Paste it here
 Adres, örneğin http://localhost:11434/v1 ~ Address, for example http://localhost:11434/v1
-API anahtarı (yerel modelde boş bırak) ~ API key (leave empty for a local model)
+API anahtarı (istemiyorsa boş bırak) ~ API key (leave empty if it needs none)
 Deneniyor… ~ Trying…
 Bağla ~ Connect
 Model seç ~ Choose a model

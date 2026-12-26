@@ -221,7 +221,7 @@ Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anef
 | Panodan | Kayıtta `Ctrl` + `K` → Çevir |
 | Şarkı sözü | Müzik sayfasındaki sözler satır satır çevrilir |
 
-Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'daki yapay zeka, başka bir sağlayıcı ya da kendi Cloudflare sunucunuz. Sunucu yalnız Türkçe ve İngilizce çevirir; diğer dilleri, cevap vermezse yazarak çeviriyi ve şarkı sözlerini de Sor'daki yapay zeka çevirir.
+Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'daki yapay zeka, DeepL, başka bir sağlayıcı ya da kendi Cloudflare sunucunuz. Sunucu yalnız Türkçe ve İngilizce çevirir; diğer dilleri, cevap vermezse yazarak çeviriyi ve şarkı sözlerini de Sor'daki yapay zeka çevirir.
 
 <img src="docs/screenshots/translate.png" width="420" alt="Çeviri penceresi" />
 
@@ -229,8 +229,12 @@ Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'
 
 `Alt` + `Shift` + `A`: çentikte bir şey sorun. Önceden seçtiğiniz yazı soruya eklenir; kutunun yanındaki pano düğmesi son kopyalananı ekler. Ardından sorulanlar konuşmayı sürdürür. Konuşma çentik kapansa da durur, Portik kapanınca silinir. Cevaba çift tık kopyalar, çöp kutusu konuşmayı temizler.
 
-- Cevabı, **Ayarlar › Sor ve çeviri**'de seçtiğiniz yapay zeka verir: Gemini, OpenRouter, ChatGPT (OpenAI), Claude, bilgisayarınızdaki [OpenCode](https://opencode.ai), ya da OpenAI biçimini konuşan başka bir hizmet veya yerel model (Groq, DeepSeek, Ollama, LM Studio). Sayfa anahtarı nereden alacağınızı adım adım gösterir.
-- API anahtarı, ChatGPT Plus ya da Claude Pro gibi aboneliklerden ayrıdır; kullanım ücretini sağlayıcı alır. Gemini'nin ücretsiz sınırı vardır, yerel model ücretsizdir.
+- Cevabı, **Ayarlar › Sor ve çeviri**'de seçtiğiniz yapay zeka verir. Sayfa anahtarı nereden alacağınızı adım adım gösterir.
+  - Ücretsiz başlanabilenler: Gemini, Groq, Mistral, NVIDIA
+  - Bakiye yüklenenler: OpenRouter, ChatGPT (OpenAI), Claude, DeepSeek, Kimi (Moonshot AI), MiniMax, GLM (Z.ai)
+  - Bilgisayarınızda çalışanlar: Ollama, LM Studio, [OpenCode](https://opencode.ai)
+  - OpenAI biçimini konuşan başka bir hizmet, adresiyle
+- API anahtarı, ChatGPT Plus ya da Claude Pro gibi aboneliklerden ayrıdır; kullanım ücretini sağlayıcı alır. Bazılarının ücretsiz sınırı vardır; Ollama ve LM Studio ücretsizdir, anahtar istemez.
 - Anahtar Windows'un kimlik kasasında durur, yalnız kendi hizmetine gönderilir; ayar yedeğine ve tanılamaya girmez.
 - Dosyalarınızı göremez ve değiştiremez. OpenCode da boş bir klasörde, yalnız okuma ("plan") kipinde çalışır.
 - OpenCode seçiliyse ve [Argus](https://github.com/Ray-lea/Argus) kuruluysa (ve Argus'ta AI erişimi açıksa) "bilgisayarım neden yavaş" gibi soruları canlı süreç ve geçmiş verisine bakarak yanıtlar.
