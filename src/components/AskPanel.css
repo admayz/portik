@@ -1,6 +1,7 @@
 .ap { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; color: var(--portik-text, #fff); }
 .ap-bar { display: flex; align-items: center; gap: 10px; flex: none; padding: 0 2px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-.ap-bar textarea { flex: 1; resize: none; height: 22px; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; font-size: var(--ui-t4); line-height: 22px; overflow: hidden; }
+.ap-bar textarea { flex: 1; min-width: 0; box-sizing: border-box; resize: none; height: 34px; padding: 5px 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-r); outline: none; background: var(--ui-fill); color: inherit; font: inherit; font-size: var(--ui-t4); line-height: 22px; overflow: hidden; }
+.ap-bar textarea:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 18%, transparent); }
 .ap-bar textarea::placeholder { color: inherit; opacity: var(--ui-faint); }
 .ap-bar button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.1); color: inherit; cursor: pointer; opacity: 0.8; }
 .ap-bar button.on { background: #0a84ff; color: #fff; opacity: 1; }

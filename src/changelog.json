@@ -6,14 +6,20 @@
       "added": [],
       "fixed": [
         "Yeni kurulumda çentikteki saat 12 saatlik geliyordu, artık Windows'un saat düzenine uyuyor.",
-        "Paint gibi bazı Mağaza uygulamaları dock'ta teknik adıyla görünüyordu."
+        "Paint gibi bazı Mağaza uygulamaları dock'ta teknik adıyla görünüyordu.",
+        "Çentikte takvimden Sor ya da Çeviri'ye geçince yazı yazılamıyor, Esc de çalışmıyordu.",
+        "Sor'un yazı alanı belli olmuyordu, artık belirgin bir kutu. Sor ve Çeviri tıklayınca daha çabuk açılıyor.",
+        "Çentiğin altındaki sayfalar yeniden nokta, üzerine gelince simgeler açılıyor."
       ]
     },
     "en": {
       "added": [],
       "fixed": [
         "A new install showed a 12-hour clock in the notch. It now follows the Windows time format.",
-        "Some Store apps, such as Paint, showed their technical name in the dock."
+        "Some Store apps, such as Paint, showed their technical name in the dock.",
+        "Going from the calendar to Ask or Translate in the notch left you unable to type, and Esc did nothing.",
+        "The question field in Ask was hard to see and is now a clear box. Ask and Translate open faster.",
+        "The pages at the bottom of the notch are dots again and turn into icons under the pointer."
       ]
     }
   },

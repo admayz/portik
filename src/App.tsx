@@ -3356,7 +3356,7 @@ function App() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                    transition={{ duration: 0.18, delay: 0.2 }}
+                    transition={{ duration: 0.12, delay: portikMode === 'ask' ? 0.05 : 0.2 }}
                   >
                     {portikMode === 'notifications' && <NotificationsPanel items={toastHistory} onClear={() => setToastHistory([])} />}
                     {portikMode === 'apps' && <AppsPanel onCount={setPinnedCount} />}

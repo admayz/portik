@@ -5,6 +5,7 @@ import { useT } from "../i18n";
 import { setVisibleInterval } from "../hooks/visibleInterval";
 import { SpeakerIcon } from "../icons";
 import { isLinux } from "../platform";
+import { takeKeyboard } from "../keyboardHold";
 
 interface WifiNetwork {
   ssid: string;
@@ -131,10 +132,7 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, tip = () 
 
   useEffect(() => {
     if (passwordFor === null) return;
-    invoke("set_window_keyboard_focus", { enabled: true }).catch(() => {});
-    return () => {
-      invoke("set_window_keyboard_focus", { enabled: false }).catch(() => {});
-    };
+    return takeKeyboard();
   }, [passwordFor]);
 
   const refresh = useCallback(async () => {
