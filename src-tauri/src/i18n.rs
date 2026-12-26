@@ -52,6 +52,20 @@ fn system_language() -> String {
         .to_lowercase()
 }
 
+/// Whether Windows shows the time with 24 hours. None where the system does not say.
+#[tauri::command]
+pub fn system_uses_24h() -> Option<bool> {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Globalization::{GetLocaleInfoEx, LOCALE_ITIME};
+        let mut buf = [0u16; 4];
+        let len = unsafe { GetLocaleInfoEx(windows::core::PCWSTR::null(), LOCALE_ITIME, Some(&mut buf)) };
+        (len > 1).then(|| buf[0] == u16::from(b'1'))
+    }
+    #[cfg(not(windows))]
+    None
+}
+
 fn language(app: &AppHandle) -> String {
     let preference = crate::utils::get_setting_str(app, "portik-language").unwrap_or_else(|| "system".into());
     let wanted = if preference == "system" { system_language() } else { preference };

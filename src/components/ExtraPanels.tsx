@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { motion } from "framer-motion";
 import { MicVocal, type LucideProps, Sun, SunDim, Volume, Volume1, Volume2, VolumeX, BatteryCharging, BatteryMedium, Bell, House, CalendarDays, ClipboardList, Cpu, Inbox, LayoutGrid, Music, SlidersHorizontal, MessageCircle, Languages } from "lucide-react";
+import { takeKeyboard } from "../keyboardHold";
 
 const TAB_ICONS: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
   "command-center": SlidersHorizontal, status: House, system: Cpu, music: Music, calendar: CalendarDays,
@@ -154,12 +155,12 @@ export function ClipboardPanel() {
 
 /** Gives this window the keyboard while a field is focused. A field that is unmounted gets no blur, so that lets go too. */
 export function useKeyboardHold() {
-  const held = useRef(false);
-  const hold = (enabled: boolean) => {
-    held.current = enabled;
-    invoke("set_window_keyboard_focus", { enabled }).catch(() => { });
+  const release = useRef<(() => void) | null>(null);
+  const hold = (enabled: boolean, onTaken?: () => void) => {
+    if (enabled) release.current = takeKeyboard(onTaken);
+    else { release.current?.(); release.current = null; }
   };
-  useEffect(() => () => { if (held.current) hold(false); }, []);
+  useEffect(() => () => hold(false), []);
   return hold;
 }
 
