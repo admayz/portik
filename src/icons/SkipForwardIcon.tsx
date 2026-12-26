@@ -1,4 +1,4 @@
-import ForwardSvg from './sf/forward.fill.svg?react';
+import ForwardSvg from './svg/skip-forward.svg?react';
 
 interface SkipForwardIconProps {
   size?: number;

@@ -1,4 +1,4 @@
-import AudioOutputSvg from './sf/headphones.svg?react';
+import AudioOutputSvg from './svg/headphones.svg?react';
 
 interface AudioOutputIconProps {
   size?: number;

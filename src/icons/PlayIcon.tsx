@@ -1,4 +1,4 @@
-import PlaySvg from './sf/play.fill.svg?react';
+import PlaySvg from './svg/play.svg?react';
 
 interface PlayIconProps {
   size?: number;

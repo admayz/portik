@@ -1,4 +1,4 @@
-import SpeakerWave3Svg from './sf/speaker.wave.3.fill.svg?react';
+import VolumeHighSvg from './svg/volume-high.svg?react';
 
 interface VolumeHighIconProps {
   size?: number;
@@ -7,5 +7,5 @@ interface VolumeHighIconProps {
 }
 
 export function VolumeHighIcon({ size = 12, className, style }: VolumeHighIconProps) {
-  return <SpeakerWave3Svg width={size} height={size} className={className} style={style} />;
+  return <VolumeHighSvg width={size} height={size} className={className} style={style} />;
 }

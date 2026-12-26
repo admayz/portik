@@ -109,6 +109,49 @@ mod session_tests {
     }
 }
 
+#[cfg(test)]
+mod report_tests {
+    use super::{hide_home, reported_value};
+    use serde_json::json;
+
+    #[test]
+    fn what_a_person_typed_is_not_in_the_report() {
+        for (key, value) in [
+            ("portik-snippets", json!(r#"[{"name":"adres","text":"Gizli Sokak 5"}]"#)),
+            ("portik-snippets", json!("Gizli")),
+            ("portik-dual-clock-label", json!("Gizli")),
+            ("portik-ping-host", json!("Gizli.example.com")),
+            ("portik-something-new", json!("Gizli bir yazı")),
+            ("portik-something-new", json!(["Gizli"])),
+        ] {
+            let shown = reported_value(key, &value);
+            assert!(!shown.contains("Gizli") && shown.starts_with("(not shown"), "{key}: {shown}");
+        }
+    }
+
+    #[test]
+    fn options_stay_readable() {
+        for (key, value) in [
+            ("portik-dock-mode", json!("smart")),
+            ("portik-dock-enabled", json!(true)),
+            ("portik-scale", json!("1.25")),
+            ("portik-clipboard-hotkey", json!("Alt+\"")),
+            ("portik-dock-mode-by-monitor", json!(r#"{"\\.\DISPLAY1":"fixed"}"#)),
+        ] {
+            assert_eq!(reported_value(key, &value), value.to_string());
+        }
+    }
+
+    #[test]
+    fn the_user_folder_is_hidden() {
+        let home = r"C:\Users\Ali";
+        assert_eq!(hide_home(r"exe: c:\users\ali\AppData\portik.exe", home), r"exe: %USERPROFILE%\AppData\portik.exe");
+        assert_eq!(hide_home(r#""C:\\Users\\Ali\\x" C:/Users/Ali/y"#, home), r#""%USERPROFILE%\\x" %USERPROFILE%/y"#);
+        assert_eq!(hide_home(r"C:\Users\Alice şğ", home), r"C:\Users\Alice şğ");
+        assert_eq!(hide_home("same", ""), "same");
+    }
+}
+
 pub fn log_dir() -> Option<PathBuf> {
     LOG_DIR.get().cloned()
 }
@@ -236,12 +279,73 @@ fn sensitive_key(key: &str) -> bool {
         .any(|s| k.contains(s))
 }
 
+/// Lists that hold only Portik's own names and positions. Every other list or text is reported by its length alone.
+const PLAIN_LISTS: [&str; 6] = [
+    "portik-panel-order",
+    "portik-cc-layout",
+    "portik-dock-menu-items",
+    "portik-dock-mode-by-monitor",
+    "portik-notch-mode-by-monitor",
+    "portik-widgets",
+];
+
+/// A setting as the report shows it. People paste the report into public issues, so a value is shown only when it
+/// looks like a switch, a number or a short option; what a person typed (saved snippets, names) never is.
+fn reported_value(key: &str, value: &serde_json::Value) -> String {
+    use serde_json::Value;
+    let text = match value {
+        Value::Null | Value::Bool(_) | Value::Number(_) => return value.to_string(),
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    };
+    let k = key.to_lowercase();
+    let personal = ["snippet", "note", "label", "host", "name", "folder", "hidden", "search-shortcut"].iter().any(|s| k.contains(s));
+    let option = text.len() <= 40 && text.chars().all(|c| c.is_ascii_alphanumeric() || "-_.+#%:/".contains(c));
+    let own = PLAIN_LISTS.contains(&key) || k.ends_with("-hotkey") || k.ends_with("-monitor-id");
+    if own || (option && !personal) {
+        value.to_string()
+    } else {
+        format!("(not shown, {} characters)", text.chars().count())
+    }
+}
+
+/// The user's folder carries their name: written as %USERPROFILE%, also with doubled or forward slashes.
+fn hide_home(text: &str, home: &str) -> String {
+    if home.len() < 4 {
+        return text.to_string();
+    }
+    let same = |c: char| if c == '/' { '\\' } else { c.to_ascii_lowercase() };
+    let home: Vec<char> = home.trim_end_matches(['\\', '/']).chars().map(same).collect();
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let (mut at, mut matched) = (i, 0);
+        while matched < home.len() && at < chars.len() && same(chars[at]) == home[matched] {
+            at += 1;
+            if home[matched] == '\\' && chars.get(at) == Some(&'\\') {
+                at += 1;
+            }
+            matched += 1;
+        }
+        // "C:\Users\Ali" must not match the start of "C:\Users\Alice".
+        if matched == home.len() && !chars.get(at).is_some_and(|c| c.is_alphanumeric()) {
+            out.push_str("%USERPROFILE%");
+            i = at;
+        } else {
+            out.push(chars[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
 fn settings_snapshot() -> String {
     let Some(cache) = crate::state::SETTINGS_CACHE.get() else { return "(settings not loaded)".into() };
     let Ok(guard) = cache.lock() else { return "(settings locked)".into() };
     let mut keys: Vec<&String> = guard.keys().filter(|k| !sensitive_key(k)).collect();
     keys.sort();
-    keys.iter().map(|k| format!("  {k} = {}", guard[*k])).collect::<Vec<_>>().join("\n")
+    keys.iter().map(|k| format!("  {k} = {}", reported_value(k, &guard[*k]))).collect::<Vec<_>>().join("\n")
 }
 
 fn tail(max_bytes: usize) -> String {
@@ -331,6 +435,7 @@ pub fn build_report(app: &AppHandle) -> String {
         settings = settings_snapshot(),
         log = tail(24_000),
     );
+    let report = hide_home(&report, &std::env::var("USERPROFILE").unwrap_or_default());
 
     if let Some(dir) = LOG_DIR.get() {
         let _ = fs::write(dir.join(REPORT_FILE), &report);
