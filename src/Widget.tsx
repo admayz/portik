@@ -1,4 +1,4 @@
-import { uiLocale } from "./i18n";
+import { percent, uiLanguage, uiLocale } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -87,10 +87,11 @@ const CONDITION: Record<string, string> = {
   "Rain Showers": "Sağanak", "Snowy": "Karlı", "Snow Showers": "Kar sağanağı", "Stormy": "Fırtınalı",
 };
 
-function Weather({ size }: { size: number }) {
+function Weather({ size, width }: { size: number; width: number }) {
   const { cityName } = useWeather(true);
   const f = useForecast();
   const now = f?.now;
+  const hours = width < 240 ? 4 : width < 280 ? 5 : 6; // as many as fit side by side
   const condition = now ? WMO_CODES[now.code] ?? "Clear" : "";
   const Icon = getWeatherIcon(condition, now?.day ?? true);
   const icon = (code: number, dayTime = true) => getWeatherIcon(WMO_CODES[code] ?? "Clear", dayTime);
@@ -98,7 +99,7 @@ function Weather({ size }: { size: number }) {
   const week = f?.days.slice(0, 5) ?? [];
   const lo = Math.min(...week.map((d) => d.min)), span = Math.max(1, Math.max(...week.map((d) => d.max)) - lo);
   return (
-    <div className={`w-weather s${size} sky-${now ? sky(now.code, now.day) : "night"}`}>
+    <div className={`w-weather s${size}${width < 280 ? " narrow" : ""} sky-${now ? sky(now.code, now.day) : "night"}`}>
       <div className="w-wtop">
         <div className="w-wplace">
           <span>{cityName || "Hava durumu"}</span>
@@ -111,12 +112,12 @@ function Weather({ size }: { size: number }) {
         </div>
       </div>
       {size >= 1 && f && (
-        <div className="w-whours">
-          {f.hours.slice(0, 6).map((h, i) => { const I = icon(h.code, h.day); return (
+        <div className="w-whours" style={{ gridTemplateColumns: `repeat(${hours}, 1fr)` }}>
+          {f.hours.slice(0, hours).map((h, i) => { const I = icon(h.code, h.day); return (
             <div key={i}>
               <em>{i === 0 ? "Şimdi" : h.t}</em>
               <I size={18} strokeWidth={1.8} />
-              <i>{h.rain >= 30 ? `%${h.rain}` : ""}</i>
+              <i>{h.rain >= 30 ? percent(h.rain) : ""}</i>
               <b>{h.temp}°</b>
             </div>
           ); })}
@@ -143,13 +144,13 @@ type Metrics = { cpu: number; ram: number; gpu: number | null; disk_free_gb: num
 type Nv = { temp_c: number; vram_used_mb: number; vram_total_mb: number };
 type CpuInfo = { ghz: number | null; temp_c: number | null };
 type FpsInfo = { fps: number | null; frame_ms: number | null; name: string | null; error: string | null };
-const rate = (b: number) => (b >= 1048576 ? { v: (b / 1048576).toFixed(1), u: "MB/s" } : { v: String(Math.round(b / 1024)), u: "KB/s" });
+const rate = (b: number) => (b >= 1048576 ? { v: (b / 1048576).toFixed(1), u: "MB/sn" } : { v: String(Math.round(b / 1024)), u: "KB/sn" });
 
 function SysCard({ label, color, value, unit, sub, spark, wide, full, tip }: { label: string; color: string; value: string; unit?: string; sub?: string; spark?: React.ReactNode; wide?: boolean; full?: boolean; tip?: string }) {
   return (
     <div className={`w-sc${wide ? " wide" : ""}${full ? " full" : ""}${spark ? " has-spark" : ""}`} title={tip}>
       <span className="w-sclabel" style={{ color }}>{label}</span>
-      <b className="w-scval">{value}{unit && <small>{unit}</small>}</b>
+      <b className="w-scval">{unit === "%" ? percent(value) : <>{value}{unit && <small>{unit}</small>}</>}</b>
       <span className="w-scsub">{sub || " "}</span>
       {spark && <div className="w-scspark">{spark}</div>}
     </div>
@@ -215,7 +216,7 @@ function Calendar() {
         </div>
       </div>
       <div className="w-cgrid">
-        {["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"].map((d) => <em key={d}>{d}</em>)}
+        {(uiLanguage() === "tr" ? ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"] : ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]).map((d) => <em key={d}>{d}</em>)}
         {cells.map((c, i) => <span key={i} className={c.getMonth() !== mo ? "out" : c.getDate() === now.getDate() ? "today" : i % 7 > 4 ? "end" : ""}>{c.getDate()}</span>)}
       </div>
     </div>
@@ -313,7 +314,7 @@ function Timer() {
       <b>{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</b>
       <div className="w-tbar"><u style={{ width: `${total ? (left / total) * 100 : 0}%` }} /></div>
       <div className="w-trow">
-        {[5, 10, 25].map((m) => <button key={m} className={total === m * 60 ? "on" : ""} onClick={() => set(m)}>{m} dk</button>)}
+        {[5, 10, 25].map((m) => <button key={m} className={total === m * 60 ? "on" : ""} title={`${m} dk`} onClick={() => set(m)}>{m}</button>)}
         <span />
         <button className="w-tplay" onClick={toggle}>{endAt === null ? <Play size={15} /> : <Pause size={15} />}</button>
         <button onClick={() => set(total / 60)}><RotateCcw size={14} /></button>
@@ -402,11 +403,11 @@ function LimitRow({ label, lim, now, weekly }: { label: string; lim: Lim; now: n
   const pct = Math.min(100, Math.max(0, lim.used_pct));
   return (
     <div className="w-lim">
-      <div className="w-lhead"><span>{label}</span><b>{Math.round(pct)}%</b></div>
+      <div className="w-lhead"><span>{label}</span><b>{percent(Math.round(pct))}</b></div>
       <div className="w-lbar"><u style={{ width: `${pct}%`, background: barColor(pct) }} /></div>
       {lim.resets_at_ms && (
         <em>
-          {until(lim.resets_at_ms, now)} sonra yenilenir
+          {`${until(lim.resets_at_ms, now)} sonra yenilenir`}
           {weekly && ` · ${new Date(lim.resets_at_ms).toLocaleString(uiLocale(), { weekday: "short", hour: "2-digit", minute: "2-digit" })}`}
         </em>
       )}
@@ -469,7 +470,7 @@ function Markets() {
         <div key={x.label} className="w-qrow">
           <span>{x.label}</span>
           <b>{x.price}</b>
-          <em className={x.change === null ? "" : x.change >= 0 ? "up" : "down"}>{x.change === null ? "" : `${x.change >= 0 ? "+" : ""}${x.change.toFixed(1)}%`}</em>
+          <em className={x.change === null ? "" : x.change >= 0 ? "up" : "down"}>{x.change === null ? "" : `${x.change >= 0 ? "+" : "-"}${percent(Math.abs(x.change).toFixed(1))}`}</em>
         </div>
       ))}
       <span className="w-unote">Bilgi amaçlıdır, gecikmeli olabilir</span>
@@ -488,9 +489,9 @@ function Processes() {
       {p.length === 0 && <span className="w-tempty">Okunuyor…</span>}
       {p.map((x) => (
         <div key={x.name} className="w-prow">
-          <span className="w-pn"><AppIcon path={x.path} name={x.name} size={18} />{x.name}</span>
+          <span className="w-pn"><AppIcon path={x.path} name={x.name} size={18} /><span>{x.name}</span></span>
           <i><u style={{ width: `${Math.min(100, x.cpu)}%` }} /></i>
-          <em>{x.cpu.toFixed(0)}%</em>
+          <em>{percent(x.cpu.toFixed(0))}</em>
           <em>{x.mem_mb >= 1024 ? `${(x.mem_mb / 1024).toFixed(1)} GB` : `${x.mem_mb} MB`}</em>
         </div>
       ))}
@@ -538,7 +539,7 @@ function Audio() {
   const pct = Math.round(vol.volume * 100);
   return (
     <div className="w-audio">
-      <Head title="Ses" color="#c084fc" right={vol.is_muted ? "Sessiz" : `%${pct}`} />
+      <Head title="Ses" color="#c084fc" right={vol.is_muted ? "Sessiz" : percent(pct)} />
       <div className="w-vol">
         <button onClick={() => invoke("toggle_mute").catch(() => { })} aria-label="Sesi aç veya kapat">{vol.is_muted ? <VolumeX size={17} /> : <Volume2 size={17} />}</button>
         <input type="range" min={0} max={100} value={pct} aria-label="Ses düzeyi" style={{ "--p": `${pct}%` } as React.CSSProperties}
@@ -595,7 +596,7 @@ function Shazam() {
   );
 }
 
-const BODY: Record<string, (p: { size: number }) => React.JSX.Element> = {
+const BODY: Record<string, (p: { size: number; width: number }) => React.JSX.Element> = {
   clock: Clock, weather: Weather, system: System, calendar: Calendar, music: Music, note: Note, timer: Timer, todo: Todo,
   agent: Agent, claude: ClaudeUsage, markets: Markets, processes: Processes, docker: Docker, audio: Audio, game: Game, shazam: Shazam,
 };
@@ -608,12 +609,12 @@ const BASE: Record<string, [number, number]> = {
 const RICH = new Set(["weather", "system", "music"]);
 const LIMITS: Record<string, [number, number, number, number]> = {
   clock: [160, 90, 480, 260], weather: [200, 110, 480, 420], system: [300, 130, 560, 480], calendar: [220, 230, 480, 520], music: [300, 140, 520, 480],
-  note: [180, 140, 480, 520], timer: [180, 110, 420, 300], todo: [200, 160, 460, 520], agent: [220, 100, 480, 260], claude: [240, 170, 480, 420],
+  note: [180, 140, 480, 520], timer: [180, 126, 420, 300], todo: [200, 160, 460, 520], agent: [220, 100, 480, 260], claude: [240, 170, 480, 420],
   markets: [220, 150, 460, 360], docker: [240, 150, 520, 420], processes: [240, 160, 520, 420], audio: [230, 160, 460, 460], game: [250, 160, 480, 340], shazam: [220, 170, 460, 520],
 };
 
 /** What a rich widget shows at this height: 0 compact, 1 medium, 2 full. */
-const tierOf = (k: string, h: number) => (k === "weather" ? (h < 170 ? 0 : h < 300 ? 1 : 2) : k === "system" ? (h < 190 ? 0 : h < 310 ? 1 : 2) : k === "music" ? (h < 190 ? 0 : h < 330 ? 1 : 2) : 1);
+const tierOf = (k: string, h: number) => (k === "weather" ? (h < 170 ? 0 : h < 300 ? 1 : 2) : k === "system" ? (h < 190 ? 0 : h < 310 ? 1 : 2) : k === "music" ? (h < 225 ? 0 : h < 330 ? 1 : 2) : 1);
 
 export const WIDGET_STYLE_KEY = "portik-widget-style";
 const readStyle = () => localStorage.getItem(WIDGET_STYLE_KEY) || "matte";
@@ -665,7 +666,7 @@ export function Widget() {
   return (
     <div className={`w-card w-${kind}-card w-style-${style}`}>
       {kind === "note" || kind === "todo" ? <div className="w-drag w-drag-top" data-tauri-drag-region /> : <div className="w-drag" data-tauri-drag-region />}
-      <div className="w-zoom" style={{ zoom: k, width: `${100 / k}%`, height: `${100 / k}%` }}><Body size={tierOf(kind, dim.h)} /></div>
+      <div className="w-zoom" style={{ zoom: k, width: "100%", height: "100%" }}><Body size={tierOf(kind, dim.h)} width={dim.w} /></div>
       <button className="w-close" onClick={() => invoke("remove_widget", { id }).catch(() => { })} aria-label="Kaldır"><X size={12} /></button>
       <div className="w-grip" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} aria-label="Boyutlandır">
         <svg width="12" height="12" viewBox="0 0 12 12"><path d="M11 3 3 11M11 7 7 11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>

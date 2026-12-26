@@ -52,6 +52,34 @@ jobs:
           npm ci
           npx tsc --noEmit
 
+  widgets:
+    name: Widget pictures (Windows)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    # Windows for its fonts and Edge, the engine Portik runs in
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Draw every widget and look for cut-off text
+        run: bun run shots
+
+      - name: Keep the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: widget-shots
+          path: widget-shots
+          retention-days: 7
+
   rust:
     name: Rust tests (Windows)
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository

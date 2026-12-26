@@ -21,7 +21,7 @@ import { MediaSourceButton, type MediaSession } from "./components/MediaSourceBu
 import { ConnectionsView } from "./components/ConnectionsView";
 import { NotchTour, TOUR_STEPS } from "./components/NotchTour";
 import { useStopwatch } from "./hooks/useStopwatch";
-import { t as translate, useT } from "./i18n";
+import { duration, percent, t as translate, useT } from "./i18n";
 import { NotchShelf, useShelf } from "./components/NotchShelf";
 import { parseCcLayout, parsePanelOrder, resolveCcLayout, type CcKind } from "./panelOrder";
 import { NotchProgressBorder } from "./components/NotchProgressBorder";
@@ -137,10 +137,7 @@ function WifiIcon({ enabled, connected }: { enabled: boolean; connected: boolean
 }
 
 function formatDuration(seconds: number): string {
-  const minutes = Math.max(1, Math.round(seconds / 60));
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  return duration(Math.max(1, Math.round(seconds / 60)));
 }
 
 function batteryTooltip(charging: boolean, level: number, secondsLeft: number | null): string {
@@ -2138,21 +2135,21 @@ function App() {
         return (
           <div className="passive-feature" key="battery" {...tip(batteryTooltip(isCharging, batteryLevel, batterySecondsLeft))}>
             <BatteryIcon charging={isCharging} level={batteryLevel} threshold={lowBatteryThreshold} />
-            <span className="label">{batteryLevel}%</span>
+            <span className="label">{percent(batteryLevel)}</span>
           </div>
         );
       case "cpu":
         return (
           <div className="passive-feature" key="cpu" {...tip(t("widgets.cpu.tip"))}>
             <Cpu size={12} strokeWidth={2} />
-            <span className="label">{cpuUsage}%</span>
+            <span className="label">{percent(cpuUsage)}</span>
           </div>
         );
       case "ram":
         return (
           <div className="passive-feature" key="ram" {...tip(t("widgets.ram.tip"))}>
             <MemoryStick size={12} strokeWidth={2} />
-            <span className="label">{Math.round(ramUsage)}%</span>
+            <span className="label">{percent(Math.round(ramUsage))}</span>
           </div>
         );
       case "ping":
@@ -2789,7 +2786,7 @@ function App() {
                               {updateAvailable && <GreenDownArrowIcon />}
                               <BatteryIcon charging={isCharging} level={batteryLevel} threshold={lowBatteryThreshold} />
                               <span className="label" style={{ color: showLowBatteryPulse ? "#FF453A" : "inherit" }}>
-                                {showLowBatteryPulse ? t("battery.low") : (isCharging ? t("battery.charging") : t("battery.onBatteryTitle"))} • {batteryLevel}%
+                                {showLowBatteryPulse ? t("battery.low") : (isCharging ? t("battery.charging") : t("battery.onBatteryTitle"))} • {percent(batteryLevel)}
                               </span>
                             </motion.div>
                           )
@@ -3185,7 +3182,7 @@ function App() {
                           />
                           <div className="cc-classic-fill" style={{ width: `${displayVolume * 100}%` }} />
                         </div>
-                        <span className="cc-classic-percentage">{Math.round(displayVolume * 100)}%</span>
+                        <span className="cc-classic-percentage">{percent(Math.round(displayVolume * 100))}</span>
                       </div>
 
                       {/* Brightness Slider */}
@@ -3208,7 +3205,7 @@ function App() {
                           />
                           <div className="cc-classic-fill" style={{ width: `${currentBrightness}%` }} />
                         </div>
-                        <span className="cc-classic-percentage">{currentBrightness}%</span>
+                        <span className="cc-classic-percentage">{percent(currentBrightness)}</span>
                       </div>
                     </div>
                     </div>

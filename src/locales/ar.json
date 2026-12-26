@@ -373,6 +373,8 @@
   "common.ago.now": "الآن",
   "common.ago.minutes": "منذ {count} د",
   "common.ago.hours": "منذ {count} س",
+  "common.unit.min": "د",
+  "common.unit.hour": "س",
   "common.ago.days": "منذ {count} ي",
   "calsync.sourceOne": "مصدر واحد",
   "calsync.sourceMany": "{count} مصادر",

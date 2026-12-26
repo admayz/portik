@@ -1,4 +1,4 @@
-import { uiLocale } from "./i18n";
+import { percent, uiLocale } from "./i18n";
 import "./uiEnglish";
 import './platform';
 import { StrictMode, useCallback, useEffect, useMemo, useState } from "react";
@@ -35,9 +35,9 @@ export function fmt(n: number) {
 
 function until(ms: number, now: number) {
   const m = Math.max(0, Math.round((ms - now) / 60000));
-  if (m >= 1440) return `${Math.floor(m / 1440)}g ${Math.floor((m % 1440) / 60)}sa`;
-  if (m >= 60) return `${Math.floor(m / 60)}sa ${m % 60}dk`;
-  return `${m}dk`;
+  if (m >= 1440) return `${Math.floor(m / 1440)} g ${Math.floor((m % 1440) / 60)} sa`;
+  if (m >= 60) return `${Math.floor(m / 60)} sa ${m % 60} dk`;
+  return `${m} dk`;
 }
 
 /** Share of the window that has passed, 0-100. */
@@ -55,7 +55,7 @@ function LimitCard({ label, lim, windowMs, now }: { label: string; lim: Lim; win
     <div className="cu-limit">
       <div className="cu-lleft">
         <span>{label}</span>
-        <b>{Math.round(left)}%<em>kaldı</em>{ahead && <TrendingUp size={15} className="cu-up" />}{behind && <TrendingDown size={15} className="cu-down" />}</b>
+        <b>{percent(Math.round(left))}<em>kaldı</em>{ahead && <TrendingUp size={15} className="cu-up" />}{behind && <TrendingDown size={15} className="cu-down" />}</b>
       </div>
       <div className="cu-lbar">
         <div className="cu-lfill" style={{ width: `${left}%` }} />
@@ -191,7 +191,7 @@ function TokensView() {
                 <tr key={r.name}>
                   <td>{i + 1}</td>
                   <td><span>{r.name}</span><i style={{ width: `${(r.tokens / maxRow) * 100}%` }} /></td>
-                  <td>{all ? ((r.tokens / all) * 100).toFixed(1) : 0}%</td>
+                  <td>{percent(all ? ((r.tokens / all) * 100).toFixed(1) : 0)}</td>
                   <td>{fmt(r.tokens)}</td>
                 </tr>
               ))}

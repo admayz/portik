@@ -373,6 +373,8 @@
   "common.ago.now": "刚刚",
   "common.ago.minutes": "{count} 分钟前",
   "common.ago.hours": "{count} 小时前",
+  "common.unit.min": "分钟",
+  "common.unit.hour": "小时",
   "common.ago.days": "{count} 天前",
   "calsync.sourceOne": "{count} 个来源",
   "calsync.sourceMany": "{count} 个来源",

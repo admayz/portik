@@ -1,5 +1,5 @@
 import { Activity, CalendarDays, ChartLine, Clock, Keyboard, MemoryStick, Share2, Trash2, Zap } from "lucide-react";
-import { uiLocale } from "./i18n";
+import { percent, uiLocale } from "./i18n";
 import "./uiEnglish";
 import './platform';
 import { StrictMode, useCallback, useEffect, useMemo, useState } from "react";
@@ -77,7 +77,7 @@ function MiniChart({ title, values, max, unit, color, note }: { title: string; v
   const last = values.length ? values[values.length - 1] : null;
   return (
     <div className="as-chart">
-      <div className="as-chead"><span>{title}</span><b style={{ color }}>{last === null ? "—" : `${Math.round(last * 10) / 10}${unit}`}</b></div>
+      <div className="as-chead"><span>{title}</span><b style={{ color }}>{last === null ? "—" : unit === "%" ? percent(Math.round(last * 10) / 10) : `${Math.round(last * 10) / 10}${unit}`}</b></div>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
         {[0, 0.5, 1].map((f) => <line key={f} x1={P} x2={W - P} y1={y(f * max)} y2={y(f * max)} className="cu-grid" />)}
         {values.length > 1 && <path d={`${line} L${x(values.length - 1)},${H - P} L${x(0)},${H - P} Z`} fill={color} opacity="0.14" />}
@@ -110,7 +110,7 @@ function ChartsView() {
         <MiniChart title="GPU" values={col("gpu")} max={100} unit="%" color="#84cc16" note="Ekran kartı çalışırken ölçülür" />
         <MiniChart title="CPU sıcaklığı" values={col("temp")} max={100} unit="°C" color="#ff9f0a" />
         <MiniChart title="CPU hızı" values={col("ghz")} max={Math.max(5, ...col("ghz"))} unit=" GHz" color="#38bdf8" />
-        <MiniChart title="İndirme" values={col("down").map((v) => v / 1048576)} max={Math.max(1, maxNet)} unit=" MB/s" color="#f59e0b" />
+        <MiniChart title="İndirme" values={col("down").map((v) => v / 1048576)} max={Math.max(1, maxNet)} unit=" MB/sn" color="#f59e0b" />
         <MiniChart title="Boş disk (C:)" values={col("disk_gb")} max={Math.max(50, ...col("disk_gb"))} unit=" GB" color="#60a5fa" />
         {hasFps && <MiniChart title="FPS" values={col("fps")} max={Math.max(60, ...col("fps"))} unit="" color="#f472b6" />}
       </div>

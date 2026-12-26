@@ -33,3 +33,4 @@ dist-ssr
 share/wrangler.toml
 share/.wrangler/
 .env*
+widget-shots/

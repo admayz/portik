@@ -15,7 +15,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Check, ChevronRight } from "lucide-react";
 import { AudioOutputIcon, MixerIcon, SpeakerIcon } from "./icons";
-import { useT } from "./i18n";
+import { percent, useT } from "./i18n";
 import "./Overlay.css";
 import "./surfaces.css";
 import { SurfaceShape } from "./components/SurfaceShape";
@@ -122,7 +122,7 @@ function MixerTile({
           const newVol = Math.max(0, Math.min(1, Math.round((session.volume + change) * 100) / 100));
           onVolumeChange(session.pid, newVol);
         }}
-        title={`${session.name} — ${percentage}%`}
+        title={`${session.name} — ${percent(percentage)}`}
         style={{ cursor: "pointer" }}
       >
         <motion.div
@@ -146,7 +146,7 @@ function MixerTile({
             {session.name.charAt(0).toUpperCase()}
           </span>
         )}
-        <span className="volume-mixer-action-pct">{percentage}%</span>
+        <span className="volume-mixer-action-pct">{percent(percentage)}</span>
       </button>
     </div>
   );
@@ -512,7 +512,7 @@ function VolumeNotch({
             <span className="volume-notch-action-mixer">
               <MixerIcon size={16} />
             </span>
-            <span className="volume-notch-action-percent">{isMuted ? "0%" : `${percentage}%`}</span>
+            <span className="volume-notch-action-percent">{percent(isMuted ? 0 : percentage)}</span>
           </button>
         </motion.div>
 

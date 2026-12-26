@@ -164,7 +164,7 @@ export function NotchClock({
             <div className="timer-presets-new">
               {PRESETS.map((mins) => (
                 <button key={mins} onClick={() => onStartTimer(mins * 60)} className="preset-btn-small">
-                  {mins}m
+                  {mins} {t("common.unit.min")}
                 </button>
               ))}
             </div>
