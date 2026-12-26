@@ -21,6 +21,7 @@ unsafe extern "system" fn ctrl_handler(ctrl_type: u32) -> BOOL {
 }
 
 fn main() {
+    updater::forget_run_as_invoker();
     let args: Vec<String> = std::env::args().collect();
     if let Some(code) = agent_api::run_cli(&args) {
         std::process::exit(code);
