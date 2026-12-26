@@ -589,6 +589,11 @@ pub fn get_portik_scale(_app: &tauri::AppHandle) -> f64 {
         .unwrap_or(1.0)
 }
 
+/// False when settings.json is missing, empty or could not be read, so "off" cannot be told from "unknown".
+pub fn settings_loaded() -> bool {
+    settings_cache().lock().is_ok_and(|c| !c.is_empty())
+}
+
 /// Read any string value from the settings cache. Returns None if the key is absent.
 pub fn setting_flag(key: &str) -> bool {
     let Some(cache) = crate::state::SETTINGS_CACHE.get() else { return false };

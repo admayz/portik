@@ -389,11 +389,14 @@ pub fn set_hooks(enable: bool) {
 }
 
 pub fn start(app: AppHandle) {
-    let enabled = crate::utils::get_setting_str(&app, SETTING).as_deref() == Some("true");
+    let enabled = crate::utils::setting_flag(SETTING);
+    // An empty cache means settings.json is missing or could not be read: leave the hooks as they are.
+    if crate::utils::settings_loaded() {
+        std::thread::spawn(move || set_hooks(enabled));
+    }
     if !enabled {
         return;
     }
-    std::thread::spawn(|| set_hooks(true));
     let Some(token) = random_token() else { return };
     let Ok(listener) = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0))) else { return };
     let Ok(addr) = listener.local_addr() else { return };

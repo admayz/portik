@@ -38,7 +38,7 @@ fn start(app: tauri::AppHandle) -> windows::core::Result<()> {
                 map.insert(id, name.clone());
             }
             if added_ready.load(Ordering::Relaxed) {
-                crate::diagnostics::log(&format!("device connected: {name}"));
+                crate::diagnostics::log("device connected");
                 let _ = added_app.emit("device-changed", DeviceChange { name, connected: true });
             }
         }
@@ -48,7 +48,7 @@ fn start(app: tauri::AppHandle) -> windows::core::Result<()> {
         if let Some(update) = update.as_ref() {
             let id = update.Id()?.to_string();
             if let Some(name) = names.lock().ok().and_then(|mut map| map.remove(&id)) {
-                crate::diagnostics::log(&format!("device disconnected: {name}"));
+                crate::diagnostics::log("device disconnected");
                 let _ = app.emit("device-changed", DeviceChange { name, connected: false });
             }
         }

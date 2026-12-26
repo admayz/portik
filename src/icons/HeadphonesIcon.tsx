@@ -1,4 +1,4 @@
-import HeadphonesSvg from './sf/headphones.svg?react';
+import HeadphonesSvg from './svg/headphones.svg?react';
 
 interface HeadphonesIconProps {
   size?: number;
