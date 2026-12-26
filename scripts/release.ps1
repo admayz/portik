@@ -55,11 +55,9 @@ New-Item -ItemType Directory $out | Out-Null
 if ($NotesFile) {
     $notes = [string](Get-Content $NotesFile -Raw)
 } else {
-    $notes = (git log -1 --pretty=format:"%b" --no-merges | Out-String).Trim()
-    if (-not $notes) { $notes = (git log -1 --pretty=format:"%s" --no-merges | Out-String).Trim() }
-    $notes = ($notes -split '\r?\n' | Where-Object { $_ -notmatch '^Co-authored-by:' }) -join "`n"
-    $notes = $notes.Trim()
-    $notes = $notes -replace "(?m)^(What's New|Improvements|Changed|Bug Fixes|Other):?\s*$", '### $1'
+    $notesPath = Join-Path $out "notes.md"
+    Invoke-Step "Reading the release notes" { node scripts/release-notes.mjs $Version $notesPath }
+    $notes = [IO.File]::ReadAllText($notesPath).Trim()
     git fetch --tags --quiet
     $prev = git tag --sort=-version:refname | Where-Object { $_ -like "v*" -and $_ -ne $tag } | Select-Object -First 1
     if ($prev) { $notes += "`n`n**Full Changelog**: https://github.com/$repo/compare/$prev...$tag" }
@@ -73,6 +71,17 @@ $exe = Join-Path $root "src-tauri/target/release/portik.exe"
 $setup = Join-Path $root "src-tauri/target/release/bundle/nsis/portik_${Version}_x64-setup.exe"
 foreach ($f in @($exe, $setup, "$setup.sig")) {
     if (-not (Test-Path $f)) { throw "Expected build output not found: $f" }
+}
+
+# Installed copies refuse an update signed with any other key than the one in tauri.conf.json, and nothing later would say so
+function Get-KeyId([string]$encoded) {
+    $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded.Trim()))
+    $bytes = [Convert]::FromBase64String(($text -split '\r?\n')[1])
+    [BitConverter]::ToString($bytes, 2, 8)
+}
+$pubkey = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).plugins.updater.pubkey
+if ((Get-KeyId (Get-Content "$setup.sig" -Raw)) -ne (Get-KeyId $pubkey)) {
+    throw "The update is signed with a key that does not match the pubkey in src-tauri/tauri.conf.json, so no installed copy would accept it."
 }
 
 Write-Host "`n==> Packaging portable build" -ForegroundColor Cyan
@@ -125,7 +134,9 @@ if ($DryRun) {
     return
 }
 
-Invoke-Step "Pushing commit" { git push origin HEAD }
+git fetch origin --quiet
+git merge-base --is-ancestor HEAD origin/main
+if ($LASTEXITCODE -ne 0) { throw "This commit is not on main yet. Merge it with a pull request first." }
 
 $ErrorActionPreference = "Continue"
 gh release view $tag --repo $repo *> $null

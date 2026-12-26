@@ -1006,6 +1006,16 @@ input:checked + .slider:before {
   margin-top: 4px !important;
 }
 
+/* What's new */
+.whats-new { margin-bottom: 26px; }
+.whats-new h2 { display: flex; align-items: center; gap: 8px; margin: 6px 4px 12px; font-size: var(--ui-t3); font-weight: 600; color: var(--text-color); }
+.whats-new time { margin-inline-start: auto; font-size: var(--ui-t1); font-weight: 400; color: var(--text-muted); }
+.whats-new-current { padding: 2px 8px; border-radius: 999px; background: rgba(52, 199, 89, 0.16); color: #34c759; font-size: var(--ui-t1); }
+.whats-new ul { list-style: none; margin: 0 0 14px; padding: 6px 14px; }
+.whats-new li { position: relative; padding: 6px 0; padding-inline-start: 16px; font-size: var(--ui-t2); line-height: 1.45; color: var(--text-color); }
+.whats-new li::before { content: ""; position: absolute; inset-inline-start: 0; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: #34d399; }
+.whats-new-fixed li::before { background: #fbbf24; }
+
 /* Status Widget Config */
 .widget-config {
   margin: 0 14px;

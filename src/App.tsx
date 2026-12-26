@@ -5,6 +5,7 @@ import { useFocus } from "./components/DockMore";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { UpdateCheckResult } from "./updater";
+import { useWhatsNew } from "./hooks/useWhatsNew";
 import "./App.css";
 import "./surfaces.css";
 import { initTheme } from "./theme";
@@ -899,6 +900,8 @@ function App() {
     const unlisten = listen("monitors-changed", () => { refreshNotchMode(); refreshDockMode(); });
     return () => { unlisten.then(f => f()); };
   }, []);
+
+  useWhatsNew(windowLabel === 'main');
 
   useEffect(() => {
     if (!windowLabel) return;

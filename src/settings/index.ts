@@ -8,6 +8,7 @@ export { DockTab } from "./DockTab";
 export { OverlaysTab } from "./OverlaysTab";
 export { ProcessesTab } from "./ProcessesTab";
 export { AboutTab } from "./AboutTab";
+export { WhatsNewPage } from "./WhatsNewPage";
 export { DiagnosticsTab } from "./DiagnosticsTab";
 export type { WidgetConfig, SettingsTab, SettingRowProps } from "./types";
 export { ToolsTab, ShortcutsTab } from "./ToolsTab";

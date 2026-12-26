@@ -291,9 +291,15 @@ bun run tauri build --no-bundle
 
 Output: `src-tauri\target\release\portik.exe`.
 
-> Portik does not update itself: it never looks for, downloads or installs a new version. To update, pull the code and build again.
+### Updates
 
-Tests:
+New versions appear on the [Releases](https://github.com/admayz/portik/releases) page; for a first install, download `Portik-Setup-<version>.exe`. With **Auto Update** on in Settings > About, Portik downloads and installs a new version as it starts. Only versions that have been out for at least 24 hours are installed this way, so a broken one can't reach everybody; the button on the same page updates without the wait. Auto Update is off by default. In a copy that was not installed (portable, or built by hand) updating only opens the Releases page.
+
+On the first start after an update, Portik shows what that version added and fixed; all of it stays in Settings > About > **What's New**.
+
+To publish a version: [docs/releasing.md](docs/releasing.md).
+
+### Tests
 
 ```powershell
 cargo test --release --manifest-path src-tauri/Cargo.toml
@@ -326,7 +332,7 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 - **Translation:** the text goes to your own Worker or the chosen model (no image).
 - **Get link:** the chosen image or file is uploaded to your server; anyone with the link can see it.
 - **Downloads:** to the sites you download from; VirusTotal only gets the file hash.
-- **Exchange rates, markets, weather, lyrics, album art, calendar sync.**
+- **Exchange rates, markets, weather, lyrics, album art, calendar sync, update checks.**
 
 ## Troubleshooting
 

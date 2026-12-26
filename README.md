@@ -291,9 +291,15 @@ bun run tauri build --no-bundle
 
 Çıkan dosya: `src-tauri\target\release\portik.exe`.
 
-> Portik kendini güncellemez: yeni sürüm aramaz, indirmez, kurmaz. Güncellemek için kodu çekip yeniden derleyin.
+### Güncellemeler
 
-Testler:
+Yeni sürümler [Releases](https://github.com/admayz/portik/releases) sayfasında çıkar; ilk kurulum için `Portik-Setup-<sürüm>.exe` indirilir. Ayarlar > Hakkında'da **Otomatik Güncelleme** açıksa Portik açılırken yeni sürümü indirip kendisi kurar. Bozuk bir sürüm herkese yayılmasın diye yalnız en az 24 saat önce çıkmış sürümler kendiliğinden kurulur; aynı sayfadaki düğmeyle beklemeden güncellenir. Otomatik Güncelleme başta kapalıdır. Kurulmadan çalışan (taşınabilir ya da elle derlenen) kopyada güncelleme yalnız Releases sayfasını açar.
+
+Güncellemeden sonraki ilk açılışta Portik, o sürümde eklenenleri ve düzeltilen hataları gösterir; hepsi Ayarlar > Hakkında > **Yenilikler**'de durur.
+
+Yeni sürüm çıkarmak için: [docs/releasing.md](docs/releasing.md).
+
+### Testler
 
 ```powershell
 cargo test --release --manifest-path src-tauri/Cargo.toml
@@ -326,7 +332,7 @@ Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda duru
 - **Çeviri:** çevirdiğiniz yazı kendi Worker'ınıza ya da seçili modele gider (görüntü gitmez).
 - **Bağlantı al:** seçtiğiniz görüntü ya da dosya kendi sunucunuza yüklenir; bağlantıyı bilen görebilir.
 - **İndirmeler:** indirdiğiniz sitelere; VirusTotal'a yalnız dosya kodu.
-- **Kur, piyasa, hava durumu, şarkı sözü, albüm kapağı, takvim eşitleme.**
+- **Kur, piyasa, hava durumu, şarkı sözü, albüm kapağı, takvim eşitleme, güncelleme denetimi.**
 
 ## Sorun çıkarsa
 
