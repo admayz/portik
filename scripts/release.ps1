@@ -2,6 +2,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Version,
     [switch]$DryRun,
     [switch]$Prerelease,
+    # Installs the update over a made-up copy first. For CI: it also registers that copy on this computer
+    [switch]$TryUpdate,
     [string]$NotesFile
 )
 
@@ -128,6 +130,23 @@ $sums = @($setupName, $portable, $installerName) | ForEach-Object {
 $assets = @("latest.json", $setupName, $portable, $installerName, "SHA256SUMS.txt") | ForEach-Object { Join-Path $out $_ }
 Write-Host "`nBuilt:" -ForegroundColor Green
 $assets | ForEach-Object { Write-Host ("  {0}  ({1:N1} MB)" -f (Split-Path $_ -Leaf), ((Get-Item $_).Length / 1MB)) }
+
+if ($TryUpdate) {
+    # The same command line the updater uses, over an "installed" copy with a space in its path
+    Write-Host "`n==> Trying the update installer" -ForegroundColor Cyan
+    $dir = Join-Path $env:LOCALAPPDATA "Programs\Portik Trial"
+    New-Item -ItemType Directory $dir -Force | Out-Null
+    Set-Content (Join-Path $dir "portik.exe") "old version"
+    Set-Content (Join-Path $dir ".install-scope") "user" -NoNewline
+    $run = Start-Process (Join-Path $out $setupName) -ArgumentList "/S /UPDATE /CURRENTUSER /D=$dir" -PassThru
+    $null = $run.Handle # without this the exit code stays empty
+    if (-not $run.WaitForExit(300000)) { throw "The update installer did not finish in 5 minutes." }
+    Get-ChildItem $dir -Force | Format-Table Name, Length | Out-Host
+    if ($run.ExitCode -ne 0 -or (Get-FileHash (Join-Path $dir "portik.exe")).Hash -ne (Get-FileHash $exe).Hash) {
+        throw "The update did not replace portik.exe (exit code $($run.ExitCode))."
+    }
+    if ((Get-Content (Join-Path $dir ".install-scope")) -ne "user") { throw "The update changed the install scope." }
+}
 
 if ($DryRun) {
     Write-Host "`nDry run: nothing was pushed or published. Files are in $out" -ForegroundColor Yellow
