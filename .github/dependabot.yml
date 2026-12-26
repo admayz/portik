@@ -1,0 +1,57 @@
+# Once a month, one pull request with every update. Updates that need work in the code are left to a person:
+# new major versions, and new minor versions of Tauri, whose Rust and npm packages and src-tauri/vendor/tao must match.
+version: 2
+
+multi-ecosystem-groups:
+  monthly:
+    schedule:
+      interval: monthly
+
+updates:
+  - package-ecosystem: bun
+    directory: /
+    multi-ecosystem-group: monthly
+    patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@tauri-apps/api"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "@tauri-apps/cli"
+        update-types: ["version-update:semver-minor"]
+
+  - package-ecosystem: npm
+    directory: /installer-app
+    multi-ecosystem-group: monthly
+    patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@tauri-apps/api"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "@tauri-apps/cli"
+        update-types: ["version-update:semver-minor"]
+
+  - package-ecosystem: cargo
+    directories:
+      - /src-tauri
+      - /installer-app/src-tauri
+    multi-ecosystem-group: monthly
+    patterns: ["*"]
+    # Below 1.0 a minor version can break the code too: stay within the ranges in Cargo.toml
+    versioning-strategy: lockfile-only
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "tauri"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "tauri-build"
+        update-types: ["version-update:semver-minor"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    multi-ecosystem-group: monthly
+    patterns: ["*"]
+    ignore:
+      # Pinned to a commit of its "stable" branch, which has no versions
+      - dependency-name: dtolnay/rust-toolchain
