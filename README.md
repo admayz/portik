@@ -75,14 +75,14 @@ Diğer sayfalar: **Özet**, **Raf** ve **Bildirimler**; hepsi aşağıda.
 </tr>
 </table>
 
-- **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, pil tasarrufu, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
+- **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, pil tasarrufu, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları: pilleri görünür, tıklayınca kulaklık ya da hoparlör bağlanır, **Bağlantıyı kes** ayırır. Fare ve klavye gibi cihazlar kendiliğinden bağlanır; her cihaz pilini bildirmez. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
 - **Özet:** saat, hava durumu, pil, 48 saat içindeki sıradaki etkinlik ve hemen yazılabilen bir **hızlı not**.
 - **Sistem:** CPU, ekran kartı, RAM ve ağ, küçük grafikleriyle. NVIDIA kartlarda sıcaklık ve ekran belleği de görünür.
 - **Müzik:** oynat, geç, sar; birden çok kaynaktan birini seç; oynatıcının penceresini aç. Kapağa tıklayınca büyük ve küçük düzen arasında geçer. Müzik başlayınca sayfa kendiliğinden öne gelir, durunca eskisine döner. Şarkı sözleri çalan satırla akar; altında Türkçe çevirisi gösterilebilir.
 - **Takvim, zamanlayıcı, kronometre:** ay görünümü ve etkinlikler, hazır ya da elle yazılan süreler, Pomodoro, turlu kronometre. Süre işlerken çentiğin altında ilerleme çizgisi vardır.
 - **Raf:** en çok 10 dosya ya da yazı. Çentiğe sürükleyip bırakın, sonra istediğiniz programa sürükleyin. Çift tık dosyayı açar, yazıya tık kopyalar. Yeni ekran görüntüleri kendiliğinden eklenir. Yeniden başlatınca kalması ayardan açılır.
 - **Bildirimler ve Uygulamalar:** son 20 bildirim ve dock'a sabitlenen uygulamalar.
-- **Kapalı çentikte:** saat, çalan şarkı ve seçtiğiniz göstergeler (hava, pil, CPU, RAM, disk, ağ, ping); istenirse tarih ve ikinci bir saat dilimi. Hızlı aramada kurulan zamanlayıcı ikinci satırda geri sayar.
+- **Kapalı çentikte:** saat, çalan şarkı ve seçtiğiniz göstergeler (hava, pil, Bluetooth pili, CPU, RAM, disk, ağ, ping); istenirse tarih ve ikinci bir saat dilimi. Hızlı aramada kurulan zamanlayıcı ikinci satırda geri sayar.
 - **Ayarlanabilenler:** sayfaların sırası ve hangilerinin görüneceği, Denetim Merkezi'nin düzeni, üstüne gelince mi tıklayınca mı açılacağı, sola ya da sağa kaydırma, kenar gecikmesi, tekerleğin yönü, hangi monitörlerde duracağı.
 - **Mod:** *Sabit* hep görünür, *Akıllı* üstüne pencere gelince gizlenir, *Göz Atma* yalnız imleç ekran kenarına gelince çıkar. Dock'ta da aynıdır.
 
