@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Clipboard, Languages, Trash2, X } from "lucide-react";
 import { Picker } from "./Picker";
+import { takeKeyboard } from "../keyboardHold";
 import "./AskPanel.css";
 
 export type AskTab = "ask" | "translate";
@@ -84,7 +85,7 @@ export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: 
 
   // The notch takes the keyboard while it is open, and closes when something else gets it.
   useEffect(() => {
-    invoke("set_window_keyboard_focus", { enabled: true }).catch(() => { });
+    const release = takeKeyboard();
     const opened = Date.now();
     // A flicker of focus (the Alt key, a click inside) does not count.
     const un = getCurrentWebviewWindow().onFocusChanged(({ payload }) => {
@@ -94,7 +95,7 @@ export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: 
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", key);
     return () => {
-      invoke("set_window_keyboard_focus", { enabled: false }).catch(() => { });
+      release();
       un.then((f) => f());
       window.removeEventListener("keydown", key);
     };

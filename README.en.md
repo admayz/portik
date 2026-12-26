@@ -48,7 +48,7 @@ Change them in **Settings › Shortcuts**. Two more, one that hides the notch an
 
 ## Notch
 
-A small black pill at the top of the screen with the time and the playing song. Hover to open it; move between pages with the small icons at the bottom or the mouse wheel.
+A small black pill at the top of the screen with the time and the playing song. Hover to open it; move between pages with the dots at the bottom (icons under the pointer) or the mouse wheel.
 
 <img src="docs/screenshots/notch-closed.png" width="380" alt="Closed notch" />
 

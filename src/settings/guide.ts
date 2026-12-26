@@ -48,8 +48,8 @@ export const GUIDE: GuideTopic[] = [
     about: ["Ekranın üstündeki sayfalar", "The pages at the top of the screen"],
     items: [
       item("Sayfalar arasında gezme", "Moving between pages",
-        "Fare tekerleğini çevir ya da alttaki küçük simgelere tıkla. Sayfaların sırası, hangilerinin görüneceği ve tekerleğin yönü Ayarlar › Çentik › Paneller'dedir. Açıp sıradaki sayfaya geçen bir kısayol ve çentiği gizleyen bir kısayol da atayabilirsin.",
-        "Turn the mouse wheel or click the small icons at the bottom. The order, which ones show and the wheel direction are in Settings › Notch › Panels. You can also set a shortcut that opens the notch and moves to the next page, and one that hides it."),
+        "Fare tekerleğini çevir ya da alttaki noktalara tıkla, üzerine gelince simge olurlar. Sayfaların sırası, hangilerinin görüneceği ve tekerleğin yönü Ayarlar › Çentik › Paneller'dedir. Açıp sıradaki sayfaya geçen bir kısayol ve çentiği gizleyen bir kısayol da atayabilirsin.",
+        "Turn the mouse wheel or click the dots at the bottom, which turn into icons under the pointer. The order, which ones show and the wheel direction are in Settings › Notch › Panels. You can also set a shortcut that opens the notch and moves to the next page, and one that hides it."),
       item("Denetim Merkezi", "Control Center",
         "Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, pil tasarrufu, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de › ya da sağ tık ağları listeler: bağlan, parola gir, unut. Bluetooth'ta aynı yol cihazları gösterir. Ses yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.",
         "Tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, battery saver, tray, notifications, settings and restart; volume and brightness. › or a right click on Wi-Fi lists networks: connect, enter a password, forget. The same on Bluetooth shows devices. Clicking the Volume label opens the output device and a slider per app."),
