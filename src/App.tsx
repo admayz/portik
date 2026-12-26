@@ -1276,8 +1276,9 @@ function App() {
       if (live.dockMode !== snap.dockMode) {
         setDockMode(snap.dockMode);
         localStorage.setItem("portik-dock-mode", snap.dockMode);
-        invoke("save_setting", { key: "portik-dock-mode", value: snap.dockMode }).catch(() => {});
-        invoke("change_dock_mode", { mode: snap.dockMode }).catch(() => {});
+        invoke("set_dock_mode_for_window", { mode: snap.dockMode })
+          .then(() => invoke("change_dock_mode", { mode: snap.dockMode }))
+          .catch(() => {});
       }
     }
     setPortikMode(snap?.mode ?? 'status');
@@ -2062,8 +2063,8 @@ function App() {
     setDockMode(nextMode);
     tourSignalRef.current('mode');
     localStorage.setItem("portik-dock-mode", nextMode);
-    invoke("save_setting", { key: "portik-dock-mode", value: nextMode }).catch(console.error);
     try {
+      await invoke("set_dock_mode_for_window", { mode: nextMode });
       await invoke("change_dock_mode", { mode: nextMode });
     } catch (err) {
       console.error("Failed to change dock mode:", err);

@@ -373,7 +373,7 @@ fn is_live_stream(title: &str) -> bool {
     t.ends_with("on kick") || t.ends_with("twitch")
 }
 
-fn media_control_session(
+pub fn media_control_session(
     mgr: &windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager,
 ) -> windows::core::Result<windows::Media::Control::GlobalSystemMediaTransportControlsSession> {
     let active = ACTIVE_MEDIA_SOURCE.lock().map(|g| g.clone()).unwrap_or_default();
@@ -1316,7 +1316,8 @@ pub fn setup_system_worker(app_handle: AppHandle) -> CommandSender {
                 // For position: emit if >1s difference (avoid spamming on every poll)
                 (*pos - current.position_ms).abs() > 1000
             }) {
-                let art_is_new = last_emitted_info.as_ref().is_none_or(|(_, _, _, _, art, _, _)| art != &art_str);
+                // The notch drops the cover on a new title, so songs sharing one need it sent again.
+                let art_is_new = last_emitted_info.as_ref().is_none_or(|(t, a, _, _, art, _, _)| t != &current.title || a != &current.artist || art != &art_str);
                 let mut payload = current.clone();
                 if !art_is_new {
                     payload.artwork = None;
@@ -4113,11 +4114,11 @@ pub fn create_monitor_window(app: &AppHandle, kind: crate::types::WindowKind, la
 
         match kind {
             crate::types::WindowKind::Dock => {
-                let mode = crate::utils::get_setting_str(&app, "portik-dock-mode").unwrap_or_else(|| "smart".to_string());
+                let mode = crate::monitors::resolve_mode_for_label(&app, kind, &label);
                 crate::commands::init_dock_window(&app, window, &mode).await;
             }
             crate::types::WindowKind::Notch => {
-                let mode = crate::utils::get_setting_str(&app, "portik-notch-mode").unwrap_or_else(|| "fixed".to_string());
+                let mode = crate::monitors::resolve_mode_for_label(&app, kind, &label);
                 crate::commands::init_notch_window(&app, window, &mode).await;
             }
         }

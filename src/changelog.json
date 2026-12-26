@@ -13,6 +13,9 @@
         "Çentikte Pano sayfası: son kopyaladıkların elinin altında."
       ],
       "fixed": [
+        "Art arda aynı kapaklı iki şarkı çalınca albüm kapağı kayboluyordu.",
+        "Çentikteki şarkıya tıklayınca Store'dan kurulan Spotify gibi bazı oynatıcılar açılmıyordu.",
+        "Birden çok ekranda, bir ekran için seçilen çentik ve dock modu öteki ekranınkiyle değişebiliyordu.",
         "Alttaki bir simgeye tıklayınca çentik kısalıp kapanıyordu, artık açık kalıyor.",
         "Dock'tan çıkışta bazı uygulamalar kaydetme sorusunu göstermeden bekliyordu.",
         "Yarım kalan bir indirme silinince parçaları diskte kalıyordu.",
@@ -33,6 +36,9 @@
         "Clipboard page in the notch, with what you copied last."
       ],
       "fixed": [
+        "The album cover disappeared when the next song had the same one.",
+        "Clicking the song in the notch did not open some players, such as Spotify from the Store.",
+        "With several screens, the notch and dock mode chosen for one screen could be replaced by another screen's.",
         "Clicking an icon at the bottom could shrink the notch and close it. It now stays open.",
         "Quitting some apps from the dock got stuck without showing their save question.",
         "Removing an unfinished download left its parts on the disk.",

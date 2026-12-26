@@ -91,6 +91,19 @@ pub fn resolve_mode_for_label(app: &AppHandle, kind: WindowKind, label: &str) ->
     map.get(&monitor_id).cloned().map(normalize).unwrap_or(default_mode)
 }
 
+/// Changes the mode this window's screen follows: its own one if it has one, else the one all screens share.
+pub fn set_followed_mode(app: &AppHandle, kind: WindowKind, label: &str, mode: &str) -> Result<(), String> {
+    let (default_key, map_key) = mode_setting_keys(kind);
+    let own = monitor_for_window_label(app, kind, label)
+        .and_then(|m| m.name().cloned())
+        .zip(get_setting_str(app, map_key).and_then(|s| serde_json::from_str::<HashMap<String, String>>(&s).ok()))
+        .is_some_and(|(id, map)| map.contains_key(&id));
+    if own {
+        return set_mode_for_label(app, kind, label, mode);
+    }
+    crate::commands::save_setting(app.clone(), default_key.to_string(), serde_json::Value::String(mode.to_string()))
+}
+
 /// Sets the mode override for whichever monitor a window is currently on,
 /// so an in-notch/in-dock mode switcher affects only that screen.
 pub fn set_mode_for_label(app: &AppHandle, kind: WindowKind, label: &str, mode: &str) -> Result<(), String> {
