@@ -882,6 +882,13 @@ Kare ~ Square
 Baklava ~ Diamond
 Numara ~ Number
 QR kodu oku ~ Read QR code
+Sor'da bu resmi sor ~ Ask about this picture
+Resmi kaldır ~ Remove picture
+Panodakini ekle ~ Add what is on the clipboard
+Panodaki yazıyı ya da resmi ekle (Ctrl+V) ~ Add the text or picture on the clipboard (Ctrl+V)
+Bir konuşmada en çok 4 resim gönderilebilir ~ A conversation can hold 4 pictures at most
+Resim okunamadı ya da çok büyük ~ The picture can't be read or is too large
+Bu model resimleri görmüyor olabilir; resim gören bir model seç. Ayarlar › Sor ve çeviri · {} ~ This model may not see pictures; choose one that does. Settings › Ask & translate · {}
 Kaydediliyor ~ Recording
 Sonraki › ~ Next ›
 Sisli ~ Foggy

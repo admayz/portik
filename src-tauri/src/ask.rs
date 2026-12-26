@@ -78,10 +78,10 @@ fn find() -> Option<PathBuf> {
 async fn once(choice: Option<Choice>, system: String, text: String) -> Result<String, String> {
     let choice = choice.ok_or(NOT_CHOSEN)?;
     if choice.provider != OPENCODE {
-        return crate::ai::chat(&access(&choice)?, &choice.model, &system, &[Turn { me: true, text }], true).await;
+        return crate::ai::chat(&access(&choice)?, &choice.model, &system, &[Turn { me: true, text, pictures: vec![] }], true).await;
     }
     let prompt = format!("{system}\n\n{text}");
-    tauri::async_runtime::spawn_blocking(move || run(prompt, None, Some(choice.model), false)).await.map_err(|e| e.to_string())?.map(|a| a.text)
+    tauri::async_runtime::spawn_blocking(move || run(prompt, &[], None, Some(choice.model), false)).await.map_err(|e| e.to_string())?.map(|a| a.text)
 }
 
 /// Any language pair.
@@ -113,9 +113,10 @@ pub async fn translate_lines(choice: Option<Choice>, lines: &[String]) -> Result
 }
 
 /// The chosen model, or the built-in one when the chosen one is refused (an expired key, say).
-fn run(prompt: String, session: Option<String>, model: Option<String>, question: bool) -> Result<Answer, String> {
-    match run_with(prompt.clone(), session.clone(), model.clone(), question) {
-        Err(_) if model.as_deref().is_some_and(|m| m != MODEL) => run_with(prompt, None, None, question),
+fn run(prompt: String, pictures: &[String], session: Option<String>, model: Option<String>, question: bool) -> Result<Answer, String> {
+    match run_with(prompt.clone(), pictures, session.clone(), model.clone(), question) {
+        // The built-in model can't see pictures, so it would only hide what went wrong.
+        Err(_) if pictures.is_empty() && model.as_deref().is_some_and(|m| m != MODEL) => run_with(prompt, &[], None, None, question),
         other => other,
     }
 }
@@ -125,7 +126,32 @@ fn argus_config(exe: &str) -> String {
     serde_json::json!({ "mcp": { "argus": { "type": "local", "command": [exe, "--mcp"], "enabled": true } } }).to_string()
 }
 
-fn run_with(prompt: String, session: Option<String>, model: Option<String>, question: bool) -> Result<Answer, String> {
+/// The pictures as files for OpenCode, gone again once it has answered.
+struct Shown(Vec<PathBuf>);
+
+impl Shown {
+    fn new(dir: &std::path::Path, pictures: &[String]) -> Result<Shown, String> {
+        use base64::{engine::general_purpose::STANDARD, Engine};
+        let mut shown = Shown(Vec::new());
+        for (i, data) in pictures.iter().enumerate() {
+            let file = dir.join(format!("{}-{i}.jpg", chrono::Utc::now().timestamp_micros()));
+            let bytes = STANDARD.decode(data).map_err(|e| e.to_string())?;
+            shown.0.push(file.clone());
+            std::fs::write(file, bytes).map_err(|e| e.to_string())?;
+        }
+        Ok(shown)
+    }
+}
+
+impl Drop for Shown {
+    fn drop(&mut self) {
+        for file in &self.0 {
+            let _ = std::fs::remove_file(file);
+        }
+    }
+}
+
+fn run_with(prompt: String, pictures: &[String], session: Option<String>, model: Option<String>, question: bool) -> Result<Answer, String> {
     let exe = find().ok_or("OpenCode bu bilgisayarda bulunamadı. Ayarlar › Sor ve çeviri")?;
     // Translations get their own folder: no tools to start, nothing extra to send.
     let dir = std::env::temp_dir().join(if question { "portik-ask" } else { "portik-translate" });
@@ -144,6 +170,10 @@ fn run_with(prompt: String, session: Option<String>, model: Option<String>, ques
     cmd.args(["run", "--format", "json", "--agent", "plan", "-m", model.as_deref().unwrap_or(MODEL), "--dir"]).arg(&dir);
     if let Some(id) = session.filter(|s| s.starts_with("ses_")) {
         cmd.args(["-s", &id]);
+    }
+    let shown = Shown::new(&dir, pictures)?;
+    for file in &shown.0 {
+        cmd.arg("-f").arg(file);
     }
     // After "--" so a question that starts with a dash is still a question.
     let mut child = cmd.arg("--").arg(prompt).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(0x0800_0000).spawn().map_err(|e| e.to_string())?;
@@ -200,13 +230,17 @@ pub async fn ask(app: AppHandle, turns: Vec<Turn>, session: Option<String>) -> R
     if question.is_empty() || question.chars().count() > 8000 {
         return Err("Soru boş ya da 8000 harften uzun".into());
     }
+    crate::ai::check_pictures(&turns)?;
     let choice = chosen(&app).ok_or(NOT_CHOSEN)?;
     if choice.provider != OPENCODE {
         let text = crate::ai::chat(&access(&choice)?, &choice.model, SYSTEM, &turns, false).await?;
         return Ok(Answer { text, session: String::new() });
     }
     let prompt = opencode_prompt(crate::ai::recent(&turns), &session);
-    tauri::async_runtime::spawn_blocking(move || run(prompt, session, Some(choice.model), true)).await.map_err(|e| e.to_string())?
+    // Earlier pictures are in OpenCode's own conversation; without one they go along again.
+    let known = session.as_deref().is_some_and(|s| !s.is_empty());
+    let pictures: Vec<String> = turns.into_iter().rev().take(if known { 1 } else { usize::MAX }).flat_map(|t| t.pictures).collect();
+    tauri::async_runtime::spawn_blocking(move || run(prompt, &pictures, session, Some(choice.model), true)).await.map_err(|e| e.to_string())?
 }
 
 /// Every "provider/model" the user's OpenCode can reach.
@@ -277,7 +311,7 @@ mod tests {
 
     #[test]
     fn opencode_hears_what_another_service_was_told() {
-        let turn = |me, text: &str| super::Turn { me, text: text.into() };
+        let turn = |me, text: &str| super::Turn { me, text: text.into(), pictures: vec![] };
         let turns = [turn(true, "one"), turn(false, "two"), turn(true, "three")];
         assert_eq!(super::opencode_prompt(&turns, &Some("ses_a".into())), "three");
         let told = super::opencode_prompt(&turns, &Some(String::new()));

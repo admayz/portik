@@ -171,7 +171,7 @@ Drag an area, resize it by its edges, mark it up, copy or save. `Enter` without 
 
 - Pen, line, arrow, box, highlighter, text, numbered steps, blur; 6 colours, 3 widths.
 - **Numbering:** selects the whole screen and starts numbering; step shape, colour and size are adjustable, the toolbar can be moved.
-- **Copy text** (OCR) and **read QR code**.
+- **Copy text** (OCR) and **read QR code**. **Ask about this picture** adds the selected area to Ask in the notch.
 - **Pin to screen:** the piece floats above everything; `Ctrl` + `C` copies it, double click or `Esc` closes it.
 - **Get link:** uploads to your own domain (1 day, 7 days or until deleted). To delete, paste the link into quick search.
 - `Enter` or a double click copies, `Ctrl` + `S` saves into `Pictures\Screenshots`, `Ctrl` + `Z` undoes, `Esc` closes.
@@ -229,6 +229,7 @@ You choose who translates in **Settings › Ask & translate**: the AI under [Ask
 
 `Alt` + `Shift` + `A`: ask anything in the notch. Text you selected first is added to the question, and the clipboard button beside the box adds what you copied last. Follow-up questions continue the conversation, which stays when the notch closes and is gone when Portik quits. A double click on an answer copies it, the bin clears the conversation.
 
+- **Pictures:** `Ctrl+V` or the clipboard button adds the picture you copied to the question, and the speech bubble in the screenshot tool sends the selected area to Ask. Up to 4 pictures in a conversation. Pictures are made smaller and go to the AI service you chose. Not every model sees pictures; Ask tells you when the chosen one may not.
 - The AI you choose in **Settings › Ask & translate** answers: Gemini, OpenRouter, ChatGPT (OpenAI), Claude, [OpenCode](https://opencode.ai) on your computer, or any other service or local model that speaks OpenAI's format (Groq, DeepSeek, Ollama, LM Studio). The page shows step by step where to get the key.
 - An API key is separate from subscriptions such as ChatGPT Plus or Claude Pro, and the service charges for its use. Gemini has a free allowance and a local model is free.
 - The key stays in Windows' credential store and is sent only to its own service; it is not in the settings backup or the diagnostics.
@@ -399,7 +400,7 @@ The script signs in to Cloudflare, creates the bucket and the [Worker](share/wor
 Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes online:
 
 - **Song recognition:** a fingerprint of the sound goes to Shazam (not the sound).
-- **Ask:** your question, any attached text and that conversation go to the AI service you chose in Settings.
+- **Ask:** your question, any attached text and pictures and that conversation go to the AI service you chose in Settings.
 - **Lyrics:** the song's title and artist go to [LRCLIB](https://lrclib.net).
 - **Translation:** the text goes to the service you chose for translation or your own Worker (no image).
 - **Get link:** the chosen image or file is uploaded to your server; anyone with the link can see it.

@@ -14,6 +14,23 @@ const MAX_HISTORY: usize = 60_000;
 pub struct Turn {
     pub me: bool,
     pub text: String,
+    /// JPEG pictures that go with a question, in base64.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pictures: Vec<String>,
+}
+
+const MAX_PICTURES: usize = 4;
+const MAX_PICTURE: usize = 4 * 1024 * 1024;
+
+/// Only JPEG data of a sensible size is passed on.
+pub fn check_pictures(turns: &[Turn]) -> Result<(), String> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let all: Vec<&String> = turns.iter().flat_map(|t| &t.pictures).collect();
+    if all.len() > MAX_PICTURES {
+        return Err("Bir konuşmada en çok 4 resim gönderilebilir".into());
+    }
+    let good = |p: &String| p.len() <= MAX_PICTURE && STANDARD.decode(p).is_ok_and(|bytes| bytes.starts_with(&[0xff, 0xd8]));
+    if all.into_iter().all(good) { Ok(()) } else { Err("Resim okunamadı ya da çok büyük".into()) }
 }
 
 /// Where requests go and the key for it. Kept together, so a key can't end up at another address.
@@ -218,9 +235,21 @@ pub async fn models(access: &Access) -> Result<Vec<Model>, String> {
     Ok(read_models(access.id, &body))
 }
 
-/// The one place where our conversation becomes a service's request. A picture for a question would be added here.
+/// What was said, as plain text or, with pictures, as a list of parts: the pictures first, then the text.
+fn content(service: &str, turn: &Turn) -> Value {
+    if turn.pictures.is_empty() {
+        return json!(turn.text);
+    }
+    let picture = |data: &String| match service {
+        "claude" => json!({ "type": "image", "source": { "type": "base64", "media_type": "image/jpeg", "data": data } }),
+        _ => json!({ "type": "image_url", "image_url": { "url": format!("data:image/jpeg;base64,{data}") } }),
+    };
+    turn.pictures.iter().map(picture).chain([json!({ "type": "text", "text": turn.text })]).collect()
+}
+
+/// The one place where our conversation becomes a service's request.
 fn request_body(service: &str, model: &str, system: &str, turns: &[Turn]) -> Value {
-    let said = turns.iter().map(|t| json!({ "role": if t.me { "user" } else { "assistant" }, "content": t.text }));
+    let said = turns.iter().map(|t| json!({ "role": if t.me { "user" } else { "assistant" }, "content": content(service, t) }));
     if service == "claude" {
         return json!({ "model": model, "max_tokens": 16000, "system": system, "messages": said.collect::<Vec<_>>() });
     }
@@ -282,7 +311,8 @@ pub async fn chat(access: &Access, model: &str, system: &str, turns: &[Turn], qu
     }
     let url = format!("{}/{}", access.url, if access.id == "claude" { "messages" } else { "chat/completions" });
     let ask = |body: Value| send(access, client().post(&url).header("content-type", "application/json").body(body.to_string()), if quick { 60 } else { 180 });
-    let plain = request_body(access.id, model, system, recent(turns));
+    let turns = recent(turns);
+    let plain = request_body(access.id, model, system, turns);
     let answer = match hurry(access.id).filter(|_| quick) {
         Some((name, value)) => {
             let mut body = plain.clone();
@@ -294,7 +324,12 @@ pub async fn chat(access: &Access, model: &str, system: &str, turns: &[Turn], qu
         }
         None => ask(plain).await,
     };
-    read_answer(access.id, &answer?)
+    let answer = answer.map_err(|r| {
+        // Services say this in many ways; the model is the likely reason.
+        let blind = matches!(r.status, 400 | 404 | 415 | 422) && turns.iter().any(|t| !t.pictures.is_empty());
+        if blind { format!("Bu model resimleri görmüyor olabilir; resim gören bir model seç. Ayarlar › Sor ve çeviri · {}", r.text) } else { r.text }
+    })?;
+    read_answer(access.id, &answer)
 }
 
 #[cfg(test)]
@@ -303,7 +338,7 @@ mod tests {
     use std::io::{Read, Write};
 
     fn said(me: bool, text: &str) -> Turn {
-        Turn { me, text: text.into() }
+        Turn { me, text: text.into(), pictures: vec![] }
     }
 
     /// A service that gives these answers in turn and hands back the requests it got.
@@ -341,6 +376,28 @@ mod tests {
         let request = &got.join().unwrap()[0];
         assert!(request.starts_with("POST /messages ") && request.contains("x-api-key: sk-x") && !request.to_lowercase().contains("authorization"));
         assert!(request.contains(r#""system":"be brief""#) && request.contains(r#""max_tokens":16000"#) && !request.contains("output_config"));
+    }
+
+    #[test]
+    fn a_picture_goes_in_each_format() {
+        let turn = Turn { pictures: vec!["/9j/".into()], ..said(true, "what is it") };
+        let claude = request_body("claude", "m", "s", &[turn.clone()]);
+        assert_eq!(claude["messages"][0]["content"][0]["source"], json!({ "type": "base64", "media_type": "image/jpeg", "data": "/9j/" }));
+        assert_eq!(claude["messages"][0]["content"][1]["text"], "what is it");
+        let other = request_body("gemini", "m", "s", &[turn.clone(), said(false, "a cat")]);
+        assert_eq!(other["messages"][1]["content"][0]["image_url"]["url"], "data:image/jpeg;base64,/9j/");
+        assert_eq!(other["messages"][2]["content"], "a cat");
+        assert!(check_pictures(&[turn.clone()]).is_ok());
+        assert!(check_pictures(&vec![turn.clone(); 5]).is_err());
+        assert!(check_pictures(&[Turn { pictures: vec!["aGVsbG8=".into()], ..turn }]).is_err());
+    }
+
+    #[test]
+    fn a_model_that_can_not_see_is_named_as_the_reason() {
+        let (url, _got) = service(vec![(404, r#"{"error":{"message":"No endpoints found that support image input"}}"#)]);
+        let access = Access { id: "openrouter", url, key: "k".into() };
+        let turn = Turn { pictures: vec!["/9j/".into()], ..said(true, "hi") };
+        assert!(wait(chat(&access, "m", "s", &[turn], false)).unwrap_err().starts_with("Bu model resimleri görmüyor"));
     }
 
     #[test]

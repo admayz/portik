@@ -2439,7 +2439,7 @@ function App() {
     if (portikMode === 'system') return 172;
     if (portikMode === 'status' && isHovered) return 188;
     if (portikMode === 'notifications') return toastHistory.length ? 270 : 110;
-    if (portikMode === 'ask') return askTab === 'translate' ? 290 : askSpace === 'chat' ? 330 : askSpace === 'context' ? 150 : 110;
+    if (portikMode === 'ask') return askTab === 'translate' ? 290 : askSpace === 'chat' ? 330 : askSpace === 'picture' ? 196 : askSpace === 'context' ? 150 : 110;
     if (portikMode === 'clipboard') return 270;
     if (portikMode === 'apps') return pinnedCount > 6 ? 212 : pinnedCount > 0 ? 130 : 96;
     if (portikMode === 'shelf') return shelf.items.length === 0 ? 96 : 176;
