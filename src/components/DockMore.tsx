@@ -1,4 +1,5 @@
-import { uiLocale } from "../i18n";
+import { t, uiLocale } from "../i18n";
+import { useAirQuality } from "../hooks/useAirQuality";
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Activity, Bot, Container, TrendingUp, Calendar, Camera, Gauge, ListChecks, Timer, Clock, CloudSun, Cpu, Music, NotebookPen, Trash2, ClipboardList, Droplets, Moon, Plus, Headphones, Gamepad2, AudioLines } from "lucide-react";
@@ -18,6 +19,7 @@ import type { Forecast } from "../hooks/useForecast";
 const iconFor = (code: number, day = true) => getWeatherIcon(WMO_CODES[code] ?? "Clear", day);
 
 export function WeatherPopover({ f, anchor, containerRef, onClose }: { f: Forecast | null; anchor: DOMRect; containerRef: RefObject<HTMLDivElement | null>; onClose: () => void }) {
+  const air = useAirQuality(true);
   return (
     <DockPop anchor={anchor} containerRef={containerRef} onClose={onClose} className="ds-wx" side="left">
       {!f ? <div className="ds-empty">Tahmin yükleniyor…</div> : (
@@ -51,6 +53,14 @@ export function WeatherPopover({ f, anchor, containerRef, onClose }: { f: Foreca
               );
             })}
           </div>
+          {air && (
+            <div className="wx-air">
+              <i className="air-dot" style={{ background: air.color }} />
+              <span>{t("widgets.air")}</span>
+              <b>{t(air.label)}</b>
+              <em>{t("air.index")} {air.aqi}{air.pm25 !== null && ` · PM2.5 ${air.pm25}`}</em>
+            </div>
+          )}
         </>
       )}
     </DockPop>

@@ -12,6 +12,7 @@ import { WindowControls } from "./components/WindowControls";
 import { initTheme } from "./theme";
 import { useCaldav, type CalEvent } from "./hooks/useCaldav";
 import { dateLocale, timeAgo, useT, weekdayNames } from "./i18n";
+import { useHolidays } from "./holidays";
 import { daysSinceWeekStart, useWeekStart } from "./weekStart";
 import { EventEditor, draftFromEvent, newDraft, type EventDraft } from "./EventEditor";
 import { TasksPanel } from "./TasksPanel";
@@ -120,7 +121,9 @@ function CalendarWindow() {
     });
   };
 
-  const events = useMemo(() => state.events.filter((e) => !hidden.has(e.calendar)), [state.events, hidden]);
+  const holidays = useHolidays();
+  const calendars = holidays.length ? [...state.calendars, { name: holidays[0].calendar, color: holidays[0].color }] : state.calendars;
+  const events = useMemo(() => [...state.events, ...holidays].filter((e) => !hidden.has(e.calendar)), [state.events, holidays, hidden]);
 
   const sync = async () => {
     setSyncing(true);
@@ -186,7 +189,7 @@ function CalendarWindow() {
         <aside className="cw-sidebar">
           <div className="cw-label">{t("calendar.calendars")}</div>
           <ul className="cw-sources">
-            {state.calendars.map((c) => {
+            {calendars.map((c) => {
               const off = hidden.has(c.name);
               const color = c.color ?? "var(--portik-text, #fff)";
               return (
@@ -200,7 +203,7 @@ function CalendarWindow() {
                 </li>
               );
             })}
-            {state.calendars.length === 0 && <li className="cw-muted">{t("calendar.noCalendars")}</li>}
+            {calendars.length === 0 && <li className="cw-muted">{t("calendar.noCalendars")}</li>}
           </ul>
 
           <TasksPanel />

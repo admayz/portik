@@ -19,7 +19,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     "appearance.scale", "appearance.glassWallpaper", "appearance.syncWindowsAccent",
   ]),
   ...group("notch", [
-    "notch.behavior", "notch.calendar", "notch.calendarSync", "notch.timer", "notch.timerSound", "notch.timerProgress",
+    "notch.behavior", "notch.calendar", "notch.calendarSync", "notch.holidays", "notch.timer", "notch.timerSound", "notch.timerProgress",
     "notch.stopwatch", "notch.pomodoro", "notch.dualClock", "notch.date", "notch.dateFormat", "notch.datePosition", "notch.trackPopup", "notch.deviceAlerts", "notch.musicMode", "notch.compactMode", "notch.mediaLayout", "notch.artworkTheme",
     "notch.ambientGlow", "notch.compactGlow", "notch.rememberMode",
     "notch.panelOrder", "notch.scrollDirection", "notch.agentApi", "notch.agentSounds", "notch.scrollVolume", "notch.shelfPersist", "notch.weather",
@@ -64,6 +64,7 @@ export const KEYWORDS: Record<string, string> = {
   "general.ramSaver": "memory ram performance lag cpu slow",
   "general.ramUltra": "memory ram gpu performance lag",
   "general.lowBattery": "power charge percent warning",
+  "notch.holidays": "tatil bayram ramazan kurban arife public holiday turkey",
   "general.restart": "reload relaunch",
   "general.quit": "exit close stop",
   "general.legacyMode": "classic old simple",
