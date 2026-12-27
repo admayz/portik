@@ -432,6 +432,8 @@
   "connections.loading": "Cargando…",
   "connections.switching": "Cambiando…",
   "connections.connecting": "Conectando…",
+  "connections.disconnecting": "Desconectando…",
+  "connections.disconnectFailed": "No se pudo desconectar. Puede que el dispositivo se vuelva a conectar solo.",
   "connections.connected": "Conectado",
   "connections.saved": "Guardada",
   "connections.disconnect": "Desconectar",

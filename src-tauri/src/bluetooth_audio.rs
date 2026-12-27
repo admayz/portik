@@ -1,4 +1,11 @@
 // Windows connects a paired headset or speaker when its audio driver is asked to reconnect.
+use std::time::{Duration, Instant};
+
+use windows::Win32::Devices::Bluetooth::{
+    BluetoothFindFirstRadio, BluetoothFindNextRadio, BluetoothFindRadioClose, BluetoothGetDeviceInfo,
+    BLUETOOTH_DEVICE_INFO, BLUETOOTH_FIND_RADIO_PARAMS,
+};
+use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Media::Audio::{
     eAll, IDeviceTopology, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE, DEVICE_STATEMASK_ALL,
 };
@@ -8,7 +15,15 @@ use windows::Win32::Media::KernelStreaming::{
 };
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_MULTITHREADED};
 
+use windows::Win32::System::IO::DeviceIoControl;
+
 use crate::audio_devices::device_name;
+use crate::diagnostics::log;
+
+/// From bthioctl.h: ends the link to one device, whatever still uses it.
+const IOCTL_BTH_DISCONNECT_DEVICE: u32 = 0x0041_000C;
+/// How long the audio driver gets to let go by itself.
+const LET_GO: Duration = Duration::from_millis(2000);
 
 /// The driver behind an audio endpoint, when that driver is Bluetooth.
 unsafe fn bluetooth_driver(enumerator: &IMMDeviceEnumerator, endpoint: &IMMDevice) -> Option<(String, IKsControl)> {
@@ -41,9 +56,81 @@ fn is_same_device(path: &str, endpoint: &str, name: &str, address: Option<&str>)
     }
 }
 
-/// False when the device has no Bluetooth audio endpoint.
-fn set_link(id: &str, name: &str, connect: bool) -> Result<bool, String> {
-    let address = address_of(id);
+struct Radios(Vec<HANDLE>);
+
+impl Radios {
+    fn open() -> Self {
+        let params = BLUETOOTH_FIND_RADIO_PARAMS { dwSize: std::mem::size_of::<BLUETOOTH_FIND_RADIO_PARAMS>() as u32 };
+        let mut radios = Vec::new();
+        unsafe {
+            let mut radio = HANDLE::default();
+            if let Ok(search) = BluetoothFindFirstRadio(&params, &mut radio) {
+                radios.push(radio);
+                while BluetoothFindNextRadio(search, &mut radio).is_ok() {
+                    radios.push(radio);
+                }
+                let _ = BluetoothFindRadioClose(search);
+            }
+        }
+        Self(radios)
+    }
+
+    fn connected_to(&self, address: u64) -> bool {
+        self.0.iter().any(|radio| {
+            let mut info = BLUETOOTH_DEVICE_INFO { dwSize: std::mem::size_of::<BLUETOOTH_DEVICE_INFO>() as u32, ..Default::default() };
+            info.Address.Anonymous.ullLong = address;
+            unsafe { BluetoothGetDeviceInfo(Some(*radio), &mut info) == 0 && info.fConnected.as_bool() }
+        })
+    }
+
+    fn drop_link(&self, address: u64) -> bool {
+        let mut returned = 0u32;
+        self.0.iter().any(|radio| unsafe {
+            DeviceIoControl(
+                *radio,
+                IOCTL_BTH_DISCONNECT_DEVICE,
+                Some((&address as *const u64).cast()),
+                std::mem::size_of::<u64>() as u32,
+                None,
+                0,
+                Some(&mut returned),
+                None,
+            )
+            .inspect_err(|e| log(&format!("bluetooth: the radio could not end the link: {e}")))
+            .is_ok()
+        })
+    }
+}
+
+impl Drop for Radios {
+    fn drop(&mut self) {
+        for radio in &self.0 {
+            unsafe {
+                let _ = CloseHandle(*radio);
+            }
+        }
+    }
+}
+
+/// On a real speaker the audio driver took up to 16 seconds to let go. The radio ends the link sooner.
+fn finish_disconnect(address: u64) {
+    let radios = Radios::open();
+    let start = Instant::now();
+    while radios.connected_to(address) {
+        if start.elapsed() >= LET_GO {
+            if radios.drop_link(address) {
+                log("bluetooth: the audio driver kept the link, so the radio ended it");
+            }
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    log(&format!("bluetooth: the link ended after {} ms", start.elapsed().as_millis()));
+}
+
+/// Asks every audio endpoint of the device. `on_match` runs before each one, as the driver may answer late.
+fn ask_driver(address: Option<&str>, name: &str, connect: bool, on_match: impl Fn()) -> Result<bool, String> {
+    let verb = if connect { "connect" } else { "disconnect" };
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         let enumerator: IMMDeviceEnumerator =
@@ -58,13 +145,15 @@ fn set_link(id: &str, name: &str, connect: bool) -> Result<bool, String> {
                 },
             },
         };
-        let mut found = false;
+        let mut accepted = false;
         for i in 0..endpoints.GetCount().map_err(|e| e.to_string())? {
             let Ok(endpoint) = endpoints.Item(i) else { continue };
             let Some((path, driver)) = bluetooth_driver(&enumerator, &endpoint) else { continue };
-            if !is_same_device(&path, &device_name(&endpoint), name, address.as_deref()) {
+            if !is_same_device(&path, &device_name(&endpoint), name, address) {
                 continue;
             }
+            on_match();
+            let start = Instant::now();
             let mut returned = 0u32;
             let sent = driver.KsProperty(
                 &property,
@@ -73,10 +162,39 @@ fn set_link(id: &str, name: &str, connect: bool) -> Result<bool, String> {
                 0,
                 &mut returned,
             );
-            found |= sent.is_ok();
+            let ms = start.elapsed().as_millis();
+            match &sent {
+                Ok(()) => log(&format!("bluetooth: an audio endpoint took {verb} in {ms} ms")),
+                Err(e) => log(&format!("bluetooth: an audio endpoint refused to {verb} after {ms} ms: {e}")),
+            }
+            accepted |= sent.is_ok();
         }
-        Ok(found)
+        Ok(accepted)
     }
+}
+
+/// False when the device has no Bluetooth audio endpoint.
+fn set_link(id: &str, name: &str, connect: bool) -> Result<bool, String> {
+    let address = address_of(id);
+    let radio_address = address.as_deref().and_then(|a| u64::from_str_radix(a, 16).ok());
+    let Some(radio_address) = radio_address.filter(|_| !connect) else {
+        return ask_driver(address.as_deref(), name, connect, || {});
+    };
+    let (found, matched) = std::sync::mpsc::channel();
+    let name = name.to_string();
+    std::thread::spawn(move || {
+        let asked = ask_driver(address.as_deref(), &name, false, || {
+            let _ = found.send(());
+        });
+        if let Err(e) = asked {
+            log(&format!("bluetooth: could not ask the audio driver: {e}"));
+        }
+    });
+    if matched.recv().is_err() {
+        return Ok(false);
+    }
+    finish_disconnect(radio_address);
+    Ok(true)
 }
 
 #[tauri::command]

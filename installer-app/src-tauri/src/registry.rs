@@ -1,6 +1,6 @@
 use windows::Win32::System::Registry::{
-    RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
-    HKEY_LOCAL_MACHINE, KEY_WRITE, REG_DWORD, REG_OPTION_NON_VOLATILE, REG_SZ,
+    RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegGetValueW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
+    HKEY_LOCAL_MACHINE, KEY_WRITE, REG_DWORD, REG_OPTION_NON_VOLATILE, REG_SZ, RRF_RT_REG_SZ,
 };
 use windows::core::PCWSTR;
 
@@ -65,6 +65,33 @@ unsafe fn set_dword(hkey: HKEY, name: &str, value: u32) -> windows::core::Result
     let name_w = wide(name);
     let bytes = value.to_le_bytes();
     RegSetValueExW(hkey, PCWSTR(name_w.as_ptr()), Some(0), REG_DWORD, Some(&bytes)).ok()
+}
+
+/// The folder of the Portik already on this computer, and whether it is there for all users.
+pub fn existing_install() -> Option<(String, bool)> {
+    let subkey_w = wide(UNINSTALL_SUBKEY);
+    let name_w = wide("InstallLocation");
+    [(HKEY_CURRENT_USER, false), (HKEY_LOCAL_MACHINE, true)].into_iter().find_map(|(root, all_users)| {
+        let mut buf = [0u16; 1024];
+        let mut bytes = std::mem::size_of_val(&buf) as u32;
+        unsafe {
+            RegGetValueW(
+                root,
+                PCWSTR(subkey_w.as_ptr()),
+                PCWSTR(name_w.as_ptr()),
+                RRF_RT_REG_SZ,
+                None,
+                Some(buf.as_mut_ptr() as *mut _),
+                Some(&mut bytes),
+            )
+            .ok()
+            .ok()?;
+        }
+        let text = String::from_utf16_lossy(&buf[..bytes as usize / 2]);
+        // The update installer writes the folder in quotes
+        let dir = text.trim_end_matches('\0').trim_matches('"').to_string();
+        crate::payload::app_exe_path(std::path::Path::new(&dir)).is_file().then_some((dir, all_users))
+    })
 }
 
 pub fn remove_uninstall_entry(all_users: bool) -> windows::core::Result<()> {

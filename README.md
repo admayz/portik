@@ -364,6 +364,8 @@ bun run tauri build --no-bundle
 
 Yeni sürümler [Releases](https://github.com/admayz/portik/releases) sayfasında çıkar; ilk kurulum için `Portik-Setup-<sürüm>.exe` indirilir. Ayarlar > Hakkında'da **Otomatik Güncelleme** açıksa Portik açılırken yeni sürümü indirip kendisi kurar. Bozuk bir sürüm herkese yayılmasın diye yalnız en az 24 saat önce çıkmış sürümler kendiliğinden kurulur; aynı sayfadaki düğmeyle beklemeden güncellenir. Otomatik Güncelleme başta kapalıdır. Kurulmadan çalışan (taşınabilir ya da elle derlenen) kopyada güncelleme yalnız Releases sayfasını açar.
 
+Portik açık kaldıkça günde bir yeni sürüm arar ve yalnız haber verir; çalışırken kendiliğinden kurmaz.
+
 Güncellemeden sonraki ilk açılışta Portik, o sürümde eklenenleri ve düzeltilen hataları gösterir; hepsi Ayarlar > Hakkında > **Yenilikler**'de durur.
 
 Yeni sürüm çıkarmak için: [docs/releasing.md](docs/releasing.md).
