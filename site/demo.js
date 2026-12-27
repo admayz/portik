@@ -534,7 +534,15 @@
     local_event_delete: (a) => { const c = data.caldav_get_cache; data.caldav_get_cache = { ...c, events: c.events.filter((e) => e.uid !== a.id && e.uid !== `local:${a.id}`) }; put("caldav_get_cache"); },
     // Asking and translating
     translate_to: (a) => translate(a.text), translate_text: (a) => translate(a.text), shot_translate: () => l("Mart raporu. Haftalık ziyaretler.", "March report. Visits per week."),
+    // `ask_opencode` and `ask_models` belong to versions up to 1.0.2
     ask_opencode: () => ({ text: l("Bu sayfadaki çentik bir örnek. Kurulu Portik'te cevabı seçtiğin yapay zeka modeli verir.", "The notch on this page is a sample. In the installed Portik the AI model you chose answers."), session: "" }),
+    ask: () => ({ text: l("Bu sayfadaki çentik bir örnek. Kurulu Portik'te cevabı seçtiğin yapay zeka modeli verir.", "The notch on this page is a sample. In the installed Portik the AI model you chose answers."), session: "" }),
+    ai_status: () => ({ ask: { provider: "gemini", model: "gemini-3.8-flash" }, translate: "ask", translate_model: "", ready: ["gemini"], custom_url: null, cloudflare: null }),
+    ai_models: () => [{ id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", images: null }],
+    // Nobody should type a real key into a web page
+    ai_connect: () => { throw l("Bu sayfa bir örnek: anahtarını buraya yazma, kurulu Portik'e gir.", "This page is a sample: don't type your key here, enter it in the installed Portik."); },
+    cloudflare_setup: () => { throw l("Bu sayfa bir örnek: anahtarını buraya yazma, kurulu Portik'e gir.", "This page is a sample: don't type your key here, enter it in the installed Portik."); },
+    ai_forget: () => null,
     notch_fill: (a) => fill(a), notch_ask: (a) => everyone("notch-ask", a.tab), translate_open: (a) => { say({ close: true }); fill({ tab: "translate", kind: "source", text: a.text }); },
     // Screenshots and recording
     shot_frame: () => screenshot(l(["Mart raporu", "Haftalık ziyaretler", "Yeni sayfa yayında", "Ziyaret %20 arttı", "Hazırlayan: A. Yılmaz", ["1. hf", "2. hf", "3. hf", "4. hf", "5. hf"]], ["March report", "Visits per week", "The new page is live", "Visits are up 20%", "Prepared by A. Taylor", ["Wk 1", "Wk 2", "Wk 3", "Wk 4", "Wk 5"]])),
