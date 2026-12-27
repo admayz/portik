@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { CaldavState, CalEvent } from "../hooks/useCaldav";
 import { dateLocale, useT, weekdayNames } from "../i18n";
+import { useHolidays } from "../holidays";
 import { daysSinceWeekStart, useWeekStart } from "../weekStart";
 
 type View = "day" | "week" | "month" | "agenda";
@@ -60,6 +61,8 @@ export function NotchCalendar({ caldav, hour12 }: Props) {
   const t = useT();
   const weekStart = useWeekStart();
   const connected = caldav.connected;
+  const holidays = useHolidays();
+  const events = useMemo(() => [...caldav.events, ...holidays], [caldav.events, holidays]);
   const today = startOfDay(new Date());
   const [view, setViewState] = useState<View>(readView);
   const [anchor, setAnchor] = useState<Date>(today);
@@ -157,18 +160,24 @@ export function NotchCalendar({ caldav, hour12 }: Props) {
 
       {activeView === "month" && (
         <>
-          <MonthGrid anchor={anchor} today={today} events={caldav.events} connected={connected} onPick={setAnchor} />
+          <MonthGrid anchor={anchor} today={today} events={events} onPick={setAnchor} />
           {connected && (
-            <SelectedDay day={anchor} events={caldav.events} time={time} onOpen={() => openDay(anchor)} />
+            <SelectedDay day={anchor} events={events} time={time} onOpen={() => openDay(anchor)} />
           )}
+          {!connected && eventsOn(holidays, anchor).map((e) => (
+            <div key={e.uid} className="agenda-item" style={{ ...colorVar(e), marginTop: 6 }} title={e.title}>
+              <span className="agenda-dot" />
+              <span className="agenda-name">{e.title}</span>
+            </div>
+          ))}
         </>
       )}
       {connected && activeView === "week" && (
-        <WeekList anchor={anchor} today={today} events={caldav.events} time={time} onOpen={openDay} />
+        <WeekList anchor={anchor} today={today} events={events} time={time} onOpen={openDay} />
       )}
-      {connected && activeView === "day" && <DayList day={anchor} events={caldav.events} time={time} />}
+      {connected && activeView === "day" && <DayList day={anchor} events={events} time={time} />}
       {connected && activeView === "agenda" && (
-        <AgendaList today={today} events={caldav.events} time={time} onOpen={openDay} />
+        <AgendaList today={today} events={events} time={time} onOpen={openDay} />
       )}
     </div>
   );
@@ -178,11 +187,10 @@ interface MonthProps {
   anchor: Date;
   today: Date;
   events: CalEvent[];
-  connected: boolean;
   onPick: (day: Date) => void;
 }
 
-function MonthGrid({ anchor, today, events, connected, onPick }: MonthProps) {
+function MonthGrid({ anchor, today, events, onPick }: MonthProps) {
   const weekStart = useWeekStart();
   const year = anchor.getFullYear();
   const month = anchor.getMonth();
@@ -190,9 +198,8 @@ function MonthGrid({ anchor, today, events, connected, onPick }: MonthProps) {
   const startDay = daysSinceWeekStart(new Date(year, month, 1), weekStart);
 
   const byDay = useMemo(() => {
-    if (!connected) return [];
     return Array.from({ length: totalDays }, (_, i) => eventsOn(events, new Date(year, month, i + 1)));
-  }, [connected, events, year, month, totalDays]);
+  }, [events, year, month, totalDays]);
 
   const cells = [];
   for (let i = 0; i < startDay; i++) {
@@ -207,7 +214,7 @@ function MonthGrid({ anchor, today, events, connected, onPick }: MonthProps) {
     if (sameDay(day, anchor)) classes.push("selected");
     const colors = Array.from(new Set(list.map((e) => e.color ?? "currentColor"))).slice(0, 3);
     cells.push(
-      <div key={i} className={classes.join(" ")} onClick={() => onPick(day)}>
+      <div key={i} className={classes.join(" ")} title={list.map((e) => e.title).join(", ") || undefined} onClick={() => onPick(day)}>
         {i}
         {colors.length > 0 && (
           <span className="event-dots">
