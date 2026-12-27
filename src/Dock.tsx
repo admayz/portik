@@ -2231,7 +2231,7 @@ const Dock = memo(function Dock() {
                 </>
               )}
 
-              {!legacyMode && <DockWeather open={statusAnchor?.kind === "weather"} rainSoon={!!forecast?.rainSoon} onOpen={(rect) => togglePop("weather", rect)} powerOpen={statusAnchor?.kind === "power"} onPower={(rect) => togglePop("power", rect)} />}
+              {legacyMode ? <div className="dock-left" /> : <DockWeather open={statusAnchor?.kind === "weather"} rainSoon={!!forecast?.rainSoon} onOpen={(rect) => togglePop("weather", rect)} powerOpen={statusAnchor?.kind === "power"} onPower={(rect) => togglePop("power", rect)} />}
 
               <DockStatus
                 status={dockStatus}
