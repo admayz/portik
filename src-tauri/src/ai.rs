@@ -146,7 +146,7 @@ async fn check(access: &Access) -> Result<Vec<Model>, String> {
     match access.id {
         "openrouter" => drop(send(access, client().get(format!("{}/key", access.url)), 30).await?),
         "nvidia" | "zai" => {
-            let mut body = request_body(access.id, default_model(access.id, true), "Reply with OK.", &[Turn { me: true, text: "OK".into() }]);
+            let mut body = request_body(access.id, default_model(access.id, true), "Reply with OK.", &[Turn { me: true, text: "OK".into(), pictures: vec![] }]);
             body["max_tokens"] = json!(1);
             match send(access, post(access, "chat/completions", &body), 60).await {
                 // The key was read: this one model is missing, or there is no balance for it (others are free).
