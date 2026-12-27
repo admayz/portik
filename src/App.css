@@ -2840,6 +2840,16 @@ img {
     color: #ff6b6b;
 }
 
+.shelf-busy {
+    animation: shelf-busy 0.9s linear infinite;
+}
+
+@keyframes shelf-busy {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 .shelf-convert-foot .shelf-btn {
     flex: none;
 }

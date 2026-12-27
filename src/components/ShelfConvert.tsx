@@ -63,7 +63,7 @@ export function ShelfConvert({ pictures: onShelf, onAdd, onClose }: Props) {
         <button className="shelf-btn" onClick={onClose} disabled={busy}><ChevronLeft size={12} />{t("shelf.convert.back")}</button>
         <span className={error ? "error" : ""} title={error ?? undefined}>{error ?? (format === "pdf" && chosen.length > 1 ? t("shelf.convert.onePdf") : t("shelf.convert.where"))}</span>
         <button className="shelf-btn go" onClick={run} disabled={busy || chosen.length === 0}>
-          {busy && <Loader2 size={12} className="spin" />}{t("shelf.convert.go", { count: chosen.length })}
+          {busy && <Loader2 size={12} className="shelf-busy" />}{t("shelf.convert.go", { count: chosen.length })}
         </button>
       </div>
     </div>
