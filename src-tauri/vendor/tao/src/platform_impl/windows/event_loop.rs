@@ -2386,6 +2386,8 @@ unsafe extern "system" fn thread_event_target_callback<T: 'static>(
       // and we don't need to handle that case since we didn't do anything prior in response to `WM_QUERYENDSESSION`
       if wparam.0 == TRUE.0 as usize {
         subclass_input.event_loop_runner.loop_destroyed();
+        // Leaves the loop, so nobody has to wait for a process that no longer handles anything
+        PostQuitMessage(0);
       }
       // Note: after we return 0 here, Windows will shut us down
       LRESULT(0)
