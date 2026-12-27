@@ -5,19 +5,23 @@
     "tr": {
       "added": [
         "Bluetooth cihazlarının pili çentikte görünüyor; kulaklık ve hoparlör oradan bağlanıp ayrılıyor.",
-        "Portik günlerce açık kalsa da yeni sürümü günde bir arayıp haber veriyor."
+        "Portik günlerce açık kalsa da yeni sürümü günde bir arayıp haber veriyor.",
+        "Portik Setup yenilendi: Windows'un dilinde açılıyor, Portik logosunu taşıyor ve tek tıkla kuruyor."
       ],
       "fixed": [
-        "Ekran görüntüsü, ekran kaydı ve renk seçme araçlarında yuvarlak köşeler ve yazı boyları kaybolmuştu."
+        "Ekran görüntüsü, ekran kaydı ve renk seçme araçlarında yuvarlak köşeler ve yazı boyları kaybolmuştu.",
+        "Portik Setup, Portik açıkken de kuruyor; dosya kullanılıyor hatası vermiyor."
       ]
     },
     "en": {
       "added": [
         "The battery of Bluetooth devices shows in the notch, and headphones and speakers connect and disconnect from there.",
-        "Portik looks for a new version once a day even if it stays open, and tells you."
+        "Portik looks for a new version once a day even if it stays open, and tells you.",
+        "Portik Setup is redesigned: it opens in Windows' language, carries Portik's logo and installs with one click."
       ],
       "fixed": [
-        "The screenshot, screen recording and colour picker tools had lost their rounded corners and text sizes."
+        "The screenshot, screen recording and colour picker tools had lost their rounded corners and text sizes.",
+        "Portik Setup now installs while Portik is open, instead of stopping with a file in use error."
       ]
     }
   },
