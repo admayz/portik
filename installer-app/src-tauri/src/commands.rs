@@ -17,7 +17,14 @@ pub struct InitialState {
 
 #[tauri::command]
 pub fn get_initial_state() -> InitialState {
-    let launch = crate::state::parse_launch_args();
+    let mut launch = crate::state::parse_launch_args();
+    // Installing again goes where Portik already is, not beside it
+    if !launch.uninstall && launch.prefill_install_dir.is_none() {
+        if let Some((dir, all_users)) = crate::registry::existing_install() {
+            launch.prefill_install_dir = Some(dir);
+            launch.prefill_all_users = all_users;
+        }
+    }
     InitialState {
         uninstall_mode: launch.uninstall,
         default_install_dir_user: crate::known_folders::default_install_dir(false)
@@ -105,19 +112,24 @@ pub async fn start_install(
         return Err("elevation_required".to_string());
     }
     if !crate::payload::payload_present() {
-        return Err("This installer was built without a bundled app payload.".to_string());
+        return Err("no_payload".to_string());
     }
 
     let install_path = std::path::PathBuf::from(&install_dir);
     // An all-users program runs for everyone and its uninstaller as administrator: it must sit where
     // other accounts cannot swap it.
     if all_users && !under_program_files(&install_path) {
-        return Err("Installing for all users is only possible under Program Files.".to_string());
+        return Err("not_program_files".to_string());
     }
 
     let app_extract = app.clone();
     let install_path_extract = install_path.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        let _ = app_extract.emit(
+            "install-progress",
+            ProgressEvent { stage: "closing".into(), percent: 0.0, message: "Closing Portik if it is open...".into() },
+        );
+        crate::uninstall::stop_running_portik();
         crate::payload::extract(&install_path_extract, |p, msg| {
             let _ = app_extract.emit(
                 "install-progress",
@@ -174,7 +186,7 @@ pub async fn start_install(
         estimated_size_kb: size_kb,
     };
     crate::registry::write_uninstall_entry(all_users, &info)
-        .map_err(|e| format!("Files were installed, but registering with Windows failed: {e}. Try running the installer as Administrator."))?;
+        .map_err(|e| format!("register_failed: {e}"))?;
 
     let _ = app.emit(
         "install-progress",
@@ -199,12 +211,6 @@ pub fn launch_app(exe_path: String) -> Result<(), String> {
     } else {
         std::process::Command::new(&exe_path).spawn().map_err(|e| e.to_string())?;
     }
-    Ok(())
-}
-
-#[tauri::command]
-pub fn open_install_folder(path: String) -> Result<(), String> {
-    std::process::Command::new(crate::elevate::system_exe("explorer.exe")).arg(&path).spawn().map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -261,7 +267,7 @@ pub async fn start_uninstall(app: tauri::AppHandle) -> Result<(), String> {
     let all_users_install = install_is_all_users(&install_dir);
     if all_users_install && !crate::elevate::is_elevated() {
         crate::elevate::relaunch_elevated(&["--uninstall".to_string(), "--auto-uninstall".to_string()])
-            .map_err(|_| "Uninstalling an all-users install needs administrator permission.".to_string())?;
+            .map_err(|_| "elevation_required".to_string())?;
         app.exit(0);
         return Ok(());
     }
@@ -310,7 +316,8 @@ pub fn window_close(window: tauri::WebviewWindow) {
 }
 
 #[tauri::command]
-pub fn ui_ready(window: tauri::WebviewWindow) {
+pub fn ui_ready(window: tauri::WebviewWindow, title: String) {
+    let _ = window.set_title(&title);
     let _ = window.show();
     let _ = window.set_focus();
 }

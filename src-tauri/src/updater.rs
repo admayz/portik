@@ -16,6 +16,7 @@ const CHECK_TIMEOUT_SECS: u64 = 10;
 const MIN_AUTO_INSTALL_AGE_SECS: i64 = 24 * 60 * 60;
 /// Waits between tries when the startup check fails: at sign-in the network is often not up yet.
 const STARTUP_RETRY_SECS: [u64; 3] = [10, 30, 60];
+const RECHECK_SECS: u64 = 60 * 60;
 const STATE_FILE: &str = "update-state.json";
 const RELEASES_API: &str = "https://api.github.com/repos/admayz/portik/releases?per_page=10";
 
@@ -381,6 +382,20 @@ pub async fn run_startup_check(app: AppHandle) {
         }
     } else if auto_update {
         let _ = app.emit("auto-update-status", serde_json::json!({ "status": "done" }));
+    }
+}
+
+/// Portik can stay open for weeks. A version found later is only shown: installing it would close Portik mid-work.
+pub async fn keep_checking(app: AppHandle) {
+    let mut shown = get_update_state(app.clone()).version;
+    loop {
+        tokio::time::sleep(Duration::from_secs(RECHECK_SECS)).await;
+        // Asks the network once a day; the hourly tries before that are answered from the saved result.
+        let Ok(result) = check(&app, false).await else { continue };
+        if result.version != shown {
+            shown = result.version.clone();
+            let _ = app.emit("update-available", &result);
+        }
     }
 }
 
