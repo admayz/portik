@@ -2392,7 +2392,7 @@ function App() {
     if (portikMode === 'status' && isHovered) return 400;
     if (portikMode === 'ask') return askTab === 'translate' ? 600 : 470;
     if (portikMode === 'notifications' || portikMode === 'clipboard' || portikMode === 'apps') return 400;
-    if (portikMode === 'shelf') return Math.max(300, Math.min(120 + shelf.items.length * 70, 460), widgetsRowWidth);
+    if (portikMode === 'shelf') return Math.max(shelf.converting ? 400 : 300, Math.min(120 + shelf.items.length * 70, 460), widgetsRowWidth);
     if (isCalendarMode) return Math.max(settingsCalendarEnabled && showClockColumn ? 480 : settingsCalendarEnabled ? 310 : 270, 140 + dualClockExtra, widgetsRowWidth);
     if (portikMode === 'command-center' && isHovered) {
       const totalWidgets = Math.max(statusWidgets.left.length, statusWidgets.right.length) * 2;
@@ -2444,7 +2444,7 @@ function App() {
     if (portikMode === 'ask') return askTab === 'translate' ? 290 : askSpace === 'chat' ? 330 : askSpace === 'context' ? 150 : 110;
     if (portikMode === 'clipboard') return 270;
     if (portikMode === 'apps') return pinnedCount > 6 ? 212 : pinnedCount > 0 ? 130 : 96;
-    if (portikMode === 'shelf') return shelf.items.length === 0 ? 96 : 176;
+    if (portikMode === 'shelf') return shelf.items.length === 0 ? 96 : shelf.converting ? 212 : 176;
     if (portikMode === 'calendar') return settingsCalendarEnabled ? (caldav.connected ? 350 : 310) : 262;
     if (portikMode === 'command-center') {
       if (!isHovered) return 36;
@@ -3311,6 +3311,10 @@ function App() {
                       onReorder={shelf.reorder}
                       onRemove={shelf.remove}
                       onClear={shelf.clear}
+                      pictures={shelf.pictures}
+                      converting={shelf.converting}
+                      onConverting={shelf.setConverting}
+                      onAdd={shelf.add}
                       onDragOutStart={() => {
                         clearTimeout(shelfCollapseTimer.current);
                         shelfDrag.current.active = true;
