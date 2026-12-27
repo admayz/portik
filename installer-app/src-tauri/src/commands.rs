@@ -17,7 +17,14 @@ pub struct InitialState {
 
 #[tauri::command]
 pub fn get_initial_state() -> InitialState {
-    let launch = crate::state::parse_launch_args();
+    let mut launch = crate::state::parse_launch_args();
+    // Installing again goes where Portik already is, not beside it
+    if !launch.uninstall && launch.prefill_install_dir.is_none() {
+        if let Some((dir, all_users)) = crate::registry::existing_install() {
+            launch.prefill_install_dir = Some(dir);
+            launch.prefill_all_users = all_users;
+        }
+    }
     InitialState {
         uninstall_mode: launch.uninstall,
         default_install_dir_user: crate::known_folders::default_install_dir(false)
