@@ -17,6 +17,7 @@ import { Bell, BatteryCharging, Bluetooth, ChevronUp, Moon, PanelBottom, PanelTo
 import type { ComponentType } from "react";
 import { resolveCcLayout, type CcKind, type CcLayout } from "../panelOrder";
 import { useT } from "../i18n";
+import { isLinux } from "../platform";
 
 type Icon = ComponentType<{ size?: number; strokeWidth?: number }>;
 
@@ -104,11 +105,12 @@ type Props = {
 export function ControlCenterConfig({ value, onChange, onReset, customized }: Props) {
   const t = useT();
   const layout = resolveCcLayout(value);
+  if (isLinux) layout.buttons = layout.buttons.filter((id) => id !== "night-light");
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   const placed = new Set(KINDS.flatMap((k) => layout[k]));
-  const pool = Object.keys(ITEMS).filter((id) => !placed.has(id));
+  const pool = Object.keys(ITEMS).filter((id) => !placed.has(id) && !(isLinux && id === "night-light"));
 
   const emit = (kind: CcKind, list: string[]) => onChange({ ...value, [kind]: list });
   const add = (id: string) => emit(ITEMS[id].kind, [...layout[ITEMS[id].kind], id]);
