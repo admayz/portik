@@ -35,6 +35,8 @@ mod i18n;
 #[cfg(windows)] mod hotkeys;
 #[cfg(windows)] mod connections;
 #[cfg(windows)] mod audio_devices;
+#[cfg(windows)] mod bluetooth_audio;
+#[cfg(windows)] mod bluetooth_battery;
 #[cfg(windows)] mod shelf;
 #[cfg(windows)] mod agent_api;
 #[cfg(windows)] mod notifications;

@@ -12,7 +12,11 @@ fn portik_running() -> bool {
         .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("portik.exe"))
 }
 
-fn stop_running_portik() {
+/// Windows does not let a running program's file be replaced or deleted.
+pub fn stop_running_portik() {
+    if !portik_running() {
+        return;
+    }
     let _ = std::process::Command::new(crate::elevate::system_exe("taskkill.exe"))
         .args(["/IM", "portik.exe"])
         .creation_flags(CREATE_NO_WINDOW)

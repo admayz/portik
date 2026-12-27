@@ -23,7 +23,7 @@ const progressTarget = new EventTarget();
 
 function runProgress(
   channel: string,
-  stages: { stage: string; message: string }[],
+  stages: { stage: string }[],
 ): Promise<void> {
   return new Promise((resolve) => {
     let i = 0;
@@ -33,7 +33,7 @@ function runProgress(
         return;
       }
       const s = stages[i];
-      const payload: ProgressPayload = { stage: s.stage, percent: (i + 1) / stages.length, message: s.message };
+      const payload: ProgressPayload = { stage: s.stage, percent: (i + 1) / stages.length };
       progressTarget.dispatchEvent(new CustomEvent(channel, { detail: payload }));
       i++;
       setTimeout(step, 450);
@@ -44,19 +44,19 @@ function runProgress(
 
 export function mockRunInstall(): Promise<string> {
   return runProgress("install-progress", [
-    { stage: "extracting", message: "Copying files..." },
-    { stage: "extracting", message: "Copying files..." },
-    { stage: "shortcuts", message: "Creating shortcuts..." },
-    { stage: "registry", message: "Registering with Windows..." },
-    { stage: "done", message: "Done" },
+    { stage: "extracting" },
+    { stage: "extracting" },
+    { stage: "shortcuts" },
+    { stage: "registry" },
+    { stage: "done" },
   ]).then(() => String.raw`C:\Users\Preview\AppData\Local\Programs\Portik\portik.exe`);
 }
 
 export function mockRunUninstall(): Promise<void> {
   return runProgress("uninstall-progress", [
-    { stage: "removing", message: "Removing shortcuts..." },
-    { stage: "removing", message: "Removing registry entries..." },
-    { stage: "done", message: "Done" },
+    { stage: "removing" },
+    { stage: "removing" },
+    { stage: "done" },
   ]);
 }
 

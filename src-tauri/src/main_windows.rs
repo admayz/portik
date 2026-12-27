@@ -201,6 +201,7 @@ fn main() {
             connections::bluetooth_add_device,
             connections::bluetooth_devices,
             connections::bluetooth_unpair,
+            crate::bluetooth_audio::bluetooth_set_connected,
             focus_window,
             bring_window_forward,
             focus_app_windows,
@@ -433,7 +434,8 @@ fn main() {
             {
                 let app_handle = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
-                    updater::run_startup_check(app_handle).await;
+                    updater::run_startup_check(app_handle.clone()).await;
+                    updater::keep_checking(app_handle).await;
                 });
             }
 
