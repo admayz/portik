@@ -1,6 +1,8 @@
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
+const SHARING_VIOLATION: i32 = 32;
+
 static PAYLOAD: &[u8] = include_bytes!("../payload.zip");
 
 pub fn payload_present() -> bool {
@@ -26,7 +28,10 @@ pub fn extract<F: FnMut(f32, &str)>(dest: &Path, mut on_progress: F) -> Result<(
             if let Some(parent) = out_path.parent() {
                 std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }
-            let mut out_file = std::fs::File::create(&out_path).map_err(|e| e.to_string())?;
+            let mut out_file = std::fs::File::create(&out_path).map_err(|e| match e.raw_os_error() {
+                Some(SHARING_VIOLATION) => "portik_running".to_string(),
+                _ => e.to_string(),
+            })?;
             std::io::copy(&mut entry, &mut out_file).map_err(|e| e.to_string())?;
         }
 
