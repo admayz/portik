@@ -33,8 +33,8 @@ export function ShelfConvert({ pictures: onShelf, onAdd, onClose }: Props) {
       const { paths, failed } = await invoke<{ paths: string[]; failed: string[] }>("shelf_convert", { paths: chosen.map((p) => p.path), target: format, size });
       if (paths.length) onAdd(paths);
       if (failed.length) {
-        setError(t("shelf.convert.failed", { names: failed.join(", ") }));
-        setOff(pictures.filter((p) => !failed.includes(p.name)).map((p) => p.id));
+        setError(t("shelf.convert.failed", { names: pictures.filter((p) => failed.includes(p.path!)).map((p) => p.name).join(", ") }));
+        setOff(pictures.filter((p) => !failed.includes(p.path!)).map((p) => p.id));
       } else onClose();
     } catch (e) {
       setError(t("shelf.convert.failed", { names: String(e) }));

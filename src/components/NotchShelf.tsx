@@ -7,6 +7,7 @@ import { FileImage, Trash2 } from "lucide-react";
 import { useT } from "../i18n";
 import { readArray } from "../stored";
 import { isPicture, ShelfConvert } from "./ShelfConvert";
+import { isLinux } from "../platform";
 
 export type ShelfItem = {
   id: string;
@@ -38,7 +39,7 @@ export function useShelf(windowLabel: string, enabled: boolean, persist: boolean
   cbRef.current = cb;
 
   const [converting, setConverting] = useState(false);
-  const pictures = items.filter(isPicture);
+  const pictures = isLinux ? [] : items.filter(isPicture);
   useEffect(() => { if (!pictures.length) setConverting(false); }, [pictures.length]);
 
   const adopted = useRef<ShelfItem[] | null>(null); // the list another notch saved: not ours to write back

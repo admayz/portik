@@ -127,7 +127,7 @@ fn write_new(dir: &Path, stem: &str, ext: &str, bytes: &[u8]) -> std::io::Result
 #[derive(serde::Serialize, Default, Debug)]
 pub struct Converted {
     paths: Vec<String>,
-    /// Names of the pictures that could not be read or written.
+    /// The pictures that could not be read or written.
     failed: Vec<String>,
 }
 
@@ -161,7 +161,7 @@ pub fn convert(paths: &[String], target: &str, size: &str, fallback: Option<&Pat
             }),
         });
         if result.is_err() {
-            done.failed.push(source.file_name().unwrap_or_default().to_string_lossy().into_owned());
+            done.failed.push(source.to_string_lossy().into_owned());
         }
     }
     if let Some(first) = first {
@@ -211,7 +211,7 @@ mod tests {
         std::fs::write(&broken, "not a picture").unwrap();
         let paths = [picture(&dir, "one.png", 2000, 1000), broken.to_string_lossy().into_owned(), picture(&dir, "two.png", 40, 80)];
         let done = convert(&paths, "pdf", "small", None).unwrap();
-        assert_eq!((done.paths.len(), done.failed.as_slice()), (1, ["b.png".to_string()].as_slice()));
+        assert_eq!((done.paths.len(), done.failed.as_slice()), (1, [broken.to_string_lossy().into_owned()].as_slice()));
         let bytes = std::fs::read(&done.paths[0]).unwrap();
         let text = String::from_utf8_lossy(&bytes);
         assert!(text.contains("/Count 2") && text.contains("[0 0 842.00 421.00]") && text.contains("[0 0 40.00 80.00]") && text.contains("/Width 1600"));
