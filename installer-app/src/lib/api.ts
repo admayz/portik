@@ -18,7 +18,6 @@ export interface InitialState {
 export interface ProgressPayload {
   stage: string;
   percent: number;
-  message: string;
 }
 
 export const getInitialState = (): Promise<InitialState> =>
@@ -53,17 +52,14 @@ export const startInstall = (
 export const launchApp = (exePath: string): Promise<void> =>
   isTauri() ? invoke<void>("launch_app", { exePath }) : Promise.resolve(console.log("[preview] launch", exePath));
 
-export const openInstallFolder = (path: string): Promise<void> =>
-  isTauri() ? invoke<void>("open_install_folder", { path }) : Promise.resolve(console.log("[preview] open folder", path));
-
 export const startUninstall = (): Promise<void> =>
   isTauri() ? invoke<void>("start_uninstall") : mockRunUninstall();
 
 export const openUrl = (url: string): Promise<void> =>
   isTauri() ? invoke<void>("open_url", { url }) : Promise.resolve(void window.open(url, "_blank"));
 
-export const uiReady = (): Promise<void> =>
-  isTauri() ? invoke<void>("ui_ready") : Promise.resolve();
+export const uiReady = (title: string): Promise<void> =>
+  isTauri() ? invoke<void>("ui_ready", { title }) : Promise.resolve();
 
 export const minimizeWindow = (): Promise<void> =>
   isTauri() ? invoke<void>("window_minimize") : Promise.resolve(console.log("[preview] minimize (no-op)"));
