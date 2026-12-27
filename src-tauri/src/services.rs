@@ -4132,6 +4132,15 @@ pub fn create_monitor_window(app: &AppHandle, kind: crate::types::WindowKind, la
     });
 }
 
+/// The notch window spans its monitor's top edge, the page centers the notch in it.
+pub fn place_notch(app: &AppHandle, win: &tauri::WebviewWindow) {
+    if let Some(monitor) = crate::monitors::monitor_for_window_label(app, crate::types::WindowKind::Notch, win.label()) {
+        let height = (420.0 * crate::utils::get_portik_scale(app) * monitor.scale_factor()) as u32;
+        let _ = win.set_position(*monitor.position());
+        let _ = win.set_size(tauri::PhysicalSize::new(monitor.size().width, height));
+    }
+}
+
 fn reposition_all_windows(app_handle: &AppHandle) {
     if SHUTTING_DOWN.load(Ordering::Relaxed) {
         return;
@@ -4142,6 +4151,8 @@ fn reposition_all_windows(app_handle: &AppHandle) {
         if crate::state::is_notch_label(&label) {
             if crate::state::get_flag(crate::state::main_appbar_registered(), &label) {
                 register_appbar(win);
+            } else {
+                place_notch(app_handle, &win);
             }
         } else if crate::state::is_dock_label(&label) {
             // Only reposition the dock if it's enabled in settings.

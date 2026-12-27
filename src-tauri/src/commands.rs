@@ -441,15 +441,7 @@ pub async fn init_notch_window(app: &AppHandle, main_win: tauri::WebviewWindow, 
             });
         }
     }
-    if let Some(monitor) = crate::monitors::monitor_for_window_label(app, crate::types::WindowKind::Notch, &label) {
-        let m_pos = monitor.position();
-        let m_size = monitor.size();
-        let scale = monitor.scale_factor();
-        let portik_scale = crate::utils::get_portik_scale(app);
-        let target_height = (420.0 * portik_scale * scale) as u32;
-        let _ = main_win.set_position(tauri::PhysicalPosition::new(m_pos.x, m_pos.y));
-        let _ = main_win.set_size(tauri::PhysicalSize::new(m_size.width, target_height));
-    }
+    crate::services::place_notch(app, &main_win);
 
     let current = crate::state::get_overlap(crate::state::notch_overlap(), &label);
     if current != -1 {
