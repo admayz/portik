@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GuideTopic } from "../src/settings/guide";
 import { scene } from "./scene";
-import { ASK, DESK, DOCK, FAQ, KEYBOARD, KEYS, NEEDS, PAGES, SOON, SOON_IN, T, TOOLS, TOPICS } from "./texts";
+import { ASK, BUTTONS, COMPARE, DESK, DOCK, FAQ, GAPS, KEYBOARD, KEYS, NEEDS, PAGES, SOON, SOON_IN, STYLES, T, THEMES, TOOLS, TOPICS } from "./texts";
 
 const REPO = "admayz/portik", GITHUB = `https://github.com/${REPO}`, SITE = "https://admayz.github.io/portik/";
 const HERE = import.meta.dir, OUT = join(HERE, "dist");
@@ -92,7 +92,7 @@ function page(lang: Lang, files: string[], title: string, body: string, home: bo
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${t("description")}">
 <meta property="og:url" content="${url(files[lang])}">
-<meta property="og:image" content="${SITE}img/og.jpg">
+<meta property="og:image" content="${SITE}img/og-${lang ? "en" : "tr"}.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script>(() => { let t; try { t = localStorage.getItem("theme"); } catch {} document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); })()</script>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -183,6 +183,26 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 <dl>${DOCK.map(([d, n, x]) => `<div>${icon(d)}<dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl></div>
 <div class="tile widgets">${scene("desk")}<h2>${t("widgets")}</h2><p>${t("widgetsText")}</p>
 <div class="desk" data-desk>${DESK.map(([kind, x, y, w, h, phone]) => img(`widget-${kind}`, lang, "", `loading="lazy" data-kind="${kind}" data-at="${[x, y, w, h]}" data-phone="${phone}" style="left:${(x / 7.86).toFixed(2)}%;top:${(y / 5.52).toFixed(2)}%;width:${(w / 7.86).toFixed(2)}%"`)).join("")}</div></div>
+</section>
+
+<section class="design" id="design">
+<div class="head"><h2>${t("design")}</h2><p>${t("designText")}</p></div>
+<div class="tile" data-look>
+<fieldset><legend>${t("colour")}<output>${esc(THEMES[0][0][lang])}</output></legend><div class="swatches">${THEMES.map(([n, color, s, b, accent], i) => `<button type="button" data-theme-of="${[color, s, b, accent]}" aria-pressed="${i === 0}" aria-label="${esc(n[lang])}" title="${esc(n[lang])}" style="--back:hsl(from ${color} h ${s * 100} ${b * 100});--dot:${accent}"></button>`).join("")}</div></fieldset>
+${([["surface", "portik-theme-style", STYLES, "material"], ["gap", "portik-dock-float-gap", GAPS, "16"]] as const).map(([name, setting, values, first]) => `<fieldset><legend>${t(name)}</legend><div class="pair">${values.map(([v, n]) => `<button type="button" data-set="${setting}" data-value="${v}" aria-pressed="${v === first}">${esc(n[lang])}</button>`).join("")}</div></fieldset>`).join("\n")}
+<label>${t("size")}<output>${lang ? "100%" : "%100"}</output><input type="range" min="80" max="130" step="10" value="100"></label>
+<fieldset><legend>${t("buttons")}</legend><div class="chips">${BUTTONS.map(([setting, on, n]) => `<button type="button" data-flip="${setting}" aria-pressed="${on}">${icon("M5 12.5l4.5 4.5L19 7.5")}${esc(n[lang])}</button>`).join("")}</div></fieldset>
+<button type="button" class="reset" disabled>${t("reset")}</button>
+</div>
+<div class="board" data-model>${scene("model")}</div>
+<p class="aside">${t("designNote")}</p>
+</section>
+
+<section class="compare" id="compare">
+<div class="head"><h2>${t("compare")}</h2><p>${t("compareText")}</p></div>
+<table><thead><tr><td></td><th scope="col">${t("taskbar")}<span class="strip" aria-hidden="true">${"<i></i>".repeat(6)}</span></th><th scope="col">Portik${img("dock", lang, "", 'loading="lazy"')}</th></tr></thead>
+<tbody>${COMPARE.map(([d, n, w, p]) => `<tr><th scope="row">${icon(d)}${esc(n[lang])}</th><td data-of="${t("taskbar")}">${esc(w[lang])}</td><td data-of="Portik">${esc(p[lang])}</td></tr>`).join("\n")}</tbody></table>
+<p class="aside">${t("compareNote")}</p>
 </section>
 
 <section class="keys">
@@ -291,6 +311,32 @@ function demo(): string {
   return kept;
 }
 
+/** For a wrong address, at any depth: so its own addresses are whole ones. One file serves both languages. */
+function lost() {
+  const both = (k: keyof typeof T, tag: string, more = "") => T[k].map((x, i) => `<${tag} lang="${i ? "en" : "tr"}"${more.replace("HOME", i ? HOME[1] : "./")}>${esc(x)}</${tag}>`).join("");
+  return `<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portik</title>
+<meta name="robots" content="noindex">
+<base href="${new URL(SITE).pathname}">
+<script>(() => { const root = document.documentElement; let t; try { t = localStorage.getItem("theme"); } catch {} root.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); if (!/^tr/i.test(navigator.language)) root.lang = "en"; })()</script>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="lost">
+<main class="screen">${scene("top")}
+<p class="code">404</p>
+<a class="name" href="./"><img src="logo.svg" width="32" height="32" alt="">Portik</a>
+<div class="hero"><h1>${both("lost", "span")}</h1>${both("lostText", "p")}${both("toHome", "a", ' class="button" href="HOME"')}</div>
+</main>
+</body>
+</html>
+`;
+}
+
 const pages = demo();
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -299,6 +345,7 @@ for (const lang of [0, 1] as Lang[]) {
   writeFileSync(join(OUT, ALL[lang]), features(lang));
   writeFileSync(join(OUT, RELEASES[lang]), releases(lang));
 }
+writeFileSync(join(OUT, "404.html"), lost());
 for (const f of ["img", "fonts", "style.css", "site.js", "demo.js", "logo.svg"]) cpSync(join(HERE, f), join(OUT, f), { recursive: true });
 cpSync(pages, join(OUT, "demo"), { recursive: true });
 // For search engines: every page, each with its other language.

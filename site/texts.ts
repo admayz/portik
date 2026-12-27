@@ -92,6 +92,28 @@ export const T = {
   ],
   portable: ["Kurulumsuz sürüm (zip)", "Portable version (zip)"],
 
+  design: ["Kendi Portik'ini tasarla", "Design your own Portik"],
+  designText: [
+    "Rengi, boyutu ve dock'taki düğmeleri seç. Seçtiklerin bu sayfadaki bütün Portik pencerelerine uygulanır.",
+    "Pick the colour, the size and the buttons on the dock. Every Portik window on this page follows.",
+  ],
+  colour: ["Renk", "Colour"],
+  surface: ["Stil", "Style"],
+  size: ["Boyut", "Size"],
+  gap: ["Dock'un altındaki boşluk", "Space below the dock"],
+  buttons: ["Dock'taki düğmeler", "Buttons on the dock"],
+  reset: ["Başa döndür", "Start over"],
+  designNote: ["Aynı seçenekler Portik'te Ayarlar › Görünüm ve Ayarlar › Dock bölümlerinde bulunur.", "In Portik these are in Settings › Appearance and Settings › Dock."],
+
+  compare: ["Görev çubuğu ve Portik", "The taskbar and Portik"],
+  compareText: ["Aynı işlerin Windows 11'de ve Portik'te nasıl yapıldığını yan yana gör.", "The same everyday things, side by side: how Windows 11 does them and how Portik does."],
+  taskbar: ["Windows 11", "Windows 11"],
+  compareNote: ["Portik açıkken görev çubuğu gizlenir. Portik'ten çıkınca geri gelir.", "The taskbar is hidden while the dock is on and comes back when you quit Portik."],
+
+  lost: ["Böyle bir sayfa yok", "There is no such page"],
+  lostText: ["Adres yanlış yazılmış ya da sayfa taşınmış olabilir.", "The address may be mistyped, or the page has moved."],
+  toHome: ["Ana sayfaya git", "Go to the home page"],
+
   faq: ["Sıkça sorulan sorular", "Frequently asked questions"],
   faqText: ["Aradığın cevap burada yoksa GitHub'da sorabilirsin.", "If your answer is not here, you can ask on GitHub."],
   faqAsk: ["Soru sor", "Ask a question"],
@@ -181,6 +203,48 @@ export const ASK: [Pair, Pair][] = [
   [["12*(3+1)", "12*(3+1)"], ["48", "48"]],
   [["10 km mil", "10 km mi"], ["6,214 mil", "6.214 mi"]],
   [["qr portik", "qr portik"], ["QR kod gösterir", "shows a QR code"]],
+];
+
+/** Portik's own ready-made themes (THEME_PRESETS in src/theme.ts): name, hue, saturation, brightness, accent. */
+export const THEMES: [name: Pair, color: string, saturation: number, brightness: number, accent: string][] = [
+  [["Grafit", "Graphite"], "#8e8e93", 0.04, 0.09, "#0a84ff"],
+  [["Gece Yarısı", "Midnight"], "#5e8bff", 0.4, 0.1, "#7aa2ff"],
+  [["Okyanus", "Ocean"], "#2ec4d6", 0.45, 0.09, "#35d0e0"],
+  [["Orman", "Forest"], "#34c77b", 0.28, 0.09, "#4ade80"],
+  [["Erik", "Plum"], "#c77dff", 0.3, 0.11, "#c58bff"],
+  [["Gül", "Rose"], "#ff5e8a", 0.3, 0.11, "#ff6b95"],
+  [["Kor", "Ember"], "#ff7a45", 0.32, 0.1, "#ff8a5c"],
+  [["Latte", "Latte"], "#c0742d", 0.18, 0.95, "#b8641c"],
+  [["Sis", "Mist"], "#0a84ff", 0.2, 0.95, "#0a6ee0"],
+];
+/** The other choices of that section: the setting, and its values with their names. */
+export const STYLES: [value: string, name: Pair][] = [["material", ["Material You", "Material You"]], ["solid", ["Düz", "Solid"]]];
+export const GAPS: [value: string, name: Pair][] = [["8", ["Az", "Small"]], ["16", ["Orta", "Medium"]], ["28", ["Çok", "Large"]]];
+export const BUTTONS: [setting: string, on: boolean, name: Pair][] = [
+  ["portik-dock-search-enabled", true, ["Arama", "Search"]],
+  ["portik-dock-taskview-enabled", true, ["Görev görünümü", "Task view"]],
+];
+
+/** The same thing on the Windows 11 taskbar and in Portik. Only what is true of both. */
+export const COMPARE: [drawing: string, what: Pair, windows: Pair, portik: Pair][] = [
+  ["M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", ["Çalan şarkı", "The playing song"],
+    ["Şarkı ve düğmeleri Hızlı Ayarlar'ı açınca görünür.", "The song and its buttons show once you open Quick Settings."],
+    ["Şarkı ekranın üstündeki çentikte durur. Çentiği açınca sözleri de akar.", "The song sits in the notch at the top. Open it and the lyrics follow along."]],
+  ["M4 7a2 2 0 0 1 2-2h4l2 3h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", ["Uygulamalar", "Apps"],
+    ["Uygulamaları sabitler, sıralar ve pencerelerini önizlersin.", "Pin apps, reorder them and preview their windows."],
+    ["Bunların hepsini yaparsın, ayrıca uygulamaları klasörlerde toplarsın.", "All of that, and apps can be grouped in folders."]],
+  ["M4 10v4h3l5 4V6l-5 4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11", ["Tek uygulamanın sesi", "Volume of one app"],
+    ["Hızlı Ayarlar'dan ses karıştırıcısını açarsın.", "Open the volume mixer from Quick Settings."],
+    ["Uygulamanın simgesinde Alt tuşuyla fare tekerleğini çevirirsin.", "Hold Alt and turn the wheel over the app's icon."]],
+  ["M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z", ["Sanal masaüstleri", "Virtual desktops"],
+    ["Görev görünümünü açar, masaüstünü oradan seçersin.", "Open Task View and pick the desktop there."],
+    ["Dock'ta masaüstünün numarasına tıklarsın.", "Click the desktop's number on the dock."]],
+  ["M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11.5 3.3 3.3 0 0 0 7 18z", ["Hava durumu", "Weather"],
+    ["Derece çubukta durur, tahmin Widget'lar panelinde açılır.", "The temperature is on the bar, the forecast in the Widgets panel."],
+    ["Derece dock'ta durur, tahmin hemen üstünde açılır. Yağmur yaklaşınca haber verir.", "The temperature is on the dock and the forecast opens right above it. It tells you when rain is near."]],
+  ["M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 3h6v4H9z", ["Pano geçmişi", "Clipboard history"],
+    ["Son 25 kaydı tutar. Sabitlemediklerin yeniden başlatınca silinir.", "Keeps the last 25 items. A restart clears those you did not pin."],
+    ["1000 kayda kadar 30 gün tutar. Resimlerin içindeki yazıyı da arar.", "Keeps up to 1000 items for 30 days, and searches the text inside images too."]],
 ];
 
 /** What Portik needs. Everything was tried on Windows 11; nothing it uses rules out Windows 10. */

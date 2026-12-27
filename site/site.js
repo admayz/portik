@@ -40,7 +40,7 @@ function frame(into, page, w, h, options, on) {
       if (m.share.live) document.documentElement.style.setProperty("--dim", (100 - m.share.live.brightness) / 160); // the sample screens get darker
     }
     if (m.emit) others(self, { emit: m.emit });
-    if (m.store) { if (m.store[1] === null) delete settings[m.store[0]]; else settings[m.store[0]] = m.store[1]; others(self, { store: m.store }); }
+    if (m.store) { if (m.store[1] === null) delete settings[m.store[0]]; else settings[m.store[0]] = m.store[1]; others(self, { store: m.store }); looks(); }
     // The notch and dock are see-through around what they draw: there the click goes to what is behind them.
     // A strip at the screen's edge always stays: the browser stops drawing a frame that is cut away whole, and what was still on its way in never arrives.
     if (m.parts) el.style.clipPath = `path("${[...m.parts, [0, page === "dock" ? h - 6 : 0, w, 6]].map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}z`).join("")}")`;
@@ -112,7 +112,7 @@ const notice = (what) => {
   document.body.append(box);
   setTimeout(() => box.remove(), what.qr ? 15000 : 5000);
 };
-let modes = () => {}, tellNotch = () => {}, hear = () => {}, seen = false; // what the first screen does with a window's words, and whether it is in view
+let looks = () => {}, modes = () => {}, tellNotch = () => {}, room = () => {}, hear = () => {}, seen = false; // what the first screen does with a window's words, and whether it is in view
 
 const SIZE = { search: [640, 420], clipboard: [420, 560], downloads: [820, 560], calendar: [980, 600], devtools: [900, 580], assistant: [900, 580], settings: [820, 580], "claude-usage": [760, 560] };
 
@@ -210,6 +210,8 @@ if (screen) {
   fit(screen, glass, W);
   let notch, dock;
   tellNotch = (event) => tell(notch, { emit: event });
+  // A large notch would cover the headline and the bar when open: then it waits closed, until the pointer is on it.
+  room = (large) => tell(notch, large ? { away: true } : { page: "music" });
 
   /** In smart mode the notch and dock step aside for a window. */
   const covered = (on) => { if (notch) tell(notch, { emit: ["notch-overlap", on] }); if (dock) tell(dock, { emit: ["dock-overlap", on] }); };
@@ -246,7 +248,7 @@ if (screen) {
     if (m.unwidget) { widgets.get(m.unwidget)?.el.remove(); widgets.delete(m.unwidget); tell(dock, { unwidget: m.unwidget }); }
     if (m.widgetPage !== undefined) { page = m.widgetPage; for (const w of widgets.values()) w.el.hidden = w.page !== page; }
     if (m.desktop) desk.close();
-    if (m.forget) for (const k in settings) delete settings[k];
+    if (m.forget) { for (const k in settings) delete settings[k]; looks(); }
     if (m.restart || m.forget) { desk.close(); for (const el of [notch, dock]) { el.classList.remove("ready"); el.src = `${el.src.split("#")[0]}&again=${Date.now()}#${encodeURIComponent(JSON.stringify(settings))}`; } }
   };
 
@@ -421,6 +423,60 @@ if (board) {
   const asked = new URLSearchParams(location.search).get("try"); // from the feature list
   if (tabs.some((t) => t.dataset.tool === asked)) { open(asked, null, undefined, { quiet: 1 }); setTimeout(bring, 300); }
   soon(board, () => { if (!started) open("search", null, say("150 euro", "150 eur"), { quiet: 1 }); });
+}
+
+// Design your own: what is chosen here is a setting of Portik's, so every window on the page follows, the first screen too.
+const model = document.querySelector("[data-model]");
+if (model) {
+  const panel = document.querySelector("[data-look]"), size = panel.querySelector("input"), reset = panel.querySelector(".reset");
+  const colours = [...panel.querySelectorAll("[data-theme-of]")], values = [...panel.querySelectorAll("[data-set]")], flips = [...panel.querySelectorAll("[data-flip]")];
+  const theme = (b) => { const [color, saturation, brightness, accent] = b.dataset.themeOf.split(","); return { mode: "custom", color, saturation, brightness, accent: "custom", "accent-color": accent }; };
+  /** What Portik starts with. */
+  const first = { "portik-scale": "1" };
+  for (const [k, v] of Object.entries(theme(colours[0]))) first[`portik-theme-${k}`] = v;
+  for (const b of values) if (b.ariaPressed === "true") first[b.dataset.set] = b.dataset.value;
+  for (const b of flips) first[b.dataset.flip] = b.ariaPressed;
+  first["portik-theme-opacity"] = "0.9";
+  const now = (k) => settings[k] ?? first[k];
+  const set = (some) => {
+    for (const [k, v] of Object.entries(some)) {
+      if (now(k) === v) continue;
+      settings[k] = v;
+      others(null, { store: [k, v] });
+      others(null, { emit: ["settings-changed", { key: k, value: v === "true" || v === "false" ? v === "true" : k === "portik-scale" ? Number(v) : v }] });
+    }
+    if (some["portik-scale"]) room(some["portik-scale"] > 1.1);
+    looks();
+  };
+  /** The controls show how things are, also after a change in Portik's own settings window. */
+  looks = () => {
+    const colour = colours.find((b) => Object.entries(theme(b)).every(([k, v]) => now(`portik-theme-${k}`) === v));
+    for (const b of colours) b.ariaPressed = String(b === colour);
+    panel.querySelector("legend output").value = colour?.title ?? say("Kendi rengin", "Your own");
+    for (const b of values) b.ariaPressed = String(now(b.dataset.set) === b.dataset.value);
+    for (const b of flips) b.ariaPressed = now(b.dataset.flip);
+    size.value = Math.round(now("portik-scale") * 100);
+    panel.querySelector("label output").value = say(`%${size.value}`, `${size.value}%`);
+    reset.disabled = Object.keys(first).every((k) => now(k) === first[k]);
+  };
+  for (const b of colours) b.addEventListener("click", () => set(Object.fromEntries(Object.entries(theme(b)).map(([k, v]) => [`portik-theme-${k}`, v]))));
+  // Each style comes with the opacity it was drawn for, as in Portik.
+  for (const b of values) b.addEventListener("click", () => set({ [b.dataset.set]: b.dataset.value, ...(b.dataset.set === "portik-theme-style" ? { "portik-theme-opacity": b.dataset.value === "solid" ? "0.8" : "0.9" } : {}) }));
+  for (const b of flips) b.addEventListener("click", () => set({ [b.dataset.flip]: String(b.ariaPressed !== "true") }));
+  size.addEventListener("input", () => set({ "portik-scale": String(size.value / 100) }));
+  reset.addEventListener("click", () => { set(first); colours[0].focus({ preventScroll: true }); });
+  looks();
+  soon(model, () => {
+    const W = small ? 480 : 1460, glass = document.createElement("div");
+    glass.className = "glass";
+    glass.style.width = `${W}px`;
+    model.append(glass);
+    new ResizeObserver(() => { glass.style.height = `${model.clientHeight * W / model.clientWidth}px`; }).observe(model);
+    fit(model, glass, W);
+    const on = (m) => { if (m.card) notice(m.card); if (m.open) far(m); afar(m); };
+    frame(glass, "index", W, 460, { page: "music" }, on).className = "f-notch";
+    frame(glass, "dock", 1460, small ? 420 : 600, {}, on).className = "f-dock";
+  });
 }
 
 // The keyboard of the shortcuts: the keys of the one under the pointer light up, and in between each has its turn.
