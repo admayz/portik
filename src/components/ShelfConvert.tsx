@@ -12,8 +12,11 @@ export const isPicture = (item: ShelfItem) => item.kind === "file" && /\.(png|jp
 type Props = { pictures: ShelfItem[]; onAdd: (paths: string[]) => void; onClose: () => void };
 
 /** Pictures on the shelf to PDF, JPG, PNG, WebP or ICO; the results land beside them on the shelf. */
-export function ShelfConvert({ pictures, onAdd, onClose }: Props) {
+export function ShelfConvert({ pictures: onShelf, onAdd, onClose }: Props) {
   const t = useT();
+  // Results land on the shelf too; they are not offered here.
+  const [asked] = useState(() => onShelf.map((p) => p.id));
+  const pictures = onShelf.filter((p) => asked.includes(p.id));
   const [off, setOff] = useState<string[]>([]);
   const [format, setFormat] = useState("pdf");
   const [size, setSize] = useState("full");
@@ -29,8 +32,10 @@ export function ShelfConvert({ pictures, onAdd, onClose }: Props) {
     try {
       const { paths, failed } = await invoke<{ paths: string[]; failed: string[] }>("shelf_convert", { paths: chosen.map((p) => p.path), target: format, size });
       if (paths.length) onAdd(paths);
-      if (failed.length) setError(t("shelf.convert.failed", { names: failed.join(", ") }));
-      else onClose();
+      if (failed.length) {
+        setError(t("shelf.convert.failed", { names: failed.join(", ") }));
+        setOff(pictures.filter((p) => !failed.includes(p.name)).map((p) => p.id));
+      } else onClose();
     } catch (e) {
       setError(t("shelf.convert.failed", { names: String(e) }));
     }
