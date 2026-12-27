@@ -138,7 +138,7 @@
       top_processes: [["code", 14], ["browser", 8], ["music", 2], ["chat", 1]].map(([id, cpu]) => ({ ...row(id, cpu), mem_mb: MEM[id] })), widget_visible: true,
       share_list: [[l("sunum-son.pdf", "slides-final.pdf"), 12, 1, 6], [l("mart-raporu.png", "march-report.png"), 0.4, 20, 4]].map(([name, mb, ago, left]) => ({ url: `https://share.example.com/${name}`, size: Math.round(mb * MB), uploaded: NOW - ago * 3600_000, expires: NOW + left * DAY })),
       wifi_scan: [[l("Ev", "Home"), 92, true], [l("Ev 5G", "Home 5G"), 78, false, true], [l("Kafe", "Café"), 54, false], ["Portik", 31, false]].map(([ssid, signal, connected, known]) => ({ ssid, signal, secured: signal !== 54, connected, known: connected || !!known })),
-      bluetooth_devices: [[l("Kulaklık", "Headphones"), true], [l("Fare", "Mouse"), true], [l("Telefon", "Phone"), false]].map(([name, connected], i) => ({ id: `b${i}`, name, connected })),
+      bluetooth_devices: [[l("Kulaklık", "Headphones"), true, "audio", 80], [l("Fare", "Mouse"), true, "mouse", 55], [l("Hoparlör", "Speaker"), false, "audio", null]].map(([name, connected, kind, battery], i) => ({ id: `b${i}`, name, connected, kind, battery, low_energy: kind === "mouse" })),
       port_list: [[3000, "node.exe", true], [5173, "node.exe", true], [5432, "postgres.exe", false], [8080, "java.exe", true]].map(([port, name, open], i) => ({ port, pid: 4100 + i * 212, name, open })),
       layout_list: [[l("Kod", "Code"), 3], [l("Toplantı", "Meeting"), 2]],
       input_stats: { enabled: true, history: Object.fromEntries(Object.keys(usage).map((key, d) => [key, { ...Object.fromEntries([57, 30, 18, 23, 49, 19, 38, 31, 32, 20, 22, 24, 50, 21, 37, 14, 28, 42, 29, 46, 47, 48, 25, 34, 33, 35, 36, 44, 45, 51, 52, 53, 15, 56, 16, 17, 2, 3, 4, 5].map((k, i) => [k, Math.round((2400 / (i / 3 + 1)) * (0.6 + ((d * 5 + i * 3) % 8) / 10))])), left: 2900 - d * 70, right: 310 + d * 9, middle: 60, wheel: 5200 - d * 90, back: 44, forward: 6 }])) },
@@ -439,6 +439,7 @@
     get_bluetooth_state: () => me().bluetooth, set_bluetooth_state: (a) => { me().bluetooth = Object.values(a)[0]; put("live"); },
     wifi_connect: async (a) => { await wait(900); connect("wifi_scan", () => true, (n) => ({ connected: n.ssid === a.ssid, known: n.known || n.ssid === a.ssid })); },
     wifi_disconnect: () => connect("wifi_scan", () => true, () => ({ connected: false })), wifi_forget: (a) => connect("wifi_scan", (n) => n.ssid === a.ssid, () => ({ known: false, connected: false })),
+    bluetooth_set_connected: async (a) => { await wait(700); connect("bluetooth_devices", (d) => d.id === a.id, () => ({ connected: a.connected, battery: a.connected ? 80 : null })); return true; },
     bluetooth_unpair: (a) => { data.bluetooth_devices = data.bluetooth_devices.filter((d) => d.id !== a.id); put("bluetooth_devices"); },
     bluetooth_add_device: windows("Bluetooth cihazı ekle", "Add a Bluetooth device"),
     open_wifi_settings: windows("Wi-Fi ayarları", "Wi-Fi settings"), open_ethernet_settings: windows("Ağ ayarları", "Network settings"), open_bluetooth_settings: windows("Bluetooth ayarları", "Bluetooth settings"), open_sound_settings: windows("Ses ayarları", "Sound settings"),
@@ -631,12 +632,6 @@
   };
   let pointer = null; // where it is, also when it is on the page around this window
   addEventListener("pointermove", (e) => { pointer = [e.clientX, e.clientY]; });
-  // 1.0.1 leaves these out of the screenshot tool, which then has square corners. A version that has them wins.
-  if (name === "shot") addEventListener("DOMContentLoaded", () => {
-    const own = document.createElement("style");
-    own.textContent = ":where(:root) { --ui-r-xs: 6px; --ui-r-s: 9px; --ui-r: 12px; --ui-r-l: 18px; --ui-t1: 11px; --ui-t2: 12px; --ui-t3: 13px; --ui-t4: 14px; }";
-    document.head.prepend(own);
-  });
   if (opt.now) return;
   // The notch shows a change of volume or brightness once it knows what they were.
   if (name === "index") setTimeout(() => NEWS.live(), 2500);

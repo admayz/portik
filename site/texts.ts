@@ -129,7 +129,7 @@ export const T = {
   releasesHead: ["Sürüm notları", "Release notes"],
   releasesLead: ["Her sürümde neyin eklendiği ve düzeldiği. Bir sürüm seç ya da aradığını yaz.", "What each version added and fixed. Pick a version or type what you are looking for."],
   releasesFind: ["Sürüm notlarında ara", "Search the release notes"],
-  releasesHint: ["Örneğin müzik, indirme ya da 1.0.1", "Try music, download or 1.0.1"],
+  releasesHint: ["Örneğin müzik, indirme ya da 1.0.2", "Try music, download or 1.0.2"],
   releasesNone: ["Eşleşen değişiklik yok.", "No change matches."],
   newest: ["Son sürüm", "Newest"],
   onGithub: ["Dosyaları GitHub'da", "Files on GitHub"],

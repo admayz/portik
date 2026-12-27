@@ -34,7 +34,7 @@ const popup = (url, w, h, act, more = {}) => ({ url, label: url.replace(".html",
 const type = (tr, en) => async (page, l) => { await page.keyboard.type(l(tr, en)); await page.waitForTimeout(600); };
 
 const json = async (page) => {
-  await page.locator(".dt textarea").first().fill('{"name":"Portik","version":"1.0.1","shortcuts":{"search":"Alt+Space","ask":"Alt+Shift+A"},"widgets":16}');
+  await page.locator(".dt textarea").first().fill('{"name":"Portik","version":"1.0.2","shortcuts":{"search":"Alt+Space","ask":"Alt+Shift+A"},"widgets":16}');
   await page.waitForTimeout(500);
 };
 

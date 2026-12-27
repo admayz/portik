@@ -52,7 +52,7 @@ function frame(into, page, w, h, options, on) {
 }
 const tell = (el, message) => el.contentWindow?.postMessage(message, "*");
 /** The toolbox opens on JSON: something to format. */
-const greet = (page, el) => { if (page === "devtools") tell(el, { type: '{"name":"Portik","version":"1.0.1","shortcuts":{"search":"Alt+Space","ask":"Alt+Shift+A"},"widgets":16}' }); };
+const greet = (page, el) => { if (page === "devtools") tell(el, { type: '{"name":"Portik","version":"1.0.2","shortcuts":{"search":"Alt+Space","ask":"Alt+Shift+A"},"widgets":16}' }); };
 /** Shrinks what is drawn `w` wide to the width it has here. */
 const fit = (box, inner, w) => new ResizeObserver(() => { inner.style.transform = `scale(${box.clientWidth / w})`; }).observe(box);
 
