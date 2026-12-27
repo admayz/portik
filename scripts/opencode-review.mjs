@@ -29,7 +29,7 @@ function ask(input, session) {
   for (const text of answer.filter((e) => e.type === "text").map((e) => e.part.text).reverse()) {
     try {
       const result = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-      if (Array.isArray(result.findings)) return result;
+      if (Array.isArray(result.findings) && typeof result.summary === "string" && typeof result.complete === "boolean") return result;
     } catch { /* not the result */ }
   }
   const steps = answer.map((e) => (e.type === "error" ? JSON.stringify(e.error) : e.type === "step_finish" ? `step_finish(${e.part.reason})` : e.type));
