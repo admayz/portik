@@ -34,3 +34,5 @@ share/wrangler.toml
 share/.wrangler/
 .env*
 widget-shots/
+/site/dist/
+/site/.demo/
