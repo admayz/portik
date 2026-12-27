@@ -394,10 +394,14 @@ fn read_answer(service: &str, body: &Value) -> Result<String, String> {
 
 /// The newest part of a conversation that fits, starting with something the user said.
 pub fn recent(turns: &[Turn]) -> &[Turn] {
+    newest(turns, MAX_HISTORY)
+}
+
+pub fn newest(turns: &[Turn], max: usize) -> &[Turn] {
     let (mut from, mut size) = (turns.len(), 0);
     while from > 0 {
         size += turns[from - 1].text.len();
-        if size > MAX_HISTORY && from < turns.len() {
+        if size > max && from < turns.len() {
             break;
         }
         from -= 1;

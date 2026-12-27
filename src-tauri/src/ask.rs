@@ -15,6 +15,8 @@ use tauri::AppHandle;
 const MODEL: &str = "openrouter/deepseek/deepseek-v4.1-flash";
 
 const OPENCODE: &str = "opencode";
+/// OpenCode gets the conversation as an argument, and Windows takes 32,767 characters for a whole command line.
+const MAX_PROMPT: usize = 20_000;
 /// Translates, but answers nothing.
 const DEEPL: &str = "deepl";
 const SYSTEM: &str = "You answer questions in a small panel of Portik, a Windows desktop app. Answer in the language of the question, briefly and directly. The panel shows plain text: use no Markdown. You cannot see or change anything on the computer.";
@@ -213,7 +215,7 @@ pub async fn ask(app: AppHandle, turns: Vec<Turn>, session: Option<String>) -> R
         let text = crate::ai::chat(&access(&choice)?, &choice.model, SYSTEM, &turns, false).await?;
         return Ok(Answer { text, session: String::new() });
     }
-    let prompt = opencode_prompt(crate::ai::recent(&turns), &session);
+    let prompt = opencode_prompt(crate::ai::newest(&turns, MAX_PROMPT), &session);
     tauri::async_runtime::spawn_blocking(move || run(prompt, session, Some(choice.model), true)).await.map_err(|e| e.to_string())?
 }
 
