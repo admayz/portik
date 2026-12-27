@@ -103,32 +103,40 @@ FunctionEnd
 ; once when it can't write the file, so it is moved aside first: that also works while it runs, and with it gone no
 ; hook can start it again in the middle.
 !macro PORTIK_MOVE_OLD_EXE
-  Delete "$INSTDIR\portik.exe.old"
   ${If} ${FileExists} "$INSTDIR\portik.exe"
+    Delete "$INSTDIR\portik.exe.old"
     !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
     StrCpy $1 0
     ${Do}
-      ClearErrors
       Rename "$INSTDIR\portik.exe" "$INSTDIR\portik.exe.old"
-      ${IfNot} ${Errors}
+      ${IfNot} ${FileExists} "$INSTDIR\portik.exe"
         ${ExitDo}
       ${EndIf}
       IntOp $1 $1 + 1
       Sleep 100
     ${LoopUntil} $1 >= 100
-    ${If} ${Errors}
+    ${If} ${FileExists} "$INSTDIR\portik.exe"
     ${AndIf} ${Silent}
-      ; Still held after ten seconds. The update closed Portik, so the old one comes back.
-      ${GetOptions} $CMDLINE "/UPDATE" $2
-      ${IfNot} ${Errors}
-        nsis_tauri_utils::RunAsUser "$INSTDIR\portik.exe" ""
-        Pop $2
-      ${EndIf}
-      SetErrorLevel 2
-      Quit
+      Abort
     ${EndIf}
   ${EndIf}
 !macroend
+
+; A failed install puts the old Portik back, and a failed update, which had closed it, also opens it again.
+Function .onInstFailed
+  ${If} ${FileExists} "$INSTDIR\portik.exe.old"
+    Delete "$INSTDIR\portik.exe"
+    Rename "$INSTDIR\portik.exe.old" "$INSTDIR\portik.exe"
+  ${EndIf}
+  Delete "$INSTDIR\uninstall.keep"
+  ClearErrors
+  ${GetOptions} $CMDLINE "/UPDATE" $0
+  ${IfNot} ${Errors}
+  ${AndIf} ${FileExists} "$INSTDIR\portik.exe"
+    ; Through Explorer, so that it never inherits administrator rights.
+    Exec '"$WINDIR\explorer.exe" "$INSTDIR\portik.exe"'
+  ${EndIf}
+FunctionEnd
 
 !macro NSIS_HOOK_PREINSTALL
   !insertmacro PORTIK_MOVE_OLD_EXE
