@@ -1,7 +1,7 @@
 import { uiLocale } from "./i18n";
 import "./uiEnglish";
 /** Quick search (Alt+Space): apps, sums, conversions, clipboard entries, Portik's own tools and the web. */
-import './platform';
+import { isLinux } from './platform';
 import { StrictMode, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Boundary } from "./components/Boundary";
@@ -161,7 +161,7 @@ function QuickSearch() {
       else if (command.kind === "app-volume") out.push({ key: "command", title: `${command.name} sesini %${command.value} yap`, hint: enter, icon: <Volume2 size={18} />, run: () => Promise.all(command.pids.map((pid) => invoke("set_app_volume", { pid, volume: command.value / 100 }))) });
       else if (command.kind === "wifi") out.push({ key: "command", title: command.on ? "Wi-Fi'yi aç" : "Wi-Fi'yi kapat", hint: enter, icon: <Wifi size={18} />, run: () => invoke("set_wifi_state", { enabled: command.on }) });
       else if (command.kind === "bluetooth") out.push({ key: "command", title: command.on ? "Bluetooth'u aç" : "Bluetooth'u kapat", hint: enter, icon: <Bluetooth size={18} />, run: () => invoke("set_bluetooth_state", { enabled: command.on }) });
-      else out.push({ key: "command", title: command.on ? "Gece ışığını aç" : "Gece ışığını kapat", hint: enter, icon: <Sunset size={18} />, run: () => invoke("set_night_light", { on: command.on }) });
+      else if (!isLinux) out.push({ key: "command", title: command.on ? "Gece ışığını aç" : "Gece ışığını kapat", hint: enter, icon: <Sunset size={18} />, run: () => invoke("set_night_light", { on: command.on }) });
     }
 
     // "+adres" keeps the copied text under that name, "-adres" forgets it.
