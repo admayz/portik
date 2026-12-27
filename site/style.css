@@ -176,9 +176,13 @@ main > section:where(:not(.desktop)) > * { max-width: 1360px; margin-inline: aut
 .tour::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--link); transform-origin: 0 0; animation: pass var(--time) linear both; }
 @keyframes pass { from { scale: 0 1; } }
 .tour button { flex: none; min-height: 40px; padding: 0 18px; border: 0; border-radius: 20px; background: var(--ink); color: var(--bg); font-size: 15px; font-weight: 600; }
-.play { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 6px; padding: 0 18px 0 14px; border: 0; border-radius: 22px; background: none; color: inherit; font-size: 16px; font-weight: 600; }
-.play:hover { background: rgb(255 255 255 / 0.22); }
-.play svg { fill: currentColor; }
+/* As large as the download button beside it: it is the quickest way to see what Portik is. */
+.go { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.play { display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 24px 0 8px; border: 0; border-radius: 26px; background: var(--raise); color: var(--ink); font-weight: 600; box-shadow: 0 14px 34px -14px var(--shade); transition: opacity 0.2s; }
+.play:hover { background: var(--press); }
+.play:disabled { opacity: 0.5; cursor: default; }
+.play i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--link); color: var(--raise); }
+.play svg { width: 18px; height: 18px; fill: currentColor; }
 .screen::after, .stage::after { content: ""; position: absolute; inset: 0; z-index: 50; background: #000; opacity: var(--dim, 0); pointer-events: none; }
 .stage { height: clamp(520px, 46vw, 620px); }
 .hang { position: relative; display: grid; justify-items: center; width: min(820px, 94%); margin-inline: auto; }
@@ -413,6 +417,8 @@ footer :focus-visible { outline-color: #fff; }
   .hero { padding: 248px 44px 0; }
   .hero h1 { font-size: 34px; }
   .hero p { font-size: 15px; }
+  .go { margin-inline: -28px; }
+  .play:disabled { visibility: hidden; } /* the tour's own line is there */
   .on-notch { width: 96%; }
   .on-dock { bottom: 1.4%; }
   .on-dock img { width: 270%; max-width: none; margin-inline: -85%; }

@@ -327,7 +327,7 @@ if (screen) {
       endTour = () => {};
       touring = false;
       box.remove();
-      watch.hidden = false;
+      watch.disabled = false;
       desk.close();
       tell(dock, { away: true });
       hear({ unwidget: "tour" });
@@ -342,16 +342,15 @@ if (screen) {
     };
     desk.close();
     touring = true;
-    watch.hidden = true;
+    watch.disabled = true;
     screen.append(box);
     box.style.setProperty("--time", `${steps.reduce((sum, [ms]) => sum + ms, 0)}ms`);
     go(0);
     quit.focus({ preventScroll: true });
   };
-  watch.addEventListener("click", () => { if (!touring) tour(); });
+  watch.addEventListener("click", () => { if (!touring && notch) tour(); });
 
   const start = () => {
-    watch.hidden = false;
     const swap = (cls) => (m, el) => {
       if (m.ready) screen.querySelector(cls)?.remove();
       if (m.ready && small && el === dock) tell(dock, { unwidget: "t" }); // the weather widget the sample data starts with

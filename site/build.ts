@@ -156,8 +156,8 @@ function home(lang: Lang) {
 <div class="hero">
 <h1>${t("heading")}</h1>
 <p>${t("lead")}</p>
-<a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a><small>${t("version")} ${esc(last.version)}, ${mb}</small>
-<button type="button" class="play" data-tour hidden>${icon("M8 5.5v13l11-6.5z")}${t("tour")}</button>
+<div class="go"><a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a><button type="button" class="play" data-tour><i>${icon("M8 5.5v13l11-6.5z")}</i>${t("tour")}</button></div>
+<small>${t("version")} ${esc(last.version)}, ${mb}</small>
 </div>
 ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="high"')}
 <div class="on-dock">${img("dock", lang, T.dockAlt[lang], "")}</div>

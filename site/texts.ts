@@ -28,7 +28,7 @@ export const T = {
     "With clipboard history, quick search, screenshots, translation, downloads and widgets built in. Free and open source.",
   ],
   download: ["Windows için indir", "Download for Windows"],
-  tour: ["Kısa turu izle", "Watch the short tour"],
+  tour: ["Portik'i yarım dakikada gör", "See Portik in half a minute"],
   heroAlt: ["Açık çentikte çalan şarkı", "The open notch with the playing song"],
   dockAlt: ["Dock: güç, hava durumu, masaüstleri, uygulamalar, saat ve bildirimler", "The dock: power, weather, desktops, apps, clock and notifications"],
 
