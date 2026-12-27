@@ -20,6 +20,8 @@ import { NotchCalendar } from "./components/NotchCalendar";
 import { NotchClock, StopwatchReadout } from "./components/NotchClock";
 import { MediaSourceButton, type MediaSession } from "./components/MediaSourceButton";
 import { ConnectionsView } from "./components/ConnectionsView";
+import { BatteryIcon } from "./components/BatteryIcon";
+import { BluetoothDeviceIcon, useBluetoothBatteries } from "./components/BluetoothBattery";
 import { NotchTour, TOUR_STEPS } from "./components/NotchTour";
 import { useStopwatch } from "./hooks/useStopwatch";
 import { duration, percent, t as translate, useT } from "./i18n";
@@ -154,55 +156,6 @@ function EthernetIcon() {
 
 function TrayIcon() {
   return <LayoutGrid size={16} strokeWidth={2} />;
-}
-
-function BatteryIcon({ charging, level, threshold = 20 }: { charging: boolean; level: number; threshold?: number }) {
-  const percentage = Math.min(Math.max(level, 0), 100);
-
-  return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      position: 'relative',
-      height: '14px',
-      justifyContent: 'center'
-    }}>
-      <svg width="20" height="10" viewBox="0 0 20 10" fill="none">
-        {/* Battery Shell - Centered at 9px within 20px width, ignoring the tip's offset */}
-        <rect
-          x="2" y="0.75" width="14" height="8.5" rx="2.4"
-          stroke="currentColor" strokeOpacity={0.35} strokeWidth="1.1"
-        />
-        {/* Battery Tip */}
-        <path
-          d="M17.5 3.5V6.5"
-          stroke="currentColor" strokeOpacity={0.35} strokeWidth="1.2" strokeLinecap="round"
-        />
-        {/* Fill */}
-        <rect
-          x="3.8" y="2.5"
-          width={Math.max(0.5, (percentage / 100) * 10.4)}
-          height="5" rx="1"
-          fill={charging ? "#32D74B" : (percentage <= threshold ? "#FF453A" : "white")}
-        />
-      </svg>
-      {/* Charging Bolt - Centered on the battery body */}
-      {charging && (
-        <div style={{
-          position: 'absolute',
-          top: '50%',
-          left: '9px',
-          transform: 'translate(-50%, -50%)',
-          color: 'white',
-          filter: 'drop-shadow(0px 0px 1.5px rgba(0,0,0,0.8))'
-        }}>
-          <svg width="7" height="10" viewBox="0 0 8 12" fill="currentColor">
-            <path d="M4.5 0L0 7H3.5L2.5 12L8 5H4.5L5.5 0H4.5Z" />
-          </svg>
-        </div>
-      )}
-    </div>
-  );
 }
 
 function GreenDownArrowIcon() {
@@ -1836,6 +1789,9 @@ function App() {
     return () => clearTimeout(t);
   }, [windowLabel]);
 
+  const bluetoothWidget = [...statusWidgets.left, ...statusWidgets.right].includes("bluetooth");
+  const bluetoothBatteries = useBluetoothBatteries(isNotchWindow && bluetoothWidget, isHovered);
+
   const pingActive = isHovered && (statusWidgets.left.includes("ping") || statusWidgets.right.includes("ping"));
   useEffect(() => {
     if (!pingActive) return;
@@ -2178,6 +2134,16 @@ function App() {
             <span className="label">{percent(batteryLevel)}</span>
           </div>
         );
+      case "bluetooth": {
+        const [lowest] = bluetoothBatteries;
+        if (!lowest) return null;
+        return (
+          <div className="passive-feature" key="bluetooth" {...tip(bluetoothBatteries.map((d) => `${d.name} ${percent(d.battery)}`).join(" · "))}>
+            <BluetoothDeviceIcon kind={lowest.kind} size={12} />
+            <span className="label" style={lowest.battery <= lowBatteryThreshold ? { color: "#FF453A" } : undefined}>{percent(lowest.battery)}</span>
+          </div>
+        );
+      }
       case "cpu":
         return (
           <div className="passive-feature" key="cpu" {...tip(t("widgets.cpu.tip"))}>
@@ -3069,6 +3035,8 @@ function App() {
                       <ConnectionsView
                         kind={ccView}
                         onBack={() => setCcView('main')}
+                        onBluetoothOn={() => setBluetoothEnabled(true)}
+                        lowBattery={lowBatteryThreshold}
                         onOpenWindowsSettings={() => { invoke(ccView === 'wifi' ? 'open_wifi_settings' : ccView === 'audio' ? 'open_sound_settings' : 'open_bluetooth_settings'); }}
                         tip={tip}
                       />

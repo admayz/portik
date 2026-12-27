@@ -87,22 +87,47 @@ if ((Get-KeyId (Get-Content "$setup.sig" -Raw)) -ne (Get-KeyId $pubkey)) {
 }
 
 if ($TryUpdate) {
-    # The same command line the updater uses, over an "installed" copy with a space in its path
-    Write-Host "`n==> Trying the update installer" -ForegroundColor Cyan
+    # The same command line the updater uses, over an "installed" copy with a space in its path.
+    # The second time another program holds portik.exe for a moment, as a virus scanner can
     $dir = Join-Path $env:LOCALAPPDATA "Programs\Portik Trial"
-    New-Item -ItemType Directory $dir -Force | Out-Null
-    Set-Content (Join-Path $dir "portik.exe") "old version"
-    Set-Content (Join-Path $dir ".install-scope") "user" -NoNewline
-    $run = Start-Process $setup -ArgumentList "/S /UPDATE /CURRENTUSER /D=$dir" -PassThru
-    $null = $run.Handle # without this the exit code stays empty
-    if (-not $run.WaitForExit(300000)) { throw "The update installer did not finish in 5 minutes." }
-    Get-ChildItem $dir -Force | Format-Table Name, Length | Out-Host
-    # Not by hash: Tauri marks the bundled copy as "installed by NSIS", in place
-    $new = Get-Item (Join-Path $dir "portik.exe")
-    if ($run.ExitCode -ne 0 -or $new.Length -ne (Get-Item $exe).Length -or -not "$($new.VersionInfo.ProductVersion)".StartsWith($Version)) {
-        throw "The update did not replace portik.exe (exit code $($run.ExitCode))."
+    $installed = Join-Path $dir "portik.exe"
+    foreach ($locked in $false, $true) {
+        Write-Host "`n==> Trying the update installer$(if ($locked) { ' while portik.exe is locked' })" -ForegroundColor Cyan
+        New-Item -ItemType Directory $dir -Force | Out-Null
+        Set-Content $installed "old version"
+        Set-Content (Join-Path $dir ".install-scope") "user" -NoNewline
+        $holder = $null
+        if ($locked) {
+            $holder = Start-Job -ArgumentList $installed {
+                param($path)
+                $file = [IO.File]::Open($path, "Open", "Read", "Read")
+                "locked"
+                Start-Sleep 4
+                $file.Close()
+            }
+            while (-not (Receive-Job $holder -Keep)) {
+                if ($holder.State -in "Failed", "Completed") { throw "Could not lock portik.exe for the trial." }
+                Start-Sleep -Milliseconds 100
+            }
+        }
+        $run = Start-Process $setup -ArgumentList "/S /UPDATE /CURRENTUSER /D=$dir" -PassThru
+        $null = $run.Handle # without this the exit code stays empty
+        if (-not $run.WaitForExit(300000)) { throw "The update installer did not finish in 5 minutes." }
+        if ($holder) {
+            # Windows may close the holder instead of waiting for it, which proves less
+            $null = Wait-Job $holder -Timeout 10
+            Write-Host "The program that held portik.exe: $($holder.State)"
+            Remove-Job $holder -Force
+        }
+        Get-ChildItem $dir -Force | Format-Table Name, Length | Out-Host
+        # Not by hash: Tauri marks the bundled copy as "installed by NSIS", in place
+        $new = Get-Item $installed
+        if ($run.ExitCode -ne 0 -or $new.Length -ne (Get-Item $exe).Length -or -not "$($new.VersionInfo.ProductVersion)".StartsWith($Version)) {
+            throw "The update did not replace portik.exe (exit code $($run.ExitCode))."
+        }
+        if ((Get-Content (Join-Path $dir ".install-scope")) -ne "user") { throw "The update changed the install scope." }
+        if (Test-Path (Join-Path $dir "uninstall.keep")) { throw "The update left uninstall.keep behind." }
     }
-    if ((Get-Content (Join-Path $dir ".install-scope")) -ne "user") { throw "The update changed the install scope." }
 }
 
 Write-Host "`n==> Packaging portable build" -ForegroundColor Cyan
