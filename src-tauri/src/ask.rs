@@ -197,7 +197,8 @@ fn run_with(prompt: String, pictures: &[String], session: Option<String>, model:
         return Err("OpenCode 3 dakikada cevap vermedi".into());
     };
     let _ = child.wait();
-    parse(&raw)
+    // OpenCode passes on what the service said, but not its status code.
+    parse(&raw).map_err(|problem| if pictures.is_empty() { problem } else { crate::ai::maybe_blind(&problem) })
 }
 
 /// One JSON event per line: the answer is in the "text" ones, the conversation's id in all of them.

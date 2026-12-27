@@ -407,6 +407,11 @@ pub fn recent(turns: &[Turn]) -> &[Turn] {
     &turns[from..]
 }
 
+/// A refusal that a model without eyes would explain.
+pub fn maybe_blind(problem: &str) -> String {
+    format!("Bu model resimleri görmüyor olabilir; resim gören bir model seç. Ayarlar › Sor ve çeviri · {problem}")
+}
+
 /// One answer. `quick` is for translations: little thinking and a shorter wait.
 pub async fn chat(access: &Access, model: &str, system: &str, turns: &[Turn], quick: bool) -> Result<String, String> {
     if model.is_empty() {
@@ -432,7 +437,7 @@ pub async fn chat(access: &Access, model: &str, system: &str, turns: &[Turn], qu
     let answer = answer.map_err(|r| {
         // Services say this in many ways; the model is the likely reason.
         let blind = matches!(r.status, 400 | 404 | 415 | 422) && turns.iter().any(|t| !t.pictures.is_empty());
-        if blind { format!("Bu model resimleri görmüyor olabilir; resim gören bir model seç. Ayarlar › Sor ve çeviri · {}", r.text) } else { r.text }
+        if blind { maybe_blind(&r.text) } else { r.text }
     })?;
     read_answer(access.id, &answer)
 }
