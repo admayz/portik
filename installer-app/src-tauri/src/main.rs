@@ -12,8 +12,8 @@ mod uninstall;
 use tauri::Manager;
 
 fn fit_to_screen(window: &tauri::WebviewWindow) {
-    const WIDTH: f64 = 620.0;
-    const HEIGHT: f64 = 560.0;
+    const WIDTH: f64 = 780.0;
+    const HEIGHT: f64 = 500.0;
     const MARGIN: f64 = 0.9;
     let Ok(Some(monitor)) = window.primary_monitor() else { return };
     let scale = monitor.scale_factor();
@@ -33,7 +33,6 @@ fn main() {
             commands::relaunch_elevated,
             commands::start_install,
             commands::launch_app,
-            commands::open_install_folder,
             commands::open_url,
             commands::start_uninstall,
             commands::window_minimize,

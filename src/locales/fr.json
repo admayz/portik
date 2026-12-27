@@ -432,6 +432,8 @@
   "connections.loading": "Chargement…",
   "connections.switching": "Changement…",
   "connections.connecting": "Connexion…",
+  "connections.disconnecting": "Déconnexion…",
+  "connections.disconnectFailed": "Déconnexion impossible. L’appareil se reconnecte peut-être tout seul.",
   "connections.connected": "Connecté",
   "connections.saved": "Enregistré",
   "connections.disconnect": "Déconnecter",
