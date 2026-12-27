@@ -432,6 +432,8 @@
   "connections.loading": "正在加载…",
   "connections.switching": "正在切换…",
   "connections.connecting": "正在连接…",
+  "connections.disconnecting": "正在断开连接…",
+  "connections.disconnectFailed": "无法断开连接。设备可能正在自动重新连接。",
   "connections.connected": "已连接",
   "connections.saved": "已保存",
   "connections.disconnect": "断开连接",

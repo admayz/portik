@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Minus, X, FolderOpen, CheckCircle2, AlertTriangle, MessageSquareText } from "lucide-react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { Minus, X, FolderOpen, Check } from "lucide-react";
+import Scene from "./Scene";
+import { type Key, describeError, t } from "./lib/i18n";
 import {
   type InitialState,
   type ProgressPayload,
@@ -10,11 +12,11 @@ import {
   relaunchElevated,
   startInstall,
   launchApp,
-  openInstallFolder,
   startUninstall,
   openUrl,
   minimizeWindow,
   closeWindow,
+  uiReady,
   onInstallProgress,
   onUninstallProgress,
 } from "./lib/api";
@@ -32,127 +34,41 @@ type Screen =
 
 const MIN_FEEDBACK_CHARS = 10;
 
-const FEEDBACK_REASONS = [
-  "Found a bug",
-  "Missing a feature I need",
-  "Switching to something else",
-  "Other",
+// The feedback arrives on GitHub in English whatever language it was chosen in.
+const FEEDBACK_REASONS: { label: Key; reason: string }[] = [
+  { label: "reasonBug", reason: "Found a bug" },
+  { label: "reasonFeature", reason: "Missing a feature I need" },
+  { label: "reasonSwitch", reason: "Switching to something else" },
+  { label: "reasonOther", reason: "Other" },
 ];
 
-const screenVariants = {
-  initial: { opacity: 0, y: 10 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -8 },
+const STAGES: Record<string, Key> = {
+  closing: "preparing",
+  extracting: "copying",
+  shortcuts: "shortcuts",
+  registry: "registering",
+  done: "registering",
+  removing: "removing",
 };
 
-function TitleBar({ title }: { title: string }) {
+const screenMotion = {
+  className: "screen",
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -6 },
+  transition: { duration: 0.18 },
+};
+
+function Working({ title, progress }: { title: string; progress: ProgressPayload }) {
+  const percent = Math.round(progress.percent * 100);
   return (
-    <div className="title-bar" data-tauri-drag-region>
-      <span className="title-text" data-tauri-drag-region>{title}</span>
-      <div className="title-bar-buttons">
-        <button className="chrome-btn" onClick={() => minimizeWindow()} title="Minimize">
-          <Minus size={13} strokeWidth={1.75} />
-        </button>
-        <button className="chrome-btn chrome-btn-close" onClick={() => closeWindow()} title="Close">
-          <X size={13} strokeWidth={1.75} />
-        </button>
+    <>
+      <h1>{title}</h1>
+      <p className="soft" role="status">{t(STAGES[progress.stage] ?? "preparing")}</p>
+      <div className="track" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+        <div style={{ width: `${percent}%` }} />
       </div>
-    </div>
-  );
-}
-
-function Background() {
-  return (
-    <div className="bg-blobs" aria-hidden>
-      <div className="blob blob-a" />
-    </div>
-  );
-}
-
-function Logo({ size = 64, idle = false }: { size?: number; idle?: boolean }) {
-  return (
-    <motion.div
-      className={`logo-glow ${idle ? "logo-idle" : ""}`}
-      style={{ width: size, height: size }}
-      initial={{ opacity: 0, scale: 0.7 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ type: "spring", stiffness: 220, damping: 18 }}
-    >
-      <img src="/portik.svg" alt="Portik" width={size * 0.55} height={size * 0.55} />
-    </motion.div>
-  );
-}
-
-function ProgressBar({ percent }: { percent: number }) {
-  return (
-    <div className="progress-track">
-      <motion.div
-        className="progress-fill"
-        animate={{ width: `${Math.round(percent * 100)}%` }}
-        transition={{ type: "spring", stiffness: 120, damping: 20 }}
-      >
-        <div className="progress-shimmer" />
-      </motion.div>
-    </div>
-  );
-}
-
-function PrimaryButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { className = "", ...rest } = props;
-  return (
-    <motion.button
-      whileHover={{ scale: 1.025 }}
-      whileTap={{ scale: 0.97 }}
-      className={`btn btn-primary ${className}`}
-      {...(rest as any)}
-    />
-  );
-}
-
-function SecondaryButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { className = "", ...rest } = props;
-  return (
-    <motion.button
-      whileHover={{ scale: 1.025 }}
-      whileTap={{ scale: 0.97 }}
-      className={`btn btn-secondary ${className}`}
-      {...(rest as any)}
-    />
-  );
-}
-
-function Toggle({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  label: string;
-}) {
-  return (
-    <label className="toggle-row">
-      <span>{label}</span>
-      <span
-        className={`toggle-track ${checked ? "on" : ""}`}
-        role="switch"
-        aria-checked={checked}
-        tabIndex={0}
-        onClick={() => onChange(!checked)}
-        onKeyDown={(e) => {
-          if (e.key === " " || e.key === "Enter") {
-            e.preventDefault();
-            onChange(!checked);
-          }
-        }}
-      >
-        <motion.span
-          className="toggle-thumb"
-          animate={{ x: checked ? 16 : 0 }}
-          transition={{ type: "spring", stiffness: 500, damping: 32 }}
-        />
-      </span>
-    </label>
+    </>
   );
 }
 
@@ -174,10 +90,10 @@ export default function App() {
   const [allUsers, setAllUsers] = useState(false);
   const [desktopShortcut, setDesktopShortcut] = useState(true);
   const [dirTouched, setDirTouched] = useState(false);
-  const [progress, setProgress] = useState<ProgressPayload>({ stage: "", percent: 0, message: "" });
+  const [progress, setProgress] = useState<ProgressPayload>({ stage: "", percent: 0 });
   const [exePath, setExePath] = useState("");
-  const [launchNow, setLaunchNow] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
+  const [uninstalling, setUninstalling] = useState(false);
   const [feedbackReason, setFeedbackReason] = useState<string | null>(null);
   const [feedbackComment, setFeedbackComment] = useState("");
   const [feedbackSent, setFeedbackSent] = useState(false);
@@ -187,6 +103,7 @@ export default function App() {
     getInitialState().then((s) => {
       setState(s);
       if (s.uninstallMode) {
+        setUninstalling(true);
         if (s.autoUninstall) {
           handleConfirmUninstall();
         } else {
@@ -247,25 +164,24 @@ export default function App() {
         try {
           await relaunchElevated(installDir, allUsers, desktopShortcut);
         } catch (err) {
-          setErrorMsg("Admin permission was not granted, so an all-users install can't continue.");
+          setErrorMsg("elevation_required");
           setScreen("error");
         }
         return;
       }
     }
     setScreen("installing");
-    setProgress({ stage: "starting", percent: 0, message: "Starting..." });
+    setProgress({ stage: "starting", percent: 0 });
     runInstall(installDir, allUsers, desktopShortcut);
   };
 
-  const handleFinish = async () => {
-    if (launchNow && exePath) {
-      await launchApp(exePath).catch(() => {});
-    }
+  const handleLaunch = async () => {
+    await launchApp(exePath).catch(() => {});
     closeWindow();
   };
 
   const handleConfirmUninstall = async () => {
+    setProgress({ stage: "", percent: 0 });
     setScreen("uninstalling");
     const unlisten = await onUninstallProgress((p) => setProgress(p));
     try {
@@ -279,6 +195,12 @@ export default function App() {
     }
   };
 
+  const handleRetry = () => {
+    if (!state) window.location.reload();
+    else if (uninstalling) handleConfirmUninstall();
+    else handleInstallClick();
+  };
+
   const handleSendFeedback = async () => {
     if (!feedbackReason) return;
     const url = buildFeedbackUrl(feedbackReason, feedbackComment, state?.appVersion ?? "");
@@ -286,212 +208,203 @@ export default function App() {
     setFeedbackSent(true);
   };
 
+  const title = t(uninstalling ? "uninstallTitle" : "windowTitle");
+  const version = state?.appVersion ? t("version", { version: state.appVersion }) : "";
+  const error = describeError(errorMsg);
+
+  // The window stays hidden until there is something to show
+  const loaded = screen !== "loading";
+  useEffect(() => {
+    if (loaded) uiReady(title).catch(() => {});
+  }, [loaded]);
+
+  const busy = screen === "installing" || screen === "uninstalling";
+
   return (
-    <div className="installer-window">
-      <Background />
-      <TitleBar title={screen.startsWith("uninstall") ? "Uninstall Portik" : "Portik Setup"} />
-      <div className="content">
-        <AnimatePresence mode="wait">
-          {screen === "loading" && (
-            <motion.div key="loading" className="centered muted" {...screenVariants}>
-              Loading...
-            </motion.div>
-          )}
-
-          {screen === "welcome" && (
-            <motion.div key="welcome" className="screen welcome-screen" {...screenVariants}>
-              <Logo size={92} idle />
-              <h1>Welcome to Portik</h1>
-              <p className="muted">
-                This will install Portik {state?.appVersion ? `v${state.appVersion}` : ""} on your
-                computer.
-              </p>
-              <div className="spacer" />
-              <div className="actions">
-                <SecondaryButton onClick={() => closeWindow()}>Cancel</SecondaryButton>
-                <PrimaryButton onClick={() => setScreen("options")}>Continue</PrimaryButton>
-              </div>
-            </motion.div>
-          )}
-
-          {screen === "options" && (
-            <motion.div key="options" className="screen" {...screenVariants}>
-              <h2>Install options</h2>
-
-              <label className="field-label">Install location</label>
-              <div className="path-row">
-                <input
-                  className="path-input"
-                  value={installDir}
-                  onChange={(e) => { setInstallDir(e.target.value); setDirTouched(true); }}
-                />
-                <button className="btn btn-icon" onClick={handleBrowse} title="Browse">
-                  <FolderOpen size={16} strokeWidth={1.75} />
-                </button>
-              </div>
-
-              <div className="radio-group">
-                <label className={`radio-option ${!allUsers ? "selected" : ""}`}>
-                  <input type="radio" checked={!allUsers} onChange={() => handleToggleAllUsers(false)} />
-                  <div>
-                    <div className="radio-title">Just me</div>
-                    <div className="radio-sub muted">Installs for your account only, no admin needed</div>
-                  </div>
-                </label>
-                <label className={`radio-option ${allUsers ? "selected" : ""}`}>
-                  <input type="radio" checked={allUsers} onChange={() => handleToggleAllUsers(true)} />
-                  <div>
-                    <div className="radio-title">All users</div>
-                    <div className="radio-sub muted">Available to everyone on this PC, requires admin</div>
-                  </div>
-                </label>
-              </div>
-
-              <Toggle
-                checked={desktopShortcut}
-                onChange={setDesktopShortcut}
-                label="Create a desktop shortcut"
-              />
-
-              <div className="spacer" />
-              <div className="actions">
-                <SecondaryButton onClick={() => setScreen("welcome")}>Back</SecondaryButton>
-                <PrimaryButton onClick={handleInstallClick}>Install</PrimaryButton>
-              </div>
-            </motion.div>
-          )}
-
-          {screen === "installing" && (
-            <motion.div key="installing" className="screen centered-screen" {...screenVariants}>
-              <Logo size={64} />
-              <div className="spacer-sm" />
-              <ProgressBar percent={progress.percent} />
-              <p className="muted progress-message">{progress.message || "Installing..."}</p>
-            </motion.div>
-          )}
-
-          {screen === "finish" && (
-            <motion.div key="finish" className="screen welcome-screen" {...screenVariants}>
-              <motion.div
-                className="success-icon"
-                initial={{ scale: 0.5, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: "spring", stiffness: 260, damping: 16 }}
-              >
-                <CheckCircle2 size={56} strokeWidth={1.5} />
+    <MotionConfig reducedMotion="user">
+      <div className="window">
+        <Scene
+          progress={screen === "finish" ? 1 : busy ? progress.percent : 0}
+          installed={screen === "finish"}
+        />
+        <div className="drag" data-tauri-drag-region />
+        <div className="chrome">
+          <button onClick={() => minimizeWindow()} title={t("minimize")} aria-label={t("minimize")}>
+            <Minus size={15} strokeWidth={1.75} />
+          </button>
+          <button className="close" onClick={() => closeWindow()} title={t("close")} aria-label={t("close")}>
+            <X size={15} strokeWidth={1.75} />
+          </button>
+        </div>
+        <main aria-label={title}>
+          <AnimatePresence mode="wait">
+            {screen === "welcome" && (
+              <motion.div key="welcome" {...screenMotion}>
+                <img className="logo" src="/portik.svg" alt="" />
+                <h1>{t("welcome")}</h1>
+                <p className="soft">{t("welcomeText")}</p>
+                <div className="actions">
+                  <button className="main" onClick={handleInstallClick}>{t("install")}</button>
+                  <button className="plain" onClick={() => setScreen("options")}>{t("options")}</button>
+                  <span className="soft version">{version}</span>
+                </div>
               </motion.div>
-              <h1>Portik is installed</h1>
-              <p className="muted">Setup finished successfully.</p>
-              <Toggle checked={launchNow} onChange={setLaunchNow} label="Launch Portik now" />
-              <div className="spacer" />
-              <div className="actions">
-                <SecondaryButton onClick={() => openInstallFolder(installDir)}>
-                  Open folder
-                </SecondaryButton>
-                <PrimaryButton onClick={handleFinish}>
-                  {launchNow ? "Launch Portik" : "Finish"}
-                </PrimaryButton>
-              </div>
-            </motion.div>
-          )}
+            )}
 
-          {screen === "uninstall-confirm" && (
-            <motion.div key="uninstall-confirm" className="screen welcome-screen" {...screenVariants}>
-              <Logo size={92} idle />
-              <h1>Uninstall Portik</h1>
-              <p className="muted">This will remove Portik and its shortcuts from this computer.</p>
-              <div className="spacer" />
-              <div className="actions">
-                <SecondaryButton onClick={() => closeWindow()}>Cancel</SecondaryButton>
-                <PrimaryButton onClick={handleConfirmUninstall}>Uninstall</PrimaryButton>
-              </div>
-            </motion.div>
-          )}
+            {screen === "options" && (
+              <motion.div key="options" {...screenMotion}>
+                <h1 className="small">{t("optionsTitle")}</h1>
 
-          {screen === "uninstalling" && (
-            <motion.div key="uninstalling" className="screen centered-screen" {...screenVariants}>
-              <Logo size={64} />
-              <div className="spacer-sm" />
-              <ProgressBar percent={progress.percent} />
-              <p className="muted progress-message">{progress.message || "Uninstalling..."}</p>
-            </motion.div>
-          )}
-
-          {screen === "uninstall-done" && (
-            <motion.div key="uninstall-done" className="screen feedback-screen" {...screenVariants}>
-              <motion.div
-                className="success-icon"
-                initial={{ scale: 0.5, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: "spring", stiffness: 260, damping: 16 }}
-              >
-                <CheckCircle2 size={48} strokeWidth={1.5} />
-              </motion.div>
-              <h1>Portik has been uninstalled</h1>
-
-              {!feedbackSent ? (
-                <>
-                  <p className="muted feedback-prompt">
-                    <MessageSquareText size={14} strokeWidth={1.75} /> Mind telling us why? Totally optional.
-                  </p>
-                  <div className="reason-chips">
-                    {FEEDBACK_REASONS.map((r) => (
-                      <button
-                        key={r}
-                        className={`chip ${feedbackReason === r ? "chip-selected" : ""}`}
-                        onClick={() => setFeedbackReason(r)}
-                      >
-                        {r}
-                      </button>
-                    ))}
-                  </div>
-                  <div className={`feedback-textarea-reveal ${feedbackReason ? "open" : ""}`}>
-                    <div className="feedback-textarea-wrap">
-                      <textarea
-                        className="feedback-textarea"
-                        placeholder="Tell us what went wrong (at least 10 characters)"
-                        value={feedbackComment}
-                        onChange={(e) => setFeedbackComment(e.target.value)}
+                <fieldset className="who">
+                  <legend>{t("who")}</legend>
+                  {[false, true].map((everyone) => (
+                    <label key={String(everyone)}>
+                      <input
+                        type="radio"
+                        name="who"
+                        checked={allUsers === everyone}
+                        // Setup restarted as administrator may run in another account, whose "just me" is someone else
+                        disabled={!everyone && state?.autoInstall}
+                        onChange={() => handleToggleAllUsers(everyone)}
                       />
-                    </div>
-                  </div>
-                  <p className="muted feedback-note">
-                    Clicking "Send feedback" opens a pre-filled GitHub issue in your browser — you'll see
-                    exactly what's submitted before it sends. Nothing is sent automatically.
-                  </p>
-                  <div className="spacer" />
-                  <div className="actions">
-                    <SecondaryButton onClick={() => closeWindow()}>Skip</SecondaryButton>
-                    <PrimaryButton disabled={!feedbackReason || feedbackComment.trim().length < MIN_FEEDBACK_CHARS} onClick={handleSendFeedback}>
-                      Send feedback
-                    </PrimaryButton>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="muted">Thanks — your browser should have opened to finish sending it.</p>
-                  <div className="spacer" />
-                  <div className="actions">
-                    <PrimaryButton onClick={() => closeWindow()}>Close</PrimaryButton>
-                  </div>
-                </>
-              )}
-            </motion.div>
-          )}
+                      <b>{t(everyone ? "everyone" : "justMe")}</b>
+                      <span className="soft">{t(everyone ? "everyoneText" : "justMeText")}</span>
+                    </label>
+                  ))}
+                </fieldset>
 
-          {screen === "error" && (
-            <motion.div key="error" className="screen welcome-screen" {...screenVariants}>
-              <div className="error-icon"><AlertTriangle size={56} strokeWidth={1.5} /></div>
-              <h1>Something went wrong</h1>
-              <p className="muted">{errorMsg}</p>
-              <div className="spacer" />
-              <div className="actions">
-                <PrimaryButton onClick={() => closeWindow()}>Close</PrimaryButton>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                <label className="label" htmlFor="folder">{t("folder")}</label>
+                <div className="folder">
+                  <input
+                    id="folder"
+                    dir="ltr"
+                    spellCheck={false}
+                    value={installDir}
+                    onChange={(e) => { setInstallDir(e.target.value); setDirTouched(true); }}
+                  />
+                  <button onClick={handleBrowse} title={t("browse")} aria-label={t("browse")}>
+                    <FolderOpen size={17} strokeWidth={1.75} />
+                  </button>
+                </div>
+
+                <label className="switch">
+                  {t("desktopShortcut")}
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={desktopShortcut}
+                    onChange={(e) => setDesktopShortcut(e.target.checked)}
+                  />
+                </label>
+
+                <div className="actions">
+                  <button className="main" disabled={!installDir.trim()} onClick={handleInstallClick}>{t("install")}</button>
+                  <button className="plain" onClick={() => setScreen("welcome")}>{t("back")}</button>
+                </div>
+              </motion.div>
+            )}
+
+            {screen === "installing" && (
+              <motion.div key="installing" {...screenMotion}>
+                <Working title={t("installing")} progress={progress} />
+              </motion.div>
+            )}
+
+            {screen === "finish" && (
+              <motion.div key="finish" {...screenMotion}>
+                <span className="done"><Check size={26} strokeWidth={2.5} /></span>
+                <h1>{t("finished")}</h1>
+                <p className="soft">{t("finishedText")}</p>
+                <div className="actions">
+                  <button className="main" onClick={handleLaunch}>{t("launch")}</button>
+                  <button className="plain" onClick={() => closeWindow()}>{t("close")}</button>
+                </div>
+              </motion.div>
+            )}
+
+            {screen === "uninstall-confirm" && (
+              <motion.div key="uninstall-confirm" {...screenMotion}>
+                <img className="logo" src="/portik.svg" alt="" />
+                <h1>{t("uninstallTitle")}</h1>
+                <p className="soft">{t("uninstallText")}</p>
+                <div className="actions">
+                  <button className="main" onClick={handleConfirmUninstall}>{t("uninstall")}</button>
+                  <button className="plain" onClick={() => closeWindow()}>{t("cancel")}</button>
+                </div>
+              </motion.div>
+            )}
+
+            {screen === "uninstalling" && (
+              <motion.div key="uninstalling" {...screenMotion}>
+                <Working title={t("uninstalling")} progress={progress} />
+              </motion.div>
+            )}
+
+            {screen === "uninstall-done" && (
+              <motion.div key="uninstall-done" {...screenMotion}>
+                <h1 className="small">{t("removed")}</h1>
+                {feedbackSent ? (
+                  <>
+                    <p className="soft">{t("thanks")}</p>
+                    <div className="actions">
+                      <button className="main" onClick={() => closeWindow()}>{t("close")}</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="soft">{t("why")}</p>
+                    <div className="reasons">
+                      {FEEDBACK_REASONS.map(({ label, reason }) => (
+                        <button key={reason} aria-pressed={feedbackReason === reason} onClick={() => setFeedbackReason(reason)}>
+                          {t(label)}
+                        </button>
+                      ))}
+                    </div>
+                    {feedbackReason && (
+                      <>
+                        <textarea
+                          placeholder={t("comment")}
+                          aria-label={t("comment")}
+                          value={feedbackComment}
+                          onChange={(e) => setFeedbackComment(e.target.value)}
+                        />
+                        <p className="soft note">{t("feedbackNote")}</p>
+                      </>
+                    )}
+                    <div className="actions">
+                      {feedbackReason && (
+                        <button
+                          className="main"
+                          disabled={feedbackComment.trim().length < MIN_FEEDBACK_CHARS}
+                          onClick={handleSendFeedback}
+                        >
+                          {t("continueFeedback")}
+                        </button>
+                      )}
+                      <button className={feedbackReason ? "plain" : "main"} onClick={() => closeWindow()}>{t("close")}</button>
+                    </div>
+                  </>
+                )}
+              </motion.div>
+            )}
+
+            {screen === "error" && (
+              <motion.div key="error" {...screenMotion}>
+                <h1>{t(uninstalling ? "uninstallError" : "error")}</h1>
+                {error.text && <p className="soft">{error.text}</p>}
+                {error.detail && <p className="soft detail" dir="ltr">{error.detail}</p>}
+                <div className="actions">
+                  <button className="main" onClick={handleRetry}>{t("retry")}</button>
+                  {state && !uninstalling && (
+                    <button className="plain" onClick={() => setScreen("options")}>{t("options")}</button>
+                  )}
+                  <button className="plain" onClick={() => closeWindow()}>{t("close")}</button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </main>
       </div>
-    </div>
+    </MotionConfig>
   );
 }

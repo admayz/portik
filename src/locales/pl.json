@@ -432,6 +432,8 @@
   "connections.loading": "Ładowanie…",
   "connections.switching": "Przełączanie…",
   "connections.connecting": "Łączenie…",
+  "connections.disconnecting": "Rozłączanie…",
+  "connections.disconnectFailed": "Nie udało się rozłączyć. Urządzenie może łączyć się ponownie samo.",
   "connections.connected": "Połączono",
   "connections.saved": "Zapisana",
   "connections.disconnect": "Rozłącz",
