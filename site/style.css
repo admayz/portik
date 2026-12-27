@@ -388,6 +388,10 @@ footer :focus-visible { outline-color: #fff; }
   .guide { grid-template-columns: minmax(0, 1fr); }
   .guide .rail { position: static; }
 }
+@media (max-width: 920px) {
+  .bar .links { display: none; }
+  .menu { display: block; }
+}
 @media (max-width: 760px) {
   .cover { min-height: 340px; padding: 12px; border-radius: 28px; }
   .cover > div { padding: 20px 22px; }
@@ -398,8 +402,6 @@ footer :focus-visible { outline-color: #fff; }
   .faq details p { padding: 0 20px 22px; }
   body { font-size: 16px; }
   .bar { padding: 8px 10px 0; }
-  .bar .links { display: none; }
-  .menu { display: block; }
   .get { padding-inline: 12px; }
   .get span { display: none; }
   .bar, .bar.over { padding: 8px 10px 0; }
