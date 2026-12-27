@@ -4,8 +4,11 @@
 use serde_json::{json, Value};
 use std::time::Duration;
 
-/// `custom`: any other service with OpenAI's chat format, or a model on this computer (Ollama, LM Studio).
-pub const IDS: [&str; 5] = ["openrouter", "gemini", "openai", "claude", "custom"];
+/// `custom`: any other service with OpenAI's chat format. `deepl` only translates (deepl.rs).
+pub const IDS: [&str; 15] = ["openrouter", "gemini", "openai", "claude", "groq", "mistral", "nvidia", "deepseek", "moonshot", "minimax", "zai", "ollama", "lmstudio", "deepl", "custom"];
+
+/// Programs that run a model on this computer: no key.
+const LOCAL: [&str; 2] = ["ollama", "lmstudio"];
 
 const MAX_HISTORY: usize = 60_000;
 
@@ -49,8 +52,20 @@ pub struct Model {
     pub images: Option<bool>,
 }
 
-fn base(id: &str) -> &'static str {
+fn base(id: &str, key: &str) -> &'static str {
     match id {
+        // DeepL keeps its free keys on another address and marks them.
+        "deepl" if key.ends_with(":fx") => "https://api-free.deepl.com/v2",
+        "deepl" => "https://api.deepl.com/v2",
+        "groq" => "https://api.groq.com/openai/v1",
+        "mistral" => "https://api.mistral.ai/v1",
+        "nvidia" => "https://integrate.api.nvidia.com/v1",
+        "deepseek" => "https://api.deepseek.com",
+        "moonshot" => "https://api.moonshot.ai/v1",
+        "minimax" => "https://api.minimax.io/v1",
+        "zai" => "https://api.z.ai/api/paas/v4",
+        "ollama" => "http://127.0.0.1:11434/v1",
+        "lmstudio" => "http://127.0.0.1:1234/v1",
         "openrouter" => "https://openrouter.ai/api/v1",
         "gemini" => "https://generativelanguage.googleapis.com/v1beta/openai",
         "openai" => "https://api.openai.com/v1",
@@ -69,6 +84,15 @@ pub fn default_model(id: &str, quick: bool) -> &'static str {
         ("openai", true) => "gpt-6-luna",
         ("claude", false) => "claude-opus-5-6",
         ("claude", true) => "claude-haiku-5-5",
+        ("groq" | "nvidia", false) => "openai/gpt-oss-120b",
+        ("groq" | "nvidia", true) => "openai/gpt-oss-20b",
+        ("mistral", _) => "mistral-5-flash",
+        ("deepseek", _) => "deepseek-flash",
+        ("moonshot", false) => "kimi-k3",
+        ("moonshot", true) => "kimi-k2.6",
+        ("minimax", false) => "MiniMax-M4",
+        ("minimax", true) => "MiniMax-M3",
+        ("zai", _) => "glm-5.3-flash",
         _ => "",
     }
 }
@@ -81,8 +105,9 @@ fn entry(id: &str) -> Result<keyring::Entry, String> {
 pub fn access(id: &str) -> Option<Access> {
     let id = IDS.into_iter().find(|known| *known == id)?;
     let saved: Value = serde_json::from_str(&entry(id).ok()?.get_password().ok()?).ok()?;
-    let url = if id == "custom" { saved["url"].as_str()?.to_string() } else { base(id).to_string() };
-    Some(Access { id, url, key: saved["key"].as_str()?.to_string() })
+    let key = saved["key"].as_str()?.to_string();
+    let url = if id == "custom" { saved["url"].as_str()?.to_string() } else { base(id, &key).to_string() };
+    Some(Access { id, url, key })
 }
 
 pub fn forget(id: &str) -> Result<(), String> {
@@ -96,10 +121,10 @@ pub fn forget(id: &str) -> Result<(), String> {
 pub async fn connect(id: &str, key: &str, url: &str) -> Result<Vec<Model>, String> {
     let id = IDS.into_iter().find(|known| *known == id).ok_or("Bilinmeyen sağlayıcı")?;
     let key = key.trim();
-    if key.len() > 500 || !key.chars().all(|c| c.is_ascii_graphic()) || (key.is_empty() && id != "custom") {
+    if key.len() > 500 || !key.chars().all(|c| c.is_ascii_graphic()) || (key.is_empty() && id != "custom" && !LOCAL.contains(&id)) {
         return Err("Anahtar boş ya da içinde geçersiz bir karakter var".into());
     }
-    let mut access = Access { id, url: if id == "custom" { custom_url(url)? } else { base(id).into() }, key: key.into() };
+    let mut access = Access { id, url: if id == "custom" { custom_url(url)? } else { base(id, key).into() }, key: key.into() };
     let mut found = check(&access).await;
     if id == "custom" && found.is_err() && !access.url.ends_with("/v1") {
         // People paste the address without its last part.
@@ -109,14 +134,28 @@ pub async fn connect(id: &str, key: &str, url: &str) -> Result<Vec<Model>, Strin
         }
     }
     let models = found?;
+    if LOCAL.contains(&id) && models.is_empty() {
+        return Err("Program açık ama içinde model yok. Önce programda bir model indir".into());
+    }
     entry(id)?.set_password(&json!({ "url": access.url, "key": access.key }).to_string()).map_err(|e| e.to_string())?;
     Ok(models)
 }
 
 async fn check(access: &Access) -> Result<Vec<Model>, String> {
-    if access.id == "openrouter" {
-        // Its model list is open to everyone, so it says nothing about the key.
-        send(access, client().get(format!("{}/key", access.url)), 30).await?;
+    // The model lists of the first three are open to everyone or not documented, so they say nothing about the key.
+    match access.id {
+        "openrouter" => drop(send(access, client().get(format!("{}/key", access.url)), 30).await?),
+        "nvidia" | "zai" => {
+            let mut body = request_body(access.id, default_model(access.id, true), "Reply with OK.", &[Turn { me: true, text: "OK".into() }]);
+            body["max_tokens"] = json!(1);
+            match send(access, post(access, "chat/completions", &body), 60).await {
+                // The key was read: this one model is missing, or there is no balance for it (others are free).
+                Err(r) if r.status != 404 && r.status != 429 => return Err(r.into()),
+                _ => {}
+            }
+        }
+        "deepl" => drop(send(access, client().get(format!("{}/usage", access.url)), 30).await?),
+        _ => {}
     }
     models(access).await
 }
@@ -145,8 +184,12 @@ fn client() -> reqwest::Client {
     reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap_or_default()
 }
 
+pub fn post(access: &Access, path: &str, body: &Value) -> reqwest::RequestBuilder {
+    client().post(format!("{}/{path}", access.url)).header("content-type", "application/json").body(body.to_string())
+}
+
 /// What went wrong, with whether the request itself was refused as malformed.
-struct Refused {
+pub struct Refused {
     status: u16,
     text: String,
 }
@@ -157,19 +200,32 @@ impl From<Refused> for String {
     }
 }
 
-async fn send(access: &Access, request: reqwest::RequestBuilder, seconds: u64) -> Result<Value, Refused> {
+pub async fn send(access: &Access, request: reqwest::RequestBuilder, seconds: u64) -> Result<Value, Refused> {
     let request = match (access.id, access.key.as_str()) {
         ("claude", key) => request.header("x-api-key", key).header("anthropic-version", "2026-10-21"),
         (_, "") => request,
+        ("deepl", key) => request.header("authorization", format!("DeepL-Auth-Key {key}")),
         (_, key) => request.bearer_auth(key),
     };
     let failed = |e: reqwest::Error| Refused {
         status: 0,
-        text: if e.is_timeout() { "Yapay zeka zamanında cevap vermedi".into() } else { format!("Yapay zekaya ulaşılamadı: {}", e.without_url()) },
+        text: if e.is_connect() && LOCAL.contains(&access.id) {
+            format!("{} bu bilgisayarda açık değil", if access.id == "ollama" { "Ollama" } else { "LM Studio'nun sunucusu" })
+        } else if e.is_timeout() {
+            "Yapay zeka zamanında cevap vermedi".into()
+        } else {
+            format!("Yapay zekaya ulaşılamadı: {}", e.without_url())
+        },
     };
     let answer = request.timeout(Duration::from_secs(seconds)).send().await.map_err(failed)?;
-    let status = answer.status().as_u16();
-    let body: Value = serde_json::from_str(&answer.text().await.map_err(failed)?).unwrap_or(Value::Null);
+    let mut status = answer.status().as_u16();
+    let mut body: Value = serde_json::from_str(&answer.text().await.map_err(failed)?).unwrap_or(Value::Null);
+    if let Some(code) = body["base_resp"]["status_code"].as_u64().filter(|c| *c != 0) {
+        (status, body) = minimax(code, &body);
+    }
+    if access.id == "deepl" && status == 403 {
+        status = 401;
+    }
     // OpenRouter can report a failure inside a 200.
     if (200..300).contains(&status) && body["error"].is_null() {
         return Ok(body);
@@ -177,11 +233,24 @@ async fn send(access: &Access, request: reqwest::RequestBuilder, seconds: u64) -
     Err(Refused { status, text: explain(status, &body) })
 }
 
+/// MiniMax puts its own code into the answer, also into one that looks fine.
+fn minimax(code: u64, body: &Value) -> (u16, Value) {
+    let status = match code {
+        1004 | 2049 => 401,
+        1008 | 2053 | 2067 => 402,
+        1002 | 1045 | 2056 => 429,
+        1000 | 1001 | 1024 | 1033 => 500,
+        2022 | 2069 => 404,
+        _ => 400,
+    };
+    (status, json!({ "error": { "message": body["base_resp"]["status_msg"] } }))
+}
+
 /// A failure in words the user can act on. The service's own sentence is added, except for a refused key: some repeat part of it.
 fn explain(status: u16, body: &Value) -> String {
     // Google wraps its errors in a list.
     let error = if body.is_array() { &body[0]["error"] } else { &body["error"] };
-    let said: String = error["message"].as_str().or(error.as_str()).unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect();
+    let said: String = error["message"].as_str().or(error.as_str()).or(body["message"].as_str()).unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect();
     let code = if (200..300).contains(&status) { error["code"].as_u64().unwrap_or(0) as u16 } else { status };
     let low = said.to_lowercase();
     let what = match code {
@@ -190,7 +259,7 @@ fn explain(status: u16, body: &Value) -> String {
         402 => "Hesapta bakiye yok",
         403 => "Bu anahtarın izni yok",
         404 => "Model ya da adres bulunamadı",
-        429 => "Kullanım sınırı ya da bakiye doldu",
+        429 | 456 => "Kullanım sınırı ya da bakiye doldu",
         500..=599 => "Sağlayıcıda geçici bir sorun var",
         _ => "Sağlayıcı isteği kabul etmedi",
     };
@@ -203,7 +272,7 @@ fn dated(id: &str) -> bool {
     digits.len() == 8 && id.ends_with(|c: char| c.is_ascii_digit())
 }
 
-/// Leaves out what can't hold a conversation: OpenAI and Google list their sound, picture and search models too.
+/// Leaves out what can't hold a conversation: most list their sound, picture and search models too.
 fn talks(service: &str, id: &str) -> bool {
     let without = |words: &[&str]| !words.iter().any(|w| id.contains(w));
     match service {
@@ -213,6 +282,10 @@ fn talks(service: &str, id: &str) -> bool {
                 && without(&["audio", "realtime", "image", "transcribe", "tts", "instruct", "search", "codex", "-pro", "deep-research", "live"])
         }
         "gemini" => (id.starts_with("gemini-") || id.starts_with("gemma-")) && without(&["embedding", "image", "tts", "audio", "live", "robotics", "computer-use"]),
+        // Safety checkers, sound, search and other helpers next to the models that talk.
+        "groq" | "nvidia" | "mistral" => without(&["embed", "whisper", "orpheus", "guard", "safety", "gliner", "riva", "rerank", "parse", "reward", "detect", "nv-", "voxtral", "ocr", "moderation", "transcribe", "tts"]),
+        // Ollama's cloud models answer on its servers, not on this computer.
+        "ollama" => without(&["embed"]) && !id.ends_with("cloud"),
         _ => without(&["embed"]),
     }
 }
@@ -221,8 +294,11 @@ fn read_models(service: &str, body: &Value) -> Vec<Model> {
     let mut list: Vec<Model> = body["data"].as_array().into_iter().flatten().filter_map(|m| {
         let id = m["id"].as_str()?.trim_start_matches("models/");
         let name = m["display_name"].as_str().or(m["name"].as_str()).unwrap_or(id);
-        let images = m["architecture"]["input_modalities"].as_array().map(|kinds| kinds.iter().any(|k| k == "image")).or(m["capabilities"]["image_input"]["supported"].as_bool());
-        talks(service, id).then(|| Model { id: id.into(), name: name.trim_start_matches("models/").into(), images })
+        let images = m["architecture"]["input_modalities"].as_array().map(|kinds| kinds.iter().any(|k| k == "image"))
+            .or(m["capabilities"]["image_input"]["supported"].as_bool())
+            .or(m["capabilities"]["vision"].as_bool())
+            .or(m["supports_image_in"].as_bool());
+        (talks(service, id) && m["capabilities"]["completion_chat"] != false).then(|| Model { id: id.into(), name: name.trim_start_matches("models/").into(), images })
     }).collect();
     list.sort_by_key(|m| m.name.to_lowercase());
     list
@@ -230,9 +306,23 @@ fn read_models(service: &str, body: &Value) -> Vec<Model> {
 
 /// Every model the key can use for a conversation.
 pub async fn models(access: &Access) -> Result<Vec<Model>, String> {
+    if access.id == "deepl" {
+        return Ok(Vec::new());
+    }
     let many = if access.id == "claude" { "?limit=1000" } else { "" };
-    let body = send(access, client().get(format!("{}/models{many}", access.url)), 30).await?;
-    Ok(read_models(access.id, &body))
+    let listed = send(access, client().get(format!("{}/models{many}", access.url)), 30).await;
+    if access.id != "zai" {
+        return Ok(read_models(access.id, &listed?));
+    }
+    // Z.ai documents its models but not a list of them, so the documented ones are always offered.
+    let mut list = listed.map(|body| read_models(access.id, &body)).unwrap_or_default();
+    for id in ["glm-5.4", "glm-5.3", "glm-5.3-flash", "glm-5.2", "glm-5.1", "glm-5", "glm-4.7", "glm-4.7-flash", "glm-4.6"] {
+        if !list.iter().any(|m| m.id == id) {
+            list.push(Model { id: id.into(), name: id.into(), images: None });
+        }
+    }
+    list.sort_by_key(|m| m.name.to_lowercase());
+    Ok(list)
 }
 
 /// What was said, as plain text or, with pictures, as a list of parts: the pictures first, then the text.
@@ -258,13 +348,26 @@ fn request_body(service: &str, model: &str, system: &str, turns: &[Turn]) -> Val
 }
 
 /// Asks for little thinking, so a translation comes quickly. Not every model knows the word; `chat` then leaves it out.
-fn hurry(service: &str) -> Option<(&'static str, Value)> {
+fn hurry(service: &str, model: &str) -> Option<(&'static str, Value)> {
     match service {
+        "groq" | "nvidia" | "zai" => Some(("reasoning_effort", json!("low"))),
+        "mistral" | "ollama" => Some(("reasoning_effort", json!("none"))),
+        "moonshot" if !model.starts_with("kimi-k2") => Some(("reasoning_effort", json!("low"))),
+        "deepseek" | "minimax" | "moonshot" => Some(("thinking", json!({ "type": "disabled" }))),
         "openrouter" => Some(("reasoning", json!({ "effort": "none" }))),
         "gemini" => Some(("reasoning_effort", json!("low"))),
         "openai" => Some(("reasoning_effort", json!("none"))),
         "claude" => Some(("output_config", json!({ "effort": "low" }))),
         _ => None,
+    }
+}
+
+/// Some open models write what they think in front of the answer.
+fn without_thoughts(text: &str) -> &str {
+    let text = text.trim();
+    match text.strip_prefix("<think>") {
+        Some(rest) => rest.split_once("</think>").map_or("", |(_, answer)| answer.trim()),
+        None => text,
     }
 }
 
@@ -281,7 +384,7 @@ fn read_answer(service: &str, body: &Value) -> Result<String, String> {
         Value::Array(parts) => parts.iter().filter(|p| p["type"] == "text").filter_map(|p| p["text"].as_str()).collect(),
         _ => String::new(),
     };
-    match text.trim() {
+    match without_thoughts(&text) {
         _ if refused => Err("Model bu isteği yanıtlamayı reddetti".into()),
         "" => Err("Modelden boş cevap geldi; başka bir model dene".into()),
         text => Ok(text.to_string()),
@@ -309,16 +412,18 @@ pub async fn chat(access: &Access, model: &str, system: &str, turns: &[Turn], qu
     if model.is_empty() {
         return Err("Model seçilmedi. Ayarlar › Sor ve çeviri".into());
     }
-    let url = format!("{}/{}", access.url, if access.id == "claude" { "messages" } else { "chat/completions" });
-    let ask = |body: Value| send(access, client().post(&url).header("content-type", "application/json").body(body.to_string()), if quick { 60 } else { 180 });
+    let path = if access.id == "claude" { "messages" } else { "chat/completions" };
+    // A model on this computer may have to be loaded first.
+    let seconds = if quick && !LOCAL.contains(&access.id) { 60 } else { 180 };
+    let ask = |body: Value| send(access, post(access, path, &body), seconds);
     let turns = recent(turns);
     let plain = request_body(access.id, model, system, turns);
-    let answer = match hurry(access.id).filter(|_| quick) {
+    let answer = match hurry(access.id, model).filter(|_| quick) {
         Some((name, value)) => {
             let mut body = plain.clone();
             body[name] = value;
             match ask(body).await {
-                Err(r) if r.status == 400 => ask(plain).await,
+                Err(r) if r.status == 400 || r.status == 422 => ask(plain).await,
                 other => other,
             }
         }
@@ -333,7 +438,7 @@ pub async fn chat(access: &Access, model: &str, system: &str, turns: &[Turn], qu
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use std::io::{Read, Write};
 
@@ -342,7 +447,7 @@ mod tests {
     }
 
     /// A service that gives these answers in turn and hands back the requests it got.
-    fn service(answers: Vec<(u16, &'static str)>) -> (String, std::thread::JoinHandle<Vec<String>>) {
+    pub fn service(answers: Vec<(u16, &'static str)>) -> (String, std::thread::JoinHandle<Vec<String>>) {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         let got = std::thread::spawn(move || {
@@ -364,7 +469,7 @@ mod tests {
         (url, got)
     }
 
-    fn wait<T>(work: impl std::future::Future<Output = T>) -> T {
+    pub fn wait<T>(work: impl std::future::Future<Output = T>) -> T {
         tauri::async_runtime::block_on(work)
     }
 
@@ -411,6 +516,44 @@ mod tests {
     }
 
     #[test]
+    fn a_failure_inside_a_good_answer_is_seen() {
+        let (url, got) = service(vec![(200, r#"{"base_resp":{"status_code":2013,"status_msg":"invalid params"}}"#), (200, r#"{"choices":[{"message":{"content":"<think>hm</think>\n\nok"}}],"base_resp":{"status_code":0}}"#), (200, r#"{"base_resp":{"status_code":1008,"status_msg":"insufficient balance"}}"#)]);
+        let access = Access { id: "minimax", url, key: "k".into() };
+        assert_eq!(wait(chat(&access, "m", "s", &[said(true, "hi")], true)).unwrap(), "ok");
+        assert_eq!(wait(chat(&access, "m", "s", &[said(true, "hi")], false)).unwrap_err(), "Hesapta bakiye yok (402): insufficient balance");
+        let requests = got.join().unwrap();
+        assert!(requests[0].contains(r#""thinking":{"type":"disabled"}"#) && !requests[1].contains("thinking"));
+    }
+
+    #[test]
+    fn a_key_is_tried_where_the_model_list_is_open() {
+        let (url, got) = service(vec![(401, r#"{"error":{"code":"1000","message":"Authentication Failed"}}"#), (429, r#"{"error":{"code":"1113","message":"Please recharge"}}"#), (404, "")]);
+        let access = Access { id: "zai", url, key: "k".into() };
+        assert!(wait(check(&access)).unwrap_err().starts_with("Anahtar kabul edilmedi"));
+        assert!(wait(check(&access)).unwrap().iter().any(|m| m.id == "glm-4.7-flash"));
+        let requests = got.join().unwrap();
+        assert!(requests[1].starts_with("POST /chat/completions ") && requests[1].contains(r#""max_tokens":1"#) && requests[2].starts_with("GET /models "));
+    }
+
+    #[test]
+    fn a_closed_local_program_is_named() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        drop(listener);
+        let access = Access { id: "ollama", url, key: String::new() };
+        assert_eq!(wait(models(&access)).unwrap_err(), "Ollama bu bilgisayarda açık değil");
+    }
+
+    #[test]
+    fn every_service_has_an_address() {
+        for id in IDS.into_iter().filter(|id| *id != "custom") {
+            assert!(custom_url(base(id, "k")).is_ok(), "{id}");
+            assert!(LOCAL.contains(&id) || id == "deepl" || !default_model(id, false).is_empty() && !default_model(id, true).is_empty(), "{id}");
+        }
+        assert!(base("deepl", "a:fx").contains("api-free") && !base("deepl", "a").contains("api-free"));
+    }
+
+    #[test]
     fn a_redirect_is_not_followed() {
         let (url, got) = service(vec![(302, "")]);
         let access = Access { id: "custom", url, key: "k".into() };
@@ -439,6 +582,9 @@ mod tests {
         let ids = |service: &str, ids: &[&str]| read_models(service, &json!({ "data": ids.iter().map(|id| json!({ "id": id })).collect::<Vec<_>>() })).into_iter().map(|m| m.id).collect::<Vec<_>>();
         assert_eq!(ids("openai", &["gpt-6-luna", "gpt-6-luna-2026-09-22", "gpt-6-luna-20260922", "gpt-audio-mini", "gpt-5.5-pro", "text-embedding-3-small", "gpt-5.4-mini"]), ["gpt-5.4-mini", "gpt-6-luna"]);
         assert_eq!(ids("gemini", &["models/gemini-3.8-flash", "models/gemini-embedding-001", "models/gemini-2.5-flash-image"]), ["gemini-3.8-flash"]);
+        assert_eq!(ids("groq", &["whisper-large-v3", "openai/gpt-oss-120b", "openai/gpt-oss-safeguard-20b"]), ["openai/gpt-oss-120b"]);
+        assert_eq!(ids("ollama", &["qwen3:8b", "gpt-oss:120b-cloud", "nomic-embed-text"]), ["qwen3:8b"]);
+        assert!(read_models("mistral", &json!({ "data": [{ "id": "x", "capabilities": { "completion_chat": false } }] })).is_empty());
         let list = read_models("openrouter", &json!({ "data": [{ "id": "a/b", "name": "A: B", "architecture": { "input_modalities": ["text", "image"] } }] }));
         assert_eq!(list, [Model { id: "a/b".into(), name: "A: B".into(), images: Some(true) }]);
     }

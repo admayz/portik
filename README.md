@@ -75,14 +75,14 @@ Diğer sayfalar: **Özet**, **Raf** ve **Bildirimler**; hepsi aşağıda.
 </tr>
 </table>
 
-- **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, pil tasarrufu, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
+- **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, pil tasarrufu, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları: pilleri görünür, tıklayınca kulaklık ya da hoparlör bağlanır, **Bağlantıyı kes** ayırır. Fare ve klavye gibi cihazlar kendiliğinden bağlanır; her cihaz pilini bildirmez. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
 - **Özet:** saat, hava durumu, pil, 48 saat içindeki sıradaki etkinlik ve hemen yazılabilen bir **hızlı not**.
 - **Sistem:** CPU, ekran kartı, RAM ve ağ, küçük grafikleriyle. NVIDIA kartlarda sıcaklık ve ekran belleği de görünür.
 - **Müzik:** oynat, geç, sar; birden çok kaynaktan birini seç; oynatıcının penceresini aç. Kapağa tıklayınca büyük ve küçük düzen arasında geçer. Müzik başlayınca sayfa kendiliğinden öne gelir, durunca eskisine döner. Şarkı sözleri çalan satırla akar; altında Türkçe çevirisi gösterilebilir.
 - **Takvim, zamanlayıcı, kronometre:** ay görünümü ve etkinlikler, hazır ya da elle yazılan süreler, Pomodoro, turlu kronometre. Süre işlerken çentiğin altında ilerleme çizgisi vardır.
 - **Raf:** en çok 10 dosya ya da yazı. Çentiğe sürükleyip bırakın, sonra istediğiniz programa sürükleyin. Çift tık dosyayı açar, yazıya tık kopyalar. Yeni ekran görüntüleri kendiliğinden eklenir. Yeniden başlatınca kalması ayardan açılır.
 - **Bildirimler ve Uygulamalar:** son 20 bildirim ve dock'a sabitlenen uygulamalar.
-- **Kapalı çentikte:** saat, çalan şarkı ve seçtiğiniz göstergeler (hava, pil, CPU, RAM, disk, ağ, ping); istenirse tarih ve ikinci bir saat dilimi. Hızlı aramada kurulan zamanlayıcı ikinci satırda geri sayar.
+- **Kapalı çentikte:** saat, çalan şarkı ve seçtiğiniz göstergeler (hava, pil, Bluetooth pili, CPU, RAM, disk, ağ, ping); istenirse tarih ve ikinci bir saat dilimi. Hızlı aramada kurulan zamanlayıcı ikinci satırda geri sayar.
 - **Ayarlanabilenler:** sayfaların sırası ve hangilerinin görüneceği, Denetim Merkezi'nin düzeni, üstüne gelince mi tıklayınca mı açılacağı, sola ya da sağa kaydırma, kenar gecikmesi, tekerleğin yönü, hangi monitörlerde duracağı.
 - **Mod:** *Sabit* hep görünür, *Akıllı* üstüne pencere gelince gizlenir, *Göz Atma* yalnız imleç ekran kenarına gelince çıkar. Dock'ta da aynıdır.
 
@@ -221,7 +221,7 @@ Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anef
 | Panodan | Kayıtta `Ctrl` + `K` → Çevir |
 | Şarkı sözü | Müzik sayfasındaki sözler satır satır çevrilir |
 
-Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'daki yapay zeka, başka bir sağlayıcı ya da kendi Cloudflare sunucunuz. Sunucu yalnız Türkçe ve İngilizce çevirir; diğer dilleri, cevap vermezse yazarak çeviriyi ve şarkı sözlerini de Sor'daki yapay zeka çevirir.
+Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'daki yapay zeka, DeepL, başka bir sağlayıcı ya da kendi Cloudflare sunucunuz. Sunucu yalnız Türkçe ve İngilizce çevirir; diğer dilleri, cevap vermezse yazarak çeviriyi ve şarkı sözlerini de Sor'daki yapay zeka çevirir.
 
 <img src="docs/screenshots/translate.png" width="420" alt="Çeviri penceresi" />
 
@@ -230,8 +230,12 @@ Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'
 `Alt` + `Shift` + `A`: çentikte bir şey sorun. Önceden seçtiğiniz yazı soruya eklenir; kutunun yanındaki pano düğmesi son kopyalananı ekler. Ardından sorulanlar konuşmayı sürdürür. Konuşma çentik kapansa da durur, Portik kapanınca silinir. Cevaba çift tık kopyalar, çöp kutusu konuşmayı temizler.
 
 - **Resim:** `Ctrl+V` ya da pano düğmesi kopyaladığınız resmi soruya ekler; ekran görüntüsü aracındaki konuşma balonu seçtiğiniz alanı Sor'a gönderir. Bir konuşmada en çok 4 resim. Resimler küçültülüp seçtiğiniz yapay zeka hizmetine gider. Her model resim görmez; görmeyen bir model seçiliyse Sor bunu söyler.
-- Cevabı, **Ayarlar › Sor ve çeviri**'de seçtiğiniz yapay zeka verir: Gemini, OpenRouter, ChatGPT (OpenAI), Claude, bilgisayarınızdaki [OpenCode](https://opencode.ai), ya da OpenAI biçimini konuşan başka bir hizmet veya yerel model (Groq, DeepSeek, Ollama, LM Studio). Sayfa anahtarı nereden alacağınızı adım adım gösterir.
-- API anahtarı, ChatGPT Plus ya da Claude Pro gibi aboneliklerden ayrıdır; kullanım ücretini sağlayıcı alır. Gemini'nin ücretsiz sınırı vardır, yerel model ücretsizdir.
+- Cevabı, **Ayarlar › Sor ve çeviri**'de seçtiğiniz yapay zeka verir. Sayfa anahtarı nereden alacağınızı adım adım gösterir.
+  - Ücretsiz başlanabilenler: Gemini, Groq, Mistral, NVIDIA
+  - Bakiye yüklenenler: OpenRouter, ChatGPT (OpenAI), Claude, DeepSeek, Kimi (Moonshot AI), MiniMax, GLM (Z.ai)
+  - Bilgisayarınızda çalışanlar: Ollama, LM Studio, [OpenCode](https://opencode.ai)
+  - OpenAI biçimini konuşan başka bir hizmet, adresiyle
+- API anahtarı, ChatGPT Plus ya da Claude Pro gibi aboneliklerden ayrıdır; kullanım ücretini sağlayıcı alır. Bazılarının ücretsiz sınırı vardır; Ollama ve LM Studio ücretsizdir, anahtar istemez.
 - Anahtar Windows'un kimlik kasasında durur, yalnız kendi hizmetine gönderilir; ayar yedeğine ve tanılamaya girmez.
 - Dosyalarınızı göremez ve değiştiremez. OpenCode da boş bir klasörde, yalnız okuma ("plan") kipinde çalışır.
 - OpenCode seçiliyse ve [Argus](https://github.com/Ray-lea/Argus) kuruluysa (ve Argus'ta AI erişimi açıksa) "bilgisayarım neden yavaş" gibi soruları canlı süreç ve geçmiş verisine bakarak yanıtlar.

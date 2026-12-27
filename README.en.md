@@ -75,14 +75,14 @@ Other pages: **Summary**, **Shelf** and **Notifications**; all described below.
 </tr>
 </table>
 
-- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, battery saver, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices. Clicking the **Volume** label opens the output device and a slider per app.
+- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, battery saver, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices: their battery shows, a click connects headphones or a speaker, **Disconnect** lets go. Mice, keyboards and the like connect by themselves, and not every device reports its battery. Clicking the **Volume** label opens the output device and a slider per app.
 - **Summary:** time, weather, battery, the next event within 48 hours and a **quick note** you can type straight away.
 - **System:** CPU, graphics card, RAM and network with small graphs. NVIDIA cards also show temperature and video memory.
 - **Music:** play, skip, seek; pick one of several sources; open the player's window. Click the cover to switch between the large and small layout. The page comes up when music starts and goes back when it stops. Lyrics follow the song line by line, with a Turkish translation if you like.
 - **Calendar, timer, stopwatch:** a month view with events, preset or typed durations, Pomodoro, a stopwatch with laps. A progress line runs along the bottom of the notch while time counts.
 - **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting.
 - **Notifications and Apps:** the last 20 notifications, and the apps pinned to the dock.
-- **While closed:** the time, the playing song and the readings you choose (weather, battery, CPU, RAM, disk, network, ping); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
+- **While closed:** the time, the playing song and the readings you choose (weather, battery, Bluetooth battery, CPU, RAM, disk, network, ping); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
 - **Adjustable:** page order and which pages show, the Control Center's layout, opening on hover or click, left or right offset, edge delay, wheel direction, which monitors it is on.
 - **Mode:** *Fixed* is always visible, *Smart* hides when a window covers it, *Peek* only appears when the pointer reaches the screen edge. The dock has the same modes.
 
@@ -221,7 +221,7 @@ Country data: [IP Geolocation by DB-IP](https://db-ip.com), CC BY 4.0.
 | From clipboard | `Ctrl` + `K` → Translate |
 | Lyrics | Translated line by line on the music page |
 
-You choose who translates in **Settings › Ask & translate**: the AI under [Ask](#ask), another service, or your own Cloudflare server. The server only does Turkish and English; the AI under Ask does the other languages, and typed text and lyrics when the server does not answer.
+You choose who translates in **Settings › Ask & translate**: the AI under [Ask](#ask), DeepL, another service, or your own Cloudflare server. The server only does Turkish and English; the AI under Ask does the other languages, and typed text and lyrics when the server does not answer.
 
 <img src="docs/screenshots/translate.png" width="420" alt="Translation window" />
 
@@ -230,8 +230,12 @@ You choose who translates in **Settings › Ask & translate**: the AI under [Ask
 `Alt` + `Shift` + `A`: ask anything in the notch. Text you selected first is added to the question, and the clipboard button beside the box adds what you copied last. Follow-up questions continue the conversation, which stays when the notch closes and is gone when Portik quits. A double click on an answer copies it, the bin clears the conversation.
 
 - **Pictures:** `Ctrl+V` or the clipboard button adds the picture you copied to the question, and the speech bubble in the screenshot tool sends the selected area to Ask. Up to 4 pictures in a conversation. Pictures are made smaller and go to the AI service you chose. Not every model sees pictures; Ask tells you when the chosen one may not.
-- The AI you choose in **Settings › Ask & translate** answers: Gemini, OpenRouter, ChatGPT (OpenAI), Claude, [OpenCode](https://opencode.ai) on your computer, or any other service or local model that speaks OpenAI's format (Groq, DeepSeek, Ollama, LM Studio). The page shows step by step where to get the key.
-- An API key is separate from subscriptions such as ChatGPT Plus or Claude Pro, and the service charges for its use. Gemini has a free allowance and a local model is free.
+- The AI you choose in **Settings › Ask & translate** answers. The page shows step by step where to get the key.
+  - Free to start: Gemini, Groq, Mistral, NVIDIA
+  - With credit you add: OpenRouter, ChatGPT (OpenAI), Claude, DeepSeek, Kimi (Moonshot AI), MiniMax, GLM (Z.ai)
+  - On your computer: Ollama, LM Studio, [OpenCode](https://opencode.ai)
+  - Any other service that speaks OpenAI's format, by its address
+- An API key is separate from subscriptions such as ChatGPT Plus or Claude Pro, and the service charges for its use. Some have a free allowance; Ollama and LM Studio are free and need no key.
 - The key stays in Windows' credential store and is sent only to its own service; it is not in the settings backup or the diagnostics.
 - It cannot see or change your files. OpenCode too runs read only ("plan" mode), in an empty folder.
 - With OpenCode chosen and [Argus](https://github.com/Ray-lea/Argus) installed (and AI access enabled there) questions like "why is my PC slow" are answered from live process and history data.

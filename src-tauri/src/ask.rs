@@ -15,6 +15,8 @@ use tauri::AppHandle;
 const MODEL: &str = "openrouter/deepseek/deepseek-v4.1-flash";
 
 const OPENCODE: &str = "opencode";
+/// Translates, but answers nothing.
+const DEEPL: &str = "deepl";
 const SYSTEM: &str = "You answer questions in a small panel of Portik, a Windows desktop app. Answer in the language of the question, briefly and directly. The panel shows plain text: use no Markdown. You cannot see or change anything on the computer.";
 
 /// Who answers: a service and one of its models.
@@ -31,7 +33,7 @@ fn setting(app: &AppHandle, key: &str) -> Option<String> {
 /// Before there was a choice OpenCode answered everything, so it still does where it is installed.
 /// None: nothing is chosen and it is not here.
 pub fn chosen(app: &AppHandle) -> Option<Choice> {
-    let provider = setting(app, "portik-ask-provider").or_else(|| find().map(|_| OPENCODE.into()))?;
+    let provider = setting(app, "portik-ask-provider").filter(|p| p != DEEPL).or_else(|| find().map(|_| OPENCODE.into()))?;
     Some(with_model(app, provider, false))
 }
 
@@ -86,6 +88,9 @@ async fn once(choice: Option<Choice>, system: String, text: String) -> Result<St
 
 /// Any language pair.
 pub async fn translate(choice: Option<Choice>, text: &str, from: &str, to: &str) -> Result<String, String> {
+    if let Some(choice) = choice.as_ref().filter(|c| c.provider == DEEPL) {
+        return crate::deepl::translate(&access(choice)?, text, from, to).await;
+    }
     let source = if from == "auto" { String::new() } else { format!(" from {from}") };
     // "auto": Turkish goes to English, anything else to Turkish.
     let target = if to == "auto" { "English if it is Turkish, otherwise into Turkish" } else { to };
@@ -96,6 +101,9 @@ pub async fn translate(choice: Option<Choice>, text: &str, from: &str, to: &str)
 
 /// Song lyrics to Turkish line by line (numbered, so a skipped line does not shift the rest).
 pub async fn translate_lines(choice: Option<Choice>, lines: &[String]) -> Result<Vec<String>, String> {
+    if let Some(choice) = choice.as_ref().filter(|c| c.provider == DEEPL) {
+        return crate::deepl::translate_lines(&access(choice)?, lines).await;
+    }
     let numbered: Vec<String> = lines.iter().take(150).enumerate().map(|(i, l)| format!("{}: {}", i + 1, l)).collect();
     let system = "Translate each numbered song lyric line to Turkish. Reply with the same numbering, one line each, nothing else.".to_string();
     let out = once(choice, system, numbered.join("\n")).await?;
