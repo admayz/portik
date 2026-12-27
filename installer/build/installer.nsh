@@ -106,6 +106,7 @@ FunctionEnd
   ${If} ${FileExists} "$INSTDIR\portik.exe"
     Delete "$INSTDIR\portik.exe.old"
     ${IfNot} ${Silent}
+      ; Since Tauri CLI 2.13 this macro takes the full path, not the process name
       !insertmacro CheckIfAppIsRunning "$INSTDIR\portik.exe" "${PRODUCTNAME}"
     ${EndIf}
     StrCpy $1 0

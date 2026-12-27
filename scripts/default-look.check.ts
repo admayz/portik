@@ -26,6 +26,9 @@ const bare = (start: Record<string, string>) => {
 assert.equal(bare({}), "true");
 assert.equal(bare({ "portik-dock-icon-only": "false", "portik-theme-style": "material" }), "true");
 assert.equal(bare({ "portik-dock-icon-only": "false", "portik-theme-style": "frosted" }), "false");
+for (const plain of ["portik-legacy-mode", "portik-theme-winter"]) {
+  assert.equal(bare({ "portik-dock-icon-only": "false", "portik-theme-style": "frosted", [plain]: "true" }), "true");
+}
 assert.equal(bare({ "portik-dock-icon-only": "true", "portik-theme-style": "liquid" }), "true");
 assert.equal(bare({ "portik-dock-icons-bare": "false" }), "false");
 

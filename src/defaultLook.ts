@@ -33,9 +33,11 @@ const THEME: Record<string, string> = {
 
 export function fillDefaultLook(store: Pick<Storage, "getItem" | "setItem">) {
   // Until 1.0.3 the wide bar drew the tiles behind the icons only in the frosted and liquid styles, whatever the old
-  // setting said. An update must not change the look, so only those who saw the tiles keep them.
+  // setting said, and never in Legacy Mode or the winter theme. An update must not change the look, so only those who
+  // saw the tiles keep them.
   if (store.getItem("portik-dock-icons-bare") === null && store.getItem("portik-dock-icon-only") === "false"
-    && ["frosted", "liquid"].includes(store.getItem("portik-theme-style") ?? "")) {
+    && ["frosted", "liquid"].includes(store.getItem("portik-theme-style") ?? "")
+    && store.getItem("portik-legacy-mode") !== "true" && store.getItem("portik-theme-winter") !== "true") {
     store.setItem("portik-dock-icons-bare", "false");
   }
   for (const [key, value] of Object.entries(DOCK)) {
