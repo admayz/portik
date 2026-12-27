@@ -6,7 +6,7 @@
 
 **A notch and a dock for Windows: clipboard history, quick search, screenshots and recording, downloads, translation, "Ask", a toolbox, widgets and a system assistant in one app.**
 
-[Türkçe](README.md) · **English**
+[Türkçe](README.md) · **English** · [Website](https://admayz.github.io/portik/en.html)
 
 <img src="docs/screenshots/desktop.jpg" width="860" alt="Portik: the open notch and the dock" />
 
