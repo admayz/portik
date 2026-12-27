@@ -1,13 +1,12 @@
-import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { PartyPopper } from "lucide-react";
 import { SettingRow } from "./SettingRow";
 import { dateLocale, useT } from "../i18n";
-import { HOLIDAYS_KEY, holidaysOn } from "../holidays";
+import { HOLIDAYS_KEY, holidaysOn, useHolidaysChoice } from "../holidays";
 
 export function HolidaysSetting() {
   const t = useT();
-  const [raw, setRaw] = useState(() => localStorage.getItem(HOLIDAYS_KEY));
+  const [raw, setRaw] = useHolidaysChoice();
   const on = holidaysOn(raw, dateLocale());
 
   const toggle = () => {
