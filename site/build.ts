@@ -204,7 +204,8 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 <details name="q"><summary>${t("privacy")}</summary><p>${t("privacyText")} <a href="${ALL[lang]}#privacy">${t("privacyLink")}</a></p></details>
 <details name="q"><summary>${t("updatesTitle")}</summary><p>${t("updates")}</p></details>
 <details name="q"><summary>${t("checkTitle")}</summary><p>${t("check")} <a href="${esc(sums.browser_download_url)}">${t("checkLink")}</a></p></details></div>
-<div class="needs"><h3>${t("needs")}</h3><dl>${NEEDS.map(([n, x]) => `<div><dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl></div>
+</div>
+<div class="tile needs" id="needs"><h2>${t("needs")}</h2><dl>${NEEDS.map(([d, n, need, more]) => `<div>${icon(d)}<dt>${esc(n[lang])}</dt><dd><b>${esc(need[lang])}</b>${esc(more[lang])}</dd></div>`).join("")}</dl>
 </div></section>
 
 <section class="news" id="news">
