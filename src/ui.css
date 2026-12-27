@@ -146,6 +146,7 @@ html .t-net, html .b-gear, html .r-vol { --tool: #38bdf8; }
 html .t-dock, html .b-power { --tool: #34d399; }
 html .t-bt, html .b-tray { --tool: #818cf8; }
 html .t-notch, html .b-dnd { --tool: #a78bfa; }
+html .b-night { --tool: #fb923c; }
 html .b-bell, html .r-sun { --tool: #fbbf24; }
 html .b-phone { --tool: #2dd4bf; }
 html .b-restart { --tool: #f87171; }
@@ -241,3 +242,5 @@ html .ds-slider { --tool: #38bdf8; }
 html .ds-slider:has(.lucide-sun), html .ds-mon { --tool: #fbbf24; }
 html .ds-slider input[type="range"] { background: linear-gradient(90deg, var(--tool) var(--p, 50%), rgba(128, 128, 128, 0.25) var(--p, 50%)); }
 html .ds-slider .ds-ic { color: var(--tool); background: color-mix(in srgb, var(--tool) 16%, transparent); }
+
+.air-dot { display: inline-block; flex: none; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; }

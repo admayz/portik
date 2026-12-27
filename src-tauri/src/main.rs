@@ -40,6 +40,7 @@ mod i18n;
 #[cfg(windows)] mod agent_api;
 #[cfg(windows)] mod notifications;
 #[cfg(windows)] mod gpu;
+#[cfg(windows)] mod night_light;
 #[cfg(windows)] mod nvml;
 #[cfg(windows)] mod clipboard;
 #[cfg(windows)] mod clip_store;

@@ -1862,6 +1862,20 @@ body {
   text-transform: capitalize;
 }
 
+.wx-air {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 4px 0;
+  font-size: var(--ui-t2);
+}
+
+.wx-air em {
+  margin-left: auto;
+  font-style: normal;
+  opacity: var(--ui-dim);
+}
+
 .wx-mm {
   text-align: right;
   font-variant-numeric: tabular-nums;
