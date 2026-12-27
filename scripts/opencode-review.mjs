@@ -21,8 +21,8 @@ const env = { ...process.env, OPENCODE_CONFIG_CONTENT: JSON.stringify(config), O
 const events = [];
 
 /** One message to OpenCode; the result in its answer, if there is one. */
-function ask(input, session) {
-  const args = ["run", "--pure", "--format", "json", "--model", process.env.MODEL, "--variant", "high", ...(session ? ["--session", session] : ["--title", "Review"])];
+function ask(input, variant, session) {
+  const args = ["run", "--pure", "--format", "json", "--model", process.env.MODEL, "--variant", variant, "--thinking", ...(session ? ["--session", session] : ["--title", "Review"])];
   const run = spawnSync("opencode", args, { input, env, encoding: "utf8", maxBuffer: 1 << 30, timeout: 12 * 60000, stdio: ["pipe", "pipe", "inherit"] });
   const answer = (run.stdout ?? "").split("\n").flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
   events.push(...answer);
@@ -32,14 +32,16 @@ function ask(input, session) {
       if (Array.isArray(result.findings) && result.findings.every((f) => typeof f?.problem === "string") && typeof result.summary === "string" && typeof result.complete === "boolean") return result;
     } catch { /* not the result */ }
   }
-  const steps = answer.map((e) => (e.type === "error" ? JSON.stringify(e.error) : e.type === "step_finish" ? `step_finish(${e.part.reason})` : e.type));
-  console.log(`::warning::OpenCode gave no result (exit ${run.status}): ${steps.join(" ").slice(-1500)}`);
+  const thought = answer.filter((e) => e.type === "reasoning").at(-1)?.part.text ?? "";
+  const steps = answer.map((e) => (e.type === "error" ? JSON.stringify(e.error) : e.type === "step_finish" ? `step_finish(${e.part.reason}, ${JSON.stringify(e.part.tokens)})` : e.type));
+  console.log(`::warning::OpenCode gave no result (exit ${run.status}): ${steps.join(" ").slice(-1500)}\n`);
+  console.log(`Its last thought: ${JSON.stringify(thought.slice(-1500))}`);
 }
 
-let result = ask(`${readFileSync(promptFile, "utf8")}\n${FORMAT}`);
+let result = ask(`${readFileSync(promptFile, "utf8")}\n${FORMAT}`, "high");
 // A model now and then stops in the middle of its work, or forgets the form of the answer
 const session = events.find((e) => e.sessionID)?.sessionID;
-for (let again = 0; again < 2 && !result && session; again++) result = ask(`Finish the review: read what you have not read yet. ${FORMAT}`, session);
+for (let again = 0; again < 2 && !result && session; again++) result = ask(`Your last message was empty. Read what you have not read yet, then write the result as your visible answer, not only in your thoughts. ${FORMAT}`, "low", session);
 if (!result) process.exit(0); // post-review.sh reports the missing result
 
 // Its word that it read everything isn't enough: every part must have been opened
