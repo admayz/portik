@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if ! jq -e '(.summary | type == "string") and (.findings | type == "array") and (.complete | type == "boolean")' <<<"${RESULT:-}" >/dev/null 2>&1; then
-  echo "::error::OpenCode did not review this pull request. Check the OPENCODE_API_KEY secret and the usage limit of the Go plan, then re-run this job."
+  echo "::error::OpenCode did not review this pull request. The step \"Review\" says why."
   exit 1
 fi
 
