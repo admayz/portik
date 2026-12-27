@@ -14,8 +14,12 @@ const config = {
   permission: { "*": "deny", read: "allow", grep: "allow", glob: "allow", external_directory: "deny" },
   ...JSON.parse(process.env.REVIEW_CONFIG || "{}"),
 };
+const FORMAT = `
+Your last message must be only this JSON object, without a code block or other text:
+{"complete": true, "summary": "...", "findings": [{"severity": "blocking" or "minor", "file": "path", "line": 1, "problem": "..."}]}
+`;
 const run = spawnSync("opencode", ["run", "--pure", "--format", "json", "--model", process.env.MODEL, "--variant", "high", "--title", "Review"], {
-  input: readFileSync(promptFile, "utf8"),
+  input: readFileSync(promptFile, "utf8") + FORMAT,
   encoding: "utf8",
   maxBuffer: 1 << 30,
   timeout: 20 * 60000,
