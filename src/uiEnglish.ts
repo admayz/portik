@@ -960,6 +960,9 @@ Bu anahtarın izni yok ({}) ~ This key is not allowed to do that ({})
 Bu anahtarın izni yok ({}): {} ~ This key is not allowed to do that ({}): {}
 Model ya da adres bulunamadı ({}) ~ The model or address was not found ({})
 Model ya da adres bulunamadı ({}): {} ~ The model or address was not found ({}): {}
+Bu model kapatılmış, başka bir model seç ({}) ~ This model was retired, choose another one ({})
+Bu model kapatılmış, başka bir model seç ({}): {} ~ This model was retired, choose another one ({}): {}
+Anahtar denenemedi: modellerin hiçbiri cevap vermedi. Biraz sonra yeniden dene ~ The key could not be tried: none of the models answered. Try again in a while
 Kullanım sınırı ya da bakiye doldu ({}) ~ The usage limit or credit is used up ({})
 Kullanım sınırı ya da bakiye doldu ({}): {} ~ The usage limit or credit is used up ({}): {}
 Sağlayıcıda geçici bir sorun var ({}) ~ The service has a temporary problem ({})
