@@ -6,7 +6,7 @@
 
 **A notch and a dock for Windows: clipboard history, quick search, screenshots and recording, downloads, translation, "Ask", a toolbox, widgets and a system assistant in one app.**
 
-[Türkçe](README.md) · **English**
+[Türkçe](README.md) · **English** · [Website](https://admayz.github.io/portik/en.html)
 
 <img src="docs/screenshots/desktop.jpg" width="860" alt="Portik: the open notch and the dock" />
 
@@ -75,16 +75,16 @@ Other pages: **Summary**, **Shelf** and **Notifications**; all described below.
 </tr>
 </table>
 
-- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, battery saver, phone, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices: their battery shows, a click connects headphones or a speaker, **Disconnect** lets go. Mice, keyboards and the like connect by themselves, and not every device reports its battery. Clicking the **Volume** label opens the output device and a slider per app.
+- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, night light, battery saver, phone, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices: their battery shows, a click connects headphones or a speaker, **Disconnect** lets go. Mice, keyboards and the like connect by themselves, and not every device reports its battery. Clicking the **Volume** label opens the output device and a slider per app.
 - **Send to phone:** the phone button in the Control Center opens a QR code. Scan it with the phone's camera and, if both screens show the same number, allow it on the computer; files and text then go both ways. The phone needs no app, but both must be on the same network. Files that arrive go to Downloads, text to the clipboard. Nothing is uploaded to the internet; the transfer is not encrypted, so don't send private files on a shared Wi-Fi.
 - **Phone remote:** the Remote tab of the same page controls songs, volume, brightness and presentation slides. The slide buttons send Page Up, Page Down and Esc to the window in front.
 - **Summary:** time, weather, battery, the next event within 48 hours and a **quick note** you can type straight away.
 - **System:** CPU, graphics card, RAM and network with small graphs. NVIDIA cards also show temperature and video memory.
 - **Music:** play, skip, seek; pick one of several sources; open the player's window. Click the cover to switch between the large and small layout. The page comes up when music starts and goes back when it stops. Lyrics follow the song line by line, with a Turkish translation if you like.
 - **Calendar, timer, stopwatch:** a month view with events, preset or typed durations, Pomodoro, a stopwatch with laps. A progress line runs along the bottom of the notch while time counts.
-- **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting.
+- **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting. **Convert** turns the pictures on it into PDF (all in one file), JPG, PNG, WebP or ICO, smaller if you like; the result is saved next to the picture and put on the shelf, and the original stays as it is.
 - **Notifications and Apps:** the last 20 notifications, and the apps pinned to the dock.
-- **While closed:** the time, the playing song and the readings you choose (weather, battery, Bluetooth battery, CPU, RAM, disk, network, ping); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
+- **While closed:** the time, the playing song and the readings you choose (weather, air quality, battery, Bluetooth battery, CPU, RAM, disk, network, ping); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
 - **Adjustable:** page order and which pages show, the Control Center's layout, opening on hover or click, left or right offset, edge delay, wheel direction, which monitors it is on.
 - **Mode:** *Fixed* is always visible, *Smart* hides when a window covers it, *Peek* only appears when the pointer reaches the screen edge. The dock has the same modes.
 
@@ -126,7 +126,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 
 **Status and panels**
 
-- **Weather:** hourly and daily forecast with a rain warning. **Virtual desktops:** switch with the buttons, `+` adds one.
+- **Weather:** hourly and daily forecast with a rain warning and the air quality (European index: up to 20 is good, over 100 extremely poor). **Virtual desktops:** switch with the buttons, `+` adds one.
 - **Power button:** lock, sleep, shut down, restart; the last two wait for a second click.
 - **Status panel:** network, brightness per monitor, volume per app, output device, battery.
 - **Notifications:** the last 30 and how many you have not seen. Gone when Portik closes.
@@ -148,6 +148,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 - **Sums:** `12*(3+1)`, `200*18%`, `2^10`. `Enter` copies the result.
 - **Units:** `10 km mi`, `100 c f`, `5 gb mb`. Length (mm, cm, m, km, mi, ft, in), weight (g, kg, ton, lb, oz), volume (ml, l, gal), data (kb, mb, gb, tb), speed (km/h, mph), temperature (c, f, k).
 - **Currency:** `100 usd`, `50 eur gbp`, `1000 try`. USD, EUR, TRY, GBP, JPY, CHF, RUB. Without a target it converts to lira, and lira to dollars. Rates are kept for 6 hours.
+- **Quick commands:** `volume 30`, `brightness 60`, `spotify 20` for a program that is playing; `wifi off`, `bluetooth on`, `night light on`.
 - **Timers and reminders:** `10 min tea`, `1 h 30 min break`, `17:30 meeting`. Up to 7 days; a time that has passed is set for tomorrow; they survive a restart of Portik. Type `timer` to see and cancel them.
 - **Snippets:** copy text, save it with `+address`, paste it by typing `address` and `Enter`, delete it with `-address`. 5000 characters each; part of the settings backup.
 - **Clipboard history:** from 3 letters on it searches there too and pastes what you pick.
@@ -273,6 +274,7 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 
 - **Views:** day, week, month and agenda. Double click a day to open it; hide calendars you don't want.
 - **Events and tasks:** add, edit and delete events with a title, place and time or for the whole day; tasks with due dates. These stay on this computer only.
+- **Public holidays:** Turkey's public holidays and religious feasts with their eves (until 2030), in red. On from the start in Turkish; turn it on or off in Settings › Notch.
 - **Syncing:** calendar links (ICS) from Google, iCloud, Outlook, Proton and Nextcloud, and several CalDAV accounts (e.g. OpenCloud). Synced events are **read only**. The details are kept in Windows Credential Manager. Settings › Notch › Calendar Sync.
 - **Time:** timer, stopwatch, Pomodoro; optional second clock.
 
@@ -405,7 +407,7 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 - **Get link:** the chosen image or file is uploaded to your server; anyone with the link can see it.
 - **Downloads:** to the sites you download from; VirusTotal only gets the file hash.
 - **Claude usage:** its widget and window read the Claude Code login token on this computer (`~/.claude/.credentials.json`) and send it only to Anthropic (`api.anthropic.com`) to ask for your limits. The token is not stored.
-- **Weather:** your location goes to Open-Meteo. Without a chosen city it is found from the IP address, through ipapi.co, freeipapi.com, ipwho.is or get.geojs.io.
+- **Weather and air quality:** your location goes to Open-Meteo. Without a chosen city it is found from the IP address, through ipapi.co, freeipapi.com, ipwho.is or get.geojs.io.
 - **Rates and markets:** read from open.er-api.com and CoinGecko.
 - **Calendar sync:** the calendar servers you added.
 - **Connection check:** the internet alert and the ping reading make short connections to 1.1.1.1, 8.8.8.8 and www.msftconnecttest.com; they carry no information.

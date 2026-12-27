@@ -618,6 +618,16 @@ Uzun yazı: yalnızca ilk 5000 harf kaydedilir ~ Long text: only the first 5000 
 Enter: kopyala ~ Enter: copy
 Güncel kur · Enter: kopyala ~ Current rate · Enter: copy
 {}'de uyar · Enter: kur ~ Alert at {} · Enter: set
+Enter: uygula ~ Enter: apply
+Sesi %{} yap ~ Set volume to {}%
+Parlaklığı %{} yap ~ Set brightness to {}%
+{} sesini %{} yap ~ Set {} volume to {}%
+Wi-Fi'yi aç ~ Turn on Wi-Fi
+Wi-Fi'yi kapat ~ Turn off Wi-Fi
+Bluetooth'u aç ~ Turn on Bluetooth
+Bluetooth'u kapat ~ Turn off Bluetooth
+Gece ışığını aç ~ Turn on night light
+Gece ışığını kapat ~ Turn off night light
 “{}” adıyla kaydet ~ Save as “{}”
 Önce kaydedilecek yazıyı kopyala ~ Copy the text to save first
 Sonra +ad yaz ~ Then type +name
