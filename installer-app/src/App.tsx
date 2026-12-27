@@ -263,6 +263,8 @@ export default function App() {
                         type="radio"
                         name="who"
                         checked={allUsers === everyone}
+                        // Setup restarted as administrator may run in another account, whose "just me" is someone else
+                        disabled={!everyone && state?.autoInstall}
                         onChange={() => handleToggleAllUsers(everyone)}
                       />
                       <b>{t(everyone ? "everyone" : "justMe")}</b>
