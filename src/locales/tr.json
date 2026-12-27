@@ -390,6 +390,8 @@
   "connections.loading": "Yükleniyor…",
   "connections.switching": "Geçiş yapılıyor…",
   "connections.connecting": "Bağlanılıyor…",
+  "connections.disconnecting": "Bağlantı kesiliyor…",
+  "connections.disconnectFailed": "Bağlantı kesilemedi. Cihaz kendiliğinden yeniden bağlanıyor olabilir.",
   "connections.connected": "Bağlandı",
   "connections.saved": "Kaydedildi",
   "connections.disconnect": "Bağlantıyı kes",

@@ -440,6 +440,8 @@
   "connections.loading": "Lädt …",
   "connections.switching": "Wechsle …",
   "connections.connecting": "Verbinde …",
+  "connections.disconnecting": "Wird getrennt …",
+  "connections.disconnectFailed": "Trennen nicht möglich. Das Gerät verbindet sich vielleicht selbst wieder.",
   "connections.connected": "Verbunden",
   "connections.saved": "Gespeichert",
   "connections.disconnect": "Trennen",

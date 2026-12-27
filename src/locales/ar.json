@@ -440,6 +440,8 @@
   "connections.loading": "جارٍ التحميل…",
   "connections.switching": "جارٍ التبديل…",
   "connections.connecting": "جارٍ الاتصال…",
+  "connections.disconnecting": "جارٍ قطع الاتصال…",
+  "connections.disconnectFailed": "تعذّر قطع الاتصال. ربما يعيد الجهاز الاتصال تلقائيًا.",
   "connections.connected": "متصل",
   "connections.saved": "محفوظة",
   "connections.disconnect": "قطع الاتصال",

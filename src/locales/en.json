@@ -440,6 +440,8 @@
   "connections.loading": "Loading…",
   "connections.switching": "Switching…",
   "connections.connecting": "Connecting…",
+  "connections.disconnecting": "Disconnecting…",
+  "connections.disconnectFailed": "Couldn't disconnect. The device may be reconnecting by itself.",
   "connections.connected": "Connected",
   "connections.saved": "Saved",
   "connections.disconnect": "Disconnect",
