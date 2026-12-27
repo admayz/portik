@@ -112,7 +112,7 @@ fn raise(pid: u32) -> Option<Raised> {
     unsafe {
         let priority = GetPriorityClass(process.0);
         // A game that chose its own place keeps it. One step up is enough: higher would starve sound and the pointer.
-        if priority == NORMAL_PRIORITY_CLASS.0 || priority == BELOW_NORMAL_PRIORITY_CLASS.0 {
+        if priority == NORMAL_PRIORITY_CLASS.0 {
             let _ = SetPriorityClass(process.0, ABOVE_NORMAL_PRIORITY_CLASS);
         }
         // Keeps Windows from moving the game to the slow, power-saving cores.
@@ -148,6 +148,7 @@ struct State {
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 
 /// Exists while the banners are off because of a game, so a crash can't leave them off.
+/// The game's own priority needs no such mark: it ends with the game.
 fn muted_mark(app: &AppHandle) -> Option<PathBuf> {
     Some(app.path().app_config_dir().ok()?.join("game-boost-muted"))
 }
@@ -186,6 +187,7 @@ pub fn update(app: &AppHandle, fullscreen: bool, hwnd: HWND) {
     let state = lock.get_or_insert_with(State::default);
     if !(fullscreen && enabled(app)) && state.watch.running.is_none() {
         state.watch.other = None;
+        state.judged = None; // its number may belong to another program next time
         return;
     }
     let front = (fullscreen && enabled(app) && !hwnd.is_invalid())
