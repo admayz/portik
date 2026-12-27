@@ -5,7 +5,7 @@
  */
 const DOCK: Record<string, string> = {
   "portik-dock-float-gap": "16",
-  "portik-dock-icon-only": "true",
+  "portik-dock-icons-bare": "true",
   "portik-dock-taskview-enabled": "true",
   // The wide bar has its own tray and clock at the right end.
   "portik-dock-tray-enabled": "false",
@@ -32,6 +32,12 @@ const THEME: Record<string, string> = {
 };
 
 export function fillDefaultLook(store: Pick<Storage, "getItem" | "setItem">) {
+  // Until 1.0.3 the wide bar drew the tiles behind the icons only in the frosted and liquid styles, whatever the old
+  // setting said. An update must not change the look, so only those who saw the tiles keep them.
+  if (store.getItem("portik-dock-icons-bare") === null && store.getItem("portik-dock-icon-only") === "false"
+    && ["frosted", "liquid"].includes(store.getItem("portik-theme-style") ?? "")) {
+    store.setItem("portik-dock-icons-bare", "false");
+  }
   for (const [key, value] of Object.entries(DOCK)) {
     if (store.getItem(key) === null) store.setItem(key, value);
   }

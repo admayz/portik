@@ -50,7 +50,7 @@ Edit `settings.json` with any text editor while Portik is running. Changes are a
 | `portik-dock-drives` | JSON array, e.g. `["C","D"]` | `[]` | Drive letters to show as dock buttons that open the drive in Explorer. Hidden in Legacy Mode. |
 | `portik-dock-names` | JSON object of `{"<app id>": "<name>"}` | `{}` | Custom names for pinned dock apps, set with Rename in the app's right-click menu. Only changes the name shown in the tooltip; an empty or unchanged name removes the entry. |
 | `portik-dock-hidden-apps` | JSON array of `{"id","name"}` | `[]` | Running apps hidden from the dock with Hide from Dock in the right-click menu. Restore them in Settings > Dock. |
-| `portik-dock-icon-only` | `"true"` / `"false"` | `"true"` | Minimal icon-only style (no background/padding around icons). |
+| `portik-dock-icons-bare` | `"true"` / `"false"` | `"true"` | Minimal icon-only style (no background/padding around icons). |
 | `portik-start-icon` | `"default"` / `"windows"` / `custom:<data URI>` | `"windows"` | Start button icon in the dock: the Portik logo, the Windows logo, or an uploaded image (`custom:` followed by its data URI). |
 | `portik-dock-adaptive` | `"true"` / `"false"` | `"false"` | Fixed dock only. Stretch the dock to full width like a traditional taskbar while a window is maximized, and contract back when it's restored. |
 | `portik-dock-float-gap` | `"8"` / `"16"` / `"28"` | `"16"` | Space in pixels between the dock and the bottom edge of the screen. The dock always floats: `"0"`, which used to join it to the edge, now counts as `"16"`. |

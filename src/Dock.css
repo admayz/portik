@@ -1220,11 +1220,6 @@ body {
   background: rgba(0, 0, 0, 0.05);
 }
 
-.dock.dock-wide:not(.dock-icon-only) .dock-icon img {
-  width: 24px;
-  height: 24px;
-}
-
 .dock.dock-wide .dock-icon-wrapper:hover .dock-icon {
   background: rgba(255, 255, 255, 0.08);
 }

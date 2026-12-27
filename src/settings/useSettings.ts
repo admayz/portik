@@ -197,7 +197,7 @@ export function useSettings() {
   const [dockDrives, setDockDrives] = useState<string[]>(() => parseDrives(localStorage.getItem("portik-dock-drives")));
   const [hiddenDockApps, setHiddenDockApps] = useState<HiddenDockApp[]>(() => parseHiddenApps(localStorage.getItem("portik-dock-hidden-apps")));
   const [dockIconOnly, setDockIconOnly] = useState(
-    () => localStorage.getItem("portik-dock-icon-only") === "true"
+    () => localStorage.getItem("portik-dock-icons-bare") === "true"
   );
   const [startIcon, setStartIcon] = useState(
     () => localStorage.getItem("portik-start-icon") || "default"
@@ -352,7 +352,7 @@ export function useSettings() {
       apply(getVal("portik-dock-menu-items"), setDockMenuItems, parseMenuItems);
       apply(getVal("portik-dock-drives"), setDockDrives, parseDrives);
       apply(getVal("portik-dock-hidden-apps"), setHiddenDockApps, parseHiddenApps);
-      apply(getVal("portik-dock-icon-only"), setDockIconOnly, readBool);
+      apply(getVal("portik-dock-icons-bare"), setDockIconOnly, readBool);
       apply(getVal("portik-start-icon"), setStartIcon, (v) => v);
       apply(getVal("portik-dock-adaptive"), setDockAdaptive, readBool);
       apply(getVal("portik-notch-enabled"), setNotchEnabled, (v) => String(v) !== "false");
@@ -467,7 +467,7 @@ export function useSettings() {
     "portik-dock-menu-items": (v) => setDockMenuItems(parseMenuItems(v)),
     "portik-dock-drives": (v) => setDockDrives(parseDrives(v)),
     "portik-dock-hidden-apps": (v) => setHiddenDockApps(parseHiddenApps(v)),
-    "portik-dock-icon-only": setDockIconOnly,
+    "portik-dock-icons-bare": setDockIconOnly,
     "portik-start-icon": setStartIcon,
     "portik-dock-adaptive": setDockAdaptive,
     "portik-notch-enabled": (v) => setNotchEnabled(String(v) !== "false"),
@@ -988,7 +988,7 @@ export function useSettings() {
   const toggleDockIconOnly = () => {
     const next = !dockIconOnly;
     setDockIconOnly(next);
-    saveSetting("portik-dock-icon-only", String(next));
+    saveSetting("portik-dock-icons-bare", String(next));
   };
 
   const handleStartIconChange = (icon: string) => {
