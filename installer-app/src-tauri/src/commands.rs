@@ -118,6 +118,11 @@ pub async fn start_install(
     let app_extract = app.clone();
     let install_path_extract = install_path.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        let _ = app_extract.emit(
+            "install-progress",
+            ProgressEvent { stage: "closing".into(), percent: 0.0, message: "Closing Portik if it is open...".into() },
+        );
+        crate::uninstall::stop_running_portik();
         crate::payload::extract(&install_path_extract, |p, msg| {
             let _ = app_extract.emit(
                 "install-progress",
