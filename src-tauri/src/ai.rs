@@ -74,6 +74,10 @@ fn base(id: &str, key: &str) -> &'static str {
     }
 }
 
+/// NVIDIA retires models every few weeks and gives each account only some of them, so none is fixed: `connect` tries
+/// these first, then the rest of its list, and the first that answers is offered.
+const NVIDIA: [&str; 5] = ["z-ai/glm-5.3-flash", "google/gemma-4-31b-it", "nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3-super-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b"];
+
 /// The model until the user picks one: a strong one for questions, a quick one for translations.
 pub fn default_model(id: &str, quick: bool) -> &'static str {
     match (id, quick) {
@@ -84,12 +88,11 @@ pub fn default_model(id: &str, quick: bool) -> &'static str {
         ("openai", true) => "gpt-6-luna",
         ("claude", false) => "claude-opus-5-6",
         ("claude", true) => "claude-haiku-5-5",
-        ("groq" | "nvidia", false) => "openai/gpt-oss-120b",
-        ("groq" | "nvidia", true) => "openai/gpt-oss-20b",
+        ("groq", false) => "openai/gpt-oss-120b",
+        ("groq", true) => "openai/gpt-oss-20b",
         ("mistral", _) => "mistral-5-flash",
         ("deepseek", _) => "deepseek-flash",
-        ("moonshot", false) => "kimi-k3",
-        ("moonshot", true) => "kimi-k2.6",
+        ("moonshot", _) => "kimi-k3",
         ("minimax", false) => "MiniMax-M4",
         ("minimax", true) => "MiniMax-M3",
         ("zai", _) => "glm-5.3-flash",
@@ -117,7 +120,7 @@ pub fn forget(id: &str) -> Result<(), String> {
     }
 }
 
-/// Tries the key and saves it only when the service accepts it. Returns the models it opens.
+/// Tries the key and saves it only when the service accepts it. Returns the models it opens; for NVIDIA one that answered is first.
 pub async fn connect(id: &str, key: &str, url: &str) -> Result<Vec<Model>, String> {
     let id = IDS.into_iter().find(|known| *known == id).ok_or("Bilinmeyen sağlayıcı")?;
     let key = key.trim();
@@ -142,13 +145,12 @@ pub async fn connect(id: &str, key: &str, url: &str) -> Result<Vec<Model>, Strin
 }
 
 async fn check(access: &Access) -> Result<Vec<Model>, String> {
-    // The model lists of the first three are open to everyone or not documented, so they say nothing about the key.
+    // Some model lists are open to everyone or not documented, so they say nothing about the key.
     match access.id {
         "openrouter" => drop(send(access, client().get(format!("{}/key", access.url)), 30).await?),
-        "nvidia" | "zai" => {
-            let mut body = request_body(access.id, default_model(access.id, true), "Reply with OK.", &[Turn { me: true, text: "OK".into(), pictures: vec![] }]);
-            body["max_tokens"] = json!(1);
-            match send(access, post(access, "chat/completions", &body), 60).await {
+        "nvidia" => return first_that_answers(access).await,
+        "zai" => {
+            match try_model(access, default_model(access.id, true), 60).await {
                 // The key was read: this one model is missing, or there is no balance for it (others are free).
                 Err(r) if r.status != 404 && r.status != 429 => return Err(r.into()),
                 _ => {}
@@ -158,6 +160,32 @@ async fn check(access: &Access) -> Result<Vec<Model>, String> {
         _ => {}
     }
     models(access).await
+}
+
+/// The smallest question there is.
+async fn try_model(access: &Access, model: &str, seconds: u64) -> Result<Value, Refused> {
+    let mut body = request_body(access.id, model, "Reply with OK.", &[Turn { me: true, text: "OK".into(), pictures: vec![] }]);
+    body["max_tokens"] = json!(1);
+    send(access, post(access, "chat/completions", &body), seconds).await
+}
+
+/// NVIDIA's models with one that this key can use in front. A retired model says so before the key is read, and one
+/// the account doesn't have is not found, so neither says anything about the key.
+async fn first_that_answers(access: &Access) -> Result<Vec<Model>, String> {
+    let mut list = models(access).await?;
+    list.sort_by_key(|m| NVIDIA.iter().position(|id| *id == m.id).unwrap_or(NVIDIA.len()));
+    for i in 0..list.len().min(10) {
+        match try_model(access, &list[i].id, 15).await {
+            Err(r) if r.status == 401 || r.status == 403 => return Err(r.into()),
+            Err(r) if r.status != 429 => continue,
+            _ => {
+                let model = list.remove(i);
+                list.insert(0, model);
+                return Ok(list);
+            }
+        }
+    }
+    Err("Anahtar denenemedi: modellerin hiçbiri cevap vermedi. Biraz sonra yeniden dene".into())
 }
 
 /// The address of a service: encrypted, unless it is on this computer or the home network.
@@ -250,7 +278,7 @@ fn minimax(code: u64, body: &Value) -> (u16, Value) {
 fn explain(status: u16, body: &Value) -> String {
     // Google wraps its errors in a list.
     let error = if body.is_array() { &body[0]["error"] } else { &body["error"] };
-    let said: String = error["message"].as_str().or(error.as_str()).or(body["message"].as_str()).unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect();
+    let said: String = error["message"].as_str().or(error.as_str()).or(body["message"].as_str()).or(body["detail"].as_str()).unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect();
     let code = if (200..300).contains(&status) { error["code"].as_u64().unwrap_or(0) as u16 } else { status };
     let low = said.to_lowercase();
     let what = match code {
@@ -259,6 +287,7 @@ fn explain(status: u16, body: &Value) -> String {
         402 => "Hesapta bakiye yok",
         403 => "Bu anahtarın izni yok",
         404 => "Model ya da adres bulunamadı",
+        410 => "Bu model kapatılmış, başka bir model seç",
         429 | 456 => "Kullanım sınırı ya da bakiye doldu",
         500..=599 => "Sağlayıcıda geçici bir sorun var",
         _ => "Sağlayıcı isteği kabul etmedi",
@@ -352,6 +381,7 @@ fn hurry(service: &str, model: &str) -> Option<(&'static str, Value)> {
     match service {
         "groq" | "nvidia" | "zai" => Some(("reasoning_effort", json!("low"))),
         "mistral" | "ollama" => Some(("reasoning_effort", json!("none"))),
+        // Its older models can stop thinking, the newer ones only think less.
         "moonshot" if !model.starts_with("kimi-k2") => Some(("reasoning_effort", json!("low"))),
         "deepseek" | "minimax" | "moonshot" => Some(("thinking", json!({ "type": "disabled" }))),
         "openrouter" => Some(("reasoning", json!({ "effort": "none" }))),
@@ -541,6 +571,17 @@ pub mod tests {
     }
 
     #[test]
+    fn a_retired_model_says_nothing_about_the_key() {
+        let list = r#"{"data":[{"id":"a/old"},{"id":"b/good"},{"id":"google/gemma-4-31b-it"}]}"#;
+        let (url, got) = service(vec![(200, list), (410, r#"{"detail":"end of life"}"#), (404, ""), (200, r#"{"choices":[]}"#), (200, list), (410, ""), (401, ""), (200, list), (410, ""), (404, ""), (404, "")]);
+        let access = Access { id: "nvidia", url, key: "k".into() };
+        assert_eq!(wait(check(&access)).unwrap()[0].id, "b/good");
+        assert!(wait(check(&access)).unwrap_err().starts_with("Anahtar kabul edilmedi"));
+        assert!(wait(check(&access)).unwrap_err().starts_with("Anahtar denenemedi"));
+        assert!(got.join().unwrap()[1].contains("gemma-4"));
+    }
+
+    #[test]
     fn a_closed_local_program_is_named() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
@@ -553,7 +594,7 @@ pub mod tests {
     fn every_service_has_an_address() {
         for id in IDS.into_iter().filter(|id| *id != "custom") {
             assert!(custom_url(base(id, "k")).is_ok(), "{id}");
-            assert!(LOCAL.contains(&id) || id == "deepl" || !default_model(id, false).is_empty() && !default_model(id, true).is_empty(), "{id}");
+            assert!(LOCAL.contains(&id) || id == "deepl" || id == "nvidia" || !default_model(id, false).is_empty() && !default_model(id, true).is_empty(), "{id}");
         }
         assert!(base("deepl", "a:fx").contains("api-free") && !base("deepl", "a").contains("api-free"));
     }

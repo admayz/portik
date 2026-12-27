@@ -227,8 +227,8 @@ export function AskModel() {
   /** A key was accepted (with its models) or removed. */
   const keyed = (kind: "ask" | "translate", id: string) => async (models?: Model[]) => {
     if (models) {
-      // Only these have no model of their own to start with.
-      if ((id === "custom" || service(id)?.get) && models[0]) for (const k of ["ask", "translate"] as const) await save(modelKey(k, id), models[0].id);
+      // Only these have no model of their own to start with; NVIDIA's first one has just answered.
+      if ((id === "custom" || id === "nvidia" || service(id)?.get) && models[0]) for (const k of ["ask", "translate"] as const) await save(modelKey(k, id), models[0].id);
       await save(`portik-${kind}-provider`, id);
       setAsking((a) => (a === id ? null : a));
       setTranslating((t) => (t === id ? null : t));
