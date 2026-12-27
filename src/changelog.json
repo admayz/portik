@@ -11,7 +11,7 @@
       "fixed": [
         "Ekran görüntüsü, ekran kaydı ve renk seçme araçlarında yuvarlak köşeler ve yazı boyları kaybolmuştu.",
         "Portik Setup, Portik açıkken de kuruyor; dosya kullanılıyor hatası vermiyor.",
-        "Portik'in dosyası o an kullanılıyorsa güncelleme yarıda kalmıyor, bekleyip tamamlanıyor."
+        "Güncelleme tamamlanamazsa eski Portik kendiliğinden yeniden açılıyor."
       ]
     },
     "en": {
@@ -23,7 +23,7 @@
       "fixed": [
         "The screenshot, screen recording and colour picker tools had lost their rounded corners and text sizes.",
         "Portik Setup now installs while Portik is open, instead of stopping with a file in use error.",
-        "An update no longer stops when Portik's file is in use; it waits and finishes."
+        "If an update can't finish, the previous Portik opens again by itself."
       ]
     }
   },
