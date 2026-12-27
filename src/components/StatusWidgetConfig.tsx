@@ -57,7 +57,7 @@ const WIDGET_DEFS: WidgetDef[] = [
   { id: "disk", icon: HardDrive, color: "#38bdf8" },
   { id: "net", icon: ArrowUpDown, color: "#2dd4bf" },
   { id: "ping", icon: Activity, color: "#facc15" },
-  ...(isLinux ? [] : [{ id: "keyboard", icon: Keyboard, color: "#f472b6" }]),
+  { id: "keyboard", icon: Keyboard, color: "#f472b6" },
 ];
 
 const DEFAULT_CONFIG: WidgetConfig = {
@@ -229,7 +229,7 @@ export function StatusWidgetConfig({ value, onChange, hasBattery = true }: Statu
   );
 
   const allPlaced = new Set([...config.left, ...config.right]);
-  const pool = availableDefs.filter((w) => !allPlaced.has(w.id)).map((w) => w.id);
+  const pool = availableDefs.filter((w) => !allPlaced.has(w.id) && !(isLinux && w.id === "keyboard")).map((w) => w.id);
 
   const emit = (next: WidgetConfig) => {
     setConfig(next);

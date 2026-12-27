@@ -7,6 +7,9 @@ use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThre
 pub fn get_keyboard_language() -> Option<String> {
     unsafe {
         let thread = GetWindowThreadProcessId(GetForegroundWindow(), None);
+        if thread == 0 {
+            return None;
+        }
         let language = GetKeyboardLayout(thread).0 as usize as u32 & 0xFFFF;
         if language == 0 {
             return None;
