@@ -85,6 +85,11 @@ jobs:
             --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch"
             --json-schema '{"type":"object","properties":{"complete":{"type":"boolean"},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","properties":{"severity":{"type":"string","enum":["blocking","minor"]},"file":{"type":"string"},"line":{"type":"integer"},"problem":{"type":"string"}},"required":["severity","file","line","problem"]}}},"required":["complete","summary","findings"]}'
 
+      # On its own, so that the package's install scripts can't see the key
+      - name: Install OpenCode
+        if: env.REVIEWER == 'OpenCode'
+        run: npm install --global opencode-ai@1.19.6
+
       # Dependabot's runs read the key from the Dependabot secrets, all others from the Actions secrets
       - name: Review with OpenCode
         id: opencode
@@ -94,7 +99,6 @@ jobs:
           # Stronger, but uses up the plan much faster: opencode-go/kimi-k3.1-pro
           MODEL: opencode-go/deepseek-v4.1-flash
         run: |
-          npm install --global opencode-ai@1.19.6
           node scripts/opencode-review.mjs "$RUNNER_TEMP/prompt.md" "$RUNNER_TEMP/result.json"
           echo "result=$(cat "$RUNNER_TEMP/result.json" 2>/dev/null)" >> "$GITHUB_OUTPUT"
 
