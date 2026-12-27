@@ -75,14 +75,14 @@ Diğer sayfalar: **Özet**, **Raf** ve **Bildirimler**; hepsi aşağıda.
 </tr>
 </table>
 
-- **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, pil tasarrufu, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları: pilleri görünür, tıklayınca kulaklık ya da hoparlör bağlanır, **Bağlantıyı kes** ayırır. Fare ve klavye gibi cihazlar kendiliğinden bağlanır; her cihaz pilini bildirmez. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
+- **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, gece ışığı, pil tasarrufu, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları: pilleri görünür, tıklayınca kulaklık ya da hoparlör bağlanır, **Bağlantıyı kes** ayırır. Fare ve klavye gibi cihazlar kendiliğinden bağlanır; her cihaz pilini bildirmez. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
 - **Özet:** saat, hava durumu, pil, 48 saat içindeki sıradaki etkinlik ve hemen yazılabilen bir **hızlı not**.
 - **Sistem:** CPU, ekran kartı, RAM ve ağ, küçük grafikleriyle. NVIDIA kartlarda sıcaklık ve ekran belleği de görünür.
 - **Müzik:** oynat, geç, sar; birden çok kaynaktan birini seç; oynatıcının penceresini aç. Kapağa tıklayınca büyük ve küçük düzen arasında geçer. Müzik başlayınca sayfa kendiliğinden öne gelir, durunca eskisine döner. Şarkı sözleri çalan satırla akar; altında Türkçe çevirisi gösterilebilir.
 - **Takvim, zamanlayıcı, kronometre:** ay görünümü ve etkinlikler, hazır ya da elle yazılan süreler, Pomodoro, turlu kronometre. Süre işlerken çentiğin altında ilerleme çizgisi vardır.
-- **Raf:** en çok 10 dosya ya da yazı. Çentiğe sürükleyip bırakın, sonra istediğiniz programa sürükleyin. Çift tık dosyayı açar, yazıya tık kopyalar. Yeni ekran görüntüleri kendiliğinden eklenir. Yeniden başlatınca kalması ayardan açılır.
+- **Raf:** en çok 10 dosya ya da yazı. Çentiğe sürükleyip bırakın, sonra istediğiniz programa sürükleyin. Çift tık dosyayı açar, yazıya tık kopyalar. Yeni ekran görüntüleri kendiliğinden eklenir. Yeniden başlatınca kalması ayardan açılır. **Dönüştür** raftaki resimleri PDF (hepsi tek dosyada), JPG, PNG, WebP ya da ICO yapar, istenirse küçültür; sonuç resmin yanına kaydedilip rafa eklenir, asıl resim değişmez.
 - **Bildirimler ve Uygulamalar:** son 20 bildirim ve dock'a sabitlenen uygulamalar.
-- **Kapalı çentikte:** saat, çalan şarkı ve seçtiğiniz göstergeler (hava, pil, Bluetooth pili, CPU, RAM, disk, ağ, ping); istenirse tarih ve ikinci bir saat dilimi. Hızlı aramada kurulan zamanlayıcı ikinci satırda geri sayar.
+- **Kapalı çentikte:** saat, çalan şarkı ve seçtiğiniz göstergeler (hava, hava kalitesi, pil, Bluetooth pili, CPU, RAM, disk, ağ, ping); istenirse tarih ve ikinci bir saat dilimi. Hızlı aramada kurulan zamanlayıcı ikinci satırda geri sayar.
 - **Ayarlanabilenler:** sayfaların sırası ve hangilerinin görüneceği, Denetim Merkezi'nin düzeni, üstüne gelince mi tıklayınca mı açılacağı, sola ya da sağa kaydırma, kenar gecikmesi, tekerleğin yönü, hangi monitörlerde duracağı.
 - **Mod:** *Sabit* hep görünür, *Akıllı* üstüne pencere gelince gizlenir, *Göz Atma* yalnız imleç ekran kenarına gelince çıkar. Dock'ta da aynıdır.
 
@@ -124,7 +124,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 
 **Durum ve paneller**
 
-- **Hava:** saatlik ve günlük tahmin, yağmur uyarısı. **Sanal masaüstleri:** düğmeyle geçiş, `+` ile yenisi.
+- **Hava:** saatlik ve günlük tahmin, yağmur uyarısı, hava kalitesi (Avrupa indeksi: 20'ye kadar iyi, 100'ün üstü aşırı kötü). **Sanal masaüstleri:** düğmeyle geçiş, `+` ile yenisi.
 - **Güç düğmesi:** kilitle, uyku, kapat, yeniden başlat; son ikisi ikinci tıkı bekler.
 - **Durum paneli:** ağ, her monitör için parlaklık, uygulama başına ses, çıkış cihazı seçimi, pil.
 - **Bildirimler:** son 30 bildirim ve görülmeyenlerin sayısı. Portik kapanınca silinir.
@@ -147,6 +147,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 - **Birim:** `10 km mil`, `100 c f`, `5 gb mb`. Uzunluk (mm, cm, m, km, mil, ft, in), ağırlık (g, kg, ton, lb, oz), hacim (ml, l, gal), veri (kb, mb, gb, tb), hız (km/h, mph), sıcaklık (c, f, k).
 - **Kur:** `100 dolar`, `50 euro usd`, `1000 tl`. Dolar, euro, lira, sterlin, yen, frank, ruble. Hedef yazılmazsa liraya, lira ise dolara çevrilir. Kurlar 6 saat saklanır.
 - **Zamanlayıcı ve hatırlatıcı:** `10 dk çay`, `1 saat 30 dk mola`, `17:30 toplantı`. En çok 7 gün; geçmiş saat yarına kurulur; Portik kapanıp açılsa da sürer. Görmek ve iptal etmek için `zamanlayıcı` yazın.
+- **Hızlı komutlar:** `ses 30`, `parlaklık 60`, çalan bir uygulama için `spotify 20`; `wifi kapat`, `bluetooth aç`, `gece ışığı aç`.
 - **Hazır metinler:** yazıyı kopyalayıp `+adres` ile saklayın, `adres` yazıp `Enter` ile yapıştırın, `-adres` ile silin. Metin başına 5000 harf; ayar yedeğine de girer.
 - **Pano geçmişi:** en az 3 harf yazınca geçmişte de arar, seçileni yapıştırır.
 - **QR kod:** `qr` ve ardından yazı ya da bağlantı.
@@ -277,6 +278,7 @@ Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'
 Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya da tepsi menüsünden açılır.
 
 - **Görünümler:** gün, hafta, ay ve ajanda. Güne çift tık o günü açar; istenmeyen takvimler gizlenir.
+- **Resmî tatiller:** Türkiye'nin resmî tatilleri ve arifeleriyle dinî bayramlar (2030'a kadar) kırmızı görünür. Türkçe arayüzde baştan açıktır; Ayarlar › Çentik'ten kapatılır.
 - **Etkinlik ve görev:** başlık, yer, saat ya da tüm gün etkinlik ekle, düzenle, sil; tarihli görevler. Bunlar yalnız bu bilgisayarda durur.
 - **Eşitleme:** Google, iCloud, Outlook, Proton ve Nextcloud takvim bağlantıları (ICS) ve birden çok CalDAV hesabı (ör. OpenCloud). Eşitlenen etkinlikler **yalnız okunur**. Bilgileri Windows Kimlik Bilgisi Yöneticisi'nde saklanır. Ayarlar › Çentik › Takvim Senkronizasyonu.
 - **Zaman:** zamanlayıcı, kronometre, Pomodoro; istenirse ikinci saat.
@@ -412,7 +414,7 @@ Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda duru
 - **Bağlantı al:** seçtiğiniz görüntü ya da dosya kendi sunucunuza yüklenir; bağlantıyı bilen görebilir.
 - **İndirmeler:** indirdiğiniz sitelere; VirusTotal'a yalnız dosya kodu.
 - **Claude kullanımı:** widget'ı ve penceresi, bu bilgisayardaki Claude Code oturum anahtarını (`~/.claude/.credentials.json`) okur ve limitleri sormak için yalnız Anthropic'e (`api.anthropic.com`) gönderir. Anahtar saklanmaz.
-- **Hava durumu:** konumunuz Open-Meteo'ya gider. Şehir seçmediyseniz konum IP adresinden bulunur: ipapi.co, freeipapi.com, ipwho.is ya da get.geojs.io.
+- **Hava durumu ve hava kalitesi:** konumunuz Open-Meteo'ya gider. Şehir seçmediyseniz konum IP adresinden bulunur: ipapi.co, freeipapi.com, ipwho.is ya da get.geojs.io.
 - **Kur ve piyasa:** open.er-api.com ve CoinGecko'dan okunur.
 - **Takvim eşitleme:** eklediğiniz takvim sunucularına.
 - **Bağlantı denetimi:** internet uyarısı ve ping göstergesi 1.1.1.1, 8.8.8.8 ve www.msftconnecttest.com adreslerine kısa bağlantı kurar; içinde bilgi yoktur.

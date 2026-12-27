@@ -13,6 +13,7 @@ import { PlayIcon, PauseIcon, SkipBackIcon, SkipForwardIcon, VolumeLowIcon, Volu
 import { CompactMediaPlayer } from "./CompactMediaPlayer";
 import { artTheme, FALLBACK_THEME, type ArtTheme } from "./music/palette";
 import { useWeather } from "./hooks/useWeather";
+import { useAirQuality } from "./hooks/useAirQuality";
 import { useSettingsSync } from "./hooks/useSettingsSync";
 import { useTrailingThrottle } from "./hooks/useTrailingThrottle";
 import { useCaldav } from "./hooks/useCaldav";
@@ -58,6 +59,7 @@ import { BellRing, Headphones,
   ChevronRight,
   Cpu,
   MemoryStick,
+  Leaf,
   Activity,
   HardDrive,
   ArrowUpDown,
@@ -73,7 +75,9 @@ import { BellRing, Headphones,
   Bell,
   RotateCw,
   BatteryCharging,
+  Sunset,
 } from "lucide-react";
+import { isLinux } from "./platform";
 import { setVisibleInterval } from "./hooks/visibleInterval";
 import { LISTENING, SONG_APP } from "./components/songId";
 import { weeklyNotice } from "./weekly";
@@ -454,6 +458,7 @@ function App() {
   const [lanStatus, setLanStatus] = useState<{ present: boolean; connected: boolean; name: string } | null>(null);
   const showLan = !settingsLegacyMode && !!lanStatus?.connected && !(wifiStatus?.enabled && wifiStatus.connected);
   const [batterySaverEnabled, setBatterySaverEnabled] = useState(false);
+  const [nightLight, setNightLight] = useState(false);
   const [currentBrightness, setCurrentBrightness] = useState(50);
 
   // System metrics for status widgets
@@ -840,6 +845,8 @@ function App() {
 
   // Weather hook
   const { temperature, weatherCondition, weatherIcon: WeatherIcon, cityName, tempUnit } = useWeather(settingsWeatherEnabled);
+  const air = useAirQuality(settingsWeatherEnabled && isNotchWindow && (portikMode === 'status' || statusWidgets.left.includes("air") || statusWidgets.right.includes("air")));
+  const airText = air && `${t("widgets.air")}: ${t(air.label)} · ${t("air.index")} ${air.aqi}${air.pm25 === null ? "" : ` · PM2.5 ${air.pm25} µg/m³`}`;
 
   const refreshNotchMode = () => {
     invoke<string>('get_notch_mode_for_window').then(setNotchMode).catch(() => {});
@@ -1792,6 +1799,12 @@ function App() {
   const bluetoothWidget = [...statusWidgets.left, ...statusWidgets.right].includes("bluetooth");
   const bluetoothBatteries = useBluetoothBatteries(isNotchWindow && bluetoothWidget, isHovered);
 
+  // Night light can also be changed in Windows, so it is read each time the Control Center opens.
+  const controlCenterOpen = isHovered && portikMode === 'command-center';
+  useEffect(() => {
+    if (controlCenterOpen && !isLinux) invoke<boolean>("get_night_light").then(setNightLight).catch(() => { });
+  }, [controlCenterOpen]);
+
   const pingActive = isHovered && (statusWidgets.left.includes("ping") || statusWidgets.right.includes("ping"));
   useEffect(() => {
     if (!pingActive) return;
@@ -2126,6 +2139,14 @@ function App() {
             <span className="label">{temperature}°{tempUnit === "fahrenheit" ? "F" : "C"}</span>
           </div>
         );
+      case "air":
+        if (!settingsWeatherEnabled || !air) return null;
+        return (
+          <div className="passive-feature" key="air" {...tip(airText ?? undefined)}>
+            <Leaf size={12} strokeWidth={2.2} style={{ color: air.color }} />
+            <span className="label">{air.aqi}</span>
+          </div>
+        );
       case "battery":
         if (!hasBattery) return null;
         return (
@@ -2356,7 +2377,7 @@ function App() {
     if (portikMode === 'status' && isHovered) return 400;
     if (portikMode === 'ask') return askTab === 'translate' ? 600 : 470;
     if (portikMode === 'notifications' || portikMode === 'clipboard' || portikMode === 'apps') return 400;
-    if (portikMode === 'shelf') return Math.max(300, Math.min(120 + shelf.items.length * 70, 460), widgetsRowWidth);
+    if (portikMode === 'shelf') return Math.max(shelf.converting ? 400 : 300, Math.min(120 + shelf.items.length * 70, 460), widgetsRowWidth);
     if (isCalendarMode) return Math.max(settingsCalendarEnabled && showClockColumn ? 480 : settingsCalendarEnabled ? 310 : 270, 140 + dualClockExtra, widgetsRowWidth);
     if (portikMode === 'command-center' && isHovered) {
       const totalWidgets = Math.max(statusWidgets.left.length, statusWidgets.right.length) * 2;
@@ -2408,7 +2429,7 @@ function App() {
     if (portikMode === 'ask') return askTab === 'translate' ? 290 : askSpace === 'chat' ? 330 : askSpace === 'picture' ? 196 : askSpace === 'context' ? 150 : 110;
     if (portikMode === 'clipboard') return 270;
     if (portikMode === 'apps') return pinnedCount > 6 ? 212 : pinnedCount > 0 ? 130 : 96;
-    if (portikMode === 'shelf') return shelf.items.length === 0 ? 96 : 176;
+    if (portikMode === 'shelf') return shelf.items.length === 0 ? 96 : shelf.converting ? 212 : 176;
     if (portikMode === 'calendar') return settingsCalendarEnabled ? (caldav.connected ? 350 : 310) : 262;
     if (portikMode === 'command-center') {
       if (!isHovered) return 36;
@@ -3128,6 +3149,19 @@ function App() {
                       >
                         <MoonIcon />
                       </button>
+                      {!isLinux && <button
+                        className={`cc-circular-btn b-night ${nightLight ? 'active' : ''}`}
+                        style={ccStyle("buttons", "night-light")}
+                        {...tip(t("cc.layout.night-light"))}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const on = !nightLight;
+                          setNightLight(on);
+                          invoke("set_night_light", { on }).catch(() => setNightLight(!on));
+                        }}
+                      >
+                        <Sunset size={16} strokeWidth={2} />
+                      </button>}
                       <button
                         className={`cc-circular-btn b-power ${batterySaverEnabled ? 'active' : ''}`}
                         style={ccStyle("buttons", "battery-saver")}
@@ -3243,6 +3277,10 @@ function App() {
                       onReorder={shelf.reorder}
                       onRemove={shelf.remove}
                       onClear={shelf.clear}
+                      pictures={shelf.pictures}
+                      converting={shelf.converting}
+                      onConverting={shelf.setConverting}
+                      onAdd={shelf.add}
                       onDragOutStart={() => {
                         clearTimeout(shelfCollapseTimer.current);
                         shelfDrag.current.active = true;
@@ -3307,7 +3345,7 @@ function App() {
                   >
                     <SummaryPanel
                       hour12={!timeFormat24h}
-                      weather={settingsWeatherEnabled && temperature !== null ? { temp: `${temperature}°${tempUnit === "fahrenheit" ? "F" : "C"}`, label: conditionLabel(weatherCondition), city: cityName ?? "", Icon: WeatherIcon } : null}
+                      weather={settingsWeatherEnabled && temperature !== null ? { temp: `${temperature}°${tempUnit === "fahrenheit" ? "F" : "C"}`, label: conditionLabel(weatherCondition), city: cityName ?? "", Icon: WeatherIcon, air: air && { text: `${t("widgets.air")}: ${t(air.label)} (${air.aqi})`, tip: airText ?? "", color: air.color } } : null}
                       battery={hasBattery ? { level: batteryLevel, charging: isCharging, text: batteryTooltip(isCharging, batteryLevel, batterySecondsLeft) } : null}
                       events={caldav.events}
                     />

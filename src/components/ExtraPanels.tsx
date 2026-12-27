@@ -169,7 +169,7 @@ type Ev = { title: string; start: number; end: number; allDay: boolean; color: s
 
 export function SummaryPanel({ hour12, weather, battery, events }: {
   hour12: boolean;
-  weather: { temp: string; label: string; city: string; Icon: IconT } | null;
+  weather: { temp: string; label: string; city: string; Icon: IconT; air: { text: string; tip: string; color: string } | null } | null;
   battery: { level: number; charging: boolean; text: string } | null;
   events: Ev[];
 }) {
@@ -203,6 +203,7 @@ export function SummaryPanel({ hour12, weather, battery, events }: {
             <div>
               <b>{weather.temp}</b>
               <span>{weather.label}{weather.city ? ` · ${weather.city}` : ""}</span>
+              {weather.air && <span title={weather.air.tip}><i className="air-dot" style={{ background: weather.air.color }} />{weather.air.text}</span>}
             </div>
           </div>
         )}
