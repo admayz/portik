@@ -13,10 +13,11 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Bell, BatteryCharging, Bluetooth, ChevronUp, Moon, PanelBottom, PanelTop, RotateCcw, RotateCw, Settings, Sun, Volume2, Wifi, X } from "lucide-react";
+import { Bell, BatteryCharging, Bluetooth, ChevronUp, Moon, PanelBottom, PanelTop, RotateCcw, RotateCw, Settings, Sun, Sunset, Volume2, Wifi, X } from "lucide-react";
 import type { ComponentType } from "react";
 import { resolveCcLayout, type CcKind, type CcLayout } from "../panelOrder";
 import { useT } from "../i18n";
+import { isLinux } from "../platform";
 
 type Icon = ComponentType<{ size?: number; strokeWidth?: number }>;
 
@@ -26,6 +27,7 @@ const ITEMS: Record<string, { kind: CcKind; icon: Icon }> = {
   bluetooth: { kind: "tiles", icon: Bluetooth },
   "notch-mode": { kind: "tiles", icon: PanelTop },
   dnd: { kind: "buttons", icon: Moon },
+  "night-light": { kind: "buttons", icon: Sunset },
   "battery-saver": { kind: "buttons", icon: BatteryCharging },
   tray: { kind: "buttons", icon: ChevronUp },
   notifications: { kind: "buttons", icon: Bell },
@@ -103,11 +105,12 @@ type Props = {
 export function ControlCenterConfig({ value, onChange, onReset, customized }: Props) {
   const t = useT();
   const layout = resolveCcLayout(value);
+  if (isLinux) layout.buttons = layout.buttons.filter((id) => id !== "night-light");
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   const placed = new Set(KINDS.flatMap((k) => layout[k]));
-  const pool = Object.keys(ITEMS).filter((id) => !placed.has(id));
+  const pool = Object.keys(ITEMS).filter((id) => !placed.has(id) && !(isLinux && id === "night-light"));
 
   const emit = (kind: CcKind, list: string[]) => onChange({ ...value, [kind]: list });
   const add = (id: string) => emit(ITEMS[id].kind, [...layout[ITEMS[id].kind], id]);
