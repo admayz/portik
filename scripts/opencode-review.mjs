@@ -39,7 +39,7 @@ function ask(input, session) {
 let result = ask(`${readFileSync(promptFile, "utf8")}\n${FORMAT}`);
 // A model now and then stops in the middle of its work, or forgets the form of the answer
 const session = events.find((e) => e.sessionID)?.sessionID;
-if (!result && session) result = ask(`Finish the review: read what you have not read yet. ${FORMAT}`, session);
+for (let again = 0; again < 2 && !result && session; again++) result = ask(`Finish the review: read what you have not read yet. ${FORMAT}`, session);
 if (!result) process.exit(0); // post-review.sh reports the missing result
 
 // Its word that it read everything isn't enough: every part must have been opened

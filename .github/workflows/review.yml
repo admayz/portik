@@ -13,20 +13,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # main requires "Claude review", so it must not be skipped: GitHub counts a skipped check as passed.
-  # "OpenCode review" is on trial beside it and not required. Dependabot's pull requests are reviewed by OpenCode alone,
-  # under the name that main requires.
+  # OpenCode reviews. The check keeps its old name because main requires "Claude review". It must not be skipped: GitHub
+  # counts a skipped check as passed.
   review:
-    name: ${{ matrix.check }} review
-    strategy:
-      fail-fast: false
-      matrix:
-        check: ${{ fromJSON(github.event.pull_request.user.login == 'dependabot[bot]' && '["Claude"]' || '["Claude", "OpenCode"]') }}
+    name: Claude review
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       PR: ${{ github.event.pull_request.number }}
-      REVIEWER: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'OpenCode' || matrix.check }}
     steps:
       # The pull request merged into main; its first parent is main
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -50,7 +44,6 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '"# \(.title)\n\n\(.body // "")"' > .review/description.md
 
       - name: Write the questions
-        id: prompt
         run: |
           cat > "$RUNNER_TEMP/prompt.md" <<'EOF'
           Review a pull request to Portik, a Windows notch and dock app (Tauri: Rust in src-tauri, React and TypeScript in src, an installer in installer-app, a Cloudflare Worker in share).
@@ -69,31 +62,14 @@ jobs:
 
           Write the summary and findings in short plain sentences in Turkish, whatever language the description is in. Never repeat a secret that you find; name only its file and line.
           EOF
-          { echo "text<<END_OF_PROMPT"; cat "$RUNNER_TEMP/prompt.md"; echo "END_OF_PROMPT"; } >> "$GITHUB_OUTPUT"
-
-      - name: Review with Claude
-        id: claude
-        if: env.REVIEWER == 'Claude'
-        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
-        with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ github.token }}
-          prompt: ${{ steps.prompt.outputs.text }}
-          claude_args: |
-            --max-turns 200
-            --allowedTools "Read,Grep,Glob"
-            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch"
-            --json-schema '{"type":"object","properties":{"complete":{"type":"boolean"},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","properties":{"severity":{"type":"string","enum":["blocking","minor"]},"file":{"type":"string"},"line":{"type":"integer"},"problem":{"type":"string"}},"required":["severity","file","line","problem"]}}},"required":["complete","summary","findings"]}'
 
       # On its own, so that the package's install scripts can't see the key
       - name: Install OpenCode
-        if: env.REVIEWER == 'OpenCode'
         run: npm install --global opencode-ai@1.19.6
 
       # Dependabot's runs read the key from the Dependabot secrets, all others from the Actions secrets
-      - name: Review with OpenCode
-        id: opencode
-        if: env.REVIEWER == 'OpenCode'
+      - name: Review
+        id: review
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           # Stronger, but uses up the plan much faster: opencode-go/kimi-k3.1-pro
@@ -107,7 +83,6 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RESULT: ${{ steps.claude.outputs.structured_output || steps.opencode.outputs.result }}
-          SECRET_NAME: ${{ env.REVIEWER == 'OpenCode' && 'OPENCODE_API_KEY' || 'CLAUDE_CODE_OAUTH_TOKEN' }}
+          RESULT: ${{ steps.review.outputs.result }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: bash scripts/post-review.sh

@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
-# Posts the result of a review workflow as one comment, and fails when the pull request must not be merged
+# Posts the result of .github/workflows/review.yml as one comment, and fails when the pull request must not be merged
 set -euo pipefail
-reviewer="${REVIEWER:-Claude}"
 
 if ! jq -e '(.summary | type == "string") and (.findings | type == "array") and (.complete | type == "boolean")' <<<"${RESULT:-}" >/dev/null 2>&1; then
-  echo "::error::$reviewer did not review this pull request. Check the ${SECRET_NAME:-CLAUDE_CODE_OAUTH_TOKEN} secret and the usage limit, then re-run this job."
+  echo "::error::OpenCode did not review this pull request. Check the OPENCODE_API_KEY secret and the usage limit of the Go plan, then re-run this job."
   exit 1
 fi
 
-marker="<!-- ${reviewer,,}-review -->"
+marker="<!-- opencode-review -->"
 blocking=$(jq '[.findings[] | select(.severity != "minor")] | length' <<<"$RESULT")
 
-body=$(jq -r --arg marker "$marker" --arg sha "${SHA:0:7}" --arg reviewer "$reviewer" '
+body=$(jq -r --arg marker "$marker" --arg sha "${SHA:0:7}" '
   def list($title): if length > 0 then "\n### \($title)\n" + (map("- `\(.file):\(.line)` \(.problem)") | join("\n")) + "\n" else "" end;
-  "\($marker)\n## \($reviewer) review of \($sha)\n\n\(.summary)\n"
+  "\($marker)\n## OpenCode review of \($sha)\n\n\(.summary)\n"
   + (if .complete then "" else "\n**Not everything was read, so this check fails.** Re-run it, or split the pull request.\n" end)
   + ([.findings[] | select(.severity != "minor")] | list("Blocking"))
   + ([.findings[] | select(.severity == "minor")] | list("Minor"))
@@ -35,11 +34,11 @@ post_comment() {
 post_comment || echo "::warning::The review could not be posted as a comment. It is in this run's summary."
 
 if [ "$blocking" -gt 0 ]; then
-  echo "::error::$reviewer found $blocking blocking problem(s). See the comment on the pull request or this run's summary."
+  echo "::error::OpenCode found $blocking blocking problem(s). See the comment on the pull request or this run's summary."
   exit 1
 fi
 
 if [ "$(jq .complete <<<"$RESULT")" != true ]; then
-  echo "::error::$reviewer did not read the whole change. Re-run this job, or split the pull request."
+  echo "::error::OpenCode did not read the whole change. Re-run this job, or split the pull request."
   exit 1
 fi
