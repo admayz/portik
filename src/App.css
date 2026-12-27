@@ -2715,10 +2715,15 @@ img {
     opacity: 1;
 }
 
-.shelf-clear {
+.shelf-actions {
     position: absolute;
     right: 16px;
     bottom: 12px;
+    display: flex;
+    gap: 6px;
+}
+
+.shelf-btn {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -2733,10 +2738,126 @@ img {
     transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
-.shelf-clear:hover {
+.shelf-btn:hover {
     background: rgba(255, 255, 255, 0.18);
     border-color: rgba(255, 255, 255, 0.2);
     color: #fff;
+}
+
+.shelf-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.shelf-btn.go {
+    margin-left: auto;
+    color: var(--ui-accent);
+    background: color-mix(in srgb, var(--ui-accent) 24%, transparent);
+    border-color: color-mix(in srgb, var(--ui-accent) 45%, transparent);
+}
+
+.shelf-convert {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+    height: 100%;
+    padding: 6px 4px 0;
+    box-sizing: border-box;
+}
+
+.shelf-pics {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+}
+
+.shelf-pics button {
+    flex: 0 1 34px;
+    height: 34px;
+    min-width: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border: 2px solid var(--ui-accent);
+    border-radius: var(--ui-r-xs);
+    background: rgba(255, 255, 255, 0.07);
+    color: inherit;
+    cursor: pointer;
+}
+
+.shelf-pics button.off {
+    border-color: transparent;
+    opacity: 0.4;
+}
+
+.shelf-pics img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.shelf-chips {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--ui-r-xs);
+    background: color-mix(in srgb, var(--portik-text, white) 9%, transparent);
+}
+
+.shelf-chips button {
+    flex: 1;
+    height: 22px;
+    border: none;
+    border-radius: var(--ui-r-xs);
+    background: transparent;
+    color: var(--portik-text, white);
+    font-size: var(--ui-t1);
+    opacity: var(--ui-dim);
+    cursor: pointer;
+}
+
+.shelf-chips button.on {
+    opacity: 1;
+    font-weight: 600;
+    color: var(--ui-accent);
+    background: color-mix(in srgb, var(--ui-accent) 24%, transparent);
+}
+
+.shelf-convert-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.shelf-convert-foot span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--ui-t1);
+    opacity: var(--ui-dim);
+}
+
+.shelf-convert-foot .error {
+    opacity: 1;
+    color: #ff6b6b;
+}
+
+.shelf-busy {
+    animation: shelf-busy 0.9s linear infinite;
+}
+
+@keyframes shelf-busy {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.shelf-convert-foot .shelf-btn {
+    flex: none;
 }
 
 .media-source-btn {

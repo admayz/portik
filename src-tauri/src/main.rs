@@ -37,6 +37,7 @@ mod i18n;
 #[cfg(windows)] mod bluetooth_audio;
 #[cfg(windows)] mod bluetooth_battery;
 #[cfg(windows)] mod shelf;
+#[cfg(windows)] mod shelf_convert;
 #[cfg(windows)] mod agent_api;
 #[cfg(windows)] mod notifications;
 #[cfg(windows)] mod gpu;

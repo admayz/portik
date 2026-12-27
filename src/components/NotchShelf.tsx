@@ -3,9 +3,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { startDrag } from "@crabnebula/tauri-plugin-drag";
 import { AnimatePresence, Reorder } from "framer-motion";
-import { Trash2 } from "lucide-react";
+import { FileImage, Trash2 } from "lucide-react";
 import { useT } from "../i18n";
 import { readArray } from "../stored";
+import { isPicture, ShelfConvert } from "./ShelfConvert";
+import { isLinux } from "../platform";
 
 export type ShelfItem = {
   id: string;
@@ -35,6 +37,10 @@ export function useShelf(windowLabel: string, enabled: boolean, persist: boolean
   const [dropActive, setDropActive] = useState(false);
   const cbRef = useRef(cb);
   cbRef.current = cb;
+
+  const [converting, setConverting] = useState(false);
+  const pictures = isLinux ? [] : items.filter(isPicture);
+  useEffect(() => { if (!pictures.length) setConverting(false); }, [pictures.length]);
 
   const adopted = useRef<ShelfItem[] | null>(null); // the list another notch saved: not ours to write back
   useEffect(() => {
@@ -144,7 +150,7 @@ export function useShelf(windowLabel: string, enabled: boolean, persist: boolean
   const remove = useCallback((id: string) => setItems((prev) => prev.filter((i) => i.id !== id)), []);
   const clear = useCallback(() => setItems([]), []);
 
-  return { items, dropActive, reorder: setItems, remove, clear };
+  return { items, dropActive, pictures, converting, setConverting, add, reorder: setItems, remove, clear };
 }
 
 type Props = {
@@ -155,6 +161,10 @@ type Props = {
   onClear: () => void;
   onDragOutStart: () => void;
   onDragOutEnd: () => void;
+  pictures: ShelfItem[];
+  converting: boolean;
+  onConverting: (on: boolean) => void;
+  onAdd: (paths: string[]) => void;
 };
 
 const CARD_SPRING = { type: "spring", stiffness: 520, damping: 34 } as const;
@@ -164,7 +174,7 @@ const extOf = (name: string) => {
   return dot > 0 && name.length - dot <= 5 ? name.slice(dot + 1).toUpperCase() : "";
 };
 
-export function NotchShelf({ items, dropActive, onReorder, onRemove, onClear, onDragOutStart, onDragOutEnd }: Props) {
+export function NotchShelf({ items, dropActive, onReorder, onRemove, onClear, onDragOutStart, onDragOutEnd, pictures, converting, onConverting, onAdd }: Props) {
   const t = useT();
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
@@ -206,6 +216,8 @@ export function NotchShelf({ items, dropActive, onReorder, onRemove, onClear, on
     <div ref={panelRef} className={`shelf-panel${dropActive ? " drop-active" : ""}`} onClick={(e) => e.stopPropagation()}>
       {items.length === 0 ? (
         <div className="shelf-empty">{t("shelf.empty")}</div>
+      ) : converting ? (
+        <ShelfConvert pictures={pictures} onAdd={onAdd} onClose={() => onConverting(false)} />
       ) : (
         <>
           <Reorder.Group key={resetKey} as="div" axis="x" values={items} onReorder={onReorder} className={`shelf-row${items.length <= 4 ? " fits" : ""}`}>
@@ -264,10 +276,18 @@ export function NotchShelf({ items, dropActive, onReorder, onRemove, onClear, on
               })}
             </AnimatePresence>
           </Reorder.Group>
-          <button className="shelf-clear" onClick={onClear}>
-            <Trash2 size={12} strokeWidth={2} />
-            {t("shelf.clear")}
-          </button>
+          <div className="shelf-actions">
+            {pictures.length > 0 && (
+              <button className="shelf-btn" onClick={() => onConverting(true)}>
+                <FileImage size={12} strokeWidth={2} />
+                {t("shelf.convert")}
+              </button>
+            )}
+            <button className="shelf-btn" onClick={onClear}>
+              <Trash2 size={12} strokeWidth={2} />
+              {t("shelf.clear")}
+            </button>
+          </div>
         </>
       )}
     </div>
