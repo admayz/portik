@@ -105,16 +105,27 @@ FunctionEnd
 !macro PORTIK_MOVE_OLD_EXE
   ${If} ${FileExists} "$INSTDIR\portik.exe"
     Delete "$INSTDIR\portik.exe.old"
-    !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+    ${IfNot} ${Silent}
+      !insertmacro CheckIfAppIsRunning "$INSTDIR\portik.exe" "${PRODUCTNAME}"
+    ${EndIf}
     StrCpy $1 0
     ${Do}
+      ${If} ${Silent}
+        ; Closes what holds the file. The check above does that too, but gives up at once on a program it can't close.
+        !insertmacro RestartManager_StartSession $RestartManagerSession
+        ${If} $RestartManagerSession != ""
+          !insertmacro RestartManager_RegisterFile $RestartManagerSession "$INSTDIR\portik.exe"
+          !insertmacro RestartManager_Shutdown $RestartManagerSession
+          !insertmacro RestartManager_EndSession $RestartManagerSession
+        ${EndIf}
+      ${EndIf}
       Rename "$INSTDIR\portik.exe" "$INSTDIR\portik.exe.old"
       ${IfNot} ${FileExists} "$INSTDIR\portik.exe"
         ${ExitDo}
       ${EndIf}
       IntOp $1 $1 + 1
-      Sleep 100
-    ${LoopUntil} $1 >= 100
+      Sleep 250
+    ${LoopUntil} $1 >= 40
     ${If} ${FileExists} "$INSTDIR\portik.exe"
     ${AndIf} ${Silent}
       Abort
