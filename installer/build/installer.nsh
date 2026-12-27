@@ -99,7 +99,39 @@ Function PortikMinimizeClick
   System::Call 'user32::ShowWindow(i $HWNDPARENT, i ${SW_MINIMIZE_VAL})'
 FunctionEnd
 
+; Agent hooks start portik.exe for about a second at every step, and a virus scanner may hold it too. NSIS gives up at
+; once when it can't write the file, so it is moved aside first: that also works while it runs, and with it gone no
+; hook can start it again in the middle.
+!macro PORTIK_MOVE_OLD_EXE
+  Delete "$INSTDIR\portik.exe.old"
+  ${If} ${FileExists} "$INSTDIR\portik.exe"
+    !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+    StrCpy $1 0
+    ${Do}
+      ClearErrors
+      Rename "$INSTDIR\portik.exe" "$INSTDIR\portik.exe.old"
+      ${IfNot} ${Errors}
+        ${ExitDo}
+      ${EndIf}
+      IntOp $1 $1 + 1
+      Sleep 100
+    ${LoopUntil} $1 >= 100
+    ${If} ${Errors}
+    ${AndIf} ${Silent}
+      ; Still held after ten seconds. The update closed Portik, so the old one comes back.
+      ${GetOptions} $CMDLINE "/UPDATE" $2
+      ${IfNot} ${Errors}
+        nsis_tauri_utils::RunAsUser "$INSTDIR\portik.exe" ""
+        Pop $2
+      ${EndIf}
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
+  !insertmacro PORTIK_MOVE_OLD_EXE
   Delete "$INSTDIR\uninstall.keep"
   ${GetSize} "$INSTDIR" "/M=uninstall.exe /S=0K /G=0" $0 $1 $2
   ${If} $0 > 1024
@@ -108,6 +140,7 @@ FunctionEnd
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
+  Delete "$INSTDIR\portik.exe.old"
   DeleteRegValue SHCTX "Software\Microsoft\Windows\CurrentVersion\RunOnce" "PortikCleanup"
   ${If} ${FileExists} "$INSTDIR\uninstall.keep"
     CopyFiles /SILENT "$INSTDIR\uninstall.keep" "$INSTDIR\uninstall.exe"
