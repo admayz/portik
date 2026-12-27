@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GuideTopic } from "../src/settings/guide";
 import { scene } from "./scene";
-import { ASK, DESK, DOCK, FAQ, KEYBOARD, KEYS, PAGES, T, TOOLS, TOPICS } from "./texts";
+import { ASK, DESK, DOCK, FAQ, KEYBOARD, KEYS, NEEDS, PAGES, SOON, SOON_IN, T, TOOLS, TOPICS } from "./texts";
 
 const REPO = "admayz/portik", GITHUB = `https://github.com/${REPO}`, SITE = "https://admayz.github.io/portik/";
 const HERE = import.meta.dir, OUT = join(HERE, "dist");
@@ -133,6 +133,19 @@ function notes(c: Change, lang: Lang, most = Infinity) {
 }
 const day = (d: string, lang: Lang) => new Date(`${d}T12:00`).toLocaleDateString(lang ? "en-GB" : "tr-TR", { day: "numeric", month: "long", year: "numeric" });
 
+/** What is on its way. The phone is drawn here, because no released version has it. */
+function soon(lang: Lang) {
+  const t = (k: keyof typeof T) => esc(T[k][lang]);
+  return `<section class="next-up" id="soon">
+<div class="tile"><h2>${t("soon")}</h2><p>${t("soonText")}</p>
+<dl>${SOON.map(([d, n, x]) => `<div>${icon(d)}<dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl></div>
+<div class="cover">${scene("soon")}<div class="phone" aria-hidden="true"><i></i><b>Far Shore</b><small>Sea Line</small>
+<p>${icon("M18 6l-8 6 8 6zM7 6v12")}${icon("M9 6v12M15 6v12")}${icon("M6 6l8 6-8 6zM17 6v12")}</p><s></s><s></s></div>
+<div><h3>${t("phone")}</h3><p>${t("phoneText")}</p></div></div>
+</section>
+`;
+}
+
 function home(lang: Lang) {
   const t = (k: keyof typeof T) => esc(T[k][lang]);
   const mb = `${Math.round(setup.size / 1048576)} MB`;
@@ -144,6 +157,7 @@ function home(lang: Lang) {
 <h1>${t("heading")}</h1>
 <p>${t("lead")}</p>
 <a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a><small>${t("version")} ${esc(last.version)}, ${mb}</small>
+<button type="button" class="play" data-tour hidden>${icon("M8 5.5v13l11-6.5z")}${t("tour")}</button>
 </div>
 ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="high"')}
 <div class="on-dock">${img("dock", lang, T.dockAlt[lang], "")}</div>
@@ -183,12 +197,14 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 <section class="install" id="download"><div class="tile">
 <div><h2>${t("install")}</h2><p>${t("installText")}</p>
 <a class="button" href="${esc(setup.browser_download_url)}">${DOWN}${t("download")}</a>
-<p class="facts">${t("version")} ${esc(last.version)}, ${day(last.date, lang)}, ${mb}<br><a href="${esc(portable.browser_download_url)}">${t("portable")}</a></p></div>
+<p class="facts">${t("version")} ${esc(last.version)}, ${day(last.date, lang)}, ${mb}<br><a href="${esc(portable.browser_download_url)}">${t("portable")}</a></p>
+</div>
 <div><h3>${t("questions")}</h3>
 <details name="q"><summary>${t("warnTitle")}</summary><p>${t("warn")}</p></details>
 <details name="q"><summary>${t("privacy")}</summary><p>${t("privacyText")} <a href="${ALL[lang]}#privacy">${t("privacyLink")}</a></p></details>
 <details name="q"><summary>${t("updatesTitle")}</summary><p>${t("updates")}</p></details>
 <details name="q"><summary>${t("checkTitle")}</summary><p>${t("check")} <a href="${esc(sums.browser_download_url)}">${t("checkLink")}</a></p></details></div>
+<div class="needs"><h3>${t("needs")}</h3><dl>${NEEDS.map(([n, x]) => `<div><dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl></div>
 </div></section>
 
 <section class="news" id="news">
@@ -197,6 +213,7 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 <a class="more" href="${RELEASES[lang]}">${t("whole")}${icon("M5 12h14M13 6l6 6-6 6")}</a></div>
 </section>
 
+${last.version.localeCompare(SOON_IN, "en", { numeric: true }) < 0 ? soon(lang) : ""}
 <section class="faq" id="faq">
 <div class="head"><h2>${t("faq")}</h2><p>${t("faqText")}</p><a class="more" href="${GITHUB}/issues">${t("faqAsk")}${icon("M8 16l8-8M9 8h7v7")}</a></div>
 <div>${FAQ.map(([q, a]) => `<details name="faq"><summary>${esc(q[lang])}</summary><p>${esc(a[lang])}</p></details>`).join("\n")}</div>
@@ -283,4 +300,11 @@ for (const lang of [0, 1] as Lang[]) {
 }
 for (const f of ["img", "fonts", "style.css", "site.js", "demo.js", "logo.svg"]) cpSync(join(HERE, f), join(OUT, f), { recursive: true });
 cpSync(pages, join(OUT, "demo"), { recursive: true });
+// For search engines: every page, each with its other language.
+const at = (f: string) => SITE + (f === "index.html" ? "" : f);
+writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${[HOME, ALL, RELEASES].flatMap((two) => two.map((f) => `<url><loc>${at(f)}</loc>${two.map((o, i) => `<xhtml:link rel="alternate" hreflang="${i ? "en" : "tr"}" href="${at(o)}"/>`).join("")}<xhtml:link rel="alternate" hreflang="x-default" href="${at(two[1])}"/></url>`)).join("\n")}
+</urlset>
+`);
 console.log(`site/dist is ready, for ${release.tag_name}`);

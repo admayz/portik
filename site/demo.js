@@ -667,6 +667,7 @@
     }
     if (e.data.page !== undefined) showPage(e.data.page);
     if (e.data.type !== undefined) typeText(e.data.type);
+    if (e.data.press) document.querySelector(e.data.press)?.click();
     if (e.data.away) { emit("dock-outside-click"); dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); if (name === "index") hover(false); }
   });
   say({ hello: true });

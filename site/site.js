@@ -253,12 +253,13 @@ if (screen) {
   // The shortcuts work here too, where the browser leaves them to the page.
   const KEYS = { KeyS: ["shot"], KeyV: ["shot", "record"], KeyC: ["shot", "color"], KeyT: ["shot", "translate"], KeyI: ["downloads"] };
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape") desk.close();
+    if (e.key === "Escape") { endTour(); desk.close(); }
     const what = e.altKey && e.shiftKey && KEYS[e.code];
     if (what) { e.preventDefault(); desk.open(...what); scrollTo({ top: 0, behavior: "smooth" }); }
   });
   screen.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".win")) return;
+    if (e.target.closest(".win, .tour, [data-tour]")) return;
+    endTour();
     desk.close();
     for (const el of [notch, dock]) if (el) tell(el, { away: true });
   });
@@ -267,6 +268,7 @@ if (screen) {
   const edge = {};
   const near = (el, event, on) => { if (edge[event] !== on) { edge[event] = on; tell(el, { emit: [event, on] }); } };
   const point = (e) => {
+    if (touring) return; // the tour holds the notch open
     const box = screen.getBoundingClientRect(), k = box.width / W;
     tell(notch, { pointer: e ? [(e.clientX - box.left) / k, (e.clientY - box.top) / k] : null });
     // At the edge of the screen a hidden notch or dock comes back.
@@ -298,7 +300,58 @@ if (screen) {
   screen.addEventListener("wheel", (e) => { if (e.clientY - screen.getBoundingClientRect().top < screen.clientHeight * 0.45 && Date.now() - turned < 1200) e.preventDefault(); }, { passive: false });
   let turned = 0;
 
+  // The tour: Portik works by itself for half a minute, with a line on what is seen.
+  let touring = false, endTour = () => {};
+  const watch = screen.querySelector("[data-tour]");
+  const tour = () => {
+    const box = document.createElement("div"), line = document.createElement("p"), quit = document.createElement("button");
+    const slow = (text) => (el) => { let n = 0; const id = setInterval(() => { if (!touring || ++n > text.length) return clearInterval(id); tell(el, { type: text.slice(0, n) }); }, 130); };
+    const fold = () => { desk.close(); tell(notch, { away: true }); };
+    const steps = [
+      [4800, say("Çentikte çalan şarkı ve akan sözleri", "The notch shows the song and its lyrics"), () => tell(notch, { page: "music" })],
+      [4000, say("Wi-Fi, ses ve parlaklık aynı yerde", "Wi-Fi, volume and brightness in one place"), () => tell(notch, { page: "sliders-horizontal" })],
+      [5200, say("Alt+Boşluk: ara, hesapla, uygulama aç", "Alt+Space: search, do sums, open apps"), () => { fold(); desk.open("search", undefined, slow("12*(3+1)")); }],
+      [4300, say("Kopyaladığın her şey pano geçmişinde", "Everything you copied, in the clipboard history"), () => desk.open("clipboard")],
+      [4300, say("Alt+Shift+S: ekran görüntüsü al ve düzenle", "Alt+Shift+S: take a screenshot and edit it"), () => desk.open("shot")],
+      ...(small ? [[4000, say("Uygulamaların dock'ta, bir dokunuş uzakta", "Your apps are in the dock, one tap away"), fold]] : [[4000, say("Dock'ta hava tahmini, masaüstleri ve uygulamaların", "Forecast, desktops and your apps in the dock"), () => { fold(); box.classList.add("aside"); setTimeout(() => { if (touring) tell(dock, { press: ".dock-weather" }); }, 300); }], [3600, say("Masaüstüne istediğin widget'ı koy", "Put the widgets you like on the desktop"), () => { box.classList.remove("aside"); tell(dock, { away: true }); put({ id: "tour", kind: "clock", page, w: 230, h: 200 }, 1180, 500); }]]),
+      [4500, say("Hepsi bu ekranda çalışıyor, şimdi sen dene.", "It all works on this screen. Your turn."), () => { hear({ unwidget: "tour" }); tell(notch, { page: "music" }); }],
+    ];
+    let timer = 0;
+    box.className = "tour";
+    line.setAttribute("role", "status");
+    quit.type = "button";
+    quit.textContent = say("Bitir", "Stop");
+    box.append(line, quit);
+    endTour = () => {
+      clearTimeout(timer);
+      endTour = () => {};
+      touring = false;
+      box.remove();
+      watch.hidden = false;
+      desk.close();
+      tell(dock, { away: true });
+      hear({ unwidget: "tour" });
+    };
+    quit.addEventListener("click", () => { endTour(); tell(notch, { page: "music" }); watch.focus({ preventScroll: true }); });
+    const go = (i) => {
+      if (i === steps.length) return endTour();
+      const [ms, text, act] = steps[i];
+      line.textContent = text;
+      act();
+      timer = setTimeout(go, ms, i + 1);
+    };
+    desk.close();
+    touring = true;
+    watch.hidden = true;
+    screen.append(box);
+    box.style.setProperty("--time", `${steps.reduce((sum, [ms]) => sum + ms, 0)}ms`);
+    go(0);
+    quit.focus({ preventScroll: true });
+  };
+  watch.addEventListener("click", () => { if (!touring) tour(); });
+
   const start = () => {
+    watch.hidden = false;
     const swap = (cls) => (m, el) => {
       if (m.ready) screen.querySelector(cls)?.remove();
       if (m.ready && small && el === dock) tell(dock, { unwidget: "t" }); // the weather widget the sample data starts with
@@ -315,7 +368,7 @@ if (screen) {
   };
   // The bar shows whole once the first screen, where the notch hangs, is behind.
   const bar = document.querySelector(".bar");
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; bar.classList.toggle("over", seen); }, { rootMargin: "-50% 0px 0px" }).observe(screen);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) endTour(); bar.classList.toggle("over", seen); }, { rootMargin: "-50% 0px 0px" }).observe(screen);
 
   if (document.readyState === "complete") start(); else addEventListener("load", start);
 }

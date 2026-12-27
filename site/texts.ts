@@ -28,6 +28,7 @@ export const T = {
     "With clipboard history, quick search, screenshots, translation, downloads and widgets built in. Free and open source.",
   ],
   download: ["Windows için indir", "Download for Windows"],
+  tour: ["Kısa turu izle", "Watch the short tour"],
   heroAlt: ["Açık çentikte çalan şarkı", "The open notch with the playing song"],
   dockAlt: ["Dock: güç, hava durumu, masaüstleri, uygulamalar, saat ve bildirimler", "The dock: power, weather, desktops, apps, clock and notifications"],
 
@@ -72,6 +73,7 @@ export const T = {
   install: ["Kurulum", "Installing"],
   version: ["Sürüm", "Version"],
   installText: ["Ücretsiz, açık kaynak ve hesap istemez.", "Free, open source, and no account needed."],
+  needs: ["Sistem gereksinimleri", "System requirements"],
   warnTitle: ["Windows “bilinmeyen yayıncı” diye uyarırsa?", "What if Windows warns about an unknown publisher?"],
   warn: [
     "Windows ilk açılışta uyarabilir, çünkü Portik'in ücretli bir imza sertifikası yok. Devam etmek için Ek bilgi'ye, sonra Yine de çalıştır'a tıkla.",
@@ -94,6 +96,10 @@ export const T = {
   faqText: ["Aradığın cevap burada yoksa GitHub'da sorabilirsin.", "If your answer is not here, you can ask on GitHub."],
   faqAsk: ["Soru sor", "Ask a question"],
   menuFaq: ["Merak edilenler ve cevapları", "Common questions, answered"],
+  soon: ["Yakında", "Coming next"],
+  soonText: ["Üzerinde çalıştığımız özellikler. Henüz son sürümde yoklar ve çıkana kadar değişebilirler.", "What we are working on. None of it is in the current version yet, and it may change before it is out."],
+  phone: ["Telefonun kumanda olsun", "Your phone as a remote"],
+  phoneText: ["Çentikteki QR kodu okut. Dosyaların iki yöne de gider, müziği ve sunumu telefondan yönetirsin.", "Scan the QR code in the notch. Files go both ways, and your phone controls music and slides."],
   added: ["Eklenenler", "Added"],
   fixed: ["Düzeltilenler", "Fixed"],
   older: ["Önceki sürümler", "Earlier versions"],
@@ -175,6 +181,24 @@ export const ASK: [Pair, Pair][] = [
   [["12*(3+1)", "12*(3+1)"], ["48", "48"]],
   [["10 km mil", "10 km mi"], ["6,214 mil", "6.214 mi"]],
   [["qr portik", "qr portik"], ["QR kod gösterir", "shows a QR code"]],
+];
+
+/** What Portik needs. Everything was tried on Windows 11; nothing it uses rules out Windows 10. */
+export const NEEDS: [name: Pair, text: Pair][] = [
+  [["Windows", "Windows"], ["Windows 11. Windows 10'da (2004 ve sonrası) da çalışması beklenir ama orada henüz denenmedi.", "Windows 11. It should also run on Windows 10 (2004 or later), but has not been tried there yet."]],
+  [["İşlemci", "Processor"], ["64 bit Intel ya da AMD (x64)", "64-bit Intel or AMD (x64)"]],
+  [["WebView2", "WebView2"], ["Windows 11'de hazır gelir. Windows 10'da yoksa Microsoft'tan ücretsiz kurulur.", "Part of Windows 11. If Windows 10 lacks it, it is a free install from Microsoft."]],
+  [["İnternet", "Internet"], ["Yalnız hava durumu ve şarkı sözü gibi özellikler için", "Only for features such as weather and lyrics"]],
+];
+
+/** What is being made for the version named here. Once that one is out the section leaves the page by itself. */
+export const SOON_IN = "1.0.3";
+export const SOON: [drawing: string, name: Pair, text: Pair][] = [
+  ["M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z", ["Yapay zekanı kendin seç", "Choose your own AI"], ["Sor ve çeviri için Gemini, ChatGPT, Claude ve ötekiler, ya da bilgisayarında çalışan Ollama.", "Gemini, ChatGPT, Claude and others for Ask and translation, or Ollama on your own computer."]],
+  ["M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 16l5-5 4 4 2-2 5 5M15.5 9h.01", ["Sor'a resim ekleme", "Pictures in Ask"], ["Kopyaladığın resmi ya da ekran görüntüsünü sor.", "Ask about a picture you copied or a screenshot."]],
+  ["M4 9h13l-3-3M20 15H7l3 3", ["Rafta resim dönüştürme", "Convert pictures on the shelf"], ["PDF, JPG, PNG, WebP ya da ICO yap, istersen küçült.", "Make them PDF, JPG, PNG, WebP or ICO, and smaller if you like."]],
+  ["M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4", ["Resmî tatiller ve hava kalitesi", "Public holidays and air quality"], ["Türkiye'nin tatilleri takvimde, hava kalitesi tahminin yanında.", "Turkey's holidays in the calendar, air quality beside the forecast."]],
+  ["M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5.4 1.8L15 15H9l-.6.8A3 3 0 0 1 3 14v-2a4 4 0 0 1 4-4zM8 10.5v3M6.5 12h3M16 12h.01", ["Oyunu hızlandırma", "Game boost"], ["Tam ekran oyuna öncelik verir, bildirimleri susturur.", "Gives a full-screen game priority and silences notifications."]],
 ];
 
 /** The questions people ask, for every version until its answer changes. The facts are in src/settings/guide.ts. */
