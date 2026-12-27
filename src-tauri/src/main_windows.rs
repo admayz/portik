@@ -629,7 +629,8 @@ fn refused(window: &str, command: &str) -> bool {
     shows_only
         && matches!(
             command,
-            "open_app" | "launch_new_instance" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "phone_start" | "phone_answer" | "phone_send_files" | "reset_settings" | "import_settings"
+            "phone_start" | "phone_answer" | "phone_send_files" |
+            "open_app" | "launch_new_instance" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
         )
 }
 
