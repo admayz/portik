@@ -63,6 +63,11 @@ jobs:
           Write the summary and findings in short plain sentences in Turkish, whatever language the description is in. Never repeat a secret that you find; name only its file and line.
           EOF
 
+      # OpenCode takes these files as instructions when it reads a file beside them, and a pull request could steer its own
+      # review with them. Their changes are still in the diff
+      - name: Remove instructions to agents
+        run: find . \( -name AGENTS.md -o -name CLAUDE.md -o -name CONTEXT.md \) -not -path './.git/*' -delete
+
       # On its own, so that the package's install scripts can't see the key
       - name: Install OpenCode
         run: npm install --global opencode-ai@1.19.6
