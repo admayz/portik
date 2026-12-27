@@ -1,9 +1,28 @@
+use std::fs::File;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 const SHARING_VIOLATION: i32 = 32;
 
 static PAYLOAD: &[u8] = include_bytes!("../payload.zip");
+
+/// Agent hooks start portik.exe for about a second at every step, also after Portik was closed, and Windows locks the
+/// file meanwhile.
+fn create_when_free(path: &Path) -> Result<File, String> {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        match File::create(path) {
+            Err(e) if e.raw_os_error() == Some(SHARING_VIOLATION) => {
+                if Instant::now() >= deadline {
+                    return Err("portik_running".to_string());
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            result => return result.map_err(|e| e.to_string()),
+        }
+    }
+}
 
 pub fn payload_present() -> bool {
     !PAYLOAD.is_empty()
@@ -28,10 +47,7 @@ pub fn extract<F: FnMut(f32, &str)>(dest: &Path, mut on_progress: F) -> Result<(
             if let Some(parent) = out_path.parent() {
                 std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }
-            let mut out_file = std::fs::File::create(&out_path).map_err(|e| match e.raw_os_error() {
-                Some(SHARING_VIOLATION) => "portik_running".to_string(),
-                _ => e.to_string(),
-            })?;
+            let mut out_file = create_when_free(&out_path)?;
             std::io::copy(&mut entry, &mut out_file).map_err(|e| e.to_string())?;
         }
 
