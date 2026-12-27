@@ -369,6 +369,8 @@ Output: `src-tauri\target\release\portik.exe`.
 
 New versions appear on the [Releases](https://github.com/admayz/portik/releases) page; for a first install, download `Portik-Setup-<version>.exe`. With **Auto Update** on in Settings > About, Portik downloads and installs a new version as it starts. Only versions that have been out for at least 24 hours are installed this way, so a broken one can't reach everybody; the button on the same page updates without the wait. Auto Update is off by default. In a copy that was not installed (portable, or built by hand) updating only opens the Releases page.
 
+While Portik stays open it looks for a new version once a day and only tells you; it never installs one by itself mid-work.
+
 On the first start after an update, Portik shows what that version added and fixed; all of it stays in Settings > About > **What's New**.
 
 To publish a version: [docs/releasing.md](docs/releasing.md).

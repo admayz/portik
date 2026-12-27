@@ -2,7 +2,12 @@
 
 A second, self-contained Tauri v2 app — not NSIS. This is what users actually
 download and run to install Portik. It's a real webview, so the UI is plain
-HTML/CSS matching the app's own dark theme, not NSIS's native-dialog wizard.
+HTML/CSS in the website's look (light or dark as Windows is set), not NSIS's
+native-dialog wizard.
+
+It speaks the language Windows is shown in, for the same languages as the app;
+anything else gets English. The texts are in `src/lib/i18n.ts`, and the backend
+sends stage names and error codes that the page turns into text there.
 
 ## Why a separate app, and why NSIS is still around too
 
