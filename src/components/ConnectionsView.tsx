@@ -204,10 +204,10 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, onBluetoo
         onBluetoothOn?.();
       }
       let handled = false;
-      // Windows reports a disconnect three to four seconds late, so that is repeated on every other look.
-      for (let look = 0; look < (connected ? 5 : 6); look++) {
-        if (connected || look % 2 === 0) handled = (await send()) || handled;
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+      // A disconnect has already waited for the link to end when it returns.
+      for (let attempt = 0; attempt < (connected ? 5 : 3); attempt++) {
+        handled = (await send()) || handled;
+        await new Promise((resolve) => setTimeout(resolve, connected ? 2000 : 500));
         const now = (await loadDevices()).find((d) => d.id === device.id);
         if (!now && !connected) return;
         if (now?.connected === connected) return;
