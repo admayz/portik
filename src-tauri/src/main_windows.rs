@@ -126,9 +126,13 @@ fn main() {
             crate::translate::translate_to,
             crate::translate::notch_fill,
             crate::translate::translate_lines,
-            crate::ask::ask_models,
+            crate::ask::ai_models,
+            crate::ask::ai_status,
+            crate::ask::ai_connect,
+            crate::ask::ai_forget,
+            crate::cloudflare::cloudflare_setup,
             crate::translate::notch_ask,
-            crate::ask::ask_opencode,
+            crate::ask::ask,
             open_calendar_window,
             open_tray_window,
             open_tray_at_cursor,
@@ -618,7 +622,7 @@ fn context() -> tauri::Context<tauri::Wry> {
     context
 }
 
-/// Commands that start programs, end them or delete things. The windows that only show something (screen
+/// Commands that start programs, end them, delete things or change where keys and texts go. The windows that only show something (screen
 /// capture, pins, translation, calendar, usage) never need them, so a script that got into one cannot.
 fn refused(window: &str, command: &str) -> bool {
     let shows_only = matches!(window, "shot" | "translate" | "calendar" | "claude-usage" | "rec") || window.starts_with("pin-");
@@ -626,6 +630,7 @@ fn refused(window: &str, command: &str) -> bool {
         && matches!(
             command,
             "open_app" | "launch_new_instance" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
+                | "ai_connect" | "ai_forget" | "cloudflare_setup"
         )
 }
 
@@ -647,6 +652,7 @@ mod guard_tests {
     fn viewers_cannot_start_programs_but_the_dock_can() {
         assert!(super::refused("pin-3", "open_app"));
         assert!(super::refused("shot", "end_task"));
+        assert!(super::refused("translate", "ai_connect"));
         assert!(!super::refused("dock", "open_app"));
         assert!(!super::refused("translate", "clip_paste_text"));
     }

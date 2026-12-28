@@ -1,5 +1,5 @@
 //! Screenshot links on the user's own domain (share/worker.js). `share.json` in the app data folder holds the
-//! address and key; share/setup.ps1 writes it. Nothing is sent unless the user presses the button: a picture for a
+//! address and key; Settings (cloudflare.rs) or share/setup.ps1 writes it. Nothing is sent unless the user presses the button: a picture for a
 //! link, or only the text read from it for a translation. Files are chosen by the user: a copied-files entry or the
 //! system's file dialog, never a path named by a page.
 use tauri::{AppHandle, Emitter, Manager};
@@ -16,6 +16,26 @@ fn config(app: &AppHandle) -> Option<Share> {
     let key = json.get("key")?.as_str()?.to_string();
     // The key only travels encrypted (or to a test server on this computer).
     (url.starts_with("https://") || url.starts_with("http://127.0.0.1:")).then_some(Share { url, key })
+}
+
+pub fn ready(app: &AppHandle) -> bool {
+    config(app).is_some()
+}
+
+/// The address and key in use, for setting the server up again without breaking them.
+pub fn current(app: &AppHandle) -> Option<(String, String)> {
+    config(app).map(|s| (s.url, s.key))
+}
+
+pub fn save(app: &AppHandle, url: &str, key: &str) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    crate::utils::write_atomic(&dir.join("share.json"), &serde_json::json!({ "url": url, "key": key }).to_string())
+}
+
+/// Whether the server at `url` is up and knows `key`.
+pub async fn answers(url: &str, key: &str) -> bool {
+    send_within(reqwest::Client::new().get(format!("{url}/list")), key, 15).await.is_ok()
 }
 
 fn toast(app: &AppHandle, title: &str, body: &str) {
@@ -39,7 +59,7 @@ async fn send_within(request: reqwest::RequestBuilder, key: &str, seconds: u64) 
 /// Uploads a PNG for `days` (1, 7, or 0 for good) and puts the link on the clipboard.
 pub fn upload(app: AppHandle, png: Vec<u8>, days: u32) {
     let Some(share) = config(&app) else {
-        return toast(&app, "Paylaşım kurulu değil", "share/setup.ps1 betiğini çalıştır");
+        return toast(&app, "Paylaşım kurulu değil", "Ayarlar › Sor ve çeviri bölümünden kur");
     };
     toast(&app, "Yükleniyor…", &share.url);
     tauri::async_runtime::spawn(async move {
@@ -59,18 +79,18 @@ pub fn upload(app: AppHandle, png: Vec<u8>, days: u32) {
     });
 }
 
-/// The words in a selected piece of the screen (PNG bytes as the request body), translated by the user's Worker.
+/// The words in a selected piece of the screen (PNG bytes as the request body), translated by the service the user chose.
 #[tauri::command]
 pub async fn shot_translate(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<String, String> {
     let tauri::ipc::InvokeBody::Raw(png) = request.body() else { return Err("Görüntü yok".into()) };
     let png = png.clone();
     let text = tauri::async_runtime::spawn_blocking(move || crate::shot::read_text(&png)).await.map_err(|e| e.to_string())?;
-    translate(&app, text.ok_or("Seçilen alanda yazı bulunamadı")?).await
+    crate::translate::auto(&app, text.ok_or("Seçilen alanda yazı bulunamadı")?).await
 }
 
-/// Turkish from anything else, English from Turkish.
+/// The Worker's own translation: Turkish from anything else, English from Turkish.
 pub async fn translate(app: &AppHandle, text: String) -> Result<String, String> {
-    let share = config(app).ok_or("Çeviri kurulu değil: share/setup.ps1 betiğini çalıştır")?;
+    let share = config(app).ok_or("Cloudflare sunucun kurulu değil. Ayarlar › Sor ve çeviri")?;
     if text.trim().is_empty() || text.chars().count() > 4000 {
         return Err("Çevrilecek yazı boş ya da 4000 harften uzun".into());
     }
@@ -83,7 +103,7 @@ pub async fn translate(app: &AppHandle, text: String) -> Result<String, String> 
 /// Uploads files one by one for 1 or 7 days and puts the links on the clipboard.
 fn upload_files(app: AppHandle, paths: Vec<std::path::PathBuf>, days: u32) {
     let Some(share) = config(&app) else {
-        return toast(&app, "Paylaşım kurulu değil", "share/setup.ps1 betiğini çalıştır");
+        return toast(&app, "Paylaşım kurulu değil", "Ayarlar › Sor ve çeviri bölümünden kur");
     };
     tauri::async_runtime::spawn(async move {
         let mut links = Vec::new();
@@ -149,7 +169,7 @@ pub fn share_base(app: AppHandle) -> Option<String> {
 /// What is on the server now.
 #[tauri::command]
 pub async fn share_list(app: AppHandle) -> Result<serde_json::Value, String> {
-    let share = config(&app).ok_or("Paylaşım kurulu değil: share/setup.ps1 betiğini çalıştır")?;
+    let share = config(&app).ok_or("Paylaşım kurulu değil. Ayarlar › Sor ve çeviri")?;
     let body = send(reqwest::Client::new().get(format!("{}/list", share.url)), &share.key).await?;
     serde_json::from_str(&body).map_err(|e| e.to_string())
 }

@@ -235,7 +235,11 @@ Example:
 | `portik-typed-hotkey` | shortcut string | `""` | Typed translation in the notch. Empty = `Alt+Shift+Y`. |
 | `portik-ask-hotkey` | shortcut string | `""` | Ask. Empty = `Alt+Shift+A`. |
 | `portik-downloads-hotkey` | shortcut string | `""` | Downloads. Empty = `Alt+Shift+I`. |
-| `portik-ask-model` | OpenCode model name | `"openrouter/deepseek/deepseek-v4.1-flash"` | Model for Ask, typed translation and lyrics. Set in Settings > Ask & translate. |
+| `portik-ask-provider` | `"opencode"` / `"openrouter"` / `"gemini"` / `"openai"` / `"claude"` / `"groq"` / `"mistral"` / `"nvidia"` / `"deepseek"` / `"moonshot"` / `"minimax"` / `"zai"` / `"ollama"` / `"lmstudio"` / `"custom"` | unset | Who answers in Ask. Unset = OpenCode where it is installed. Keys are not settings: they are in Windows' credential store. Set in Settings > Ask & translate, like the ones below. |
+| `portik-translate-provider` | the same, or `"ask"` / `"cloudflare"` / `"deepl"` | unset | Who translates. `"ask"` = the same as Ask. Unset = the Cloudflare server where it is set up, otherwise Ask. |
+| `portik-ask-model` | OpenCode model name | `"openrouter/deepseek/deepseek-v4.1-flash"` | OpenCode's model for Ask. |
+| `portik-ask-model-<provider>` | model name | the service's own default | Model for Ask with that service. |
+| `portik-translate-model-<provider>` | model name | a quick model of that service | Model for translation when that service is chosen for it. |
 | `portik-snippets` | JSON array of `{"name","text"}` | `[]` | Texts saved in quick search with `+name`. Kept when settings are reset. |
 | `portik-widget-style` | `"clear"` / `"blur"` / `"matte"` / `"liquid"` / `"solid"` | `"matte"` | Look of the desktop widgets. Set in the dock's widget panel. |
 | `portik-streams` | JSON string, e.g. `"[\"kick:name\",\"twitch:name\"]"` | unset | Channels checked once a minute; the notch shows a card when one goes live. No screen for it in Settings. |

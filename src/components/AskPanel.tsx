@@ -1,14 +1,18 @@
-/** The notch's question and translation panel: Alt+Shift+A asks OpenCode, Alt+Shift+Y translates what is typed. */
+/** The notch's question and translation panel: Alt+Shift+A asks the AI chosen in Settings, Alt+Shift+Y translates what is typed. */
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Clipboard, Languages, Trash2, X } from "lucide-react";
 import { Picker } from "./Picker";
 import { takeKeyboard } from "../keyboardHold";
+import { english } from "../uiEnglish";
+import { uiLanguage } from "../i18n";
 import "./AskPanel.css";
 
 export type AskTab = "ask" | "translate";
-type Turn = { role: "me" | "it"; text: string; failed?: boolean };
+/** `prompt`: what was sent, when the bubble shows less than that. */
+type Turn = { role: "me" | "it"; text: string; prompt?: string; failed?: boolean };
 
 // Kept here, not in the component, so closing the notch does not end the conversation.
 // Memory only: chats can hold selected text. Older versions wrote them to disk.
@@ -28,12 +32,29 @@ const LANG_TR: Record<string, string> = { auto: "Algıla", Turkish: "Türkçe", 
 const CHOICES = LANGS.map((l) => ({ value: l, label: LANG_TR[l] }));
 const FROM = [{ value: "auto", label: LANG_TR.auto }, ...CHOICES];
 const TO = [{ value: "auto", label: "Otomatik (TR ⇄ EN)" }, ...CHOICES];
-// Chosen in Settings; empty means the built-in one.
-const model = () => localStorage.getItem("portik-ask-model") || undefined;
+// Versions that kept OpenCode's model in this browser store only: Rust reads the settings file.
+const oldModel = localStorage.getItem("portik-ask-model");
+if (oldModel) invoke<Record<string, unknown>>("load_settings").then((s) => { if (s["portik-ask-model"] === undefined) return invoke("save_setting", { key: "portik-ask-model", value: oldModel }); }).catch(() => { });
+
+/** The conversation as it is sent: questions that got no answer are left out. */
+const told = () => history.flatMap((t, i) => (t.failed || history[i + 1]?.failed ? [] : [{ me: t.role === "me", text: t.prompt ?? t.text }]));
+
+// Failures from Rust are Turkish, and the panel's text is not translated because the rest of it is the user's.
+const say = (e: unknown) => (uiLanguage() === "tr" ? String(e) : english(String(e)));
+const SETUP = "Ayarlar › Sor ve çeviri";
+const needsSetup = (text?: string) => !!text && (text.includes(SETUP) || text.includes(english(SETUP)));
+const openSetup = async () => {
+  // A Settings window that is only now being created misses the event.
+  localStorage.setItem("settings-goto", "ask");
+  await invoke("open_settings_window").catch(() => { });
+  await emit("settings-navigate", "ask");
+};
 let fromLang = "auto";
 let toLang = "auto";
 // The last typed translation, so opening the panel again does not send the text again.
 let translated: { key: string; text: string } | null = null;
+// Another service or model may say it differently.
+listen<{ key?: string }>("settings-changed", (e) => { if (/^portik-(ask|translate)-/.test(e.payload?.key ?? "")) translated = null; }).catch(() => { });
 const LIMIT = 800;
 
 const copy = (text: string) => invoke("copy_to_clipboard", { text }).catch(() => { });
@@ -107,10 +128,10 @@ export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: 
     const mine = ++asked.current;
     if (fromScreen.current) return;
     if (!source.trim()) { setAnswer({}); return; }
-    const key = JSON.stringify([source, from, to, model()]);
+    const key = JSON.stringify([source, from, to]);
     if (translated?.key === key) { setAnswer({ text: translated.text }); return; }
     const wait = setTimeout(async () => {
-      const next = await invoke<string>("translate_to", { text: source, from, to, model: model() }).then((t) => { translated = { key, text: t }; return { text: t }; }, (e) => ({ error: String(e) }));
+      const next = await invoke<string>("translate_to", { text: source, from, to }).then((t) => { translated = { key, text: t }; return { text: t }; }, (e) => ({ error: say(e) }));
       if (asked.current === mine) setAnswer(next);
     }, 600);
     return () => clearTimeout(wait);
@@ -121,12 +142,12 @@ export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: 
     if (!question || busy) return;
     setDraft("");
     const prompt = context ? `The user selected this text:\n"""\n${context}\n"""\n\n${question}` : question;
-    add({ role: "me", text: context ? `«${context.slice(0, 60).replace(/\s+/g, " ")}${context.length > 60 ? "…" : ""}»  ${question}` : question });
+    add({ role: "me", text: context ? `«${context.slice(0, 60).replace(/\s+/g, " ")}${context.length > 60 ? "…" : ""}»  ${question}` : question, prompt });
     setBusy(true);
     const mine = chat;
-    const next = await invoke<{ text: string; session: string }>("ask_opencode", { prompt, session, model: model() }).then(
+    const next = await invoke<{ text: string; session: string }>("ask", { turns: told(), session }).then(
       (a) => { if (chat === mine) session = a.session; return { role: "it", text: a.text } as Turn; },
-      (e) => ({ role: "it", text: String(e), failed: true }) as Turn,
+      (e) => ({ role: "it", text: say(e), failed: true }) as Turn,
     );
     if (chat === mine) add(next);
     setBusy(false);
@@ -162,6 +183,7 @@ export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: 
           </div>
           <div className="ap-box" data-user-text>
             <div className={`ap-result${answer.text ? "" : " ap-quiet"}`}>{answer.text ?? answer.error ?? (source.trim() ? "Çevriliyor…" : "")}</div>
+            {needsSetup(answer.error) && <button className="ap-setup" onClick={openSetup}>{say("Ayarları aç")}</button>}
             <button className="ap-copy" disabled={!answer.text} onClick={() => answer.text && copy(answer.text)}>Kopyala</button>
           </div>
         </div>
@@ -183,7 +205,7 @@ export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: 
       {room !== "chat" && <div className="ap-hint ap-start">Enter sorar · Shift+Enter yeni satır · Esc kapat</div>}
       <div className="ap-body" data-user-text>
         {turns.map((t, i) => (
-          <div key={i} className={`ap-turn ${t.role}${t.failed ? " failed" : ""}`} onDoubleClick={() => t.role === "it" && copy(t.text)}>{t.text}</div>
+          <div key={i} className={`ap-turn ${t.role}${t.failed ? " failed" : ""}`} onDoubleClick={() => t.role === "it" && copy(t.text)}>{t.text}{t.failed && needsSetup(t.text) && <button className="ap-setup" onClick={openSetup}>{say("Ayarları aç")}</button>}</div>
         ))}
         {busy && <div className="ap-turn it ap-quiet">Düşünüyor…</div>}
         <div ref={end} />
