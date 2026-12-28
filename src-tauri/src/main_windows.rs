@@ -110,6 +110,13 @@ fn main() {
             crate::clipboard::clip_current,
             crate::clipboard::snippet_paste,
             crate::qr::qr_show,
+            crate::phone::phone_start,
+            crate::phone::phone_state,
+            crate::phone::phone_stop,
+            crate::phone::phone_answer,
+            crate::phone::phone_send_files,
+            crate::phone::phone_send_text,
+            crate::phone::phone_take_back,
             crate::record::record_start,
             crate::record::record_stop,
             crate::record::record_status,
@@ -126,9 +133,13 @@ fn main() {
             crate::translate::translate_to,
             crate::translate::notch_fill,
             crate::translate::translate_lines,
-            crate::ask::ask_models,
+            crate::ask::ai_models,
+            crate::ask::ai_status,
+            crate::ask::ai_connect,
+            crate::ask::ai_forget,
+            crate::cloudflare::cloudflare_setup,
             crate::translate::notch_ask,
-            crate::ask::ask_opencode,
+            crate::ask::ask,
             open_calendar_window,
             open_tray_window,
             open_tray_at_cursor,
@@ -292,6 +303,7 @@ fn main() {
             crate::clipboard::copy_to_clipboard,
             crate::clipboard::clip_list,
             crate::clipboard::clip_thumb,
+            crate::clipboard::clip_newest_picture,
             crate::clipboard::clip_paste,
             crate::clipboard::clip_paste_text,
             crate::clipboard::clip_text,
@@ -403,6 +415,7 @@ fn main() {
         .setup(|app| {
             startup::mark("setup started");
             crate::utils::init_settings_cache(app.handle());
+            crate::game_boost::restore(app.handle());
             hotkeys::start(app.handle().clone());
             init_taskbar_marker(app.handle());
             // Crash-recovery: if a previous session was force-killed while the native
@@ -600,12 +613,12 @@ fn main() {
         })
         .build(context())
         .expect("error while building tauri application");
-    app.run(|_, event| {
+    app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
             crate::diagnostics::clean_exit("event loop ended");
             set_taskbar_visibility(true, true);
             NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
-
+            crate::game_boost::restore(app);
         }
     });
 }
@@ -619,14 +632,16 @@ fn context() -> tauri::Context<tauri::Wry> {
     context
 }
 
-/// Commands that start programs, end them or delete things. The windows that only show something (screen
+/// Commands that start programs, end them, delete things or change where keys and texts go. The windows that only show something (screen
 /// capture, pins, translation, calendar, usage) never need them, so a script that got into one cannot.
 fn refused(window: &str, command: &str) -> bool {
     let shows_only = matches!(window, "shot" | "translate" | "calendar" | "claude-usage" | "rec") || window.starts_with("pin-");
     shows_only
         && matches!(
             command,
+            "phone_start" | "phone_answer" | "phone_send_files" |
             "open_app" | "launch_new_instance" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
+                | "ai_connect" | "ai_forget" | "cloudflare_setup"
         )
 }
 
@@ -648,6 +663,7 @@ mod guard_tests {
     fn viewers_cannot_start_programs_but_the_dock_can() {
         assert!(super::refused("pin-3", "open_app"));
         assert!(super::refused("shot", "end_task"));
+        assert!(super::refused("translate", "ai_connect"));
         assert!(!super::refused("dock", "open_app"));
         assert!(!super::refused("translate", "clip_paste_text"));
     }

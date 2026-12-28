@@ -75,7 +75,9 @@ Other pages: **Summary**, **Shelf** and **Notifications**; all described below.
 </tr>
 </table>
 
-- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, night light, battery saver, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices: their battery shows, a click connects headphones or a speaker, **Disconnect** lets go. Mice, keyboards and the like connect by themselves, and not every device reports its battery. Clicking the **Volume** label opens the output device and a slider per app.
+- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, night light, battery saver, phone, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices: their battery shows, a click connects headphones or a speaker, **Disconnect** lets go. Mice, keyboards and the like connect by themselves, and not every device reports its battery. Clicking the **Volume** label opens the output device and a slider per app.
+- **Send to phone:** the phone button in the Control Center opens a QR code. Scan it with the phone's camera and, if both screens show the same number, allow it on the computer; files and text then go both ways. The phone needs no app, but both must be on the same network. Files that arrive go to Downloads, text to the clipboard. Nothing is uploaded to the internet; the transfer is not encrypted, so don't send private files on a shared Wi-Fi.
+- **Phone remote:** the Remote tab of the same page controls songs, volume, brightness and presentation slides. The slide buttons send Page Up, Page Down and Esc to the window in front.
 - **Right-click menu:** right click the notch for settings, the calendar, the notch mode, restart and quit.
 - **Summary:** time, weather, battery, the next event within 48 hours and a **quick note** you can type straight away.
 - **System:** CPU, graphics card, RAM and network with small graphs. NVIDIA cards also show temperature and video memory.
@@ -173,7 +175,7 @@ Drag an area, resize it by its edges, mark it up, copy or save. `Enter` without 
 
 - Pen, line, arrow, box, highlighter, text, numbered steps, blur; 6 colours, 3 widths.
 - **Numbering:** selects the whole screen and starts numbering; step shape, colour and size are adjustable, the toolbar can be moved.
-- **Copy text** (OCR) and **read QR code**.
+- **Copy text** (OCR) and **read QR code**. **Ask about this picture** adds the selected area to Ask in the notch.
 - **Pin to screen:** the piece floats above everything; `Ctrl` + `C` copies it, double click or `Esc` closes it.
 - **Get link:** uploads to your own domain (1 day, 7 days or until deleted). To delete, paste the link into quick search.
 - `Enter` or a double click copies, `Ctrl` + `S` saves into `Pictures\Screenshots`, `Ctrl` + `Z` undoes, `Esc` closes.
@@ -223,7 +225,7 @@ Country data: [IP Geolocation by DB-IP](https://db-ip.com), CC BY 4.0.
 | From clipboard | `Ctrl` + `K` → Translate |
 | Lyrics | Translated line by line on the music page |
 
-Translating from the screen, the selection and the clipboard runs on your own Cloudflare Worker and needs the [sharing setup](#set-up-sharing-optional); it says so when that is missing. Typed text and lyrics fall back to the OpenCode model.
+You choose who translates in **Settings › Ask & translate**: the AI under [Ask](#ask), DeepL, another service, or your own Cloudflare server. The server only does Turkish and English; the AI under Ask does the other languages, and typed text and lyrics when the server does not answer.
 
 <img src="docs/screenshots/translate.png" width="420" alt="Translation window" />
 
@@ -231,9 +233,16 @@ Translating from the screen, the selection and the clipboard runs on your own Cl
 
 `Alt` + `Shift` + `A`: ask anything in the notch. Text you selected first is added to the question, and the clipboard button beside the box adds what you copied last. Follow-up questions continue the conversation, which stays when the notch closes and is gone when Portik quits. A double click on an answer copies it, the bin clears the conversation.
 
-- Answers come from **your own [OpenCode](https://opencode.ai)** setup, so Portik holds no key. Pick the model in Settings; a fallback is tried if it does not answer.
-- Read only: it runs in "plan" mode in an empty folder and cannot change your files.
-- With [Argus](https://github.com/Ray-lea/Argus) installed (and AI access enabled there) questions like "why is my PC slow" are answered from live process and history data.
+- **Pictures:** `Ctrl+V` or the clipboard button adds the picture you copied to the question, and the speech bubble in the screenshot tool sends the selected area to Ask. Up to 4 pictures in a conversation. Pictures are made smaller and go to the AI service you chose. Not every model sees pictures; Ask tells you when the chosen one may not.
+- The AI you choose in **Settings › Ask & translate** answers. The page shows step by step where to get the key.
+  - Free to start: Gemini, Groq, Mistral, NVIDIA
+  - With credit you add: OpenRouter, ChatGPT (OpenAI), Claude, DeepSeek, Kimi (Moonshot AI), MiniMax, GLM (Z.ai)
+  - On your computer: Ollama, LM Studio, [OpenCode](https://opencode.ai)
+  - Any other service that speaks OpenAI's format, by its address
+- An API key is separate from subscriptions such as ChatGPT Plus or Claude Pro, and the service charges for its use. Some have a free allowance; Ollama and LM Studio are free and need no key.
+- The key stays in Windows' credential store and is sent only to its own service; it is not in the settings backup or the diagnostics.
+- It cannot see or change your files. OpenCode too runs read only ("plan" mode), in an empty folder.
+- With OpenCode chosen and [Argus](https://github.com/Ray-lea/Argus) installed (and AI access enabled there) questions like "why is my PC slow" are answered from live process and history data.
 
 ## Toolbox
 
@@ -338,6 +347,7 @@ Turn it on in **Settings › Notch › AI agents**. Portik adds its hooks to `~/
 - **Scale:** 80% to 130%; rounded top screen corners.
 - **Language:** English, Turkish, German, Spanish, French, Polish, Chinese, Arabic. Screens added in Portik, such as the clipboard, downloads and toolbox, are in Turkish or English only.
 - **Game mode** (off by default): while a full-screen app is in front, the notch and dock are hidden and listening to the keyboard and mouse stops.
+- **Game boost** (off by default): while a full-screen game is in front it gets the processor before other programs and Windows notifications are silenced; both go back when you leave the game. Notifications that arrive during the game may not show up later either. The game's files and memory are not touched. In games with an anti-cheat (EasyAntiCheat, BattlEye, Vanguard, FACEIT) only the notifications are silenced. The gain depends on the computer; on a strong one you may not see a difference.
 - **Memory saver:** hands back unused memory. The maximum option saves about 140 MB more by not using the graphics card and needs a restart.
 - **General:** launch at login, 24-hour time, first day of the week, low battery limit, Legacy Mode for the old look.
 - **Backup:** export / import settings and snippets, reset, uninstall.
@@ -387,7 +397,9 @@ bun scripts/clip-actions.check.ts
 
 ### Set up sharing (optional)
 
-"Get link", file sharing and fast translation use your own Cloudflare account. Your domain's DNS must be on Cloudflare and R2 enabled once in the dashboard:
+"Get link" and file sharing use your own Cloudflare account. **Settings › Ask & translate › Start the setup** takes you through it: opening an account, turning on R2 storage (it asks for a card; free up to 10 GB a month) and making a token with the permissions filled in. Portik sets up the rest and gives you a free `workers.dev` address, so no domain is needed.
+
+To use your own domain (its DNS must be on Cloudflare), run the script in the source folder instead:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\share\setup.ps1
@@ -400,9 +412,9 @@ The script signs in to Cloudflare, creates the bucket and the [Worker](share/wor
 Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes online:
 
 - **Song recognition:** a fingerprint of the sound goes to Shazam (not the sound).
-- **Ask:** your question and any attached text go to the model provider chosen in OpenCode.
+- **Ask:** your question, any attached text and pictures and that conversation go to the AI service you chose in Settings.
 - **Lyrics:** the song's title and artist go to [LRCLIB](https://lrclib.net).
-- **Translation:** the text goes to your own Worker or the chosen model (no image).
+- **Translation:** the text goes to the service you chose for translation or your own Worker (no image).
 - **Get link:** the chosen image or file is uploaded to your server; anyone with the link can see it.
 - **Downloads:** to the sites you download from; VirusTotal only gets the file hash.
 - **Claude usage:** its widget and window read the Claude Code login token on this computer (`~/.claude/.credentials.json`) and send it only to Anthropic (`api.anthropic.com`) to ask for your limits. The token is not stored.
@@ -417,7 +429,7 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 
 - **Does not start:** antivirus (e.g. Norton) may have quarantined the exe; restore it and exclude `%LOCALAPPDATA%\Programs\Portik`.
 - **Log:** `%APPDATA%\com.admayz.portik\logs\portik.log` or **Settings › Diagnostics**.
-- **Ask does not answer:** check that OpenCode is installed and signed in.
+- **Ask does not answer:** an AI has to be chosen in **Settings › Ask & translate** and its key saved. With OpenCode, check that it is installed and signed in.
 
 ## License and credits
 

@@ -50,7 +50,7 @@ Edit `settings.json` with any text editor while Portik is running. Changes are a
 | `portik-dock-drives` | JSON array, e.g. `["C","D"]` | `[]` | Drive letters to show as dock buttons that open the drive in Explorer. Hidden in Legacy Mode. |
 | `portik-dock-names` | JSON object of `{"<app id>": "<name>"}` | `{}` | Custom names for pinned dock apps, set with Rename in the app's right-click menu. Only changes the name shown in the tooltip; an empty or unchanged name removes the entry. |
 | `portik-dock-hidden-apps` | JSON array of `{"id","name"}` | `[]` | Running apps hidden from the dock with Hide from Dock in the right-click menu. Restore them in Settings > Dock. |
-| `portik-dock-icon-only` | `"true"` / `"false"` | `"true"` | Minimal icon-only style (no background/padding around icons). |
+| `portik-dock-icons-bare` | `"true"` / `"false"` | `"true"` | Minimal icon-only style (no background/padding around icons). |
 | `portik-start-icon` | `"default"` / `"windows"` / `custom:<data URI>` | `"windows"` | Start button icon in the dock: the Portik logo, the Windows logo, or an uploaded image (`custom:` followed by its data URI). |
 | `portik-dock-adaptive` | `"true"` / `"false"` | `"false"` | Fixed dock only. Stretch the dock to full width like a traditional taskbar while a window is maximized, and contract back when it's restored. |
 | `portik-dock-float-gap` | `"8"` / `"16"` / `"28"` | `"16"` | Space in pixels between the dock and the bottom edge of the screen. The dock always floats: `"0"`, which used to join it to the edge, now counts as `"16"`. |
@@ -80,7 +80,7 @@ Edit `settings.json` with any text editor while Portik is running. Changes are a
 | `portik-panel-shelf-enabled` | `"true"` / `"false"` | `"true"` | Include the Shelf panel and accept files and text dropped on the notch. |
 | `portik-panel-order` | JSON string, e.g. `"[\"status\",\"music\"]"` | unset | Order of the notch panels when scrolling: `command-center`, `status`, `system`, `music`, `calendar`, `shelf`, `notifications`, `apps`. Missing panels are added at the end. Unset keeps the default order, where Music moves in front of Status while something plays. Set in Settings > Notch > Panel Order. |
 | `portik-auto-panels` | `"true"` / `"false"` | `"true"` | Bring the music page up when music starts and go back when it stops, as long as the notch shows Summary or the Control Center. No switch in Settings. |
-| `portik-cc-layout` | JSON string | unset | Which Control Center items show, and their order: `{"tiles":[...],"buttons":[...],"sliders":[...]}`. Tiles: `network`, `dock-mode`, `bluetooth`, `notch-mode`. Buttons: `dnd`, `night-light` (Windows), `battery-saver`, `tray`, `notifications`, `settings`, `restart`. Sliders: `volume`, `brightness`. An item that is not listed is hidden. A missing list shows all its items in the default order. Set in Settings > Notch > Control Center layout, by dragging items in, out and around like the status widgets. |
+| `portik-cc-layout` | JSON string | unset | Which Control Center items show, and their order: `{"tiles":[...],"buttons":[...],"sliders":[...]}`. Tiles: `network`, `dock-mode`, `bluetooth`, `notch-mode`. Buttons: `dnd`, `night-light` (Windows), `battery-saver`, `phone` (Windows), `tray`, `notifications`, `settings`, `restart`. Sliders: `volume`, `brightness`. An item that is not listed is hidden. A missing list shows all its items in the default order. Set in Settings > Notch > Control Center layout, by dragging items in, out and around like the status widgets. |
 
 ### Monitors
 
@@ -235,7 +235,11 @@ Example:
 | `portik-typed-hotkey` | shortcut string | `""` | Typed translation in the notch. Empty = `Alt+Shift+Y`. |
 | `portik-ask-hotkey` | shortcut string | `""` | Ask. Empty = `Alt+Shift+A`. |
 | `portik-downloads-hotkey` | shortcut string | `""` | Downloads. Empty = `Alt+Shift+I`. |
-| `portik-ask-model` | OpenCode model name | `"openrouter/deepseek/deepseek-v4.1-flash"` | Model for Ask, typed translation and lyrics. Set in Settings > Ask & translate. |
+| `portik-ask-provider` | `"opencode"` / `"openrouter"` / `"gemini"` / `"openai"` / `"claude"` / `"groq"` / `"mistral"` / `"nvidia"` / `"deepseek"` / `"moonshot"` / `"minimax"` / `"zai"` / `"ollama"` / `"lmstudio"` / `"custom"` | unset | Who answers in Ask. Unset = OpenCode where it is installed. Keys are not settings: they are in Windows' credential store. Set in Settings > Ask & translate, like the ones below. |
+| `portik-translate-provider` | the same, or `"ask"` / `"cloudflare"` / `"deepl"` | unset | Who translates. `"ask"` = the same as Ask. Unset = the Cloudflare server where it is set up, otherwise Ask. |
+| `portik-ask-model` | OpenCode model name | `"openrouter/deepseek/deepseek-v4.1-flash"` | OpenCode's model for Ask. |
+| `portik-ask-model-<provider>` | model name | the service's own default | Model for Ask with that service. |
+| `portik-translate-model-<provider>` | model name | a quick model of that service | Model for translation when that service is chosen for it. |
 | `portik-snippets` | JSON array of `{"name","text"}` | `[]` | Texts saved in quick search with `+name`. Kept when settings are reset. |
 | `portik-widget-style` | `"clear"` / `"blur"` / `"matte"` / `"liquid"` / `"solid"` | `"matte"` | Look of the desktop widgets. Set in the dock's widget panel. |
 | `portik-streams` | JSON string, e.g. `"[\"kick:name\",\"twitch:name\"]"` | unset | Channels checked once a minute; the notch shows a card when one goes live. No screen for it in Settings. |
@@ -256,6 +260,7 @@ Example:
 | `portik-tour-seen` | `"1"` | unset | Set once the first-run tour has been finished or skipped. Delete it to see the tour again, or use Settings > About > Replay Tour. |
 | `portik-legacy-mode` | `"true"` / `"false"` | `"false"` | Keep the classic notch and dock. Turns off features added after 1.4 (dock Task View, Recycle Bin and drive buttons, and later additions). Settings > General > Legacy Mode. |
 | `portik-game-mode` | `"true"` / `"false"` | `"false"` | While a full-screen app is in front, the notch and dock are hidden and the keyboard and mouse hooks are removed. |
+| `portik-game-boost` | `"true"` / `"false"` | `"false"` | While a full-screen game is in front, raise its priority one step, keep it off the power-saving cores and turn Windows' notification banners off. Everything is put back when the game leaves the screen or Portik closes. After a crash the next start turns the banners back on; the priority ends with the game. Games with a known anti-cheat only get the banners turned off. |
 | `portik-ram-saver` | `"true"` / `"false"` | `"false"` | Hand unused pages back to Windows a few seconds after you stop interacting, and re-trim while the app stays idle. The app is a WebView2 host, so most of its footprint is cache that Chromium would otherwise keep resident forever; this is what brings it from ~125 MB down to ~20 MB of private working set. Applied live, no restart. Settings > General > Memory Saver. |
 | `portik-ram-ultra` | `"true"` / `"false"` | `"false"` | Adds `--disable-gpu` to the WebView2 arguments, which removes the GPU process and about 140 MB of commit at the cost of software rasterising the blur effects. **Requires a restart** (WebView2 reads its arguments once at startup). Settings > General > Maximum Memory Saving. |
 

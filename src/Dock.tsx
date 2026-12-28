@@ -595,7 +595,7 @@ const Dock = memo(function Dock() {
   const [perMonitorApps, setPerMonitorApps] = useState(() => localStorage.getItem("portik-dock-per-monitor-apps") === "true");
   const [hiddenApps, setHiddenApps] = useState<HiddenApp[]>(() => parseHiddenApps(localStorage.getItem("portik-dock-hidden-apps")));
   const [menuItems, setMenuItems] = useState<string[]>(() => parseMenuItems(localStorage.getItem("portik-dock-menu-items")));
-  const [dockIconOnly, setDockIconOnly] = useState(() => localStorage.getItem("portik-dock-icon-only") === "true");
+  const [dockIconOnly, setDockIconOnly] = useState(() => localStorage.getItem("portik-dock-icons-bare") === "true");
   const [windowIndicator, setWindowIndicator] = useState(() => localStorage.getItem("portik-dock-indicator") ?? "bar");
   const [dockAdaptive, setDockAdaptive] = useState(() => localStorage.getItem("portik-dock-adaptive") === "true");
   const [floatGap, setFloatGap] = useState(() => dockGap(localStorage.getItem("portik-dock-float-gap")));
@@ -833,7 +833,7 @@ const Dock = memo(function Dock() {
       setHiddenApps(parseHiddenApps(getVal("portik-dock-hidden-apps", "[]")));
       setMenuItems(parseMenuItems(getVal("portik-dock-menu-items")));
 
-      const iconOnly = getVal("portik-dock-icon-only", "false");
+      const iconOnly = getVal("portik-dock-icons-bare", "true");
       setDockIconOnly(iconOnly === "true");
       setWindowIndicator(getVal("portik-dock-indicator", "bar") ?? "bar");
 
@@ -924,7 +924,7 @@ const Dock = memo(function Dock() {
       "portik-dock-drives": (v) => setDockDrives(parseDrives(v)),
       "portik-dock-hidden-apps": (v) => setHiddenApps(parseHiddenApps(v)),
       "portik-dock-menu-items": (v) => setMenuItems(parseMenuItems(v)),
-      "portik-dock-icon-only": setDockIconOnly,
+      "portik-dock-icons-bare": setDockIconOnly,
       "portik-dock-indicator": (v) => setWindowIndicator(String(v)),
       "portik-dock-adaptive": setDockAdaptive,
       "portik-dock-float-gap": (v) => setFloatGap(dockGap(v)),
@@ -2237,7 +2237,7 @@ const Dock = memo(function Dock() {
                 </>
               )}
 
-              {!legacyMode && <DockWeather open={statusAnchor?.kind === "weather"} rainSoon={!!forecast?.rainSoon} onOpen={(rect) => togglePop("weather", rect)} powerOpen={statusAnchor?.kind === "power"} onPower={(rect) => togglePop("power", rect)} />}
+              {legacyMode ? <div className="dock-left" /> : <DockWeather open={statusAnchor?.kind === "weather"} rainSoon={!!forecast?.rainSoon} onOpen={(rect) => togglePop("weather", rect)} powerOpen={statusAnchor?.kind === "power"} onPower={(rect) => togglePop("power", rect)} />}
 
               <DockStatus
                 status={dockStatus}

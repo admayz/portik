@@ -199,8 +199,8 @@ const afar = (m) => {
 
 const screen = document.querySelector("[data-screen]");
 if (screen) {
-  // It is drawn 1460 wide (480 on a phone) and scaled; as tall as its box asks.
-  const W = small ? 480 : 1460;
+  // It is drawn 1460 wide (480 on a phone) and scaled; as tall as its box asks. A large window gets more room, not a larger Portik.
+  const W = small ? 480 : Math.max(1460, Math.round(screen.clientWidth / 0.9));
   let H = small ? 680 : 790;
   const glass = document.createElement("div");
   glass.className = "glass";
@@ -315,7 +315,7 @@ if (screen) {
       [5200, say("Alt+Boşluk: ara, hesapla, uygulama aç", "Alt+Space: search, do sums, open apps"), () => { fold(); desk.open("search", undefined, slow("12*(3+1)")); }],
       [4300, say("Kopyaladığın her şey pano geçmişinde", "Everything you copied, in the clipboard history"), () => desk.open("clipboard")],
       [4300, say("Alt+Shift+S: ekran görüntüsü al ve düzenle", "Alt+Shift+S: take a screenshot and edit it"), () => desk.open("shot")],
-      ...(small ? [[4000, say("Uygulamaların dock'ta, bir dokunuş uzakta", "Your apps are in the dock, one tap away"), fold]] : [[4000, say("Dock'ta hava tahmini, masaüstleri ve uygulamaların", "Forecast, desktops and your apps in the dock"), () => { fold(); box.classList.add("aside"); setTimeout(() => { if (touring) tell(dock, { press: ".dock-weather" }); }, 300); }], [3600, say("Masaüstüne istediğin widget'ı koy", "Put the widgets you like on the desktop"), () => { box.classList.remove("aside"); tell(dock, { away: true }); put({ id: "tour", kind: "clock", page, w: 230, h: 200 }, 1180, 500); }]]),
+      ...(small ? [[4000, say("Uygulamaların dock'ta, bir dokunuş uzakta", "Your apps are in the dock, one tap away"), fold]] : [[4000, say("Dock'ta hava tahmini, masaüstleri ve uygulamaların", "Forecast, desktops and your apps in the dock"), () => { fold(); box.classList.add("aside"); setTimeout(() => { if (touring) tell(dock, { press: ".dock-weather" }); }, 300); }], [3600, say("Masaüstüne istediğin widget'ı koy", "Put the widgets you like on the desktop"), () => { box.classList.remove("aside"); tell(dock, { away: true }); put({ id: "tour", kind: "clock", page, w: 230, h: 200 }, W - 280, 500); }]]),
       [4500, say("Hepsi bu ekranda çalışıyor, şimdi sen dene.", "It all works on this screen. Your turn."), () => { hear({ unwidget: "tour" }); tell(notch, { page: "music" }); }],
     ];
     let timer = 0;
@@ -365,7 +365,7 @@ if (screen) {
     dock.className = "f-dock";
     if (small) return; // no room for widgets at first
     put({ id: "t", kind: "weather", page: 0, w: 320, h: 200 }, 40, 280);
-    put({ id: "todo", kind: "todo", page: 0, w: 230, h: 200 }, 1180, 280);
+    put({ id: "todo", kind: "todo", page: 0, w: 230, h: 200 }, W - 280, 280);
   };
   // The bar shows whole once the first screen, where the notch hangs, is behind.
   const bar = document.querySelector(".bar");

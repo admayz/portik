@@ -7,7 +7,7 @@ fn toast(app: &AppHandle, title: &str, body: &str, url: Option<&str>) {
 }
 
 /// Black squares on white with the quiet border phones need, as PNG.
-fn picture(text: &str) -> Option<Vec<u8>> {
+pub fn picture(text: &str) -> Option<Vec<u8>> {
     let code = qrcode::QrCode::new(text.as_bytes()).ok()?;
     let (n, cells) = (code.width(), code.to_colors());
     let scale = (360 / (n + 8)).max(3);

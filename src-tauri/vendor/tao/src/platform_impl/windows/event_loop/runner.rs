@@ -206,6 +206,10 @@ impl<T> EventLoopRunner<T> {
   }
 
   pub(crate) unsafe fn send_event(&self, event: Event<'_, T>) {
+    // Windows ending the session destroys the loop, but messages keep coming until the process is gone.
+    if self.runner_state.get() == RunnerState::Destroyed {
+      return;
+    }
     if let Event::RedrawRequested(_) = event {
       if self.runner_state.get() != RunnerState::HandlingRedrawEvents {
         // TODO: Consider removing log once https://github.com/rust-windowing/winit/pull/2767 gets adopted.
@@ -288,13 +292,17 @@ impl<T> EventLoopRunner<T> {
   /// Destroyed
   /// ```
   ///
-  /// Attempting to transition back to `Uninitialized` will result in a panic. Attempting to
-  /// transition *from* `Destroyed` will also reuslt in a panic. Transitioning to the current
-  /// state is a no-op. Even if the `new_runner_state` isn't the immediate next state in the
+  /// Attempting to transition back to `Uninitialized` will result in a panic. Transitioning
+  /// *from* `Destroyed` or to the current state is a no-op.
+  /// Even if the `new_runner_state` isn't the immediate next state in the
   /// runner state machine (e.g. `self.runner_state == HandlingMainEvents` and
   /// `new_runner_state == Idle`), the intermediate state transitions will still be executed.
   unsafe fn move_state_to(&self, new_runner_state: RunnerState) {
     use RunnerState::{Destroyed, HandlingMainEvents, HandlingRedrawEvents, Idle, Uninitialized};
+
+    if self.runner_state.get() == Destroyed {
+      return;
+    }
 
     match (
       self.runner_state.replace(new_runner_state),
@@ -368,7 +376,7 @@ impl<T> EventLoopRunner<T> {
         self.call_event_handler(Event::LoopDestroyed);
       }
 
-      (Destroyed, _) => panic!("cannot move state from Destroyed"),
+      (Destroyed, _) => unreachable!("returned above"),
     }
   }
 

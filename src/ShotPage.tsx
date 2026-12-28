@@ -9,7 +9,8 @@ import { Boundary } from "./components/Boundary";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Copy, Download, Droplets, FolderOpen, GripVertical, Highlighter, Languages, Link2, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, QrCode, ScanText, Square, SquareDashedMousePointer, Type, Undo2, Video, X } from "lucide-react";
+import { Copy, Download, Droplets, FolderOpen, GripVertical, Highlighter, Languages, Link2, MessageCircle, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, QrCode, ScanText, Square, SquareDashedMousePointer, Type, Undo2, Video, X } from "lucide-react";
+import { shrink } from "./picture";
 import "./ShotPage.css";
 
 type Tool = "move" | "pen" | "line" | "arrow" | "rect" | "mark" | "text" | "step" | "blur";
@@ -219,6 +220,14 @@ function Shot() {
     await invoke("shot_done", bytes, { headers: { to, x: String(Math.round(area.x)), y: String(Math.round(area.y)), days: String(days) } }).catch((e) => emit("notification-toast", { app: "Ekran görüntüsü", title: "Alınamadı", body: String(e), icon: null, aumid: "" }));
   }, [render, close]);
 
+  const askAbout = async () => {
+    const made = await render();
+    if (!made) return;
+    const text = await shrink(new Blob([made.bytes], { type: "image/png" }));
+    await invoke("notch_fill", { tab: "ask", kind: "picture", text }).catch(() => { });
+    close();
+  };
+
   const translate = async () => {
     const mine = ++asked.current;
     setLinking(false);
@@ -400,6 +409,7 @@ function Shot() {
           <i />
           <button title="Yazıyı kopyala" aria-label="Yazıyı kopyala" onClick={() => finish("text")}><ScanText size={16} /></button>
           <button title="QR kodu oku" aria-label="QR kodu oku" onClick={() => finish("qr")}><QrCode size={16} /></button>
+          <button title="Sor'da bu resmi sor" aria-label="Sor'da bu resmi sor" onClick={askAbout}><MessageCircle size={16} /></button>
           <button title="Bu alanı video kaydet (ses yok)" aria-label="Video kaydet" onClick={() => record(sel!)}><Video size={16} /></button>
           <button title="Ekrana iğnele" aria-label="Ekrana iğnele" onClick={() => finish("pin")}><Pin size={16} /></button>
           <button className={linking ? "on" : ""} title="Bağlantı al (internete yükler)" aria-label="Bağlantı al" onClick={() => setLinking((l) => !l)}><Link2 size={16} /></button>

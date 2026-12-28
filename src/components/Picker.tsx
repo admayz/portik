@@ -1,9 +1,10 @@
 /** A drop-down with a search box. Not a <select>: its popup is another window, which closes the notch. */
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import "./Picker.css";
 
-export type Choice = { value: string; label: string };
+/** `hint`: a few words beside the name. `group`: a heading above the first of its kind. */
+export type Choice = { value: string; label: string; hint?: string; group?: string };
 
 export function Picker({ value, choices, onChange, label, fixed }: { value: string; choices: Choice[]; onChange: (v: string) => void; label: string; fixed?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -16,7 +17,7 @@ export function Picker({ value, choices, onChange, label, fixed }: { value: stri
   const toggle = () => {
     if (!open && fixed && root.current) {
       const r = root.current.getBoundingClientRect();
-      const up = innerHeight - r.bottom < 260;
+      const up = innerHeight - r.bottom < 340;
       setAt({ position: "fixed", left: r.left, width: r.width, ...(up ? { bottom: innerHeight - r.top + 4 } : { top: r.bottom + 4 }) });
     }
     setOpen(!open);
@@ -45,10 +46,13 @@ export function Picker({ value, choices, onChange, label, fixed }: { value: stri
               if (e.key === "Enter" && found[0]) pick(found[0].value);
             }} />
           <div className="pk-list">
-            {found.map((c) => (
-              <button type="button" key={c.value} className={c.value === value ? "on" : ""} onClick={() => pick(c.value)}>
-                <span>{c.label}</span>{c.value === value && <Check size={13} />}
-              </button>
+            {found.map((c, i) => (
+              <Fragment key={c.value}>
+                {c.group && c.group !== found[i - 1]?.group && <h4>{c.group}</h4>}
+                <button type="button" className={c.value === value ? "on" : ""} onClick={() => pick(c.value)}>
+                  <span>{c.label}</span>{c.hint && <small>{c.hint}</small>}{c.value === value && <Check size={13} />}
+                </button>
+              </Fragment>
             ))}
             {!found.length && <p>Sonuç yok</p>}
           </div>

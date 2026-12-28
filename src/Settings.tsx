@@ -35,13 +35,13 @@ import "./Settings.css";
 const appWindow = getCurrentWebviewWindow();
 
 // Pages that other windows can open
-const GOTO: SettingsTab[] = ["calendar-sync", "whats-new"];
+const GOTO: SettingsTab[] = ["calendar-sync", "whats-new", "ask"];
 const gotoTab = (value: string | null) => GOTO.find((tab) => tab === value);
 
 const TABS: { id: SettingsTab; labelKey: string; icon: typeof Settings; color: string; desc: string; group?: string }[] = [
   { id: "tools", labelKey: "tabs.tools", icon: LayoutGrid, color: "#5b8cff", desc: "İndirme, ekran, çeviri ve diğer araçlar", group: "Portik" },
   { id: "guide", labelKey: "tabs.guide", icon: BookOpen, color: "#fb923c", desc: "Portik'in yapabildiği her şey, ayrıntısıyla" },
-  { id: "ask", labelKey: "tabs.ask", icon: MessageCircle, color: "#818cf8", desc: "Çentikteki soru ve çeviri modeli" },
+  { id: "ask", labelKey: "tabs.ask", icon: MessageCircle, color: "#818cf8", desc: "Yapay zekanı seç, anahtarını gir, paylaşımı kur" },
   { id: "shortcuts", labelKey: "tabs.shortcuts", icon: Keyboard, color: "#2dd4bf", desc: "Tıkla, yeni tuşlara bas" },
   { id: "general", labelKey: "tabs.general", icon: Settings, color: "#94a3b8", desc: "Başlangıç, dil, saat ve bellek", group: "Uygulama" },
   { id: "appearance", labelKey: "tabs.appearance", icon: Palette, color: "#f472b6", desc: "Tema, renk, saydamlık ve ölçek" },

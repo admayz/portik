@@ -6,6 +6,7 @@
 mod types;
 #[cfg(windows)]
 mod game_mode;
+#[cfg(windows)] mod game_boost;
 mod caldav;
 mod calendar_sync;
 mod local_calendar;
@@ -49,9 +50,14 @@ mod i18n;
 #[cfg(windows)] mod shot;
 #[cfg(windows)] mod share;
 #[cfg(windows)] mod translate;
+#[cfg(windows)] mod ai;
+#[cfg(windows)] mod deepl;
 #[cfg(windows)] mod ask;
+#[cfg(windows)] mod cloudflare;
 #[cfg(windows)] mod timers;
 #[cfg(windows)] mod qr;
+#[cfg(windows)] mod phone;
+#[cfg(windows)] mod phone_server;
 #[cfg(windows)] mod record;
 #[cfg(windows)] mod watchers;
 #[cfg(windows)] mod downloads;

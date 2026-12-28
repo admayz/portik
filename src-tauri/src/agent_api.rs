@@ -98,7 +98,7 @@ fn clean(text: Option<String>, limit: usize) -> Option<String> {
     (!cleaned.is_empty()).then_some(cleaned)
 }
 
-fn random_token() -> Option<String> {
+pub fn random_token() -> Option<String> {
     use windows::Win32::Security::Cryptography::{BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG};
     let mut bytes = [0u8; 24];
     unsafe { BCryptGenRandom(None, &mut bytes, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }.ok().ok()?;

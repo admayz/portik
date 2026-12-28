@@ -75,7 +75,9 @@ Diğer sayfalar: **Özet**, **Raf** ve **Bildirimler**; hepsi aşağıda.
 </tr>
 </table>
 
-- **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, gece ışığı, pil tasarrufu, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları: pilleri görünür, tıklayınca kulaklık ya da hoparlör bağlanır, **Bağlantıyı kes** ayırır. Fare ve klavye gibi cihazlar kendiliğinden bağlanır; her cihaz pilini bildirmez. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
+- **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, gece ışığı, pil tasarrufu, telefon, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları: pilleri görünür, tıklayınca kulaklık ya da hoparlör bağlanır, **Bağlantıyı kes** ayırır. Fare ve klavye gibi cihazlar kendiliğinden bağlanır; her cihaz pilini bildirmez. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
+- **Telefona aktar:** Denetim Merkezi'ndeki telefon düğmesi bir QR kod açar. Telefonun kamerasıyla okutun, iki ekrandaki sayı aynıysa bilgisayardan izin verin; iki yöne de dosya ve yazı gider. Telefonda uygulama gerekmez, ikisi aynı ağda olmalı. Gelen dosyalar İndirilenler'e, yazılar panoya gider. İnternete bir şey yüklenmez; aktarım şifresizdir, ortak Wi-Fi'de gizli dosya göndermeyin.
+- **Telefon kumandası:** aynı sayfanın Kumanda sekmesi şarkıyı, sesi, parlaklığı ve sunum slaytlarını yönetir. Slayt düğmeleri öndeki pencereye Page Up, Page Down ve Esc gönderir.
 - **Sağ tık menüsü:** çentiğe sağ tıklayınca ayarlar, takvim, çentik modu, yeniden başlatma ve çıkış.
 - **Özet:** saat, hava durumu, pil, 48 saat içindeki sıradaki etkinlik ve hemen yazılabilen bir **hızlı not**.
 - **Sistem:** CPU, ekran kartı, RAM ve ağ, küçük grafikleriyle. NVIDIA kartlarda sıcaklık ve ekran belleği de görünür.
@@ -173,7 +175,7 @@ Alanı sürükleyin, kenarlarından boyutlandırın, işaretleyin, kopyalayın y
 
 - Kalem, çizgi, ok, kutu, vurgulayıcı, yazı, numaralı adım, bulanıklaştırma; 6 renk, 3 kalınlık.
 - **Numara:** ekranın tamamını seçip numaralandırmaya başlar. Adımın şekli (daire, kare, baklava, iğne), rengi, boyutu ayarlanır. Araç çubuğu taşınabilir.
-- **Yazıyı kopyala** (OCR) ve **QR kodu oku**.
+- **Yazıyı kopyala** (OCR) ve **QR kodu oku**. **Sor'da bu resmi sor:** seçilen alan çentikteki Sor'a eklenir.
 - **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur; `Ctrl` + `C` kopyalar, çift tıkla ya da `Esc` ile kapanır.
 - **Bağlantı al:** görüntüyü kendi alan adınıza yükler (1 gün, 7 gün ya da silene kadar). Silmek için bağlantıyı hızlı aramaya yapıştırın.
 - `Enter` ya da çift tık kopyalar, `Ctrl` + `S` `Resimler\Screenshots` içine kaydeder, `Ctrl` + `Z` geri alır, `Esc` kapatır.
@@ -223,7 +225,7 @@ Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anef
 | Panodan | Kayıtta `Ctrl` + `K` → Çevir |
 | Şarkı sözü | Müzik sayfasındaki sözler satır satır çevrilir |
 
-Ekrandan, seçili yazıdan ve panodan çeviri kendi Cloudflare Worker'ınızla çalışır ve [paylaşım kurulumunu](#paylaşımı-kurma-isteğe-bağlı) ister; kurulmadıysa bunu söyler. Yazarak çeviri ve şarkı sözleri Worker yoksa OpenCode'daki modele sorulur.
+Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'daki yapay zeka, DeepL, başka bir sağlayıcı ya da kendi Cloudflare sunucunuz. Sunucu yalnız Türkçe ve İngilizce çevirir; diğer dilleri, cevap vermezse yazarak çeviriyi ve şarkı sözlerini de Sor'daki yapay zeka çevirir.
 
 <img src="docs/screenshots/translate.png" width="420" alt="Çeviri penceresi" />
 
@@ -231,9 +233,16 @@ Ekrandan, seçili yazıdan ve panodan çeviri kendi Cloudflare Worker'ınızla �
 
 `Alt` + `Shift` + `A`: çentikte bir şey sorun. Önceden seçtiğiniz yazı soruya eklenir; kutunun yanındaki pano düğmesi son kopyalananı ekler. Ardından sorulanlar konuşmayı sürdürür. Konuşma çentik kapansa da durur, Portik kapanınca silinir. Cevaba çift tık kopyalar, çöp kutusu konuşmayı temizler.
 
-- Cevabı sizin **[OpenCode](https://opencode.ai)** kurulumunuz verir; Portik içinde anahtar durmaz. Model ayarlardan seçilir, cevap vermezse yedek model denenir.
-- Yalnız okur: boş bir klasörde "plan" kipinde çalışır, dosyalarınızı değiştiremez.
-- [Argus](https://github.com/Ray-lea/Argus) kuruluysa (ve Argus'ta AI erişimi açıksa) "bilgisayarım neden yavaş" gibi soruları canlı süreç ve geçmiş verisine bakarak yanıtlar.
+- **Resim:** `Ctrl+V` ya da pano düğmesi kopyaladığınız resmi soruya ekler; ekran görüntüsü aracındaki konuşma balonu seçtiğiniz alanı Sor'a gönderir. Bir konuşmada en çok 4 resim. Resimler küçültülüp seçtiğiniz yapay zeka hizmetine gider. Her model resim görmez; görmeyen bir model seçiliyse Sor bunu söyler.
+- Cevabı, **Ayarlar › Sor ve çeviri**'de seçtiğiniz yapay zeka verir. Sayfa anahtarı nereden alacağınızı adım adım gösterir.
+  - Ücretsiz başlanabilenler: Gemini, Groq, Mistral, NVIDIA
+  - Bakiye yüklenenler: OpenRouter, ChatGPT (OpenAI), Claude, DeepSeek, Kimi (Moonshot AI), MiniMax, GLM (Z.ai)
+  - Bilgisayarınızda çalışanlar: Ollama, LM Studio, [OpenCode](https://opencode.ai)
+  - OpenAI biçimini konuşan başka bir hizmet, adresiyle
+- API anahtarı, ChatGPT Plus ya da Claude Pro gibi aboneliklerden ayrıdır; kullanım ücretini sağlayıcı alır. Bazılarının ücretsiz sınırı vardır; Ollama ve LM Studio ücretsizdir, anahtar istemez.
+- Anahtar Windows'un kimlik kasasında durur, yalnız kendi hizmetine gönderilir; ayar yedeğine ve tanılamaya girmez.
+- Dosyalarınızı göremez ve değiştiremez. OpenCode da boş bir klasörde, yalnız okuma ("plan") kipinde çalışır.
+- OpenCode seçiliyse ve [Argus](https://github.com/Ray-lea/Argus) kuruluysa (ve Argus'ta AI erişimi açıksa) "bilgisayarım neden yavaş" gibi soruları canlı süreç ve geçmiş verisine bakarak yanıtlar.
 
 ## Araç kutusu
 
@@ -338,6 +347,7 @@ Açmak için **Ayarlar › Çentik › Yapay zeka ajanları**. Portik kancaları
 - **Ölçek:** %80 ile %130 arası; ekranın üst köşelerini yuvarlatma.
 - **Dil:** Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, Lehçe, Çince, Arapça. Pano, indirmeler, araç kutusu gibi Portik'e eklenen ekranlar Türkçe dışında İngilizce görünür.
 - **Oyun modu** (varsayılan kapalı): tam ekran bir uygulama öndeyken çentik ve dock gizlenir, klavye ve fare dinleme durur.
+- **Oyunu hızlandır** (varsayılan kapalı): tam ekran bir oyun öndeyken ona diğer programlardan önce işlemci verilir ve Windows bildirimleri susturulur; oyundan çıkınca ikisi de geri alınır. Oyun sırasında gelen bildirimler sonradan da görünmeyebilir. Oyunun dosyalarına ve belleğine dokunulmaz. Hile koruması (EasyAntiCheat, BattlEye, Vanguard, FACEIT) olan oyunlarda yalnız bildirimler susar. Kazanç bilgisayara göre değişir; güçlü bir bilgisayarda fark görmeyebilirsiniz.
 - **Bellek tasarrufu:** kullanılmayan belleği geri verir. Maksimum seçeneği ekran kartını kullanmayarak yaklaşık 140 MB daha kazandırır, yeniden başlatma ister.
 - **Genel:** açılışta başlatma, 24 saat biçimi, haftanın ilk günü, düşük pil sınırı, eski görünüm için Klasik Mod.
 - **Yedek:** ayarları ve hazır metinleri dışa / içe aktarma, sıfırlama, kaldırma.
@@ -387,7 +397,9 @@ bun scripts/clip-actions.check.ts
 
 ### Paylaşımı kurma (isteğe bağlı)
 
-"Bağlantı al", dosya paylaşma ve hızlı çeviri kendi Cloudflare hesabınızı kullanır. Alan adının DNS'i Cloudflare'de olmalı ve panelde R2 bir kez etkinleştirilmeli:
+"Bağlantı al" ve dosya paylaşma kendi Cloudflare hesabınızı kullanır. **Ayarlar › Sor ve çeviri › Kurulumu başlat** sizi adım adım götürür: hesap açma, R2 depolamayı etkinleştirme (kart ister, ayda 10 GB'a kadar ücretsizdir), izinleri hazır gelen bir anahtar oluşturma. Gerisini Portik kurar ve ücretsiz bir `workers.dev` adresi verir; alan adı gerekmez.
+
+Kendi alan adınızı kullanmak isterseniz (DNS'i Cloudflare'de olmalı) kaynak klasöründeki betiği çalıştırın:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\share\setup.ps1
@@ -400,9 +412,9 @@ Betik Cloudflare'e giriş ister, depoyu ve [Worker](share/worker.js)'ı kurar, a
 Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda durur. İnternete çıkan özellikler:
 
 - **Şarkı tanıma:** sesin parmak izi Shazam'a gider (sesin kendisi değil).
-- **Sor:** sorunuz ve eklediğiniz yazı, OpenCode'da seçili model sağlayıcısına gider.
+- **Sor:** sorunuz, eklediğiniz yazı ve resimler ve o konuşma, ayarlarda seçtiğiniz yapay zeka hizmetine gider.
 - **Şarkı sözü:** şarkının adı ve sanatçısı [LRCLIB](https://lrclib.net)'e gider.
-- **Çeviri:** çevirdiğiniz yazı kendi Worker'ınıza ya da seçili modele gider (görüntü gitmez).
+- **Çeviri:** çevirdiğiniz yazı çeviri için seçtiğiniz hizmete ya da kendi Worker'ınıza gider (görüntü gitmez).
 - **Bağlantı al:** seçtiğiniz görüntü ya da dosya kendi sunucunuza yüklenir; bağlantıyı bilen görebilir.
 - **İndirmeler:** indirdiğiniz sitelere; VirusTotal'a yalnız dosya kodu.
 - **Claude kullanımı:** widget'ı ve penceresi, bu bilgisayardaki Claude Code oturum anahtarını (`~/.claude/.credentials.json`) okur ve limitleri sormak için yalnız Anthropic'e (`api.anthropic.com`) gönderir. Anahtar saklanmaz.
@@ -417,7 +429,7 @@ Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda duru
 
 - **Açılmıyor:** antivirüs (ör. Norton) exe'yi karantinaya almış olabilir; geri yükleyip `%LOCALAPPDATA%\Programs\Portik` klasörünü istisnaya ekleyin.
 - **Günlük:** `%APPDATA%\com.admayz.portik\logs\portik.log` ya da **Ayarlar › Tanılama**.
-- **Sor cevap vermiyor:** OpenCode'un kurulu ve giriş yapılmış olduğunu denetleyin.
+- **Sor cevap vermiyor:** **Ayarlar › Sor ve çeviri**'de bir yapay zeka seçili ve anahtarı kayıtlı olmalı. OpenCode seçiliyse kurulu ve giriş yapılmış olmalı.
 
 ## Lisans ve teşekkür
 

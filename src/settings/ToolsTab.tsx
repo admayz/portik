@@ -21,7 +21,7 @@ export const TOOLS: Tool[] = [
   { name: "Renk seçici", desc: "Ekrandan renk kodu al", key: "portik-color-hotkey", keys: "Alt+Shift+C", icon: Pipette, color: "#f472b6", run: () => shot("color") },
   { name: "Ekrandan çeviri", desc: "Yazıyı seç, çevir", key: "portik-translate-hotkey", keys: "Alt+Shift+T", icon: Languages, color: "#fbbf24", run: () => shot("translate") },
   { name: "Yazarak çeviri", desc: "Yaz, anında çevrilsin", key: "portik-typed-hotkey", keys: "Alt+Shift+Y", icon: Languages, color: "#fb923c", run: () => invoke("notch_ask", { tab: "translate" }) },
-  { name: "Sor", desc: "OpenCode ile konuş", key: "portik-ask-hotkey", keys: "Alt+Shift+A", icon: MessageCircle, color: "#818cf8", run: () => invoke("notch_ask", { tab: "ask" }) },
+  { name: "Sor", desc: "Seçtiğin yapay zekaya sor", key: "portik-ask-hotkey", keys: "Alt+Shift+A", icon: MessageCircle, color: "#818cf8", run: () => invoke("notch_ask", { tab: "ask" }) },
   { name: "Sistem asistanı", desc: "Kullanım, bellek, paylaşımlar", icon: Activity, color: "#22d3ee", run: () => invoke("open_assistant_window") },
   { name: "Araç kutusu", desc: "JSON, portlar, pencere düzeni", icon: Wrench, color: "#94a3b8", run: () => invoke("open_devtools_window") },
   { name: "Hızlı arama", desc: "Uygulama, hesap, birim ara", key: "portik-search-hotkey", keys: "Alt+Space", icon: Search, color: "#38bdf8" },

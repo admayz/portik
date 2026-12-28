@@ -1173,7 +1173,30 @@ body {
 
 .dock.dock-wide .dock-reorder-container {
   position: static;
+  flex: 1;
+  min-width: 0;
   gap: 6px;
+}
+
+/* The two ends share the free room equally, so the apps stay centered. When it runs out they keep their own width
+   instead of sliding under the apps, and the bar grows. */
+.dock.dock-wide .dock-left,
+.dock.dock-wide .dock-status {
+  flex: 1 1 0;
+}
+
+@media (max-width: 1300px) {
+  .dock.dock-wide .dock-left {
+    min-width: 0;
+  }
+}
+
+.dock-left > :not(.dock-weather) {
+  flex-shrink: 0;
+}
+
+.dock.dock-wide .dock-reorder-container > :not(.dock-left, .dock-status) {
+  flex-shrink: 0;
 }
 
 .dock.dock-wide .dock-reorder-group {
@@ -1187,6 +1210,14 @@ body {
   background: transparent;
   box-shadow: none;
   transition: background 0.18s ease;
+}
+
+.dock.dock-wide:not(.dock-icon-only) .dock-icon {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.light-mode .dock.dock-wide:not(.dock-icon-only) .dock-icon {
+  background: rgba(0, 0, 0, 0.05);
 }
 
 .dock.dock-wide .dock-icon-wrapper:hover .dock-icon {
@@ -1299,12 +1330,10 @@ body {
 }
 
 .dock-status {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  margin: 0 -2px 0 10px;
   gap: 2px;
   color: var(--portik-text, #fff);
 }
@@ -1609,10 +1638,8 @@ body {
 
 /* ── Left cluster: weather + virtual desktops ───────────────────── */
 .dock-left {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
+  order: -1;
+  margin: 0 10px 0 -2px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1623,6 +1650,8 @@ body {
   display: flex;
   align-items: center;
   gap: 9px;
+  min-width: 38px;
+  overflow: hidden;
   max-width: 220px;
   height: 40px;
   padding: 0 10px 0 8px;
