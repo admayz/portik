@@ -21,6 +21,8 @@
   "general.ramSaver.desc": "Gibt ungenutzten Speicher an Windows zurück, kurz nachdem du aufhörst, die App zu nutzen. Das Aussehen bleibt gleich",
   "general.gameMode": "Spielemodus",
   "general.gameMode.desc": "Solange eine Vollbild-App im Vordergrund ist, Notch und Dock ausblenden und Portiks Tastatur- und Maus-Hooks entfernen.",
+  "general.gameBoost": "Spiele beschleunigen",
+  "general.gameBoost.desc": "Gibt einem Vollbildspiel vor anderen Programmen Rechenzeit und schaltet Windows-Benachrichtigungen stumm. Beides wird nach dem Spiel zurückgesetzt. Der Gewinn hängt vom Computer ab.",
   "general.ramUltra": "Maximal Speicher sparen",
   "general.ramUltra.desc": "Schaltet die GPU-Beschleunigung ab und spart etwa 140 MB. Unschärfe und Animationen werden langsamer; Neustart nötig",
   "general.lowBattery": "Warnung bei niedrigem Akku",

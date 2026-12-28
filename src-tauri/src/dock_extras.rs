@@ -183,9 +183,24 @@ pub fn get_network_totals() -> (u64, u64) {
 
 /// Windows' notification banners on/off (the master switch in Settings > Notifications).
 #[tauri::command]
-pub fn set_toasts_enabled(enabled: bool) {
+pub fn set_toasts_enabled(app: tauri::AppHandle, enabled: bool) {
+    crate::game_boost::banners_chosen(&app);
+    set_toasts(enabled);
+}
+
+const PUSH_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\PushNotifications";
+
+pub fn toasts_enabled() -> bool {
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
+    let key: Vec<u16> = PUSH_KEY.encode_utf16().chain([0]).collect();
+    let (mut v, mut len) = (1u32, 4u32);
+    let read = unsafe { RegGetValueW(HKEY_CURRENT_USER, PCWSTR(key.as_ptr()), windows::core::w!("ToastEnabled"), RRF_RT_REG_DWORD, None, Some(&mut v as *mut u32 as *mut _), Some(&mut len)) };
+    read.is_err() || v != 0 // a missing value means on
+}
+
+pub fn set_toasts(enabled: bool) {
     use windows::Win32::System::Registry::{RegSetKeyValueW, HKEY_CURRENT_USER, REG_DWORD};
-    let key: Vec<u16> = r"Software\Microsoft\Windows\CurrentVersion\PushNotifications".encode_utf16().chain([0]).collect();
+    let key: Vec<u16> = PUSH_KEY.encode_utf16().chain([0]).collect();
     let name: Vec<u16> = "ToastEnabled".encode_utf16().chain([0]).collect();
     let v: u32 = enabled as u32;
     unsafe {

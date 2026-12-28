@@ -343,6 +343,7 @@ Turn it on in **Settings › Notch › AI agents**. Portik adds its hooks to `~/
 - **Scale:** 80% to 130%; rounded top screen corners.
 - **Language:** English, Turkish, German, Spanish, French, Polish, Chinese, Arabic. Screens added in Portik, such as the clipboard, downloads and toolbox, are in Turkish or English only.
 - **Game mode** (off by default): while a full-screen app is in front, the notch and dock are hidden and listening to the keyboard and mouse stops.
+- **Game boost** (off by default): while a full-screen game is in front it gets the processor before other programs and Windows notifications are silenced; both go back when you leave the game. Notifications that arrive during the game may not show up later either. The game's files and memory are not touched. In games with an anti-cheat (EasyAntiCheat, BattlEye, Vanguard, FACEIT) only the notifications are silenced. The gain depends on the computer; on a strong one you may not see a difference.
 - **Memory saver:** hands back unused memory. The maximum option saves about 140 MB more by not using the graphics card and needs a restart.
 - **General:** launch at login, 24-hour time, first day of the week, low battery limit, Legacy Mode for the old look.
 - **Backup:** export / import settings and snippets, reset, uninstall.

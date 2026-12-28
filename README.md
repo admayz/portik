@@ -343,6 +343,7 @@ Açmak için **Ayarlar › Çentik › Yapay zeka ajanları**. Portik kancaları
 - **Ölçek:** %80 ile %130 arası; ekranın üst köşelerini yuvarlatma.
 - **Dil:** Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, Lehçe, Çince, Arapça. Pano, indirmeler, araç kutusu gibi Portik'e eklenen ekranlar Türkçe dışında İngilizce görünür.
 - **Oyun modu** (varsayılan kapalı): tam ekran bir uygulama öndeyken çentik ve dock gizlenir, klavye ve fare dinleme durur.
+- **Oyunu hızlandır** (varsayılan kapalı): tam ekran bir oyun öndeyken ona diğer programlardan önce işlemci verilir ve Windows bildirimleri susturulur; oyundan çıkınca ikisi de geri alınır. Oyun sırasında gelen bildirimler sonradan da görünmeyebilir. Oyunun dosyalarına ve belleğine dokunulmaz. Hile koruması (EasyAntiCheat, BattlEye, Vanguard, FACEIT) olan oyunlarda yalnız bildirimler susar. Kazanç bilgisayara göre değişir; güçlü bir bilgisayarda fark görmeyebilirsiniz.
 - **Bellek tasarrufu:** kullanılmayan belleği geri verir. Maksimum seçeneği ekran kartını kullanmayarak yaklaşık 140 MB daha kazandırır, yeniden başlatma ister.
 - **Genel:** açılışta başlatma, 24 saat biçimi, haftanın ilk günü, düşük pil sınırı, eski görünüm için Klasik Mod.
 - **Yedek:** ayarları ve hazır metinleri dışa / içe aktarma, sıfırlama, kaldırma.

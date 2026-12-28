@@ -21,6 +21,8 @@
   "general.ramSaver.desc": "Rend à Windows la mémoire inutilisée quelques secondes après que vous avez cessé d’interagir. N’change pas l’apparence de l’app",
   "general.gameMode": "Mode jeu",
   "general.gameMode.desc": "Quand une application en plein écran est au premier plan, masquer l’encoche et le dock et retirer les hooks clavier et souris de Portik.",
+  "general.gameBoost": "Accélérer les jeux",
+  "general.gameBoost.desc": "Donne au jeu en plein écran le processeur avant les autres programmes et coupe les notifications Windows. Tout est rétabli à la sortie du jeu. Le gain dépend de l'ordinateur.",
   "general.ramUltra": "Économie de mémoire maximale",
   "general.ramUltra.desc": "Désactive l’accélération GPU et libère environ 140 Mo. Le flou et les animations sont plus lents ; redémarrage requis",
   "general.lowBattery": "Alerte batterie faible",

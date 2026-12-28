@@ -2,7 +2,7 @@ import { isLinux } from "../platform";
 import { Power, Download, Clock, CalendarDays, History, BatteryWarning, RefreshCw, LogOut, Languages, MemoryStick, Zap } from "lucide-react";
 import { SettingRow } from "./SettingRow";
 import { SettingSection } from "./SettingSection";
-import { GameMode } from "./GameMode";
+import { GameBoost, GameMode } from "./GameMode";
 import { Dropdown } from "./Dropdown";
 import { LANGUAGES, getLanguagePreference, setLanguagePreference, useT } from "../i18n";
 
@@ -108,6 +108,7 @@ export function GeneralTab({
         {/* Memory Saver trims WebView2's working set, which only exists on Windows. */}
         {!isLinux && (<>
         <GameMode />
+        <GameBoost />
 
         <SettingRow
           icon={MemoryStick}

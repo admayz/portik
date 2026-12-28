@@ -1683,6 +1683,7 @@ pub fn setup_system_worker(app_handle: AppHandle) -> CommandSender {
                 }
                 CURRENT_FOREGROUND_FULLSCREEN.store(current_is_fs, Ordering::Relaxed);
                 crate::game_mode::update(&handle_visibility, current_is_fs);
+                crate::game_boost::update(&handle_visibility, current_is_fs, hwnd);
                 let fullscreen_on = |label: &str| match monitor_of(label) {
                     Some((mx, my, _, _)) => monitor_fullscreen((mx, my), focused_monitor, current_is_fs, &fullscreen_monitors),
                     None => current_is_fs && fg_on(label),
