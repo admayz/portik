@@ -1,7 +1,7 @@
 import { uiLocale } from "./i18n";
 import "./uiEnglish";
 /** Quick search (Alt+Space): apps, sums, conversions, clipboard entries, Portik's own tools and the web. */
-import './platform';
+import { isLinux } from './platform';
 import { StrictMode, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Boundary } from "./components/Boundary";
@@ -9,12 +9,13 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Activity, AlarmClock, Braces, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Globe, Languages, Link2, Pipette, QrCode, Search, TextQuote, Trash2, Video, Download } from "lucide-react";
+import { Activity, AlarmClock, Braces, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Bluetooth, Globe, Languages, Link2, Pipette, Sun, Sunset, Volume2, Wifi, QrCode, Search, TextQuote, Trash2, Video, Download } from "lucide-react";
 import { AppIcon } from "./components/AppIcon";
 import { initTheme } from "./theme";
 import { readArray } from "./stored";
 import { calculate, convertUnit, moneyQuestion, plain } from "./quickCalc";
 import { left, parseTimer } from "./quickTimer";
+import { parseCommand } from "./quickCommands";
 import type { Timer } from "./components/TimerLive";
 import "./Calendar.css";
 import "./SearchPage.css";
@@ -81,6 +82,7 @@ function QuickSearch() {
   const [ready, setReady] = useState<Snippet[]>(snippets);
   const [sure, setSure] = useState(false); // the first Enter on deleting a share only asks
   const [copied, setCopied] = useState(""); // what "+name" would save
+  const [sounds, setSounds] = useState<{ pid: number; name: string }[]>([]); // programs with sound, for "spotify 20"
   const input = useRef<HTMLInputElement>(null);
   const q = fold(query.trim());
 
@@ -119,6 +121,14 @@ function QuickSearch() {
     return () => { live = false; };
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const wantsSounds = /\S\s+%?\d{1,3}%?$/.test(query.trim());
+  useEffect(() => {
+    if (!wantsSounds) return;
+    let live = true;
+    invoke<{ pid: number; name: string }[]>("get_audio_sessions").then((s) => live && setSounds(s)).catch(() => { });
+    return () => { live = false; };
+  }, [wantsSounds]);
+
   useEffect(() => {
     setSure(false);
     const ask = moneyQuestion(query);
@@ -142,6 +152,17 @@ function QuickSearch() {
 
     const timer = parseTimer(query, Date.now());
     if (timer) out.push({ key: "timer", title: timer.label || "Zamanlayıcı", hint: `${new Date(timer.at).toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}'de uyar · Enter: kur`, icon: <AlarmClock size={18} />, run: () => invoke("timer_add", timer) });
+
+    const command = parseCommand(query, sounds);
+    if (command) {
+      const enter = "Enter: uygula";
+      if (command.kind === "volume") out.push({ key: "command", title: `Sesi %${command.value} yap`, hint: enter, icon: <Volume2 size={18} />, run: () => invoke("set_volume", { volume: command.value / 100 }) });
+      else if (command.kind === "brightness") out.push({ key: "command", title: `Parlaklığı %${command.value} yap`, hint: enter, icon: <Sun size={18} />, run: () => invoke("set_brightness", { brightness: command.value }) });
+      else if (command.kind === "app-volume") out.push({ key: "command", title: `${command.name} sesini %${command.value} yap`, hint: enter, icon: <Volume2 size={18} />, run: () => Promise.all(command.pids.map((pid) => invoke("set_app_volume", { pid, volume: command.value / 100 }))) });
+      else if (command.kind === "wifi") out.push({ key: "command", title: command.on ? "Wi-Fi'yi aç" : "Wi-Fi'yi kapat", hint: enter, icon: <Wifi size={18} />, run: () => invoke("set_wifi_state", { enabled: command.on }) });
+      else if (command.kind === "bluetooth") out.push({ key: "command", title: command.on ? "Bluetooth'u aç" : "Bluetooth'u kapat", hint: enter, icon: <Bluetooth size={18} />, run: () => invoke("set_bluetooth_state", { enabled: command.on }) });
+      else if (!isLinux) out.push({ key: "command", title: command.on ? "Gece ışığını aç" : "Gece ışığını kapat", hint: enter, icon: <Sunset size={18} />, run: () => invoke("set_night_light", { on: command.on }) });
+    }
 
     // "+adres" keeps the copied text under that name, "-adres" forgets it.
     const keep = (list: Snippet[]) => {
@@ -184,7 +205,7 @@ function QuickSearch() {
       out.push({ key: "web", title: query.trim(), hint: "Google'da ara", icon: <Search size={18} />, run: () => openUrl(`https://www.google.com/search?q=${encodeURIComponent(query.trim())}`) });
     }
     return out;
-  }, [query, q, apps, used, clips, money, shareBase, timers, ready, copied, sure]);
+  }, [query, q, apps, used, clips, money, shareBase, timers, ready, copied, sure, sounds]);
 
   const run = async (r: Result | undefined) => {
     if (!r) return;
