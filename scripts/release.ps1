@@ -88,7 +88,8 @@ if ((Get-KeyId (Get-Content "$setup.sig" -Raw)) -ne (Get-KeyId $pubkey)) {
 
 if ($TryUpdate) {
     # The same command line the updater uses, over an "installed" copy with a space in its path.
-    # The second time another program holds portik.exe for a moment, as a virus scanner can
+    # The second time another program holds portik.exe for a moment, as a virus scanner can. Like one, it
+    # doesn't let itself be closed: Windows would otherwise end it, and the update would have nothing to wait for
     $dir = Join-Path $env:LOCALAPPDATA "Programs\Portik Trial"
     $installed = Join-Path $dir "portik.exe"
     foreach ($locked in $false, $true) {
@@ -100,24 +101,42 @@ if ($TryUpdate) {
         if ($locked) {
             $holder = Start-Job -ArgumentList $installed {
                 param($path)
+                $ErrorActionPreference = "Stop"
+                Add-Type -Namespace Portik -Name Native -MemberDefinition @"
+[DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
+[DllImport("kernel32.dll", SetLastError = true)] public static extern bool SetConsoleCtrlHandler(IntPtr handler, bool add);
+[DllImport("advapi32.dll", SetLastError = true)] public static extern bool SetKernelObjectSecurity(IntPtr handle, int info, byte[] descriptor);
+"@
+                # Everything stays allowed except ending the process (0x1)
+                $rights = [Security.AccessControl.RawSecurityDescriptor]::new("D:(D;;0x1;;;WD)(A;;0x1fffff;;;WD)")
+                $bytes = [byte[]]::new($rights.BinaryLength)
+                $rights.GetBinaryForm($bytes, 0)
+                if (-not [Portik.Native]::SetKernelObjectSecurity([Portik.Native]::GetCurrentProcess(), 4, $bytes)) { throw "Could not protect the holder." }
+                $null = [Portik.Native]::SetConsoleCtrlHandler([IntPtr]::Zero, $true)
                 $file = [IO.File]::Open($path, "Open", "Read", "Read")
                 "locked"
-                Start-Sleep 4
+                Start-Sleep 6
                 $file.Close()
             }
             while (-not (Receive-Job $holder -Keep)) {
-                if ($holder.State -in "Failed", "Completed") { throw "Could not lock portik.exe for the trial." }
+                if ($holder.State -in "Failed", "Completed") {
+                    Receive-Job $holder -ErrorAction Continue
+                    throw "Could not lock portik.exe for the trial."
+                }
                 Start-Sleep -Milliseconds 100
             }
         }
+        $clock = [Diagnostics.Stopwatch]::StartNew()
         $run = Start-Process $setup -ArgumentList "/S /UPDATE /CURRENTUSER /D=$dir" -PassThru
         $null = $run.Handle # without this the exit code stays empty
         if (-not $run.WaitForExit(300000)) { throw "The update installer did not finish in 5 minutes." }
+        Write-Host "The update installer took $([Math]::Round($clock.Elapsed.TotalSeconds, 1)) seconds."
         if ($holder) {
-            # Windows may close the holder instead of waiting for it, which proves less
-            $null = Wait-Job $holder -Timeout 10
-            Write-Host "The program that held portik.exe: $($holder.State)"
+            $null = Wait-Job $holder -Timeout 15
+            $ended = $holder.State
+            Write-Host "The program that held portik.exe: $ended"
             Remove-Job $holder -Force
+            if ($ended -ne "Completed") { throw "Windows closed the program that held portik.exe, so this did not show that the update waits." }
         }
         Get-ChildItem $dir -Force | Format-Table Name, Length | Out-Host
         # Not by hash: Tauri marks the bundled copy as "installed by NSIS", in place
@@ -126,7 +145,9 @@ if ($TryUpdate) {
             throw "The update did not replace portik.exe (exit code $($run.ExitCode))."
         }
         if ((Get-Content (Join-Path $dir ".install-scope")) -ne "user") { throw "The update changed the install scope." }
-        if (Test-Path (Join-Path $dir "uninstall.keep")) { throw "The update left uninstall.keep behind." }
+        foreach ($left in "uninstall.keep", "portik.exe.old") {
+            if (Test-Path (Join-Path $dir $left)) { throw "The update left $left behind." }
+        }
     }
 }
 
