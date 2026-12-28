@@ -1,5 +1,51 @@
 [
   {
+    "version": "1.0.3",
+    "date": "2026-12-28",
+    "tr": {
+      "added": [
+        "Sor ve çeviri için yapay zekanı kendin seçiyorsun: Gemini, ChatGPT, Claude, DeepSeek, Groq, Mistral ve ötekiler, ya da bilgisayarında çalışan Ollama ve LM Studio. Çeviride DeepL de var. Anahtarını Ayarlar › Sor ve çeviri'de adım adım giriyorsun.",
+        "Sor'a resim ekleme: kopyaladığın resmi ya da ekran görüntüsünü sor.",
+        "Çeviri artık Cloudflare istemiyor; dosya paylaşma sunucusu da Ayarlar'dan adım adım kuruluyor, alan adı gerekmiyor.",
+        "Telefona aktar: Denetim Merkezi'ndeki QR kodu okut, dosya ve yazı iki yöne de gitsin.",
+        "Telefon kumandası: bağlı telefondan şarkı, ses, parlaklık ve sunum yönetimi.",
+        "Denetim Merkezi'nde gece ışığı düğmesi, hızlı aramada \"ses 30\" ve \"wifi kapat\" gibi komutlar.",
+        "Çentiğe sağ tıklayınca menü açılıyor; durum göstergelerine klavye dili eklendi.",
+        "Her ekranın dock'unda ayrı uygulamalar sabitlenebiliyor (Yalnızca bu monitörün uygulamaları açıkken).",
+        "Raftaki resimleri PDF, JPG, PNG, WebP ya da ICO yapma ve küçültme.",
+        "Takvimlerde Türkiye'nin resmî tatilleri ve dinî bayramlar kırmızı görünüyor.",
+        "Hava kalitesi: çentikte gösterge, Özet sayfasında ve dock tahmininde satır.",
+        "Oyunu hızlandır (Ayarlar › Genel, varsayılan kapalı): tam ekran oyuna öncelik verir, bildirimleri susturur."
+      ],
+      "fixed": [
+        "Güncelleme, portik.exe'yi o an başka bir program tutuyorsa birkaç saniye bekleyip devam ediyor.",
+        "Dar ekranlarda dock'un uçları uygulamaların altına girmiyor ve Yalnızca Simge ayarı geniş çubukta da çalışıyor.",
+        "Sor'da uzun sohbet tekerlekle kaydırılıyor; çözünürlük değişince çentik ortada kalıyor."
+      ]
+    },
+    "en": {
+      "added": [
+        "Choose your own AI for Ask and translation: Gemini, ChatGPT, Claude, DeepSeek, Groq, Mistral and others, or Ollama and LM Studio on your computer. Translation can use DeepL too. Settings › Ask & translate takes you through entering the key.",
+        "Pictures in Ask: ask about a picture you copied or a screenshot.",
+        "Translation no longer needs Cloudflare, and the file sharing server is now set up step by step from Settings, without a domain.",
+        "Send to phone: scan the QR code in the Control Center, and files and text go both ways.",
+        "Phone remote: control songs, volume, brightness and slides from the connected phone.",
+        "A night light button in the Control Center, and commands such as \"volume 30\" and \"wifi off\" in quick search.",
+        "Right clicking the notch opens a menu, and a keyboard language status widget was added.",
+        "Each screen's dock can keep its own pinned apps (with Only this monitor's apps on).",
+        "Turn pictures on the shelf into PDF, JPG, PNG, WebP or ICO, and make them smaller.",
+        "Turkey's public holidays and religious feasts appear in red in the calendars.",
+        "Air quality: a notch reading, and a line on the Summary page and in the dock forecast.",
+        "Game boost (Settings › General, off by default): gives a full-screen game priority and silences notifications."
+      ],
+      "fixed": [
+        "An update now waits a few seconds and carries on when another program is holding portik.exe.",
+        "On narrow screens the ends of the dock no longer slide under the apps, and Icon Only works on the wide bar too.",
+        "The wheel now scrolls a long chat in Ask, and the notch stays centered when the screen resolution changes."
+      ]
+    }
+  },
+  {
     "version": "1.0.2",
     "date": "2026-12-27",
     "tr": {
