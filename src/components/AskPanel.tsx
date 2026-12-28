@@ -45,7 +45,8 @@ const told = () => {
     .filter((t, i) => !t.failed && !history[i + 1]?.failed)
     .reverse()
     .map((t) => {
-      const pictures = (t.pictures ?? []).slice(0, room);
+      const all = t.pictures ?? [];
+      const pictures = all.slice(Math.max(0, all.length - room));
       room -= pictures.length;
       return { me: t.role === "me", text: t.prompt ?? t.text, pictures: pictures.map((p) => p.slice(p.indexOf(",") + 1)) };
     })
