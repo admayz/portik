@@ -89,7 +89,8 @@ function Key({ id, status, onChange }: { id: string; status: Status; onChange: (
     e.preventDefault();
     setBusy(true);
     setError("");
-    await invoke<Model[]>("ai_connect", { provider: id, key, url }).then(onChange, (e) => setError(why(e)));
+    // An accepted key doesn't stay in the field, where it would still be after "Anahtarı sil".
+    await invoke<Model[]>("ai_connect", { provider: id, key, url }).then((models) => { setKey(""); return onChange(models); }, (e) => setError(why(e)));
     setBusy(false);
   };
   return (
