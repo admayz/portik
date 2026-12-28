@@ -95,9 +95,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes unfold { from { opacity: 0; scale: 0.92; translate: 0 -8px; } }
 
 /* The words sit in the arch, under the open notch. */
-.hero { position: absolute; inset: 0; display: grid; place-content: start center; justify-items: center; padding: max(270px, 20vw) 24px 0; color: var(--on-sky); text-align: center; }
-.hero h1 { max-width: 13ch; font-size: clamp(38px, 4.3vw, 72px); }
-.hero p { max-width: 47ch; margin: 14px 0 22px; font-size: clamp(17px, 1.3vw, 21px); line-height: 1.42; text-wrap: balance; }
+.hero { position: absolute; inset: 0; display: grid; place-content: start center; justify-items: center; padding: clamp(270px, 20vw, 290px) 24px 0; color: var(--on-sky); text-align: center; }
+.hero h1 { max-width: 13ch; font-size: clamp(38px, 4.1vw, 58px); }
+.hero p { max-width: 47ch; margin: 14px 0 22px; font-size: clamp(17px, 1.3vw, 19px); line-height: 1.42; text-wrap: balance; }
 .hero .button { background: var(--on-sky); color: var(--on-sky-text); }
 .hero .button:hover { background: var(--on-sky-hover); }
 .hero small { margin-top: 10px; font-size: 15px; }
@@ -108,9 +108,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stars { opacity: 0; }
 :root[data-theme=dark] .stars, footer .stars { opacity: 1; }
 .on-notch, .on-dock { position: absolute; }
-.on-notch { top: 0; left: 50%; width: 55.3%; transform: translateX(-50%); }
+.on-notch { top: 0; left: 50%; width: min(55.3%, 727px); transform: translateX(-50%); }
 .on-dock { inset: auto 0 1.2%; }
-.on-dock img { width: 92.6%; margin-inline: auto; }
+.on-dock img { width: min(92.6%, 1217px); margin-inline: auto; }
 .glass { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
 .glass > *, .win { pointer-events: auto; }
 .glass > .wins { pointer-events: none; }
