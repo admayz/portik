@@ -105,7 +105,7 @@ fn copy_until_idle(from: &mut std::net::TcpStream, to: &mut std::net::TcpStream,
 }
 
 /// This computer's address on the home network (never a public one).
-fn lan_ip() -> Option<std::net::Ipv4Addr> {
+pub fn lan_ip() -> Option<std::net::Ipv4Addr> {
     let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
     socket.connect("192.0.2.1:9").ok()?; // nothing is sent: it only picks the outgoing adapter
     match socket.local_addr().ok()?.ip() {

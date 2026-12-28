@@ -110,6 +110,13 @@ fn main() {
             crate::clipboard::clip_current,
             crate::clipboard::snippet_paste,
             crate::qr::qr_show,
+            crate::phone::phone_start,
+            crate::phone::phone_state,
+            crate::phone::phone_stop,
+            crate::phone::phone_answer,
+            crate::phone::phone_send_files,
+            crate::phone::phone_send_text,
+            crate::phone::phone_take_back,
             crate::record::record_start,
             crate::record::record_stop,
             crate::record::record_status,
@@ -630,6 +637,7 @@ fn refused(window: &str, command: &str) -> bool {
     shows_only
         && matches!(
             command,
+            "phone_start" | "phone_answer" | "phone_send_files" |
             "open_app" | "launch_new_instance" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
                 | "ai_connect" | "ai_forget" | "cloudflare_setup"
         )

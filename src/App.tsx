@@ -23,6 +23,7 @@ import { MediaSourceButton, type MediaSession } from "./components/MediaSourceBu
 import { ConnectionsView } from "./components/ConnectionsView";
 import { BatteryIcon } from "./components/BatteryIcon";
 import { BluetoothDeviceIcon, useBluetoothBatteries } from "./components/BluetoothBattery";
+import { PhoneView, usePhone } from "./components/PhoneView";
 import { NotchTour, TOUR_STEPS } from "./components/NotchTour";
 import { useStopwatch } from "./hooks/useStopwatch";
 import { duration, percent, t as translate, useT } from "./i18n";
@@ -70,6 +71,7 @@ import { BellRing, Headphones,
   Bluetooth as BluetoothLucide,
   Settings as SettingsLucide,
   Moon,
+  Smartphone,
   PanelBottom,
   PanelTop,
   Bell,
@@ -453,7 +455,7 @@ function App() {
   const wifiConnected = wifiStatus?.connected ?? false;
   const [bluetoothEnabled, setBluetoothEnabled] = useState(true);
   const [settingsLegacyMode, setSettingsLegacyMode] = useState(() => localStorage.getItem("portik-legacy-mode") === "true");
-  const [ccView, setCcView] = useState<'main' | 'wifi' | 'bluetooth' | 'audio'>('main');
+  const [ccView, setCcView] = useState<'main' | 'wifi' | 'bluetooth' | 'audio' | 'phone'>('main');
   const showConnections = !settingsLegacyMode && ccView !== 'main';
   const [lanStatus, setLanStatus] = useState<{ present: boolean; connected: boolean; name: string } | null>(null);
   const showLan = !settingsLegacyMode && !!lanStatus?.connected && !(wifiStatus?.enabled && wifiStatus.connected);
@@ -485,6 +487,7 @@ function App() {
   const [statusWidgets, setStatusWidgets] = useState<WidgetConfig>({ left: ["weather"], right: ["battery"] });
 
   const [windowLabel, setWindowLabel] = useState<string>("");
+  const phone = usePhone(windowLabel === "main" || windowLabel.startsWith("main-"));
   useEffect(() => {
     setWindowLabel(getCurrentWebviewWindow().label);
   }, []);
@@ -2279,6 +2282,18 @@ function App() {
   const collapseNotchRef = useRef(collapseNotch);
   collapseNotchRef.current = collapseNotch;
 
+  // Someone holding a phone up to the QR code isn't holding the pointer over the notch.
+  const phoneWaits = useRef(false);
+  const waits = showConnections && ccView === 'phone' && phone !== null && !phone.phone?.allowed;
+  useEffect(() => {
+    phoneWaits.current = waits;
+    if (!waits) return;
+    return () => {
+      phoneWaits.current = false;
+      invoke<boolean>('pointer_over_notch').then((over) => { if (!over) collapseNotchRef.current(); }).catch(() => { });
+    };
+  }, [waits]);
+
   const keyboardCloseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cyclePanelRef = useRef(() => {});
   cyclePanelRef.current = () => {
@@ -2433,6 +2448,7 @@ function App() {
     if (portikMode === 'calendar') return settingsCalendarEnabled ? (caldav.connected ? 350 : 310) : 262;
     if (portikMode === 'command-center') {
       if (!isHovered) return 36;
+      if (showConnections && ccView === 'phone') return 224;
       const tileRows = Math.ceil(ccResolved.tiles.length / 2);
       const tilesH = tileRows ? tileRows * 42 + (tileRows - 1) * 10 + 14 : 0;
       const buttonsH = ccResolved.buttons.length ? 44 : 0;
@@ -2543,7 +2559,7 @@ function App() {
           if (!openOnClick && !isHovered) expandNotch();
         }}
         onHoverEnd={() => {
-          if (tourActive || portikMode === 'ask') return; // the panel closes itself (Esc, or another window taking the keyboard)
+          if (tourActive || portikMode === 'ask' || phoneWaits.current) return; // the panel closes itself (Esc, or another window taking the keyboard)
           if (portikMode === 'shelf' && shelfHoldsOpen()) {
             deferShelfCollapse();
             return;
@@ -3052,7 +3068,15 @@ function App() {
                     exit={{ opacity: 0, transition: { duration: 0.1 } }}
                     transition={{ type: "spring", stiffness: 400, damping: 30, delay: 0.12 }}
                   >
-                    {showConnections && (
+                    {showConnections && ccView === 'phone' && (
+                      <PhoneView
+                        state={phone}
+                        shelfFiles={shelf.items.flatMap((i) => i.path ?? [])}
+                        onBack={() => setCcView('main')}
+                        tip={tip}
+                      />
+                    )}
+                    {showConnections && ccView !== 'phone' && (
                       <ConnectionsView
                         kind={ccView}
                         onBack={() => setCcView('main')}
@@ -3170,6 +3194,16 @@ function App() {
                       >
                         <BatterySaverIcon />
                       </button>
+                      {!settingsLegacyMode && !isLinux && (
+                        <button
+                          className={`cc-circular-btn b-phone ${phone ? 'active' : ''}`}
+                          style={ccStyle("buttons", "phone")}
+                          {...tip(t("cc.phone"))}
+                          onClick={(e) => { e.stopPropagation(); setCcView('phone'); }}
+                        >
+                          <Smartphone size={16} strokeWidth={2} />
+                        </button>
+                      )}
                       <button
                         className="cc-circular-btn b-tray"
                         style={ccStyle("buttons", "tray")}
