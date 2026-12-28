@@ -89,6 +89,7 @@ fn main() {
             shelf_prune,
             shelf_drag_icon,
             shelf_text_file,
+            shelf_convert,
             pointer_over_notch,
             open_settings_window,
             on_demand_windows::on_demand_window_ready,

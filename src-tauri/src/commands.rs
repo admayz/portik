@@ -4599,6 +4599,14 @@ pub async fn shelf_prune(paths: Vec<String>) -> Vec<String> {
 }
 
 #[tauri::command]
+pub async fn shelf_convert(app: AppHandle, paths: Vec<String>, target: String, size: String) -> Result<crate::shelf_convert::Converted, String> {
+    let pictures = app.path().picture_dir().ok();
+    tauri::async_runtime::spawn_blocking(move || crate::shelf_convert::convert(&paths, &target, &size, pictures.as_deref()))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 pub fn shelf_drag_icon() -> Option<String> {
     use base64::Engine;
 

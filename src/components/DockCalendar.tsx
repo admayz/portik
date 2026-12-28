@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useMemo, useState, type RefObject } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { useCaldav, type CalEvent } from "../hooks/useCaldav";
+import { useHolidays } from "../holidays";
 import { daysSinceWeekStart, useWeekStart } from "../weekStart";
 import { dateLocale, weekdayNames } from "../i18n";
 import { DockPop } from "./DockStatus";
@@ -35,7 +36,9 @@ function EventRow({ e }: { e: CalEvent }) {
 /** Compact Portik calendar for the dock: Day, Week, Month and Agenda over the same CalDAV events as the big window. */
 export function CalendarPopover({ anchor, containerRef, onClose }: { anchor: DOMRect; containerRef: RefObject<HTMLDivElement | null>; onClose: () => void }) {
   const weekStart = useWeekStart();
-  const { events } = useCaldav();
+  const { events: own } = useCaldav();
+  const holidays = useHolidays();
+  const events = useMemo(() => [...own, ...holidays], [own, holidays]);
   const today = startOfDay(new Date());
   const [view, setView] = useState<View>("month");
   const [month, setMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
@@ -50,7 +53,8 @@ export function CalendarPopover({ anchor, containerRef, onClose }: { anchor: DOM
 
   const step = (d: number) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + d, 1));
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(addDays(sel, -daysSinceWeekStart(sel, weekStart)), i));
-  const upcoming = events.filter((e) => e.end >= today.getTime()).sort((a, b) => a.start - b.start).slice(0, 8);
+  const soon = addDays(today, 60).getTime();
+  const upcoming = [...own, ...holidays.filter((h) => h.start < soon)].filter((e) => e.end > today.getTime()).sort((a, b) => a.start - b.start).slice(0, 8);
   const selLabel = sel.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", weekday: "short" });
   const selEvents = eventsOn(events, sel);
 

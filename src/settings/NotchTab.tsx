@@ -1,3 +1,4 @@
+import { HolidaysSetting } from "./HolidaysSetting";
 import { NotchAlerts, NotchPomodoro } from "./NotchAlerts";
 import { AgentSounds } from "./AgentSounds";
 import { AgentIntro } from "./AgentIntro";
@@ -339,6 +340,8 @@ export function NotchTab({
             <span className="slider"></span>
           </label>
         </SettingRow>
+
+        <HolidaysSetting />
 
         {calendarEnabled && (
           <SettingRow
