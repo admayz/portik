@@ -806,7 +806,7 @@
   "phone.scan": "Mit der Handykamera scannen",
   "phone.network": "Beide müssen im selben Netzwerk sein.",
   "phone.firewall": "Öffnet sich die Seite nicht, erlaube die Anfrage der Windows-Firewall.",
-  "phone.asks": "{name} möchte sich verbinden. Erlaube es, wenn das Handy diese Zahl zeigt:",
+  "phone.asks": "{name} möchte sich verbinden und den Computer steuern. Erlaube es, wenn das Handy diese Zahl zeigt:",
   "phone.allow": "Erlauben",
   "phone.deny": "Ablehnen",
   "phone.files": "Dateien wählen",
@@ -832,5 +832,18 @@
   "phone.page.failed": "Senden fehlgeschlagen",
   "phone.page.copy": "Kopieren",
   "phone.page.copied": "Kopiert",
-  "phone.page.get": "Laden"
+  "phone.page.get": "Laden",
+  "phone.page.files": "Dateien",
+  "phone.page.remote": "Fernbedienung",
+  "phone.page.play": "Wiedergabe oder Pause",
+  "phone.page.previous": "Voriger Titel",
+  "phone.page.next": "Nächster Titel",
+  "phone.page.volume": "Lautstärke",
+  "phone.page.mute": "Ton aus oder an",
+  "phone.page.brightness": "Helligkeit",
+  "phone.page.silence": "Es läuft nichts",
+  "phone.page.slides": "Präsentation",
+  "phone.page.slideBack": "Zurück",
+  "phone.page.slideNext": "Nächste Folie",
+  "phone.page.slideEnd": "Präsentation beenden"
 }

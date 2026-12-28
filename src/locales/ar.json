@@ -806,7 +806,7 @@
   "phone.scan": "امسح بكاميرا هاتفك",
   "phone.network": "يجب أن يكون الجهازان على الشبكة نفسها.",
   "phone.firewall": "إذا لم تفتح الصفحة فاسمح بطلب جدار حماية Windows.",
-  "phone.asks": "{name} يريد الاتصال. اسمح إذا ظهر هذا الرقم على الهاتف:",
+  "phone.asks": "{name} يريد الاتصال والتحكم بالحاسوب. اسمح إذا ظهر هذا الرقم على الهاتف:",
   "phone.allow": "سماح",
   "phone.deny": "رفض",
   "phone.files": "اختيار ملفات",
@@ -832,5 +832,18 @@
   "phone.page.failed": "تعذر الإرسال",
   "phone.page.copy": "نسخ",
   "phone.page.copied": "نُسخ",
-  "phone.page.get": "تنزيل"
+  "phone.page.get": "تنزيل",
+  "phone.page.files": "الملفات",
+  "phone.page.remote": "جهاز التحكم",
+  "phone.page.play": "تشغيل أو إيقاف مؤقت",
+  "phone.page.previous": "الأغنية السابقة",
+  "phone.page.next": "الأغنية التالية",
+  "phone.page.volume": "مستوى الصوت",
+  "phone.page.mute": "كتم الصوت أو تشغيله",
+  "phone.page.brightness": "السطوع",
+  "phone.page.silence": "لا شيء قيد التشغيل",
+  "phone.page.slides": "العرض التقديمي",
+  "phone.page.slideBack": "رجوع",
+  "phone.page.slideNext": "الشريحة التالية",
+  "phone.page.slideEnd": "إنهاء العرض"
 }

@@ -806,7 +806,7 @@
   "phone.scan": "用手机相机扫描",
   "phone.network": "两台设备必须在同一网络中。",
   "phone.firewall": "如果页面打不开，请允许 Windows 防火墙的请求。",
-  "phone.asks": "{name} 想要连接。如果手机显示此数字，请允许：",
+  "phone.asks": "{name} 想要连接并控制此电脑。如果手机显示此数字，请允许：",
   "phone.allow": "允许",
   "phone.deny": "拒绝",
   "phone.files": "选择文件",
@@ -832,5 +832,18 @@
   "phone.page.failed": "发送失败",
   "phone.page.copy": "复制",
   "phone.page.copied": "已复制",
-  "phone.page.get": "下载"
+  "phone.page.get": "下载",
+  "phone.page.files": "文件",
+  "phone.page.remote": "遥控器",
+  "phone.page.play": "播放或暂停",
+  "phone.page.previous": "上一首",
+  "phone.page.next": "下一首",
+  "phone.page.volume": "音量",
+  "phone.page.mute": "静音或取消静音",
+  "phone.page.brightness": "亮度",
+  "phone.page.silence": "没有正在播放的内容",
+  "phone.page.slides": "幻灯片",
+  "phone.page.slideBack": "上一页",
+  "phone.page.slideNext": "下一页",
+  "phone.page.slideEnd": "结束放映"
 }

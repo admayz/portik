@@ -1,4 +1,4 @@
-//! Files and text to and from a phone on the same network, started from the Control Center.
+//! Files and text to and from a phone on the same network, and the phone as a remote, started from the Control Center.
 use crate::phone_server::{Hooks, Server, View};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -26,6 +26,35 @@ fn mark(path: &Path) {
     let _ = std::fs::write(stream, "[ZoneTransfer]\r\nZoneId=3\r\n");
 }
 
+fn playing() -> serde_json::Value {
+    let media = crate::commands::get_media_info().filter(|m| m.has_media);
+    serde_json::json!({
+        "title": media.as_ref().map(|m| &m.title),
+        "artist": media.as_ref().map(|m| &m.artist),
+        "playing": media.as_ref().is_some_and(|m| m.is_playing),
+        "volume": (crate::commands::get_volume() * 100.0).round(),
+        "brightness": crate::commands::get_brightness(),
+    })
+}
+
+fn act(app: &AppHandle, what: &str, value: u32) -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{VK_ESCAPE, VK_NEXT, VK_PRIOR};
+    match what {
+        "play" => crate::commands::media_play_pause(),
+        "next" => crate::commands::media_next(),
+        "previous" => crate::commands::media_previous(),
+        "volume" => crate::commands::set_volume(value as f32 / 100.0),
+        "mute" => crate::commands::toggle_mute(),
+        "brightness" => crate::commands::set_brightness(app.clone(), value),
+        // Page Up and Page Down turn pages in PowerPoint, Google Slides and PDF readers alike.
+        "slide-previous" => crate::dock_extras::send_combo(&[VK_PRIOR]),
+        "slide-next" => crate::dock_extras::send_combo(&[VK_NEXT]),
+        "slide-end" => crate::dock_extras::send_combo(&[VK_ESCAPE]),
+        _ => return false,
+    }
+    true
+}
+
 /// `texts` are the page's words in the app's language.
 #[tauri::command]
 pub fn phone_start(app: AppHandle, lang: String, texts: HashMap<String, String>) -> Result<(), String> {
@@ -38,7 +67,7 @@ pub fn phone_start(app: AppHandle, lang: String, texts: HashMap<String, String>)
     let words = serde_json::to_string(&texts).map_err(|e| e.to_string())?.replace('<', "\\u003c");
     let lang: String = lang.chars().filter(|c| c.is_ascii_alphabetic()).collect();
     let page = include_str!("phone.html").replace("{{lang}}", &lang).replace("{{dir}}", if lang == "ar" { "rtl" } else { "ltr" }).replace("{{texts}}", &words);
-    let (news, copied) = (app.clone(), app.clone());
+    let (news, copied, screen) = (app.clone(), app.clone(), app.clone());
     let hooks = Hooks {
         random: crate::agent_api::random_token,
         folder,
@@ -52,6 +81,8 @@ pub fn phone_start(app: AppHandle, lang: String, texts: HashMap<String, String>)
             }
         }),
         saved: Box::new(mark),
+        playing: Box::new(playing),
+        act: Box::new(move |what, value| act(&screen, what, value)),
     };
     *open = Some(Server::open(ip, page, hooks).map_err(|e| e.to_string())?);
     drop(open);

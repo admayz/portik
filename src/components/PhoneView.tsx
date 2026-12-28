@@ -14,7 +14,8 @@ export interface PhoneState {
   got: Item[];
 }
 
-const PAGE_TEXTS = ["compare", "over", "toPc", "pick", "sendText", "write", "fromPc", "nothing", "sent", "failed", "copy", "copied", "get"];
+const PAGE_TEXTS = ["compare", "over", "toPc", "pick", "sendText", "write", "fromPc", "nothing", "sent", "failed", "copy", "copied", "get",
+  "files", "remote", "play", "previous", "next", "volume", "mute", "brightness", "silence", "slides", "slideBack", "slideNext", "slideEnd"];
 
 /** The open phone page, or null. */
 export function usePhone(enabled: boolean): PhoneState | null {
