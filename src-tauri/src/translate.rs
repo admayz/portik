@@ -54,7 +54,7 @@ pub fn open_notch(app: &AppHandle, tab: &str) {
     });
 }
 
-/// Opens the notch on a tab with something already in it: "context" (asked about), "source" (to translate) or "result" (a finished translation).
+/// Opens the notch on a tab with something already in it: "context" or "picture" (asked about), "source" (to translate) or "result" (a finished translation).
 #[tauri::command]
 pub fn notch_fill(app: AppHandle, tab: String, kind: String, text: String) {
     let _ = app.emit("notch-fill", serde_json::json!({ "kind": kind, "text": text }));

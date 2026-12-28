@@ -174,7 +174,7 @@ Alanı sürükleyin, kenarlarından boyutlandırın, işaretleyin, kopyalayın y
 
 - Kalem, çizgi, ok, kutu, vurgulayıcı, yazı, numaralı adım, bulanıklaştırma; 6 renk, 3 kalınlık.
 - **Numara:** ekranın tamamını seçip numaralandırmaya başlar. Adımın şekli (daire, kare, baklava, iğne), rengi, boyutu ayarlanır. Araç çubuğu taşınabilir.
-- **Yazıyı kopyala** (OCR) ve **QR kodu oku**.
+- **Yazıyı kopyala** (OCR) ve **QR kodu oku**. **Sor'da bu resmi sor:** seçilen alan çentikteki Sor'a eklenir.
 - **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur; `Ctrl` + `C` kopyalar, çift tıkla ya da `Esc` ile kapanır.
 - **Bağlantı al:** görüntüyü kendi alan adınıza yükler (1 gün, 7 gün ya da silene kadar). Silmek için bağlantıyı hızlı aramaya yapıştırın.
 - `Enter` ya da çift tık kopyalar, `Ctrl` + `S` `Resimler\Screenshots` içine kaydeder, `Ctrl` + `Z` geri alır, `Esc` kapatır.
@@ -232,6 +232,7 @@ Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'
 
 `Alt` + `Shift` + `A`: çentikte bir şey sorun. Önceden seçtiğiniz yazı soruya eklenir; kutunun yanındaki pano düğmesi son kopyalananı ekler. Ardından sorulanlar konuşmayı sürdürür. Konuşma çentik kapansa da durur, Portik kapanınca silinir. Cevaba çift tık kopyalar, çöp kutusu konuşmayı temizler.
 
+- **Resim:** `Ctrl+V` ya da pano düğmesi kopyaladığınız resmi soruya ekler; ekran görüntüsü aracındaki konuşma balonu seçtiğiniz alanı Sor'a gönderir. Bir konuşmada en çok 4 resim. Resimler küçültülüp seçtiğiniz yapay zeka hizmetine gider. Her model resim görmez; görmeyen bir model seçiliyse Sor bunu söyler.
 - Cevabı, **Ayarlar › Sor ve çeviri**'de seçtiğiniz yapay zeka verir. Sayfa anahtarı nereden alacağınızı adım adım gösterir.
   - Ücretsiz başlanabilenler: Gemini, Groq, Mistral, NVIDIA
   - Bakiye yüklenenler: OpenRouter, ChatGPT (OpenAI), Claude, DeepSeek, Kimi (Moonshot AI), MiniMax, GLM (Z.ai)
@@ -410,7 +411,7 @@ Betik Cloudflare'e giriş ister, depoyu ve [Worker](share/worker.js)'ı kurar, a
 Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda durur. İnternete çıkan özellikler:
 
 - **Şarkı tanıma:** sesin parmak izi Shazam'a gider (sesin kendisi değil).
-- **Sor:** sorunuz, eklediğiniz yazı ve o konuşma, ayarlarda seçtiğiniz yapay zeka hizmetine gider.
+- **Sor:** sorunuz, eklediğiniz yazı ve resimler ve o konuşma, ayarlarda seçtiğiniz yapay zeka hizmetine gider.
 - **Şarkı sözü:** şarkının adı ve sanatçısı [LRCLIB](https://lrclib.net)'e gider.
 - **Çeviri:** çevirdiğiniz yazı çeviri için seçtiğiniz hizmete ya da kendi Worker'ınıza gider (görüntü gitmez).
 - **Bağlantı al:** seçtiğiniz görüntü ya da dosya kendi sunucunuza yüklenir; bağlantıyı bilen görebilir.

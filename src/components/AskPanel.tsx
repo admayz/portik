@@ -8,11 +8,12 @@ import { Picker } from "./Picker";
 import { takeKeyboard } from "../keyboardHold";
 import { english } from "../uiEnglish";
 import { uiLanguage } from "../i18n";
+import { fromDataUrl, shrink } from "../picture";
 import "./AskPanel.css";
 
 export type AskTab = "ask" | "translate";
 /** `prompt`: what was sent, when the bubble shows less than that. */
-type Turn = { role: "me" | "it"; text: string; prompt?: string; failed?: boolean };
+type Turn = { role: "me" | "it"; text: string; prompt?: string; pictures?: string[]; failed?: boolean };
 
 // Kept here, not in the component, so closing the notch does not end the conversation.
 // Memory only: chats can hold selected text. Older versions wrote them to disk.
@@ -24,7 +25,7 @@ let chat = 0; // goes up when the chat is cleared, so an answer still on its way
 let typed = "";
 const add = (turn: Turn) => { history = [...history, turn]; window.dispatchEvent(new Event("ask-turns")); };
 // Something the notch was opened with: a selection to ask about, a text to translate, or a finished translation.
-export type Fill = { kind: "context" | "source" | "result"; text: string };
+export type Fill = { kind: "context" | "source" | "result" | "picture"; text: string };
 let pending: Fill | null = null;
 export const giveAsk = (fill: Fill) => { pending = fill; window.dispatchEvent(new Event("ask-pending")); };
 const LANGS = ["Turkish", "English", "German", "French", "Spanish", "Italian", "Russian", "Arabic", "Japanese", "Korean", "Chinese", "Portuguese", "Dutch", "Polish", "Swedish", "Greek", "Ukrainian", "Persian", "Hindi", "Indonesian", "Azerbaijani", "Kurdish"];
@@ -36,8 +37,21 @@ const TO = [{ value: "auto", label: "Otomatik (TR ⇄ EN)" }, ...CHOICES];
 const oldModel = localStorage.getItem("portik-ask-model");
 if (oldModel) invoke<Record<string, unknown>>("load_settings").then((s) => { if (s["portik-ask-model"] === undefined) return invoke("save_setting", { key: "portik-ask-model", value: oldModel }); }).catch(() => { });
 
+const PICTURES = 4;
 /** The conversation as it is sent: questions that got no answer are left out. */
-const told = () => history.flatMap((t, i) => (t.failed || history[i + 1]?.failed ? [] : [{ me: t.role === "me", text: t.prompt ?? t.text }]));
+const told = () => {
+  let room = PICTURES; // the newest pictures go along, older ones are left behind
+  return history
+    .filter((t, i) => !t.failed && !history[i + 1]?.failed)
+    .reverse()
+    .map((t) => {
+      const all = t.pictures ?? [];
+      const pictures = all.slice(Math.max(0, all.length - room));
+      room -= pictures.length;
+      return { me: t.role === "me", text: t.prompt ?? t.text, pictures: pictures.map((p) => p.slice(p.indexOf(",") + 1)) };
+    })
+    .reverse();
+};
 
 // Failures from Rust are Turkish, and the panel's text is not translated because the rest of it is the user's.
 const say = (e: unknown) => (uiLanguage() === "tr" ? String(e) : english(String(e)));
@@ -60,7 +74,7 @@ const LIMIT = 800;
 const copy = (text: string) => invoke("copy_to_clipboard", { text }).catch(() => { });
 
 /** What the panel holds, so the notch is only as tall as it needs: nothing yet, a text to ask about, or a chat. */
-export type AskRoom = "empty" | "context" | "chat";
+export type AskRoom = "empty" | "context" | "picture" | "chat";
 export const askRoom = (): AskRoom => (history.length ? "chat" : "empty");
 
 export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: (tab: AskTab) => void; onRoom: (room: AskRoom) => void; onClose: () => void }) {
@@ -72,12 +86,14 @@ export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: 
   const [to, setTo] = useState(toLang);
   const [answer, setAnswer] = useState<{ text?: string; error?: string }>({});
   const [context, setContext] = useState("");
+  const [pictures, setPictures] = useState<string[]>([]);
   const fromScreen = useRef(false); // the answer came with the panel; typing replaces it
   const asked = useRef(0);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const translating = tab === "translate";
-  const room: AskRoom = turns.length || busy ? "chat" : context ? "context" : "empty";
+  const room: AskRoom = turns.length || busy ? "chat" : pictures.length ? "picture" : context ? "context" : "empty";
+  const addPicture = (url: string) => setPictures((p) => (p.length < PICTURES ? [...p, url] : p));
   useEffect(() => onRoom(room), [room]);
   const type = (text: string) => { fromScreen.current = false; setSource(text); };
 
@@ -92,7 +108,8 @@ export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: 
       const fill = pending;
       pending = null;
       if (!fill) return;
-      if (fill.kind === "context") setContext(fill.text.slice(0, 4000));
+      if (fill.kind === "picture") addPicture(fill.text);
+      else if (fill.kind === "context") setContext(fill.text.slice(0, 4000));
       else if (fill.kind === "source") type(fill.text.slice(0, LIMIT));
       else { fromScreen.current = true; setSource(""); setAnswer({ text: fill.text }); }
     };
@@ -142,7 +159,8 @@ export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: 
     if (!question || busy) return;
     setDraft("");
     const prompt = context ? `The user selected this text:\n"""\n${context}\n"""\n\n${question}` : question;
-    add({ role: "me", text: context ? `«${context.slice(0, 60).replace(/\s+/g, " ")}${context.length > 60 ? "…" : ""}»  ${question}` : question, prompt });
+    add({ role: "me", text: context ? `«${context.slice(0, 60).replace(/\s+/g, " ")}${context.length > 60 ? "…" : ""}»  ${question}` : question, prompt, pictures });
+    setPictures([]);
     setBusy(true);
     const mine = chat;
     const next = await invoke<{ text: string; session: string }>("ask", { turns: told(), session }).then(
@@ -160,7 +178,18 @@ export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: 
     if (translating) { if (answer.text) copy(answer.text); } else send();
   };
 
-  const addClipboard = () => invoke<string[]>("get_clipboard_history").then((h) => h[0] && setContext(h[0].slice(0, 4000))).catch(() => { });
+  const addClipboard = async () => {
+    const picture = await invoke<string | null>("clip_newest_picture").catch(() => null);
+    if (picture) return addPicture(await shrink(fromDataUrl(picture)));
+    const [text] = await invoke<string[]>("get_clipboard_history").catch(() => [] as string[]);
+    if (text) setContext(text.slice(0, 4000));
+  };
+  const onPaste = (e: React.ClipboardEvent) => {
+    const files = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/"));
+    if (!files.length) return;
+    e.preventDefault();
+    files.forEach((f) => shrink(f).then(addPicture).catch(() => { }));
+  };
   const swap = () => { if (from === "auto" || to === "auto") return; setFrom(to); setTo(from); if (answer.text) type(answer.text); };
 
   if (translating) {
@@ -196,16 +225,23 @@ export function AskPanel({ tab, onTab, onRoom, onClose }: { tab: AskTab; onTab: 
     <div className="ap">
       <div className="ap-bar">
         <span className={`ap-eyes${busy ? " on" : ""}`} aria-hidden="true"><i /><i /></span>
-        <textarea ref={box} rows={1} spellCheck={false} value={draft} placeholder="Bir şey sor" onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} />
-        <button onClick={addClipboard} aria-label="Panoyu ekle" title="Panodaki yazıyı ekle"><Clipboard size={16} /></button>
+        <textarea ref={box} rows={1} spellCheck={false} value={draft} placeholder="Bir şey sor" onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} onPaste={onPaste} />
+        <button onClick={addClipboard} aria-label="Panodakini ekle" title="Panodaki yazıyı ya da resmi ekle (Ctrl+V)"><Clipboard size={16} /></button>
         {turns.length > 0 && <button onClick={() => { chat++; history = []; session = ""; setTurns([]); }} aria-label="Sohbeti temizle" title="Sohbeti temizle"><Trash2 size={16} /></button>}
         <button onClick={() => onTab("translate")} aria-label="Çeviri" title="Çeviri (Alt+Shift+Y)"><Languages size={17} /></button>
       </div>
+      {pictures.length > 0 && (
+        <div className="ap-pictures">
+          {pictures.map((p, i) => (
+            <span key={i}><img src={p} alt="" /><button onClick={() => setPictures((all) => all.filter((_, n) => n !== i))} aria-label="Resmi kaldır" title="Resmi kaldır"><X size={12} /></button></span>
+          ))}
+        </div>
+      )}
       {context && <div className="ap-chip"><span>{context}</span><button onClick={() => setContext("")} aria-label="Kaldır"><X size={13} /></button></div>}
       {room !== "chat" && <div className="ap-hint ap-start">Enter sorar · Shift+Enter yeni satır · Esc kapat</div>}
       <div className="ap-body" data-user-text>
         {turns.map((t, i) => (
-          <div key={i} className={`ap-turn ${t.role}${t.failed ? " failed" : ""}`} onDoubleClick={() => t.role === "it" && copy(t.text)}>{t.text}{t.failed && needsSetup(t.text) && <button className="ap-setup" onClick={openSetup}>{say("Ayarları aç")}</button>}</div>
+          <div key={i} className={`ap-turn ${t.role}${t.failed ? " failed" : ""}`} onDoubleClick={() => t.role === "it" && copy(t.text)}>{t.pictures?.map((p, n) => <img key={n} src={p} alt="" />)}{t.text}{t.failed && needsSetup(t.text) && <button className="ap-setup" onClick={openSetup}>{say("Ayarları aç")}</button>}</div>
         ))}
         {busy && <div className="ap-turn it ap-quiet">Düşünüyor…</div>}
         <div ref={end} />

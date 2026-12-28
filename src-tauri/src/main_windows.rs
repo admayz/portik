@@ -302,6 +302,7 @@ fn main() {
             crate::clipboard::copy_to_clipboard,
             crate::clipboard::clip_list,
             crate::clipboard::clip_thumb,
+            crate::clipboard::clip_newest_picture,
             crate::clipboard::clip_paste,
             crate::clipboard::clip_paste_text,
             crate::clipboard::clip_text,

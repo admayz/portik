@@ -538,6 +538,13 @@ pub fn clip_list(query: String, filter: String) -> List {
     .unwrap_or(List { items: Vec::new(), total: 0, paused: false, keep_days: KEEP_DAYS, folders: Vec::new() })
 }
 
+/// What was copied last, when it is a picture.
+#[tauri::command]
+pub fn clip_newest_picture() -> Option<String> {
+    let png = store(|s| s.clips.first().filter(|c| c.kind == "image").map(|c| c.id).and_then(|id| s.data(id)))??;
+    Some(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png)))
+}
+
 #[tauri::command]
 pub fn clip_thumb(id: i64) -> Option<String> {
     let png = store(|s| s.thumb(id))??;
