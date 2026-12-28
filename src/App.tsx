@@ -1353,7 +1353,7 @@ function App() {
       topBarVolume(e);
       return;
     }
-    const scroller = target.closest('.cal-scroll, .cv-list, .xp-scroll, .ao-list') as HTMLElement | null;
+    const scroller = target.closest('.cal-scroll, .cv-list, .xp-scroll, .ao-list, .ap-body, .ap-result, .ap textarea') as HTMLElement | null;
     if (scroller && scroller.scrollHeight > scroller.clientHeight + 1) return;
 
     if (!isHovered) return;
