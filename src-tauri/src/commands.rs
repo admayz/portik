@@ -2021,9 +2021,31 @@ pub async fn get_app_icon(app: AppHandle, path: String, name: Option<String>, hw
     Ok(file_icon)
 }
 
-#[tauri::command]
-pub fn save_pinned_apps(app: AppHandle, apps: Vec<AppInfo>) -> Result<(), String> {
+/// With a dock on every monitor and per-monitor apps on, each monitor keeps its own pin file.
+fn pin_file(app: &AppHandle, label: &str, file: &str) -> Result<std::path::PathBuf, String> {
     let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    let on = |key: &str, value: &str| crate::utils::get_setting_str(app, key).as_deref() == Some(value);
+    if on("portik-dock-per-monitor-apps", "true") && on("portik-dock-monitor-mode", "all") {
+        let kind = if label.starts_with("dock") { crate::types::WindowKind::Dock } else { crate::types::WindowKind::Notch };
+        if let Some(id) = crate::monitors::monitor_file_id(app, kind, label) {
+            return Ok(dir.join(monitor_pin_name(file, &id)));
+        }
+    }
+    Ok(dir.join(file))
+}
+
+fn monitor_pin_name(file: &str, monitor: &str) -> String {
+    format!("{}.{monitor}.json", file.trim_end_matches(".json"))
+}
+
+/// A monitor's own pins, or the shared ones until its pins are changed.
+fn read_pins(own: &std::path::Path, shared: &std::path::Path) -> Option<Vec<AppInfo>> {
+    crate::usage::read::<Option<Vec<AppInfo>>>(own)
+        .or_else(|| crate::usage::read::<Option<Vec<AppInfo>>>(shared))
+}
+
+#[tauri::command]
+pub fn save_pinned_apps(app: AppHandle, window: tauri::WebviewWindow, apps: Vec<AppInfo>) -> Result<(), String> {
     // While following the taskbar, only the pins added in the dock are kept, apart from its own list.
     let (file, apps) = if follows_taskbar(&app) {
         let taskbar = TASKBAR_PINS.lock().map_err(|e| e.to_string())?;
@@ -2032,12 +2054,15 @@ pub fn save_pinned_apps(app: AppHandle, apps: Vec<AppInfo>) -> Result<(), String
     } else {
         ("pinned_apps.json", apps)
     };
-    let path = dir.join(file);
+    write_pins(&pin_file(&app, window.label(), file)?, &apps)
+}
+
+fn write_pins(path: &std::path::Path, apps: &[AppInfo]) -> Result<(), String> {
     if let Some(parent) = path.parent() { let _ = std::fs::create_dir_all(parent); }
     // Never write over pins that cannot be read right now; a damaged file is set aside first.
-    crate::usage::read_checked::<Vec<AppInfo>>(&path)?;
-    let content = serde_json::to_string(&apps).map_err(|e| e.to_string())?;
-    crate::utils::write_atomic(&path, &content)
+    crate::usage::read_checked::<Vec<AppInfo>>(path)?;
+    let content = serde_json::to_string(apps).map_err(|e| e.to_string())?;
+    crate::utils::write_atomic(path, &content)
 }
 
 const OWN_PINS: &str = "portik_pins.json";
@@ -2058,14 +2083,15 @@ fn follows_taskbar(app: &AppHandle) -> bool {
 }
 
 #[tauri::command]
-pub async fn load_pinned_apps(app: AppHandle) -> Vec<AppInfo> {
+pub async fn load_pinned_apps(app: AppHandle, window: tauri::WebviewWindow) -> Vec<AppInfo> {
     if follows_taskbar(&app) {
         if let Some(mut pins) = tauri::async_runtime::spawn_blocking(import_taskbar_pins).await.ok().flatten() {
             if let Ok(mut taskbar) = TASKBAR_PINS.lock() {
                 *taskbar = Some(pins.clone());
             }
             let own = app.path().app_config_dir().ok()
-                .map(|dir| crate::usage::read::<Vec<AppInfo>>(&dir.join(OWN_PINS)))
+                .zip(pin_file(&app, window.label(), OWN_PINS).ok())
+                .and_then(|(dir, own)| read_pins(&own, &dir.join(OWN_PINS)))
                 .unwrap_or_default();
             for app in own {
                 if !pins.iter().any(|p| same_pin(p, &app)) {
@@ -2084,14 +2110,15 @@ pub async fn load_pinned_apps(app: AppHandle) -> Vec<AppInfo> {
         let imported = tauri::async_runtime::spawn_blocking(import_taskbar_pins).await.ok().flatten();
         if let Some(imported) = imported {
             if !imported.is_empty() {
-                let _ = save_pinned_apps(app.clone(), imported.clone());
+                let _ = write_pins(&path, &imported);
                 let _ = std::fs::write(&synced_marker, b"1");
                 return imported;
             }
         }
     }
 
-    if let Some(apps) = crate::usage::read::<Option<Vec<AppInfo>>>(&path) {
+    let own = pin_file(&app, window.label(), "pinned_apps.json").unwrap_or_else(|_| path.clone());
+    if let Some(apps) = read_pins(&own, &path) {
         return apps;
     }
 
@@ -4300,6 +4327,26 @@ pub fn setup_settings_watcher(app: AppHandle) {
             let _ = CloseHandle(dir_handle);
         }
     });
+}
+
+#[cfg(test)]
+mod pin_tests {
+    use super::*;
+
+    #[test]
+    fn a_monitor_starts_from_the_shared_pins() {
+        let dir = std::env::temp_dir().join(format!("portik-pins-{}", std::process::id()));
+        let shared = dir.join("pinned_apps.json");
+        let own = dir.join(monitor_pin_name("pinned_apps.json", "DISPLAY2"));
+        assert_eq!(own.file_name().unwrap(), "pinned_apps.DISPLAY2.json");
+        let app: AppInfo = serde_json::from_value(serde_json::json!({ "name": "A", "path": "a.exe", "icon": null, "is_running": false })).unwrap();
+        write_pins(&shared, &[app]).unwrap();
+        assert_eq!(read_pins(&own, &shared).unwrap().len(), 1);
+        write_pins(&own, &[]).unwrap();
+        assert!(read_pins(&own, &shared).unwrap().is_empty());
+        assert_eq!(read_pins(&shared, &shared).unwrap().len(), 1);
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }
 
 #[cfg(test)]

@@ -78,13 +78,14 @@ Other pages: **Summary**, **Shelf** and **Notifications**; all described below.
 - **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, night light, battery saver, phone, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices: their battery shows, a click connects headphones or a speaker, **Disconnect** lets go. Mice, keyboards and the like connect by themselves, and not every device reports its battery. Clicking the **Volume** label opens the output device and a slider per app.
 - **Send to phone:** the phone button in the Control Center opens a QR code. Scan it with the phone's camera and, if both screens show the same number, allow it on the computer; files and text then go both ways. The phone needs no app, but both must be on the same network. Files that arrive go to Downloads, text to the clipboard. Nothing is uploaded to the internet; the transfer is not encrypted, so don't send private files on a shared Wi-Fi.
 - **Phone remote:** the Remote tab of the same page controls songs, volume, brightness and presentation slides. The slide buttons send Page Up, Page Down and Esc to the window in front.
+- **Right-click menu:** right click the notch for settings, the calendar, the notch mode, restart and quit.
 - **Summary:** time, weather, battery, the next event within 48 hours and a **quick note** you can type straight away.
 - **System:** CPU, graphics card, RAM and network with small graphs. NVIDIA cards also show temperature and video memory.
 - **Music:** play, skip, seek; pick one of several sources; open the player's window. Click the cover to switch between the large and small layout. The page comes up when music starts and goes back when it stops. Lyrics follow the song line by line, with a Turkish translation if you like.
 - **Calendar, timer, stopwatch:** a month view with events, preset or typed durations, Pomodoro, a stopwatch with laps. A progress line runs along the bottom of the notch while time counts.
 - **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting. **Convert** turns the pictures on it into PDF (all in one file), JPG, PNG, WebP or ICO, smaller if you like; the result is saved next to the picture and put on the shelf, and the original stays as it is.
 - **Notifications and Apps:** the last 20 notifications, and the apps pinned to the dock.
-- **While closed:** the time, the playing song and the readings you choose (weather, air quality, battery, Bluetooth battery, CPU, RAM, disk, network, ping); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
+- **While closed:** the time, the playing song and the readings you choose (weather, air quality, battery, Bluetooth battery, CPU, RAM, disk, network, ping, keyboard language); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
 - **Adjustable:** page order and which pages show, the Control Center's layout, opening on hover or click, left or right offset, edge delay, wheel direction, which monitors it is on.
 - **Mode:** *Fixed* is always visible, *Smart* hides when a window covers it, *Peek* only appears when the pointer reaches the screen edge. The dock has the same modes.
 
@@ -136,7 +137,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 
 - Search (Windows Search, PowerToys, Raycast or another launcher), calendar, hidden tray icons, task view, Recycle Bin, drives, a show desktop bar. A right click on Start opens the `Win` + `X` menu, and its icon can be changed.
 - Icon only, the gap below the dock, full width while a window is maximised, three running marks, hide and preview delays, reserving space for the dock.
-- Fixed, Smart or Peek mode; a dock per monitor, optionally listing only that screen's apps; separate icons for Chrome, Edge and Brave profiles.
+- Fixed, Smart or Peek mode; a dock per monitor, optionally with only that screen's running apps and its own pins; separate icons for Chrome, Edge and Brave profiles.
 
 ## Quick search
 

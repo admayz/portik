@@ -21,6 +21,7 @@ import { NotchCalendar } from "./components/NotchCalendar";
 import { NotchClock, StopwatchReadout } from "./components/NotchClock";
 import { MediaSourceButton, type MediaSession } from "./components/MediaSourceButton";
 import { ConnectionsView } from "./components/ConnectionsView";
+import { NotchMenu } from "./components/NotchMenu";
 import { BatteryIcon } from "./components/BatteryIcon";
 import { BluetoothDeviceIcon, useBluetoothBatteries } from "./components/BluetoothBattery";
 import { PhoneView, usePhone } from "./components/PhoneView";
@@ -56,7 +57,7 @@ import {
   type NotchDateFormat,
   type NotchDatePosition,
 } from "./notchDate";
-import { BellRing, Headphones,
+import { BellRing, Headphones, Keyboard,
   ChevronRight,
   Cpu,
   MemoryStick,
@@ -455,8 +456,9 @@ function App() {
   const wifiConnected = wifiStatus?.connected ?? false;
   const [bluetoothEnabled, setBluetoothEnabled] = useState(true);
   const [settingsLegacyMode, setSettingsLegacyMode] = useState(() => localStorage.getItem("portik-legacy-mode") === "true");
-  const [ccView, setCcView] = useState<'main' | 'wifi' | 'bluetooth' | 'audio' | 'phone'>('main');
-  const showConnections = !settingsLegacyMode && ccView !== 'main';
+  const [ccView, setCcView] = useState<'main' | 'wifi' | 'bluetooth' | 'audio' | 'phone' | 'menu'>('main');
+  const menuFromRef = useRef<typeof portikMode>('status');
+  const showConnections = !settingsLegacyMode && ccView !== 'main' && ccView !== 'menu';
   const [lanStatus, setLanStatus] = useState<{ present: boolean; connected: boolean; name: string } | null>(null);
   const showLan = !settingsLegacyMode && !!lanStatus?.connected && !(wifiStatus?.enabled && wifiStatus.connected);
   const [batterySaverEnabled, setBatterySaverEnabled] = useState(false);
@@ -1269,7 +1271,7 @@ function App() {
   }, [windowLabel, settingsLegacyMode, isReady, isExpanded, startTour]);
 
   useEffect(() => {
-    if (ccView !== 'main') tourSignalRef.current('cc');
+    if (ccView !== 'main' && ccView !== 'menu') tourSignalRef.current('cc');
   }, [ccView]);
 
   useEffect(() => {
@@ -1817,6 +1819,16 @@ function App() {
     return () => clearInterval(interval);
   }, [pingActive]);
 
+  const [keyboardLanguage, setKeyboardLanguage] = useState<string | null>(null);
+  const keyboardActive = !isLinux && isNotchWindow && (statusWidgets.left.includes("keyboard") || statusWidgets.right.includes("keyboard"));
+  useEffect(() => {
+    if (!keyboardActive) return;
+    const read = () => invoke<string | null>("get_keyboard_language").then((language) => { if (language) setKeyboardLanguage(language); }).catch(() => { });
+    read();
+    const interval = setVisibleInterval(read, 700);
+    return () => clearInterval(interval);
+  }, [keyboardActive]);
+
   // Listen for brightness changes
   useEffect(() => {
     const unlisten = listen<{ brightness: number }>("brightness-change", (event) => {
@@ -2052,9 +2064,7 @@ function App() {
     }
   }, [dockMode]);
 
-  const toggleNotchModeSetting = useCallback(async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const nextMode = notchMode === "fixed" ? "smart" : notchMode === "smart" ? "peek" : "fixed";
+  const applyNotchMode = useCallback(async (nextMode: string) => {
     setNotchMode(nextMode);
     tourSignalRef.current('mode');
     try {
@@ -2063,7 +2073,12 @@ function App() {
     } catch (err) {
       console.error("Failed to change notch mode:", err);
     }
-  }, [notchMode]);
+  }, []);
+
+  const toggleNotchModeSetting = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    applyNotchMode(notchMode === "fixed" ? "smart" : notchMode === "smart" ? "peek" : "fixed");
+  }, [notchMode, applyNotchMode]);
 
   const handleBluetoothRightClick = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -2189,6 +2204,13 @@ function App() {
             <span className="label">{pingMs === null ? "—" : `${pingMs}ms`}</span>
           </div>
         );
+      case "keyboard":
+        return keyboardLanguage && (
+          <div className="passive-feature" key="keyboard" {...tip(t("widgets.keyboard.tip"))}>
+            <Keyboard size={12} strokeWidth={2} />
+            <span className="label">{keyboardLanguage}</span>
+          </div>
+        );
       case "disk":
         return (
           <div className="passive-feature" key="disk" {...tip(t("widgets.disk.tip"))}>
@@ -2253,10 +2275,10 @@ function App() {
   });
 
   useEffect(() => {
-    if ((portikMode === 'command-center' && !panelControlCenter) || (portikMode === 'shelf' && !panelShelf)) {
+    if ((portikMode === 'command-center' && !panelControlCenter && ccView !== 'menu') || (portikMode === 'shelf' && !panelShelf)) {
       setPortikMode('status');
     }
-  }, [portikMode, panelControlCenter, panelShelf]);
+  }, [portikMode, panelControlCenter, panelShelf, ccView]);
 
   useEffect(() => {
     if (portikMode === 'agent' && (!agentActivity || agentActivity.state === 'working' || agentActivity.state === 'tool' || agentActivity.state === 'done')) setPortikMode('status');
@@ -2273,10 +2295,26 @@ function App() {
     }
   };
 
+  const openNotchMenu = (e: React.MouseEvent) => {
+    if (e.defaultPrevented || tourActive || (e.target as HTMLElement).closest('input, textarea')) return;
+    e.preventDefault();
+    if (ccView !== 'menu') menuFromRef.current = portikMode;
+    clearTimeout(shelfCollapseTimer.current);
+    clearTimeout(keyboardCloseTimer.current);
+    setIsHovered(true);
+    setPortikMode('command-center');
+    setCcView('menu');
+  };
+
+  const closeNotchMenu = () => {
+    setCcView('main');
+    setPortikMode(menuFromRef.current);
+  };
+
   const collapseNotch = () => {
     clearTimeout(keyboardCloseTimer.current);
     setIsHovered(false);
-    if (portikMode === 'command-center' || portikMode === 'calendar') rememberedModeRef.current = portikMode;
+    if ((portikMode === 'command-center' && ccView !== 'menu') || portikMode === 'calendar') rememberedModeRef.current = portikMode;
     setPortikMode(mediaInfo.has_media && isPlaying && settingsMusicCompactNotch ? 'music' : 'status');
   };
   const collapseNotchRef = useRef(collapseNotch);
@@ -2448,6 +2486,7 @@ function App() {
     if (portikMode === 'calendar') return settingsCalendarEnabled ? (caldav.connected ? 350 : 310) : 262;
     if (portikMode === 'command-center') {
       if (!isHovered) return 36;
+      if (ccView === 'menu') return 232;
       if (showConnections && ccView === 'phone') return 224;
       const tileRows = Math.ceil(ccResolved.tiles.length / 2);
       const tilesH = tileRows ? tileRows * 42 + (tileRows - 1) * 10 + 14 : 0;
@@ -2528,6 +2567,7 @@ function App() {
           onMouseEnter={() => setIsNotchHovered(true)}
         onMouseLeave={() => setIsNotchHovered(false)}
         onWheel={handleWheel}
+        onContextMenu={openNotchMenu}
         onMouseDown={(e) => { if (e.button === 1 && (e.target as HTMLElement).closest('.main-row')) e.preventDefault(); }}
         onAuxClick={(e) => { if (e.button === 1 && (e.target as HTMLElement).closest('.main-row')) { e.preventDefault(); invoke('toggle_mute').catch(() => { }); } }}
         initial={{ y: 250, width: 30.6, height: 44.2, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 18, borderBottomRightRadius: 18, scaleX: 1, scaleY: 1, opacity: 0 }}
@@ -3068,6 +3108,7 @@ function App() {
                     exit={{ opacity: 0, transition: { duration: 0.1 } }}
                     transition={{ type: "spring", stiffness: 400, damping: 30, delay: 0.12 }}
                   >
+                    {ccView === 'menu' && <NotchMenu mode={notchMode} onMode={applyNotchMode} onBack={closeNotchMenu} />}
                     {showConnections && ccView === 'phone' && (
                       <PhoneView
                         state={phone}
@@ -3087,7 +3128,7 @@ function App() {
                       />
                     )}
 
-                    <div style={{ display: showConnections ? 'none' : 'contents' }}>
+                    <div style={{ display: showConnections || ccView === 'menu' ? 'none' : 'contents' }}>
                     {/* Pills Grid */}
                     <div className="cc-pills-grid" style={ccResolved.tiles.length ? undefined : { display: 'none' }}>
                       {/* Wi-Fi Pill */}

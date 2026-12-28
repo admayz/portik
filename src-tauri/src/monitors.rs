@@ -66,6 +66,12 @@ pub fn monitor_for_window_label(app: &AppHandle, kind: WindowKind, label: &str) 
     }
 }
 
+/// Name of the monitor a window belongs to, safe to use in a file name.
+pub fn monitor_file_id(app: &AppHandle, kind: WindowKind, label: &str) -> Option<String> {
+    monitor_suffix(label).map(str::to_string)
+        .or_else(|| resolve_target_monitor(app, kind)?.name().map(|name| sanitize_for_label(name)))
+}
+
 fn mode_setting_keys(kind: WindowKind) -> (&'static str, &'static str) {
     match kind {
         WindowKind::Dock => ("portik-dock-mode", "portik-dock-mode-by-monitor"),
