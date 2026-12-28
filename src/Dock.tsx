@@ -1017,7 +1017,9 @@ const Dock = memo(function Dock() {
     const unlisten = listen<string>('pinned-apps-changed', async ({ payload }) => {
       if (payload !== getCurrentWebviewWindow().label) await reloadPins();
     });
-    return () => { unlisten.then(f => f()); };
+    // The main dock may stand on another monitor now; saving the old one's pins there would overwrite them.
+    const unlistenMonitors = listen('monitors-changed', reloadPins);
+    return () => { unlisten.then(f => f()); unlistenMonitors.then(f => f()); };
   }, []);
 
   // Reloads the pins when following is switched and whenever the taskbar's own list changes.
