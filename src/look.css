@@ -26,11 +26,11 @@
 }
 :root.coast {
   --k-bg: #0f1120; --k-text: #f1efeb; --k-soft: #a9adbf; --k-line: #2a2e47; --k-field: #474e6b;
-  --k-wall: #171a2d; --k-fill: #1b1f36; --k-press: #262b47; --k-accent: #8cc7d8; --k-raise: var(--k-bg);
+  --k-wall: #171a2d; --k-fill: #1b1f36; --k-press: #262b47; --k-accent: var(--portik-highlight, #8cc7d8); --k-raise: var(--k-bg);
 }
 :root.coast.light-mode {
   --k-bg: #fff; --k-text: #17303b; --k-soft: #566872; --k-line: #e5dfd6; --k-field: #aeb5be;
-  --k-wall: #fbf1e4; --k-fill: #fbf6ee; --k-press: #f5eadb; --k-accent: #0e6277;
+  --k-wall: #fbf1e4; --k-fill: #fbf6ee; --k-press: #f5eadb; --k-accent: var(--portik-highlight, #0e6277);
 }
 
 :root:root {

@@ -131,12 +131,16 @@ export function searchZones(query: string, limit = 6): ZoneOption[] {
     .map((zone) => ({ label: zoneCityName(zone), zone, detail: zone.includes("/") ? zone.split("/")[0] : "" }));
 }
 
-const NOTCH_FONT = '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+// The same family as --ui-font in ui.css.
+const NOTCH_FONT = 'Geist, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif';
 // Keep in step with .time-flip-container, .time-secondary and .time-secondary-label in App.css.
 const CLOCK_MIN_WIDTH = 60;
 const SECONDARY_CHROME = 18;
 const SECONDARY_GAP = 4;
 const LABEL_MAX_WIDTH = 64;
+
+/** Text measured before the font has loaded gets the width of the fallback font. */
+export const notchFontLoaded = () => document.fonts.load("500 13px Geist", "0ş").then(() => { }, () => { });
 
 let measureCtx: CanvasRenderingContext2D | null | undefined;
 
@@ -164,9 +168,9 @@ export function measureDualClock(time: string, label: string, otherTime: string,
   const main = Math.ceil(textWidth(time, `500 13px ${NOTCH_FONT}`, 0.3));
   let secondary =
     SECONDARY_CHROME +
-    Math.min(textWidth(label.toUpperCase(), `600 9px ${NOTCH_FONT}`, 0.4), LABEL_MAX_WIDTH) +
+    Math.min(textWidth(label.toUpperCase(), `600 11px ${NOTCH_FONT}`, 0.4), LABEL_MAX_WIDTH) +
     SECONDARY_GAP +
     textWidth(otherTime, `500 13px ${NOTCH_FONT}`, 0.3);
-  if (shift) secondary += SECONDARY_GAP + textWidth(dayShiftLabel(shift), `600 9px ${NOTCH_FONT}`, 0);
+  if (shift) secondary += SECONDARY_GAP + textWidth(dayShiftLabel(shift), `600 11px ${NOTCH_FONT}`, 0);
   return { main, extra: Math.max(0, Math.ceil(main + secondary - CLOCK_MIN_WIDTH)) };
 }
