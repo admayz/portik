@@ -70,7 +70,7 @@ fn agents() -> Vec<Value> {
 pub fn calls() -> Value {
     let ask = agents().into_iter().find(|a| a["ask"].is_object()).map(|a| json!({ "name": a["name"], "id": a["ask"]["id"] }));
     let news = NEWS.lock().ok().and_then(|n| n.front().cloned());
-    json!({ "ask": ask, "news": news })
+    json!({ "ask": ask, "news": news, "chats": crate::phone_chat::ready() })
 }
 
 /// Measured in the background: an answer that never comes must not hold the page up.
@@ -194,7 +194,7 @@ pub fn part(app: &AppHandle, name: &str, day: impl FnOnce() -> Value) -> Option<
         "ai" => json!({ "agents": agents(), "limits": limits() }),
         "alerts" => json!({ "news": NEWS.lock().map(|n| n.iter().cloned().collect::<Vec<_>>()).unwrap_or_default() }),
         "pad" => json!({ "on": INPUT.load(Ordering::Relaxed) }),
-        _ => return None,
+        _ => return crate::phone_chat::part(name),
     })
 }
 
@@ -233,6 +233,7 @@ pub fn run(app: &AppHandle, what: &Value) -> bool {
         "timer-cancel" => n.map(|n| crate::timers::timer_cancel(app.clone(), n)).is_some(),
         "answer" => n.zip(on).is_some_and(|(id, allow)| answer(app, id, allow, &what["choices"])),
         "clear-news" => NEWS.lock().map(|mut n| n.clear()).is_ok(),
+        chat if chat.starts_with("discord-") || chat.starts_with("slack-") => crate::phone_chat::run(what),
         _ => INPUT.load(Ordering::Relaxed) && input(what),
     }
 }

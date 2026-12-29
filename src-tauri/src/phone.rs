@@ -269,6 +269,7 @@ pub fn phone_words(app: AppHandle, lang: String, texts: HashMap<String, String>)
         PANEL.store(saved.panel.is_some(), Ordering::Relaxed);
         crate::phone_desk::INPUT.store(saved.panel.is_some() && saved.input, Ordering::Relaxed);
         crate::phone_desk::start(&app);
+        crate::phone_chat::start();
         std::thread::spawn(move || loop {
             if PANEL.load(Ordering::Relaxed) {
                 let _ = open(&app);
