@@ -360,8 +360,6 @@ fn gif(frames: &Path, out: &Path) -> Result<(), String> {
 }
 
 fn storage_file(path: &Path) -> windows_core::Result<windows::Storage::StorageFile> {
-    use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
-    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
     windows::Storage::StorageFile::GetFileFromPathAsync(&windows_core::HSTRING::from(path.as_os_str()))?.get()
 }
 
@@ -473,7 +471,10 @@ const EXCEL: &str = r#"
 $a = New-Object -ComObject Excel.Application
 $had = $a.Workbooks.Count; $s = $a.AutomationSecurity; $q = $a.DisplayAlerts; $m = [Type]::Missing
 try { if ($had -eq 0) { $a.Visible = $false }; $a.DisplayAlerts = $false; $a.AutomationSecurity = 3
-  $b = $a.Workbooks.Open($env:PORTIK_IN, 0, $true, $m, 'portik', $m, $true, $m, $m, $m, $m, $m, $m, ($env:PORTIK_LOCAL -eq '1'))
+  if ($env:PORTIK_SPLIT) {
+    $a.Workbooks.OpenText($env:PORTIK_IN, 65001, 1, 1, 1, $false, $false, ($env:PORTIK_SPLIT -eq ';'), ($env:PORTIK_SPLIT -eq ','))
+    $b = $a.ActiveWorkbook
+  } else { $b = $a.Workbooks.Open($env:PORTIK_IN, 0, $true, $m, 'portik', $m, $true) }
   if ($env:PORTIK_FORMAT -eq '0') { $b.ExportAsFixedFormat(0, $env:PORTIK_OUT) } else { $b.SaveAs($env:PORTIK_OUT, [int]$env:PORTIK_FORMAT) }
   $b.Close($false)
 } finally { if ($had -eq 0) { $a.Quit() } else { $a.AutomationSecurity = $s; $a.DisplayAlerts = $q } }"#;
@@ -484,11 +485,11 @@ try { $a.AutomationSecurity = 3
   $p = $a.Presentations.Open($env:PORTIK_IN, -1, 0, 0)
   $p.SaveCopyAs($env:PORTIK_OUT, [int]$env:PORTIK_FORMAT); $p.Close() } finally { $a.AutomationSecurity = $s; if ($had -eq 0) { $a.Quit() } }"#;
 
-fn office(script: &str, source: &Path, out: &Path, format: u32, local: bool, scratch: &Scratch) -> Result<(), String> {
+fn office(script: &str, source: &Path, out: &Path, format: u32, split: &str, scratch: &Scratch) -> Result<(), String> {
     let shell = Path::new(&std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("System32\\WindowsPowerShell\\v1.0\\powershell.exe");
     let script = format!("$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; try {{ {script} }} catch {{ [Console]::Error.WriteLine($_.Exception.Message); exit 1 }}");
     run(Command::new(shell).args(["-NoProfile", "-NonInteractive", "-Sta", "-Command", &script])
-        .env("PORTIK_IN", source).env("PORTIK_OUT", out).env("PORTIK_FORMAT", format.to_string()).env("PORTIK_LOCAL", if local { "1" } else { "0" }), false, scratch)
+        .env("PORTIK_IN", source).env("PORTIK_OUT", out).env("PORTIK_FORMAT", format.to_string()).env("PORTIK_SPLIT", split), false, scratch)
 }
 
 /// `reads` names how to read a file whose name does not say it well enough.
@@ -586,7 +587,7 @@ fn document(source: &Path, ext: &str, kind: Kind, target: &str, tools: &Tools, f
                 print_page(tools.edge.as_deref().ok_or("Bunun için Microsoft Edge kurulu olmalı")?, &page, &made, &scratch)?;
                 made
             } else if tools.word {
-                office(WORD, &page, &made, 16, false, &scratch)?;
+                office(WORD, &page, &made, 16, "", &scratch)?;
                 made
             } else if let Some(libre) = &tools.libre {
                 libre_office(libre, &page, target, Some("HTML (StarWriter)"), &scratch)?
@@ -594,7 +595,7 @@ fn document(source: &Path, ext: &str, kind: Kind, target: &str, tools: &Tools, f
         }
         Kind::Document | Kind::Pdf if tools.word => {
             let format = match target { "pdf" => 17, "docx" => 16, "odt" => 23, "rtf" => 6, _ => 7 };
-            office(WORD, source, &made, format, false, &scratch)?;
+            office(WORD, source, &made, format, "", &scratch)?;
             if target == "txt" {
                 let text = text_of(&std::fs::read(&made).map_err(|e| e.to_string())?); // Word's plain text is UTF-16
                 std::fs::write(&made, text).map_err(|e| e.to_string())?;
@@ -602,25 +603,26 @@ fn document(source: &Path, ext: &str, kind: Kind, target: &str, tools: &Tools, f
             made
         }
         Kind::Sheet => {
-            // Turkish Windows separates with semicolons, most programs with commas: the file's first line tells.
-            let (mut input, mut semicolon) = (source.to_path_buf(), false);
+            // Turkish Windows separates with semicolons, most programs with commas: the file's first line tells. Excel
+            // listens to that only when the file isn't called .csv.
+            let (mut input, mut split) = (source.to_path_buf(), "");
             if ext == "csv" {
                 let text = read()?;
                 let first = text.lines().next().unwrap_or("");
-                semicolon = first.matches(';').count() > first.matches(',').count();
-                input = scratch.join("in.csv");
+                split = if first.matches(';').count() > first.matches(',').count() { ";" } else { "," };
+                input = scratch.join(if tools.excel { "in.txt" } else { "in.csv" });
                 std::fs::write(&input, format!("\u{feff}{text}")).map_err(|e| e.to_string())?;
             }
             if tools.excel {
-                office(EXCEL, &input, &made, match target { "pdf" => 0, "xlsx" => 51, "ods" => 60, _ => 62 }, semicolon, &scratch)?;
+                office(EXCEL, &input, &made, match target { "pdf" => 0, "xlsx" => 51, "ods" => 60, _ => 62 }, split, &scratch)?;
                 made
             } else if let Some(libre) = &tools.libre {
-                let reads = format!("CSV:{},34,76", if semicolon { 59 } else { 44 });
+                let reads = format!("CSV:{},34,76", if split == ";" { 59 } else { 44 });
                 libre_office(libre, &input, target, (ext == "csv").then_some(&reads), &scratch)?
             } else { return missing() }
         }
         Kind::Slides if tools.powerpoint => {
-            office(POWERPOINT, source, &made, match target { "pdf" => 32, "pptx" => 24, _ => 35 }, false, &scratch)?;
+            office(POWERPOINT, source, &made, match target { "pdf" => 32, "pptx" => 24, _ => 35 }, "", &scratch)?;
             made
         }
         Kind::Document | Kind::Slides => match &tools.libre {
@@ -638,6 +640,8 @@ fn document(source: &Path, ext: &str, kind: Kind, target: &str, tools: &Tools, f
 // ── Commands ──
 
 fn convert(paths: &[String], target: &str, size: &str, tools: &Tools, home: &Path, fallback: Option<&Path>, progress: &dyn Fn(f64)) -> Result<PathBuf, String> {
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
     let source = Path::new(paths.first().ok_or("Dosya seçilmedi")?);
     let ext = ext_of(source);
     let kind = kind_of(&ext).ok_or("Bu dosya türü dönüştürülemiyor")?;
@@ -818,6 +822,13 @@ mod tests {
         wav.extend((sound.len() as u32).to_le_bytes());
         wav.extend(sound);
         std::fs::write(dir.join("tone.wav"), wav).unwrap();
+        // The way for old Windows files, on a thread of its own like in the app
+        let (tone, out) = (dir.join("tone.wav"), dir.join("windows.m4a"));
+        std::fs::write(&out, "").unwrap();
+        let place = out.clone();
+        std::thread::spawn(move || windows_media(&tone, "m4a", "full", &place, QUIET)).join().unwrap().unwrap();
+        let heard = Command::new(&exe).args(["-hide_banner", "-i"]).arg(&out).output().unwrap();
+        assert_eq!(read_probe(&String::from_utf8_lossy(&heard.stderr)).audio.as_deref(), Some("aac"));
         let clip = dir.join("clip.mkv");
         let made = Command::new(&exe).args(["-y", "-v", "error", "-framerate", "25", "-i"]).arg(dir.join("in%02d.png")).arg("-i").arg(dir.join("tone.wav"))
             .args(["-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-c:a", "libopus"]).arg(&clip).output().unwrap();
