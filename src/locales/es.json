@@ -850,5 +850,18 @@
   "phone.page.slides": "Presentación",
   "phone.page.slideBack": "Atrás",
   "phone.page.slideNext": "Diapositiva siguiente",
-  "phone.page.slideEnd": "Terminar presentación"
+  "phone.page.slideEnd": "Terminar presentación",
+  "phone.warning": "El teléfono avisa una vez porque este equipo creó el certificado. Toca Avanzado (en iPhone, Mostrar detalles) y continúa a la página.",
+  "phone.panel": "Panel de escritorio: {name}",
+  "phone.panelName": "teléfono",
+  "phone.keep": "Usar como panel de escritorio",
+  "phone.keepHint": "La página se conecta sola cuando este equipo está encendido, sin otro código. Pantalla completa en iPhone: Compartir y Añadir a pantalla de inicio.",
+  "phone.forget": "Quitar",
+  "phone.another": "Conectar otro teléfono",
+  "phone.page.desk": "Reloj y música",
+  "phone.page.full": "Pantalla completa",
+  "phone.page.away": "No se puede acceder al equipo",
+  "phone.page.now": "Ahora",
+  "phone.page.today": "Hoy",
+  "phone.page.tomorrow": "Mañana"
 }

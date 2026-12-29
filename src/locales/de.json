@@ -850,5 +850,18 @@
   "phone.page.slides": "Präsentation",
   "phone.page.slideBack": "Zurück",
   "phone.page.slideNext": "Nächste Folie",
-  "phone.page.slideEnd": "Präsentation beenden"
+  "phone.page.slideEnd": "Präsentation beenden",
+  "phone.warning": "Das Handy warnt einmal, weil dieser Computer das Zertifikat selbst erstellt hat. Tippe auf Erweitert (iPhone: Details einblenden) und öffne die Seite trotzdem.",
+  "phone.panel": "Tischpanel: {name}",
+  "phone.panelName": "Handy",
+  "phone.keep": "Als Tischpanel nutzen",
+  "phone.keepHint": "Die Seite verbindet sich ohne neuen Code von selbst, sobald dieser Computer an ist. Vollbild auf dem iPhone: Teilen, dann Zum Home-Bildschirm.",
+  "phone.forget": "Entfernen",
+  "phone.another": "Anderes Handy verbinden",
+  "phone.page.desk": "Uhr und Musik",
+  "phone.page.full": "Vollbild",
+  "phone.page.away": "Der Computer ist nicht erreichbar",
+  "phone.page.now": "Jetzt",
+  "phone.page.today": "Heute",
+  "phone.page.tomorrow": "Morgen"
 }

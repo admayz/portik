@@ -24,7 +24,7 @@ import { ConnectionsView } from "./components/ConnectionsView";
 import { NotchMenu } from "./components/NotchMenu";
 import { BatteryIcon } from "./components/BatteryIcon";
 import { BluetoothDeviceIcon, useBluetoothBatteries } from "./components/BluetoothBattery";
-import { PhoneView, usePhone } from "./components/PhoneView";
+import { PhoneView, usePhone, usePhoneDesk } from "./components/PhoneView";
 import { NotchTour, TOUR_STEPS } from "./components/NotchTour";
 import { useStopwatch } from "./hooks/useStopwatch";
 import { duration, percent, t as translate, useT } from "./i18n";
@@ -1325,6 +1325,11 @@ function App() {
     if (ccView !== 'main' && (!isHovered || portikMode !== 'command-center')) setCcView('main');
   }, [ccView, isHovered, portikMode]);
   const caldav = useCaldav();
+  usePhoneDesk(windowLabel === "main", phone, {
+    hour12: !timeFormat24h,
+    weather: settingsWeatherEnabled && temperature !== null ? { temp: `${temperature}°`, condition: weatherCondition, city: cityName ?? "" } : null,
+    events: caldav.events,
+  });
 
   // Window height is now kept constant to prevent rendering layout lag and sharp corners
 
@@ -2335,7 +2340,7 @@ function App() {
 
   // Someone holding a phone up to the QR code isn't holding the pointer over the notch.
   const phoneWaits = useRef(false);
-  const waits = showConnections && ccView === 'phone' && phone !== null && !phone.phone?.allowed;
+  const waits = showConnections && ccView === 'phone' && phone !== null && (phone.phone ? !phone.phone.allowed : !!phone.qr);
   useEffect(() => {
     phoneWaits.current = waits;
     if (!waits) return;
