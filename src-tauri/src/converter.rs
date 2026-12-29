@@ -81,7 +81,7 @@ fn targets(ext: &str, tools: &Tools) -> (Vec<&'static str>, &'static str) {
         Kind::Audio if for_windows(ext) => (vec!["mp3", "m4a", "wav"], ""),
         Kind::Video | Kind::Audio if tools.ffmpeg.is_none() => (vec![], "Video ve ses aracı bulunamadı, Portik'i yeniden kur"),
         // The same video format stays on offer: it can be made smaller
-        Kind::Video => return (vec!["mp4", "mkv", "webm", "mov", "gif", "mp3", "m4a", "wav", "flac"], ""),
+        Kind::Video => return (vec!["mp4", "mkv", "webm", "mov", "gif", "mp3", "m4a", "wav", "flac", "opus"], ""),
         Kind::Audio => (vec!["mp3", "m4a", "wav", "flac", "opus"], ""),
         Kind::Document if tools.word || libre => (vec!["pdf", "docx", "odt", "rtf", "txt"], ""),
         Kind::Document => (vec![], "Bunun için Word ya da LibreOffice kurulu olmalı"),
@@ -485,6 +485,7 @@ fn office(script: &str, source: &Path, out: &Path, format: u32, local: bool, scr
 /// `reads` names how to read a file whose name does not say it well enough.
 fn libre_office(exe: &Path, source: &Path, target: &str, reads: Option<&str>, scratch: &Scratch) -> Result<PathBuf, String> {
     let out = scratch.join("out");
+    std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     // A profile of its own: with the user's, a LibreOffice that is already open takes the job and nothing comes out.
     let profile = file_url(&scratch.join("profile"))?;
     let to = match target {
