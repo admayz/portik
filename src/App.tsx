@@ -3135,7 +3135,7 @@ function App() {
                     {showConnections && ccView === 'phone' && (
                       <PhoneView
                         state={phone}
-                        shelfFiles={shelf.items.flatMap((i) => i.path ?? [])}
+                        shelf={shelf.items}
                         onBack={() => setCcView('main')}
                         tip={tip}
                       />

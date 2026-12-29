@@ -267,6 +267,7 @@ Ekran {} ~ Display {}
 QR kod ~ QR code
 QR kopyalandı ~ QR copied
 Yazı panoya kopyalandı ~ Text copied to the clipboard
+Telefon ~ Phone
 QR okunamadı ~ Could not read the QR code
 Seçilen alanda QR kod bulunamadı ~ No QR code in the selected area
 QR yapılamadı ~ Could not make a QR code

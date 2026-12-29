@@ -301,7 +301,8 @@ impl Server {
     pub fn send_text(&self, text: String) {
         if let Some(id) = (self.hooks.random)() {
             let mut s = self.state();
-            if s.sent.len() < LIST_MAX && !text.trim().is_empty() {
+            // Sending the shelf again must not list its texts twice.
+            if s.sent.len() < LIST_MAX && !text.trim().is_empty() && !s.sent.iter().any(|i| i.path.is_none() && i.name == text) {
                 s.sent.push(Item { id, size: text.len() as u64, name: text, path: None });
             }
         }

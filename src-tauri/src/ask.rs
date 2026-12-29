@@ -234,6 +234,11 @@ fn opencode_prompt(turns: &[Turn], session: &Option<String>) -> String {
     format!("The conversation so far:\n{}\n\nThe user's next message:\n{last}", said.join("\n"))
 }
 
+/// The newest first: the question's own, or without a conversation those of every turn still being told.
+fn opencode_pictures(kept: &[Turn], known: bool) -> Vec<String> {
+    kept.iter().rev().take(if known { 1 } else { usize::MAX }).flat_map(|t| t.pictures.clone()).collect()
+}
+
 /// Answers the last of `turns`; the ones before it are the conversation so far.
 #[tauri::command]
 pub async fn ask(app: AppHandle, turns: Vec<Turn>, session: Option<String>) -> Result<Answer, String> {
@@ -247,10 +252,11 @@ pub async fn ask(app: AppHandle, turns: Vec<Turn>, session: Option<String>) -> R
         let text = crate::ai::chat(&access(&choice)?, &choice.model, SYSTEM, &turns, false).await?;
         return Ok(Answer { text, session: String::new() });
     }
-    let prompt = opencode_prompt(crate::ai::newest(&turns, MAX_PROMPT), &session);
+    let kept = crate::ai::newest(&turns, MAX_PROMPT);
+    let prompt = opencode_prompt(kept, &session);
     // Earlier pictures are in OpenCode's own conversation; without one they go along again.
     let known = session.as_deref().is_some_and(|s| !s.is_empty());
-    let pictures: Vec<String> = turns.into_iter().rev().take(if known { 1 } else { usize::MAX }).flat_map(|t| t.pictures).collect();
+    let pictures = opencode_pictures(kept, known);
     tauri::async_runtime::spawn_blocking(move || run(prompt, &pictures, session, Some(choice.model), true)).await.map_err(|e| e.to_string())?
 }
 
@@ -328,6 +334,14 @@ mod tests {
         let told = super::opencode_prompt(&turns, &Some(String::new()));
         assert!(told.contains("User: one\nAssistant: two") && told.ends_with("three"));
         assert_eq!(super::opencode_prompt(&turns[..1], &None), "one");
+    }
+
+    #[test]
+    fn pictures_of_trimmed_turns_stay_behind() {
+        let turn = |text: String, picture: &str| super::Turn { me: true, text, pictures: vec![picture.into()] };
+        let turns = [turn("x".repeat(super::MAX_PROMPT), "old"), turn("new".into(), "new")];
+        let kept = crate::ai::newest(&turns, super::MAX_PROMPT);
+        assert_eq!(super::opencode_pictures(kept, false), ["new"]);
     }
 
     #[test]

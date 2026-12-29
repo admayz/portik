@@ -185,7 +185,12 @@ async function look() {
     misses = 0;
     if (state.sent) { show("in"); list(state.sent); now(state.now); }
     else { $("code").textContent = state.code; show("wait"); }
-  } catch { if (++misses >= 4) show("over"); }
+  } catch {
+    if (++misses >= 4) show("over");
+    // A minute or two without an answer: the computer closed the page. Coming back to this tab asks once more.
+    if (misses >= 40) return;
+  }
+  clearTimeout(timer);
   timer = setTimeout(look, !inside() ? 1200 : tab === "remote" ? 1500 : 3000);
 }
 

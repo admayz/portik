@@ -13,6 +13,7 @@ import { initTheme } from "./theme";
 import { useCaldav, type CalEvent } from "./hooks/useCaldav";
 import { dateLocale, timeAgo, useT, weekdayNames } from "./i18n";
 import { useHolidays } from "./holidays";
+import { withHolidays } from "./holidayDates";
 import { daysSinceWeekStart, useWeekStart } from "./weekStart";
 import { EventEditor, draftFromEvent, newDraft, type EventDraft } from "./EventEditor";
 import { TasksPanel } from "./TasksPanel";
@@ -123,7 +124,10 @@ function CalendarWindow() {
 
   const holidays = useHolidays();
   const calendars = holidays.length ? [...state.calendars, { name: holidays[0].calendar, color: holidays[0].color }] : state.calendars;
-  const events = useMemo(() => [...state.events, ...holidays].filter((e) => !hidden.has(e.calendar)), [state.events, holidays, hidden]);
+  const events = useMemo(() => {
+    const visible = (e: CalEvent) => !hidden.has(e.calendar);
+    return withHolidays(state.events.filter(visible), holidays.filter(visible));
+  }, [state.events, holidays, hidden]);
 
   const sync = async () => {
     setSyncing(true);
@@ -412,7 +416,7 @@ function MonthView({ anchor, today, events, time, onSelect, onOpen }: MonthProps
                 {shown.map((e, i) => (
                   <Chip key={`${e.uid}-${e.start}-${i}`} event={e} />
                 ))}
-                {extra > 0 && <span className="cw-more">+{extra} more</span>}
+                {extra > 0 && <span className="cw-more">{t("calendar.more", { count: extra })}</span>}
                 {compact && (
                   <span className="cw-compact">
                     {colors.map((color) => (

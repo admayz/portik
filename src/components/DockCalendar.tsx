@@ -3,6 +3,7 @@ import { useMemo, useState, type RefObject } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { useCaldav, type CalEvent } from "../hooks/useCaldav";
 import { useHolidays } from "../holidays";
+import { withHolidays } from "../holidayDates";
 import { daysSinceWeekStart, useWeekStart } from "../weekStart";
 import { dateLocale, weekdayNames } from "../i18n";
 import { DockPop } from "./DockStatus";
@@ -38,7 +39,7 @@ export function CalendarPopover({ anchor, containerRef, onClose }: { anchor: DOM
   const weekStart = useWeekStart();
   const { events: own } = useCaldav();
   const holidays = useHolidays();
-  const events = useMemo(() => [...own, ...holidays], [own, holidays]);
+  const events = useMemo(() => withHolidays(own, holidays), [own, holidays]);
   const today = startOfDay(new Date());
   const [view, setView] = useState<View>("month");
   const [month, setMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
@@ -54,7 +55,7 @@ export function CalendarPopover({ anchor, containerRef, onClose }: { anchor: DOM
   const step = (d: number) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + d, 1));
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(addDays(sel, -daysSinceWeekStart(sel, weekStart)), i));
   const soon = addDays(today, 60).getTime();
-  const upcoming = [...own, ...holidays.filter((h) => h.start < soon)].filter((e) => e.end > today.getTime()).sort((a, b) => a.start - b.start).slice(0, 8);
+  const upcoming = withHolidays(own, holidays.filter((h) => h.start < soon)).filter((e) => e.end > today.getTime()).sort((a, b) => a.start - b.start).slice(0, 8);
   const selLabel = sel.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", weekday: "short" });
   const selEvents = eventsOn(events, sel);
 

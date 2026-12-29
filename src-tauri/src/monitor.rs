@@ -329,8 +329,6 @@ pub fn start(data_dir: Option<std::path::PathBuf>) {
             let mut net_prev: Option<(u64, u64, Instant)> = None;
             let (mut last_sample, mut last_procs) = (None::<Instant>, None::<Instant>);
             let mut dip = Dip::default();
-            let mut fps_now: Option<u32> = None;
-            let mut card: Option<crate::nvml::NvidiaLive> = None;
             let mut seen_reasons = 0u64; // every reason seen since the last calm second
             loop {
                 std::thread::sleep(Duration::from_secs(1));
@@ -338,6 +336,7 @@ pub fn start(data_dir: Option<std::path::PathBuf>) {
                 crate::input_stats::tick();
                 let in_game = crate::state::CURRENT_FOREGROUND_FULLSCREEN.load(Ordering::Relaxed);
 
+                let (fps_now, card);
                 // FPS each second while a full-screen app is in front; the trace itself is started by get_fps.
                 if in_game {
                     let f = crate::fps::get_fps();
