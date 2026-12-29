@@ -343,7 +343,7 @@ Turn it on in **Settings › Notch › AI agents**. Portik adds its hooks to `~/
 
 - One design language across windows, notch, dock and widgets.
 - **Style:** Solid, Frosted Glass, Liquid Glass, Material You; the glass styles can show the wallpaper behind them.
-- **Theme:** dark, light, following Windows, your own colour or adapting to the accent; 9 presets; accent colour, opacity, saturation, brightness; syncing the Windows accent; a winter theme with snow.
+- **Theme:** Portik's day and night colours (default), dark, light, following Windows, your own colour or adapting to the accent; 9 presets; accent colour, opacity, saturation, brightness; syncing the Windows accent; a winter theme with snow.
 - **Scale:** 80% to 130%; rounded top screen corners.
 - **Language:** English, Turkish, German, Spanish, French, Polish, Chinese, Arabic. Screens added in Portik, such as the clipboard, downloads and toolbox, are in Turkish or English only.
 - **Game mode** (off by default): while a full-screen app is in front, the notch and dock are hidden and listening to the keyboard and mouse stops.

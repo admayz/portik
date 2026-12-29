@@ -191,9 +191,9 @@ The indicators are drawn in the notch now, so the `-edge-` and `-side` keys abov
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `portik-theme-mode` | `"auto"` / `"dark"` / `"light"` / `"custom"` / `"adaptive"` | `"custom"` | Theme mode. **auto** = dark or light, following the Windows app mode. **dark** = dark translucent. **light** = light translucent. **custom** = user-picked color. **adaptive** = follows Windows system accent color. The theme defaults below apply together, only while no theme setting has been chosen. The Presets in Settings › Appearance set `custom` mode with a matching color, saturation, brightness and accent. |
+| `portik-theme-mode` | `"coast"` / `"auto"` / `"dark"` / `"light"` / `"custom"` / `"adaptive"` | `"coast"` | Theme mode. **coast** = Portik's own colors, as on its website and in Setup: windows follow the Windows app mode, the notch, dock and widgets stay dark. **auto** = dark or light, following the Windows app mode. **dark** = dark translucent. **light** = light translucent. **custom** = user-picked color. **adaptive** = follows Windows system accent color. The theme defaults below apply together, only while no theme setting has been chosen. The Presets in Settings › Appearance set `custom` mode with a matching color, saturation, brightness and accent. |
 | `portik-theme-color` | hex string | `"#8e8e93"` | Custom theme color (used in `custom` and `adaptive` modes). |
-| `portik-theme-opacity` | float string | `"0.9"` | Background opacity (0.1 to 1.0). |
+| `portik-theme-opacity` | float string | `"0.96"` | Background opacity (0.1 to 1.0). |
 | `portik-theme-saturation` | float string | `"0.04"` | Color saturation for custom/adaptive themes (0.0 to 1.0). |
 | `portik-theme-brightness` | float string | `"0.09"` | Background brightness for custom/adaptive themes (0.0 to 1.0). |
 | `portik-theme-winter` | `"true"` / `"false"` | `"false"` | Winter theme: an icy look over your chosen colors, which are kept. |

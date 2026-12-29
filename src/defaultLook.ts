@@ -1,5 +1,5 @@
 /**
- * Portik's own look: the wide floating bar and the graphite Material theme. Filled in for whatever the user has not
+ * Portik's own look: the wide floating bar and the colours of its website and Setup. Filled in for whatever the user has not
  * chosen, so a fresh install, a reset and an import without these settings all start from it. Every window runs this
  * before it draws (platform.ts), and every place that reads a setting falls back to localStorage.
  */
@@ -21,6 +21,14 @@ export function dockGap(value: unknown): number {
 
 /** One theme, so it is all or nothing: someone who picked a light mode must not get half of this one. */
 const THEME: Record<string, string> = {
+  "portik-theme-style": "material",
+  "portik-theme-mode": "coast",
+  "portik-theme-opacity": "0.96",
+  "portik-theme-accent": "mono",
+};
+
+/** What was filled in until 1.0.4. */
+const OLD_THEME: Record<string, string> = {
   "portik-theme-style": "material",
   "portik-theme-mode": "custom",
   "portik-theme-color": "#8e8e93",
@@ -46,4 +54,15 @@ export function fillDefaultLook(store: Pick<Storage, "getItem" | "setItem">) {
   if (Object.keys(THEME).every((key) => store.getItem(key) === null)) {
     for (const [key, value] of Object.entries(THEME)) store.setItem(key, value);
   }
+}
+
+/**
+ * Moves someone who never touched the theme from the old default to the new one. `saved` is settings.json, which only
+ * holds what the user chose: any theme setting there, even one equal to the old default, keeps the theme as it is.
+ */
+export function moveToNewLook(store: Pick<Storage, "getItem" | "setItem">, saved: Record<string, unknown>) {
+  const keys = Object.entries(OLD_THEME);
+  if (keys.some(([key, value]) => store.getItem(key) !== value || (saved[key] ?? null) !== null)) return false;
+  for (const [key, value] of Object.entries(THEME)) store.setItem(key, value);
+  return true;
 }

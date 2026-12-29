@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { Activity, Camera, ClipboardList, Download, Languages, MessageCircle, Pipette, Search, TextSelect, Video, Wrench } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { scene } from "../../site/scene";
 import { ShortcutRecorder } from "./ShortcutRecorder";
+
+// The website's picture, cut to a strip.
+const SCENE = scene("tools").replace("0 0 1600 1000", "0 340 1600 400");
 
 // The overlay would capture this window too, so it gets out of the way first.
 const shot = async (mode?: string) => {
@@ -78,6 +82,7 @@ export function ToolsTab() {
 
   return (
     <>
+      <div className="page-scene" dangerouslySetInnerHTML={{ __html: SCENE }} />
       <div className="tool-grid">
         {TOOLS.filter((tool) => tool.run).map(({ name, desc, key, keys, icon: Icon, color, run }) => (
           <button key={name} className="tool-tile" onClick={() => void run?.()} style={{ ["--tool" as string]: color }}>
