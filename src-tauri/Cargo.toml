@@ -120,7 +120,8 @@ windows = { version = "0.61", features = [
   "Win32_System_DataExchange",
   "Media_Ocr"
 ] }
-tauri-plugin-updater = "2"
+# Without its zip support: the update is a plain .exe, and that library had security alerts.
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
 rustfft = "6"
 window-vibrancy = "0.7.1"
 wmi = "0.14"
