@@ -346,7 +346,14 @@ fn launch_target(app: &str, item: &JumpItem) -> (String, String) {
 pub async fn jump_list_open(app_path: String, item: JumpItem) {
     let _ = tauri::async_runtime::spawn_blocking(move || {
         with_com(|| unsafe {
-            let (file, args) = launch_target(&app_path, &item);
+            // An app pinned from the Start menu is known by its shortcut. One that starts something else with
+            // arguments can't take a file, so that file goes to its default app.
+            let app = if app_path.to_lowercase().ends_with(".lnk") {
+                crate::utils::resolve_shortcut(&app_path).filter(|(_, args)| args.trim().is_empty()).map_or(String::new(), |(target, _)| target)
+            } else {
+                app_path
+            };
+            let (file, args) = launch_target(&app, &item);
             let (file, args, dir) = (wide(&file), wide(&args), wide(&item.dir));
             let result = ShellExecuteW(
                 None,

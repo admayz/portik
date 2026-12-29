@@ -2609,6 +2609,7 @@ function App() {
           if (toastHeld.current) {
             toastHeld.current = false;
             closeToastIn(2500);
+            if (notchMode === 'peek') triggerEventPeek(2500);
             if (!isHovered) return;
           }
           if (tourActive || portikMode === 'ask' || phoneWaits.current) return; // the panel closes itself (Esc, or another window taking the keyboard)
