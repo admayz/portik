@@ -252,6 +252,10 @@ async fn ask(access: &Access) -> Result<Account, crate::ai::Refused> {
 
 /// A key was added, changed or removed.
 pub fn forget_said(id: &str) {
+    // Groq's numbers belong to the account behind the old key.
+    if id == "groq" {
+        change(|kept| kept.groq.clear());
+    }
     if let Ok(mut said) = SAID.lock() {
         said.get_or_insert_default().remove(id);
     }
@@ -315,7 +319,7 @@ pub async fn usage_services() -> Vec<Service> {
     let from = now_ms() - 24 * HOUR;
     ids.into_iter().map(|id| {
         let day = own(Some(id)).into_iter().filter(|m| m.ts > from);
-        let (tokens, requests) = day.fold((0, 0), |(t, r), m| (t + m.input + m.cache_write + m.output, r + m.count));
+        let (tokens, requests) = day.fold((0, 0), |(t, r), m| (t + m.input + m.cache_write + m.cache_read + m.output, r + m.count));
         Service { id: id.into(), tokens, requests }
     }).collect()
 }

@@ -181,7 +181,8 @@ function TokensView() {
   const [by, setBy] = useState<"model" | "day">("model");
   const [provider, setProvider] = useState("all");
   const [services, setServices] = useState<Service[]>([]);
-  useEffect(() => { invoke<Service[]>("usage_services").then(setServices).catch(() => { }); }, []);
+  // With one service there is nothing to choose: it is the one shown.
+  useEffect(() => { invoke<Service[]>("usage_services").then((list) => { setServices(list); if (list.length === 1) setProvider(list[0].id); }).catch(() => { }); }, []);
   useEffect(() => {
     // An answer for the choice before must not land on the new one.
     let gone = false;
