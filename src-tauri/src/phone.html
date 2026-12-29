@@ -337,7 +337,7 @@ function turned() {
   $("dots").classList.toggle("beside", at === 0);
   dots.forEach((dot, i) => dot.setAttribute("aria-current", i === at));
   fullButton();
-  if (kept) { part(); calls(state.now.calls ?? {}); }
+  if (kept && state) { part(); calls(state.now.calls ?? {}); }
 }
 $("pages").onscroll = turned;
 // Turning the phone keeps the page.
@@ -486,7 +486,7 @@ async function run(what) {
 const runAnd = async (what) => { const ok = await run(what); setTimeout(part, 250); return ok; };
 async function part() {
   const id = pages[at]?.id;
-  if (!draw[id] || document.hidden || !token) return;
+  if (!draw[id] || document.hidden || !token || !state) return;
   try {
     const answer = await ask("/part/" + id);
     if (answer.ok) { const news = await answer.json(); if (pages[at]?.id === id) draw[id](news); }
