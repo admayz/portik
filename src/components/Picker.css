@@ -4,12 +4,12 @@
 .pk-btn { width: 100%; height: 30px; justify-content: center; gap: 6px; padding: 0 12px; border-radius: var(--ui-r-l); background: rgba(127, 127, 127, 0.16); font-size: var(--ui-t3); font-weight: 600; }
 .pk-btn svg { flex: none; opacity: 0.6; }
 .pk-pop { position: absolute; z-index: 20; top: 36px; left: 0; right: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: var(--ui-r); border: 1px solid rgba(127, 127, 127, 0.25); background: #23272e; color: #fff; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); }
-.pk-pop input { height: 28px; padding: 0 10px; border: 0; outline: none; border-radius: var(--ui-r-s); background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; font-size: var(--ui-t3); }
+.pk-pop input { height: 28px; padding: 0 10px; border: 0; outline: none; border-radius: var(--ui-r-s); background: var(--k-press); color: inherit; font: inherit; font-size: var(--ui-t3); }
 .pk-pop.fixed { top: auto; right: auto; }
 .pk-pop.fixed .pk-list { max-height: 300px; }
 .pk-list { max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; }
 .pk-list button { flex: none; justify-content: space-between; gap: 8px; padding: 5px 10px; border-radius: var(--ui-r-s); background: none; font-size: var(--ui-t3); text-align: left; }
-.pk-list button:hover, .pk-list button.on { background: rgba(255, 255, 255, 0.1); }
+.pk-list button:hover, .pk-list button.on { background: var(--k-press); }
 .pk-list h4 { flex: none; margin: 0; padding: 8px 10px 3px; font-size: var(--ui-t2); font-weight: 600; opacity: var(--ui-dim); }
 .pk-list small { flex: none; margin-left: auto; font-size: var(--ui-t2); opacity: var(--ui-dim); }
 .pk-list p { margin: 0; padding: 6px 10px; font-size: var(--ui-t2); opacity: var(--ui-dim); }

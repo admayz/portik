@@ -134,7 +134,7 @@ function resolveMode(mode: string): string {
 }
 
 // Black or white, whichever reads better on the given color.
-function contrastText(hex: string): string {
+export function contrastText(hex: string): string {
   const h = hex.replace("#", "");
   const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
   const channel = (i: number) => {
