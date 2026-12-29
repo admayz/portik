@@ -20,6 +20,8 @@ pub struct Shown {
     view: View,
     /// The QR code for the address, as a data URL.
     qr: String,
+    /// Whether the panel may move the pointer and type.
+    input: bool,
 }
 
 /// Marks a file as coming from outside, so Windows asks before running a program among them.
@@ -39,6 +41,9 @@ struct Saved {
     port: u16,
     /// Its name and token.
     panel: Option<(String, String)>,
+    /// Whether the panel may move the pointer and type.
+    #[serde(default)]
+    input: bool,
 }
 
 fn saved_path(app: &AppHandle) -> Option<PathBuf> {
@@ -66,6 +71,9 @@ fn store(app: &AppHandle, saved: &Saved) -> Result<(), String> {
 pub struct Desk {
     /// Passed on to the page as it is.
     show: serde_json::Value,
+    /// The week's events and the forecast, for the panel's page of the day.
+    #[serde(default)]
+    day: serde_json::Value,
     apps: Vec<DeskApp>,
 }
 
@@ -139,6 +147,7 @@ fn playing(kept: bool) -> serde_json::Value {
         "ram": ram,
         "desk": desk,
         "apps": apps,
+        "calls": kept.then(crate::phone_desk::calls),
     })
 }
 
@@ -191,7 +200,7 @@ fn open(app: &AppHandle) -> Result<Arc<Server>, String> {
     let ip = crate::downloads::lan_ip().ok_or("no-network")?;
     if let Some(s) = open.as_ref().filter(|s| !s.is_closed()) {
         // With a phone connected, another network card taking over must not cut it off.
-        if s.address().ip() == ip || s.view().phone.is_some() {
+        if s.address().ip() == ip || s.view().phone.is_some() || s.panel_here() {
             return Ok(s.clone());
         }
         s.close();
@@ -205,7 +214,7 @@ fn open(app: &AppHandle) -> Result<Arc<Server>, String> {
         (saved.certificate, saved.key) = crate::phone_server::certificate(year).ok_or("no-certificate")?;
         saved.year = year;
     }
-    let (news, copied, screen) = (app.clone(), app.clone(), app.clone());
+    let (news, copied, screen, pages, desk) = (app.clone(), app.clone(), app.clone(), app.clone(), app.clone());
     let hooks = Hooks {
         random: crate::agent_api::random_token,
         folder,
@@ -222,6 +231,8 @@ fn open(app: &AppHandle) -> Result<Arc<Server>, String> {
         picture: Box::new(picture),
         playing: Box::new(playing),
         act: Box::new(move |what, value| act(&screen, what, value)),
+        part: Box::new(move |name| crate::phone_desk::part(&pages, name, || DESK.lock().ok().and_then(|d| d.as_ref().map(|d| d.day.clone())).unwrap_or_default())),
+        run: Box::new(move |what| crate::phone_desk::run(&desk, what)),
     };
     let port = if saved.port == 0 { PORT } else { saved.port };
     let server = Server::open(ip, port, (&saved.certificate, &saved.key), saved.panel.clone(), page, hooks).map_err(|e| e.to_string())?;
@@ -254,7 +265,10 @@ pub fn phone_words(app: AppHandle, lang: String, texts: HashMap<String, String>)
     }
     static WATCHING: std::sync::Once = std::sync::Once::new();
     WATCHING.call_once(|| {
-        PANEL.store(load(&app).panel.is_some(), Ordering::Relaxed);
+        let saved = load(&app);
+        PANEL.store(saved.panel.is_some(), Ordering::Relaxed);
+        crate::phone_desk::INPUT.store(saved.panel.is_some() && saved.input, Ordering::Relaxed);
+        crate::phone_desk::start(&app);
         std::thread::spawn(move || loop {
             if PANEL.load(Ordering::Relaxed) {
                 let _ = open(&app);
@@ -298,7 +312,24 @@ pub fn phone_forget(app: AppHandle) -> Result<(), String> {
             s.close();
         }
     }
-    store(&app, &Saved { panel: None, ..load(&app) })
+    // The next panel asks for the pointer again.
+    crate::phone_desk::INPUT.store(false, Ordering::Relaxed);
+    store(&app, &Saved { panel: None, input: false, ..load(&app) })
+}
+
+/// Lets the kept panel move the pointer and type, or stops it.
+#[tauri::command]
+pub fn phone_input(app: AppHandle, on: bool) -> Result<(), String> {
+    let busy = OPEN.lock().map_err(|e| e.to_string())?;
+    let saved = load(&app);
+    if on && saved.panel.is_none() {
+        return Err("no-panel".into());
+    }
+    crate::phone_desk::INPUT.store(on, Ordering::Relaxed);
+    store(&app, &Saved { input: on, ..saved })?;
+    drop(busy);
+    let _ = app.emit("phone-changed", ());
+    Ok(())
 }
 
 #[tauri::command]
@@ -306,7 +337,7 @@ pub fn phone_state() -> Option<Shown> {
     use base64::{engine::general_purpose::STANDARD, Engine};
     let view = current()?.view();
     let qr = view.url.as_ref().filter(|_| view.phone.is_none()).and_then(|url| crate::qr::picture(url)).map(|png| format!("data:image/png;base64,{}", STANDARD.encode(png)));
-    Some(Shown { view, qr: qr.unwrap_or_default() })
+    Some(Shown { view, qr: qr.unwrap_or_default(), input: crate::phone_desk::INPUT.load(Ordering::Relaxed) })
 }
 
 /// Sends the phone away and hides the QR code. The page itself closes too, unless a panel needs it.

@@ -59,6 +59,7 @@ mod i18n;
 #[cfg(windows)] mod timers;
 #[cfg(windows)] mod qr;
 #[cfg(windows)] mod phone;
+#[cfg(windows)] mod phone_desk;
 #[cfg(windows)] mod phone_server;
 #[cfg(windows)] mod record;
 #[cfg(windows)] mod watchers;

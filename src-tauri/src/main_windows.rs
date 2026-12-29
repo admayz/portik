@@ -115,6 +115,7 @@ fn main() {
             crate::phone::phone_desk,
             crate::phone::phone_keep,
             crate::phone::phone_forget,
+            crate::phone::phone_input,
             crate::phone::phone_state,
             crate::phone::phone_stop,
             crate::phone::phone_answer,
@@ -647,7 +648,7 @@ fn refused(window: &str, command: &str) -> bool {
     shows_only
         && matches!(
             command,
-            "phone_start" | "phone_words" | "phone_desk" | "phone_keep" | "phone_forget" | "phone_stop" | "phone_answer" | "phone_send_files" | "phone_send_text" | "phone_take_back" |
+            "phone_start" | "phone_words" | "phone_desk" | "phone_keep" | "phone_forget" | "phone_input" | "phone_stop" | "phone_answer" | "phone_send_files" | "phone_send_text" | "phone_take_back" |
             "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
                 | "ai_connect" | "ai_forget" | "cloudflare_setup"
         )

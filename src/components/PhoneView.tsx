@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open as pick } from "@tauri-apps/plugin-dialog";
-import { ChevronLeft, ClipboardPaste, FolderOpen, Layers, MonitorSmartphone, Paperclip, Plus, X } from "lucide-react";
+import { ChevronLeft, ClipboardPaste, FolderOpen, Layers, MonitorSmartphone, MousePointer2, Paperclip, Plus, X } from "lucide-react";
+import { useForecast } from "../hooks/useForecast";
 import { useT } from "../i18n";
 
 interface Item { id: string; name: string; size: number; path: string | null }
@@ -17,11 +18,19 @@ export interface PhoneState {
   panel: Phone | null;
   sent: Item[];
   got: Item[];
+  /** Whether the panel may move the pointer and type. */
+  input: boolean;
 }
 
 const PAGE_TEXTS = ["compare", "over", "toPc", "pick", "sendText", "write", "fromPc", "nothing", "sent", "failed", "copy", "copied", "get",
   "files", "remote", "play", "previous", "next", "volume", "mute", "brightness", "silence", "slides", "slideBack", "slideNext", "slideEnd",
-  "desk", "full", "away", "now", "today", "tomorrow"];
+  "desk", "full", "away", "now", "today", "tomorrow",
+  "computer", "top", "drives", "free", "down", "up", "ping", "battery", "charging", "sound", "apps", "noSound", "micOn", "micOff",
+  "controls", "night", "focus", "awake", "showDesktop", "windows", "desktops", "newDesktop", "power", "lock", "sleep", "restart", "shutdown", "holdIt",
+  "day", "agenda", "noEvents", "allDay", "todos", "newTodo", "add", "remove", "timer", "minutes", "break", "work", "stopwatch", "start", "pause", "reset", "weather", "rain",
+  "ai", "noAgents", "asks", "allow", "deny", "limits", "noLimits", "hours5", "days7", "resets",
+  "alerts", "noAlerts", "clear", "pad", "padHint", "padOff", "typeHere", "paste", "undo", "options", "pages", "nightClock", "nightAuto"];
+const AGENT_TEXTS = ["working", "tool", "needs_input", "done", "error"];
 
 /** The open phone page, or null. */
 export function usePhone(enabled: boolean): PhoneState | null {
@@ -43,19 +52,23 @@ export function usePhone(enabled: boolean): PhoneState | null {
 interface PinnedApp { name: string; path: string; args?: string | null }
 
 const SKIES: [string, RegExp][] = [["storm", /Storm/], ["snow", /Snow/], ["rain", /Rain|Drizzle/], ["fog", /Fog/], ["sun", /Clear/]];
+/** The same skies from Open-Meteo's weather codes. */
+const skyOf = (code: number) => code < 2 ? "sun" : code < 45 ? "cloud" : code < 51 ? "fog" : code < 71 || (code > 79 && code < 85) ? "rain" : code < 95 ? "snow" : "storm";
 
 /** Tells the phone page its words, and a connected phone the weather, the next events and the pinned apps. */
-export function usePhoneDesk(main: boolean, state: PhoneState | null, { hour12, weather, events }: {
+export function usePhoneDesk(main: boolean, state: PhoneState | null, { hour12, weather, events, focus }: {
   hour12: boolean;
   weather: { temp: string; condition: string; city: string } | null;
   events: { title: string; start: number; end: number; allDay: boolean }[];
+  focus: { on: boolean; toggle: () => void };
 }) {
   const t = useT();
   const active = main && !!(state?.panel || state?.phone?.allowed);
   const [apps, setApps] = useState<(PinnedApp & { icon: string | null })[]>([]);
   const [minute, setMinute] = useState(0);
+  const forecast = useForecast(active);
 
-  const words = JSON.stringify(Object.fromEntries(PAGE_TEXTS.map((k) => [k, t(`phone.page.${k}`)])));
+  const words = JSON.stringify(Object.fromEntries(PAGE_TEXTS.map((k) => [k, t(`phone.page.${k}`)]).concat(AGENT_TEXTS.map((k) => [`agent_${k}`, t(`agent.${k}`)]))));
   useEffect(() => {
     if (main) invoke("phone_words", { lang: document.documentElement.lang, texts: JSON.parse(words) }).catch(() => { });
   }, [main, words]);
@@ -81,14 +94,35 @@ export function usePhoneDesk(main: boolean, state: PhoneState | null, { hour12, 
     .sort((a, b) => a.start - b.start)
     .slice(0, 5)
     .map(({ title, start, end, allDay }) => ({ title, start, end, allDay }));
+  const day = JSON.stringify({
+    events: events
+      .filter((e) => e.end > now && e.start < now + 7 * 24 * 3600_000)
+      .sort((a, b) => a.start - b.start)
+      .slice(0, 30)
+      .map(({ title, start, end, allDay }) => ({ title, start, end, allDay })),
+    forecast: forecast && {
+      hours: forecast.hours.map(({ t, temp, code, rain }) => ({ t, temp, rain, sky: skyOf(code) })),
+      days: forecast.days.map(({ d, max, min, code, rain }) => ({ d, max, min, rain, sky: skyOf(code) })),
+    },
+  });
   const show = JSON.stringify({
     hour12,
     weather: weather && { text: [weather.temp, weather.city].filter(Boolean).join(" "), sky: SKIES.find(([, is]) => is.test(weather.condition))?.[0] ?? "cloud" },
     events: soon,
+    focus: focus.on,
   });
   useEffect(() => {
-    if (active) invoke("phone_desk", { desk: { show: JSON.parse(show), apps } }).catch(() => { });
-  }, [active, show, apps, minute]);
+    if (active) invoke("phone_desk", { desk: { show: JSON.parse(show), day: JSON.parse(day), apps } }).catch(() => { });
+  }, [active, show, day, apps, minute]);
+
+  // The panel's own switch for it: the notch and the dock keep this one.
+  const flip = useRef(focus.toggle);
+  flip.current = focus.toggle;
+  useEffect(() => {
+    if (!active) return;
+    const un = listen("phone-focus", () => flip.current());
+    return () => { un.then((f) => f()); };
+  }, [active]);
 }
 
 type Props = {
@@ -176,6 +210,7 @@ export function PhoneView({ state, shelf, onBack, tip }: Props) {
             {shelf.length > 0 && <button className="ph-btn" onClick={() => void sendShelf()}><Layers size={12} />{t("phone.shelf")}</button>}
             {phone && !panel && <button className="ph-btn" {...tip(t("phone.keepHint"))} onClick={() => void invoke("phone_keep").catch(() => { })}><MonitorSmartphone size={12} />{t("phone.keep")}</button>}
             {!phone && <button className="ph-btn" onClick={() => { setAdding(true); void start(); }}><Plus size={12} />{t("phone.another")}</button>}
+            {!phone && panel && <button className={`ph-btn${state.input ? " go" : ""}`} aria-pressed={state.input} {...tip(t("phone.inputHint"))} onClick={() => void invoke("phone_input", { on: !state.input }).catch(() => { })}><MousePointer2 size={12} />{t("phone.input")}</button>}
           </div>
           <div className="cv-list">
             {rows.length === 0 && <div className="cv-hint">{t(phone ? "phone.empty" : "phone.keepHint")}</div>}
