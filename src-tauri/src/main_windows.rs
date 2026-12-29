@@ -656,6 +656,7 @@ fn refused(window: &str, command: &str) -> bool {
             "phone_start" | "phone_words" | "phone_desk" | "phone_keep" | "phone_forget" | "phone_stop" | "phone_answer" | "phone_send_files" | "phone_send_text" | "phone_take_back" |
             "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
                 | "ai_connect" | "ai_forget" | "cloudflare_setup"
+                | "shelf_convert" | "converter_run" | "converter_reveal" | "converter_open" | "converter_take" | "converter_look" | "converter_cancel"
         )
 }
 
@@ -679,6 +680,7 @@ mod guard_tests {
         assert!(super::refused("shot", "end_task"));
         assert!(super::refused("shot", "jump_list_open"));
         assert!(super::refused("translate", "ai_connect"));
+        assert!(super::refused("shot", "converter_run"));
         assert!(!super::refused("dock", "open_app"));
         assert!(!super::refused("translate", "clip_paste_text"));
     }
