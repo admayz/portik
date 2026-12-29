@@ -91,10 +91,12 @@ function VideoPicker({ url, onDone }: { url: string; onDone: () => void }) {
   const [container, setContainer] = useState<"mp4" | "mkv">("mp4");
   const [subs, setSubs] = useState<string[]>([]);
   const [chapters, setChapters] = useState(false);
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
     let live = true;
+    const timer = window.setTimeout(() => setSlow(true), 6000);
     invoke<Info>("downloads_video_info", { url }).then((i) => live && setInfo(i)).catch((e) => live && setError(String(e)));
-    return () => { live = false; };
+    return () => { live = false; window.clearTimeout(timer); };
   }, [url]);
   // A list of videos gets its own card.
   if (info?.list !== undefined) return <PlaylistPicker url={url} onDone={onDone} />;
@@ -114,6 +116,7 @@ function VideoPicker({ url, onDone }: { url: string; onDone: () => void }) {
         <button onClick={cancel} title="Vazgeç" aria-label="Vazgeç"><X size={15} /></button>
       </div>
       {error && <p className="dl-error">{error}</p>}
+      {slow && !info && !error && <p className="dl-empty">İlk videoda gereken araçlar indirilir, bu biraz sürebilir.</p>}
       {info && (
         <>
           <div className="dl-seg">

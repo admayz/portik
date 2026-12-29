@@ -200,7 +200,7 @@ What you shared is in **System assistant › Shares**: time left, copy, QR code,
 
 <img src="docs/screenshots/en-downloads.png" width="700" alt="Downloads" />
 
-The engine is [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) (GPL-3.0) running without a window (`mdm` folder next to Portik); it is reachable from this computer only and exits when idle. With the browser extension on it stays in the background.
+The engine is [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) (GPL-3.0) running without a window (the `mdm` folder, installed with Portik); it is reachable from this computer only and exits when idle. With the browser extension on it stays in the background. The video tool (yt-dlp) is downloaded by itself with the first video.
 
 - **Adding:** link, video, magnet, `.torrent`, drag and drop. Mirrors: `url | mirror | mirror`. It can catch the links you copy (with clipboard history on).
 - **Link grabber:** scans a page or text, filters by kind and downloads what you pick; also picture galleries (gallery-dl is installed once with your consent).
@@ -440,4 +440,4 @@ Portik is a modified version of [Nectar](https://github.com/sonder-studio/Nectar
 - [Nectar](https://github.com/sonder-studio/Nectar) by kua8 and contributors
 - [Bloom](https://github.com/SehajveerSingh2005/bloom) by Sehajveer Singh, the original idea and code
 - [SongRec](https://github.com/marin-m/SongRec) for the song recognition algorithm (GPL-3.0)
-- [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager), the download engine (GPL-3.0)
+- [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager), the download engine (GPL-3.0); shipped unchanged, its version and source are in `mdm/SOURCE.txt`

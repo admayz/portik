@@ -151,6 +151,8 @@ const APP_FILES: &[&str] = &[
     r"mdm\misterdownloadmanager-nmhost.exe",
     r"mdm\ATTRIBUTION.txt",
     r"mdm\LICENSE.txt",
+    r"mdm\SOURCE.txt",
+    r"mdm\misterdownloadmanager.exe.old",
 ];
 // The engine's own folders in `mdm`: its browser extension, ffmpeg, and the state it keeps when run by itself
 const ENGINE_DIRS: &[&str] = &["extension", "ffmpeg", "data"];
