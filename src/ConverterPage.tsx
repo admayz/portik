@@ -93,7 +93,8 @@ function Converter() {
     setBusy(true);
     for (const { members, choice } of groups) {
       const todo = members.filter((i) => i.targets.length && i.state.at !== "done").map((i) => i.path);
-      const jobs = members[0].kind === "picture" && choice.target === "pdf" && choice.onePdf ? (todo.length ? [todo] : []) : todo.map((p) => [p]);
+      // One PDF holds every picture of the list, also those that were in an earlier one.
+      const jobs = members[0].kind === "picture" && choice.target === "pdf" && choice.onePdf ? (todo.length ? [members.map((i) => i.path)] : []) : todo.map((p) => [p]);
       for (const paths of jobs) {
         if (stop.current) break;
         mark(paths, { at: "busy", percent: 0 });
