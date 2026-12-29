@@ -25,6 +25,11 @@ const THEME: Record<string, string> = {
   "portik-theme-mode": "coast",
   "portik-theme-opacity": "0.96",
   "portik-theme-accent": "mono",
+  // Where the user's own colour starts from.
+  "portik-theme-color": "#8e8e93",
+  "portik-theme-brightness": "0.09",
+  "portik-theme-saturation": "0.04",
+  "portik-theme-accent-color": "#0a84ff",
 };
 
 /** What was filled in until 1.0.4. */
