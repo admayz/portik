@@ -156,8 +156,9 @@ impl Drop for Place {
     }
 }
 
-/// Runs a program to its end, at most `wait` long. The error is the last thing it said.
-fn run(command: &mut Command, wait: Duration, scratch: &Scratch) -> Result<(), String> {
+/// Runs a program to its end, at most DOCUMENT_WAIT long. The error is the last thing it said. `stops`: Stop ends it at
+/// once; Office is left to finish instead, or a hidden Word would stay open.
+fn run(command: &mut Command, stops: bool, scratch: &Scratch) -> Result<(), String> {
     let said = scratch.join("said.txt");
     let log = std::fs::File::create(&said).map_err(|e| e.to_string())?;
     let mut child = command.creation_flags(NO_WINDOW).stdin(Stdio::null()).stdout(Stdio::null()).stderr(log).spawn().map_err(|e| e.to_string())?;
@@ -166,10 +167,11 @@ fn run(command: &mut Command, wait: Duration, scratch: &Scratch) -> Result<(), S
         if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
             break status;
         }
-        if start.elapsed() > wait {
+        let stopped = stops && CANCEL.load(Ordering::SeqCst);
+        if stopped || start.elapsed() > DOCUMENT_WAIT {
             let _ = Command::new("taskkill").args(["/PID", &child.id().to_string(), "/T", "/F"]).creation_flags(NO_WINDOW).status();
             let _ = child.wait();
-            return Err("Çok uzun sürdü, durduruldu".into());
+            return Err(if stopped { CANCELLED } else { "Çok uzun sürdü, durduruldu" }.into());
         }
         std::thread::sleep(Duration::from_millis(100));
     };
@@ -205,7 +207,7 @@ fn unpack_ffmpeg(zip: &Path, home: &Path) -> Result<PathBuf, String> {
     let fresh = home.join("unpacking");
     std::fs::create_dir_all(&fresh).map_err(|e| e.to_string())?;
     let tar = Path::new(&std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("System32").join("tar.exe");
-    run(Command::new(tar).arg("-xf").arg(zip).arg("-C").arg(&fresh), DOCUMENT_WAIT, &Scratch::new()?)?;
+    run(Command::new(tar).arg("-xf").arg(zip).arg("-C").arg(&fresh), true, &Scratch::new()?)?;
     std::fs::rename(&fresh, &dir).map_err(|e| e.to_string())?;
     find(&dir, "ffmpeg.exe").ok_or("Video ve ses aracı açılamadı".into())
 }
@@ -358,6 +360,8 @@ fn gif(frames: &Path, out: &Path) -> Result<(), String> {
 }
 
 fn storage_file(path: &Path) -> windows_core::Result<windows::Storage::StorageFile> {
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
     windows::Storage::StorageFile::GetFileFromPathAsync(&windows_core::HSTRING::from(path.as_os_str()))?.get()
 }
 
@@ -479,7 +483,7 @@ fn office(script: &str, source: &Path, out: &Path, format: u32, local: bool, scr
     let shell = Path::new(&std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("System32\\WindowsPowerShell\\v1.0\\powershell.exe");
     let script = format!("$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; try {{ {script} }} catch {{ [Console]::Error.WriteLine($_.Exception.Message); exit 1 }}");
     run(Command::new(shell).args(["-NoProfile", "-NonInteractive", "-Sta", "-Command", &script])
-        .env("PORTIK_IN", source).env("PORTIK_OUT", out).env("PORTIK_FORMAT", format.to_string()).env("PORTIK_LOCAL", if local { "1" } else { "0" }), DOCUMENT_WAIT, scratch)
+        .env("PORTIK_IN", source).env("PORTIK_OUT", out).env("PORTIK_FORMAT", format.to_string()).env("PORTIK_LOCAL", if local { "1" } else { "0" }), false, scratch)
 }
 
 /// `reads` names how to read a file whose name does not say it well enough.
@@ -497,7 +501,7 @@ fn libre_office(exe: &Path, source: &Path, target: &str, reads: Option<&str>, sc
     let mut command = Command::new(exe);
     command.arg(format!("-env:UserInstallation={profile}")).args(["--headless", "--norestore"]);
     if let Some(filter) = reads { command.arg(format!("--infilter={filter}")); }
-    run(command.args(["--convert-to", to, "--outdir"]).arg(&out).arg(source), DOCUMENT_WAIT, scratch)?;
+    run(command.args(["--convert-to", to, "--outdir"]).arg(&out).arg(source), true, scratch)?;
     std::fs::read_dir(&out).ok().and_then(|mut d| d.next()?.ok()).map(|e| e.path()).ok_or("LibreOffice bu dosyayı açamadı".into())
 }
 
@@ -545,7 +549,7 @@ fn print_page(edge: &Path, page: &Path, out: &Path, scratch: &Scratch) -> Result
     print.push(out);
     let mut profile = std::ffi::OsString::from("--user-data-dir=");
     profile.push(scratch.join("edge"));
-    run(Command::new(edge).args(["--headless", "--disable-gpu", "--no-first-run", "--disable-extensions", "--no-pdf-header-footer"]).arg(profile).arg(print).arg(file_url(page)?), DOCUMENT_WAIT, scratch)?;
+    run(Command::new(edge).args(["--headless", "--disable-gpu", "--no-first-run", "--disable-extensions", "--no-pdf-header-footer"]).arg(profile).arg(print).arg(file_url(page)?), true, scratch)?;
     // Edge can hand the page to a second process and leave first.
     for _ in 0..50 {
         if std::fs::metadata(out).is_ok_and(|m| m.len() > 0) { return Ok(()); }
@@ -620,6 +624,7 @@ fn document(source: &Path, ext: &str, kind: Kind, target: &str, tools: &Tools, f
         },
         _ => return missing(),
     };
+    if CANCEL.load(Ordering::SeqCst) { return Err(CANCELLED.into()); }
     let place = Place::beside(source, target, fallback)?;
     std::fs::copy(&made, &place.path).map_err(|e| e.to_string())?;
     place.keep()

@@ -20,6 +20,8 @@ fn size_of(size: &str) -> (u8, Option<u32>) {
 fn open_with_windows(path: &Path) -> windows_core::Result<DynamicImage> {
     use windows::Graphics::Imaging::{BitmapAlphaMode, BitmapDecoder, BitmapPixelFormat, BitmapTransform, ColorManagementMode, ExifOrientationMode};
     use windows::Storage::{FileAccessMode, StorageFile};
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
     let file = StorageFile::GetFileFromPathAsync(&windows_core::HSTRING::from(path.as_os_str()))?.get()?;
     let decoder = BitmapDecoder::CreateAsync(&file.OpenAsync(FileAccessMode::Read)?.get()?)?.get()?;
     let (w, h) = (decoder.OrientedPixelWidth()?, decoder.OrientedPixelHeight()?);
