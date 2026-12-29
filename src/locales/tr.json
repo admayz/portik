@@ -217,6 +217,7 @@
   "processes.end": "Görevi sonlandır",
   "appearance.theme.group": "Tema",
   "appearance.mode": "Tema Modu",
+  "appearance.mode.coast": "Portik (gündüz ve gece)",
   "appearance.mode.desc": "Açık, koyu veya kendi renkleriniz",
   "appearance.mode.dark": "Koyu (Yarı Saydam)",
   "appearance.mode.light": "Açık (Yarı Saydam)",

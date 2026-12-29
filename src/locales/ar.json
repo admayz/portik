@@ -247,6 +247,7 @@
   "appearance.style.liquid": "زجاج سائل",
   "appearance.style.material": "Material You",
   "appearance.mode": "وضع المظهر",
+  "appearance.mode.coast": "Portik (نهار وليل)",
   "appearance.mode.desc": "فاتح أو داكن أو ألوانك الخاصة",
   "appearance.mode.auto": "تلقائي (مثل ويندوز)",
   "appearance.mode.dark": "داكن (شفاف)",

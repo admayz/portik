@@ -1,7 +1,11 @@
+@import "./look.css";
 /* One look for every screen, taken from the toolbox window: quiet fills, hairline borders, soft
    corners, an accent ring on focus, and a tinted tile next to each title. Selectors start with
    `html` so they win over each screen's own rules whatever order the files load in. */
+@font-face { font-family: Geist; src: url(./fonts/latin.woff2) format("woff2"); font-weight: 400 700; }
+@font-face { font-family: Geist; src: url(./fonts/latin-ext.woff2) format("woff2"); font-weight: 400 700; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
 :root {
+  --ui-font: Geist, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   --ui-line: rgba(128, 128, 128, 0.18);
   --ui-fill: rgba(128, 128, 128, 0.09);
   --ui-hover: rgba(128, 128, 128, 0.2);

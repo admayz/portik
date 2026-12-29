@@ -1,6 +1,6 @@
 @import "./ui.css";
 html, body, #root { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
-body { font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: #fff; user-select: none; }
+body { font-family: var(--ui-font); color: #fff; user-select: none; }
 
 .w-card {
   position: absolute;
@@ -258,7 +258,7 @@ body { font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; colo
 .w-sgrid { pointer-events: auto !important; cursor: pointer; }
 
 /* ── Clock, calendar, weather: one family. Sentence case, one accent each, no boxes inside the card ── */
-.w-clock, .w-cal, .w-weather { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.w-clock, .w-cal, .w-weather { font-family: var(--ui-font); font-variant-numeric: tabular-nums; }
 .w-clock em, .w-clock i, .w-cal em, .w-weather em, .w-weather i, .w-weather s, .w-weather u { font-style: normal; text-decoration: none; }
 
 .w-clock { height: 100%; container-type: size; }
@@ -334,7 +334,7 @@ body { font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; colo
 .w-card:hover .w-wicon { opacity: 0; } /* the close button sits there */
 
 /* ── The same family for every widget: one typeface, one header line, light large figures, no capitals ── */
-.w-card { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; line-height: 1.21; }
+.w-card { font-family: var(--ui-font); font-variant-numeric: tabular-nums; line-height: 1.21; }
 .w-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; flex: none; pointer-events: none; }
 .w-head > span { font-size: var(--ui-t3); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-head em { display: flex; align-items: center; gap: 7px; font-style: normal; font-size: var(--ui-t1); opacity: var(--ui-dim); white-space: nowrap; }

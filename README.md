@@ -343,7 +343,7 @@ Açmak için **Ayarlar › Çentik › Yapay zeka ajanları**. Portik kancaları
 
 - Tüm pencerelerde, çentikte, dock'ta ve widget'larda aynı tasarım dili.
 - **Stil:** Düz, Buzlu Cam, Sıvı Cam, Material You; cam stillerde duvar kağıdı arkadan görünebilir.
-- **Tema:** koyu, açık, Windows'a uyan, kendi renginiz ya da vurguya uyan; 9 hazır tema; vurgu rengi, opaklık, doygunluk, parlaklık; Windows vurgu rengine eşleme; kar yağan kış teması.
+- **Tema:** Portik'in gündüz ve gece renkleri (varsayılan), koyu, açık, Windows'a uyan, kendi renginiz ya da vurguya uyan; 9 hazır tema; vurgu rengi, opaklık, doygunluk, parlaklık; Windows vurgu rengine eşleme; kar yağan kış teması.
 - **Ölçek:** %80 ile %130 arası; ekranın üst köşelerini yuvarlatma.
 - **Dil:** Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, Lehçe, Çince, Arapça. Pano, indirmeler, araç kutusu gibi Portik'e eklenen ekranlar Türkçe dışında İngilizce görünür.
 - **Oyun modu** (varsayılan kapalı): tam ekran bir uygulama öndeyken çentik ve dock gizlenir, klavye ve fare dinleme durur.

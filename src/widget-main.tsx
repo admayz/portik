@@ -8,6 +8,11 @@ import './Widget.css'
 
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
+// Widgets keep their own dark cards; only Portik's own colours change them.
+const paint = () => document.documentElement.classList.toggle('coast', localStorage.getItem('portik-theme-mode') === 'coast');
+paint();
+window.addEventListener('storage', paint);
+
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <Boundary>
