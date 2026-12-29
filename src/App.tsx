@@ -2600,9 +2600,9 @@ function App() {
           clearTimeout(shelfCollapseTimer.current);
           clearTimeout(keyboardCloseTimer.current);
           clearTimeout(leftBehindTimer.current);
-          // Already open (by a shortcut, or shrunk away from the pointer a moment ago): stay on this panel.
           // A notification stays up to be read and clicked; the keyboard language blink isn't one.
           if (toastOpen && toast?.app !== "Klavye") { toastHeld.current = true; return; }
+          // Already open (by a shortcut, or shrunk away from the pointer a moment ago): stay on this panel.
           if (!openOnClick && !isHovered) expandNotch();
         }}
         onHoverEnd={() => {
