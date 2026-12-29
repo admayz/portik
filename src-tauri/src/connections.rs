@@ -314,9 +314,9 @@ pub async fn get_lan_status() -> LanStatus {
         .unwrap_or(LanStatus { present: false, connected: false, name: String::new() })
 }
 
-/// VPN programs bring their own network adapter, which is up only while connected.
+const IF_TYPE_PPP: u32 = 23; // the VPNs set up in Windows; the adapter exists only while connected
+
 fn is_vpn_adapter(kind: u32, description: &str) -> bool {
-    const IF_TYPE_PPP: u32 = 23; // the VPNs set up in Windows
     const MARKERS: [&str; 12] = [
         "vpn", "fortinet", "wireguard", "wintun", "tap-windows", "openvpn", "anyconnect", "cisco secure client", "globalprotect",
         "pangp", "tailscale", "check point virtual",
@@ -325,32 +325,110 @@ fn is_vpn_adapter(kind: u32, description: &str) -> bool {
     kind == IF_TYPE_PPP || MARKERS.iter().any(|m| description.contains(m))
 }
 
+struct VpnAdapter {
+    index: u32,
+    kind: u32,
+    /// Its IPv4 networks: address and prefix length.
+    networks: Vec<(u32, u8)>,
+}
+
+/// An IPv4 route; `cost` is what Windows compares: the route's metric plus its adapter's.
+struct Route {
+    index: u32,
+    to: u32,
+    prefix: u8,
+    cost: u32,
+}
+
+fn in_network(address: u32, network: u32, prefix: u8) -> bool {
+    prefix == 0 || (address ^ network) >> (32 - prefix.min(32) as u32) == 0
+}
+
+/// Many VPN programs leave their adapter up, with an address, while disconnected. Connected means traffic goes through
+/// it: Windows prefers it for the internet, or it leads to networks beyond its own.
+fn carries_traffic(adapter: &VpnAdapter, routes: &[Route]) -> bool {
+    if adapter.kind == IF_TYPE_PPP {
+        return true;
+    }
+    let cheapest = routes.iter().filter(|r| r.prefix == 0).map(|r| r.cost).min();
+    routes.iter().filter(|r| r.index == adapter.index).any(|r| match r.prefix {
+        0 => Some(r.cost) == cheapest,
+        // Two halves of the internet: how OpenVPN and others go before the default route.
+        1 => true,
+        _ => {
+            let own = adapter.networks.iter().any(|&(network, prefix)| r.prefix >= prefix && in_network(r.to, network, prefix));
+            let link_local = in_network(r.to, 0xA9FE_0000, 16);
+            let multicast_or_broadcast = r.to >= 0xE000_0000;
+            !own && !link_local && !multicast_or_broadcast
+        }
+    })
+}
+
 fn vpn_connected_sync() -> bool {
     use windows::Win32::NetworkManagement::IpHelper::{
-        GetAdaptersAddresses, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER, GAA_FLAG_SKIP_MULTICAST, IP_ADAPTER_ADDRESSES_LH,
+        FreeMibTable, GetAdaptersAddresses, GetIpForwardTable2, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER, GAA_FLAG_SKIP_MULTICAST,
+        IP_ADAPTER_ADDRESSES_LH, MIB_IPFORWARD_TABLE2,
     };
     use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
+    use windows::Win32::Networking::WinSock::{AF_INET, SOCKADDR_IN};
     let flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
     unsafe {
         let mut size = 0u32;
-        GetAdaptersAddresses(0, flags, None, None, &mut size);
+        GetAdaptersAddresses(AF_INET.0 as u32, flags, None, None, &mut size);
         if size == 0 {
             return false;
         }
         let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
         let first = buffer.as_mut_ptr() as *mut IP_ADAPTER_ADDRESSES_LH;
-        if GetAdaptersAddresses(0, flags, None, Some(first), &mut size) != 0 {
+        if GetAdaptersAddresses(AF_INET.0 as u32, flags, None, Some(first), &mut size) != 0 {
             return false;
         }
+        let mut vpns = Vec::new();
+        let mut metrics = std::collections::HashMap::new();
         let mut adapter = first as *const IP_ADAPTER_ADDRESSES_LH;
         while !adapter.is_null() {
             let a = &*adapter;
-            if a.OperStatus == IfOperStatusUp && !a.FirstUnicastAddress.is_null() && is_vpn_adapter(a.IfType, &a.Description.to_string().unwrap_or_default()) {
-                return true;
+            let index = a.Anonymous1.Anonymous.IfIndex;
+            if a.OperStatus == IfOperStatusUp {
+                metrics.insert(index, a.Ipv4Metric);
+                if is_vpn_adapter(a.IfType, &a.Description.to_string().unwrap_or_default()) {
+                    let mut networks = Vec::new();
+                    let mut address = a.FirstUnicastAddress;
+                    while !address.is_null() {
+                        let socket = (*address).Address.lpSockaddr as *const SOCKADDR_IN;
+                        if !socket.is_null() && (*socket).sin_family == AF_INET {
+                            networks.push((u32::from_be((*socket).sin_addr.S_un.S_addr), (*address).OnLinkPrefixLength));
+                        }
+                        address = (*address).Next;
+                    }
+                    if !networks.is_empty() {
+                        vpns.push(VpnAdapter { index, kind: a.IfType, networks });
+                    }
+                }
             }
             adapter = a.Next;
         }
-        false
+        if vpns.is_empty() {
+            return false;
+        }
+
+        let mut table: *mut MIB_IPFORWARD_TABLE2 = std::ptr::null_mut();
+        if GetIpForwardTable2(AF_INET, &mut table).is_err() || table.is_null() {
+            return false;
+        }
+        let rows = std::slice::from_raw_parts((*table).Table.as_ptr(), (*table).NumEntries as usize);
+        // Routes of adapters that are down stay in the table and don't count.
+        let routes: Vec<Route> = rows
+            .iter()
+            .filter_map(|r| Some(Route {
+                index: r.InterfaceIndex,
+                to: u32::from_be(r.DestinationPrefix.Prefix.Ipv4.sin_addr.S_un.S_addr),
+                prefix: r.DestinationPrefix.PrefixLength,
+                cost: metrics.get(&r.InterfaceIndex)?.saturating_add(r.Metric),
+            }))
+            .collect();
+        FreeMibTable(table as *const _);
+        vpns.iter().any(|v| carries_traffic(v, &routes))
     }
 }
 
@@ -447,4 +525,50 @@ pub async fn bluetooth_unpair(id: String) -> Result<(), String> {
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod vpn_tests {
+    use super::*;
+
+    const ETHERNET: u32 = 1;
+    const VPN: u32 = 2;
+
+    fn ip(a: u8, b: u8, c: u8, d: u8) -> u32 {
+        u32::from_be_bytes([a, b, c, d])
+    }
+
+    fn connected(address: u32, prefix: u8, vpn_routes: &[(u32, u8, u32)]) -> bool {
+        let mut routes = vec![Route { index: ETHERNET, to: 0, prefix: 0, cost: 25 }, Route { index: ETHERNET, to: ip(192, 168, 1, 0), prefix: 24, cost: 281 }];
+        routes.extend(vpn_routes.iter().map(|&(to, prefix, cost)| Route { index: VPN, to, prefix, cost }));
+        carries_traffic(&VpnAdapter { index: VPN, kind: 6, networks: vec![(address, prefix)] }, &routes)
+    }
+
+    #[test]
+    fn an_idle_vpn_adapter_is_not_a_connection() {
+        // Only its own network, broadcasts and multicast.
+        let own = [(ip(26, 0, 0, 0), 8, 257), (ip(26, 1, 2, 3), 32, 257), (ip(26, 255, 255, 255), 32, 257), (ip(224, 0, 0, 0), 4, 257), (u32::MAX, 32, 257)];
+        assert!(!connected(ip(26, 1, 2, 3), 8, &own));
+        // A default route that Windows doesn't use, because the real one costs less.
+        assert!(!connected(ip(26, 1, 2, 3), 8, &[(0, 0, 9257)]));
+        // The address Windows makes up when nobody gives one.
+        assert!(!connected(ip(169, 254, 7, 7), 16, &[(ip(169, 254, 0, 0), 16, 257), (ip(169, 254, 7, 7), 32, 257)]));
+    }
+
+    #[test]
+    fn a_connected_vpn_carries_traffic() {
+        assert!(connected(ip(10, 8, 0, 2), 24, &[(0, 0, 5)]));
+        assert!(connected(ip(10, 8, 0, 2), 24, &[(0, 1, 257), (ip(128, 0, 0, 0), 1, 257)]));
+        assert!(connected(ip(10, 212, 134, 200), 32, &[(ip(172, 16, 0, 0), 12, 257)]));
+        assert!(connected(ip(10, 8, 0, 2), 24, &[(ip(10, 0, 0, 0), 8, 257)]));
+        assert!(carries_traffic(&VpnAdapter { index: VPN, kind: IF_TYPE_PPP, networks: vec![] }, &[]));
+    }
+
+    #[test]
+    fn reading_the_real_adapters_and_routes_works() {
+        // GitHub's machines have no VPN.
+        if std::env::var_os("GITHUB_ACTIONS").is_some() {
+            assert!(!vpn_connected_sync());
+        }
+    }
 }
