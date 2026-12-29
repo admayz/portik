@@ -130,6 +130,9 @@ keyring = { version = "3", features = ["windows-native"] }
 # Encrypts the file that moves Portik to another computer; the updater already brings it.
 ring = "0.17"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
+# The phone page (src/phone_server.rs)
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rcgen = { version = "0.14", default-features = false, features = ["ring"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb = { version = "0.13", features = ["composite", "xtest", "randr"] }

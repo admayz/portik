@@ -1,6 +1,8 @@
 //! The page a phone on the same network opens to exchange files and text with this computer
-//! and to control its music, sound, screen and slides. One phone at a time:
-//! the QR code holds a key that works once, and the phone gets in only after a person here agrees to its code.
+//! and to control its music, sound, screen and slides. The QR code holds a key that works once, and a phone gets in
+//! only after a person here agrees to its code. One phone can be kept as the desk panel: it comes back by itself, and
+//! another one can still connect beside it. Everything goes over TLS with a certificate made on this computer.
+use rustls::{ServerConfig, ServerConnection, StreamOwned};
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Write};
@@ -22,7 +24,10 @@ const CONNECTIONS_EACH: usize = 8;
 /// How long a phone waits to be let in.
 const ANSWER_TIME: Duration = Duration::from_secs(90);
 /// The page asks for news every few seconds, so this passes only once the phone has left.
+/// The page of a kept panel stays open.
 const IDLE: Duration = Duration::from_secs(10 * 60);
+
+type Wire = StreamOwned<ServerConnection, TcpStream>;
 
 pub struct Hooks {
     pub random: fn() -> Option<String>,
@@ -31,8 +36,11 @@ pub struct Hooks {
     pub changed: Box<dyn Fn() + Send + Sync>,
     pub text: Box<dyn Fn(&str) + Send + Sync>,
     pub saved: Box<dyn Fn(&Path) + Send + Sync>,
-    /// What plays, how loud and how bright, for the remote.
-    pub playing: Box<dyn Fn() -> serde_json::Value + Send + Sync>,
+    /// A picture of the panel as a data URL: the album cover or the icon of an app.
+    pub picture: Box<dyn Fn(&str) -> Option<String> + Send + Sync>,
+    /// What plays, how loud and how bright, and what the panel shows. True for the kept panel, which
+    /// may see more than a phone on a visit.
+    pub playing: Box<dyn Fn(bool) -> serde_json::Value + Send + Sync>,
     /// Does what a button of the remote says; false when there is no such thing.
     pub act: Box<dyn Fn(&str, u32) -> bool + Send + Sync>,
 }
@@ -43,7 +51,7 @@ pub struct Phone {
     pub code: String,
     pub allowed: bool,
     #[serde(skip)]
-    token: String,
+    pub token: String,
     #[serde(skip)]
     ip: IpAddr,
     #[serde(skip)]
@@ -60,8 +68,11 @@ pub struct Item {
 }
 
 struct State {
+    /// Empty while nobody here looks at the QR code: then no new phone can ask.
     key: String,
     phone: Option<Phone>,
+    /// The phone kept as the desk panel.
+    panel: Option<Phone>,
     sent: Vec<Item>,
     got: Vec<Item>,
     seen: Instant,
@@ -70,15 +81,17 @@ struct State {
 
 #[derive(serde::Serialize)]
 pub struct View {
-    pub url: String,
+    pub url: Option<String>,
     pub phone: Option<Phone>,
+    pub panel: Option<Phone>,
     pub sent: Vec<Item>,
     pub got: Vec<Item>,
 }
 
 pub struct Server {
     address: SocketAddr,
-    page: String,
+    tls: Arc<ServerConfig>,
+    page: Mutex<String>,
     hooks: Hooks,
     state: Mutex<State>,
     closed: AtomicBool,
@@ -142,6 +155,29 @@ fn settle(part: &Path, folder: &Path, name: &str) -> io::Result<PathBuf> {
     Err(io::ErrorKind::AlreadyExists.into())
 }
 
+/// A new certificate and its private key, as DER. It lasts from the start of `year` for two years: iPhones refuse
+/// anything much longer.
+pub fn certificate(year: i32) -> Option<(Vec<u8>, Vec<u8>)> {
+    let mut wish = rcgen::CertificateParams::new(vec!["portik.local".to_string()]).ok()?;
+    wish.distinguished_name.push(rcgen::DnType::CommonName, "Portik");
+    wish.not_before = rcgen::date_time_ymd(year, 1, 1);
+    wish.not_after = rcgen::date_time_ymd(year + 2, 1, 1);
+    let key = rcgen::KeyPair::generate().ok()?;
+    let made = wish.self_signed(&key).ok()?;
+    Some((made.der().to_vec(), key.serialize_der()))
+}
+
+// Deprecated for lacking post-quantum key exchange; the other provider needs a C toolchain this app doesn't build with.
+#[allow(deprecated)]
+fn tls(certificate: &[u8], key: &[u8]) -> io::Result<Arc<ServerConfig>> {
+    let key = rustls::pki_types::PrivateKeyDer::try_from(key.to_vec()).map_err(io::Error::other)?;
+    ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .with_safe_default_protocol_versions()
+        .and_then(|b| b.with_no_client_auth().with_single_cert(vec![certificate.to_vec().into()], key))
+        .map(Arc::new)
+        .map_err(io::Error::other)
+}
+
 struct Request {
     method: String,
     path: String,
@@ -151,7 +187,7 @@ struct Request {
     rest: Vec<u8>,
 }
 
-fn read_head(stream: &mut TcpStream) -> Option<Request> {
+fn read_head(stream: &mut Wire) -> Option<Request> {
     let (start, mut buf, mut chunk) = (Instant::now(), Vec::new(), [0u8; 4096]);
     let end = loop {
         let n = stream.read(&mut chunk).ok().filter(|n| *n > 0)?;
@@ -172,33 +208,38 @@ fn read_head(stream: &mut TcpStream) -> Option<Request> {
     Some(Request { method, path: path.into(), query: query.into(), headers, rest: buf[end + 4..].to_vec() })
 }
 
-fn reply(stream: &mut TcpStream, status: &str, kind: &str, extra: &str, body: &[u8]) {
+fn reply(stream: &mut Wire, status: &str, kind: &str, extra: &str, body: &[u8]) {
     let head = format!(
         "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\n{extra}Connection: close\r\n\r\n",
         body.len()
     );
-    let _ = stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(body));
+    let _ = stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(body)).and_then(|_| stream.flush());
 }
 
-fn json(stream: &mut TcpStream, value: serde_json::Value) {
+fn json(stream: &mut Wire, value: serde_json::Value) {
     reply(stream, "200 OK", "application/json", "", value.to_string().as_bytes());
 }
 
-fn refuse(stream: &mut TcpStream, status: &str) {
+fn refuse(stream: &mut Wire, status: &str) {
     reply(stream, status, "text/plain", "", b"");
     // Closing with unread data resets the connection, and the phone would never see the answer.
-    let _ = stream.shutdown(std::net::Shutdown::Write);
-    let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
-    let _ = io::copy(&mut Read::by_ref(stream).take(1024 * 1024), &mut io::sink());
+    stream.conn.send_close_notify();
+    let _ = stream.flush();
+    let raw = &mut stream.sock;
+    let _ = raw.shutdown(std::net::Shutdown::Write);
+    let _ = raw.set_read_timeout(Some(Duration::from_millis(500)));
+    let _ = io::copy(&mut Read::by_ref(raw).take(1024 * 1024), &mut io::sink());
 }
 
 impl Server {
-    pub fn open(ip: Ipv4Addr, page: String, hooks: Hooks) -> io::Result<Arc<Server>> {
-        let listener = TcpListener::bind((ip, 0))?;
+    /// `port` is the one a kept panel knows; another is taken when it is in use. `panel` is its name and token.
+    pub fn open(ip: Ipv4Addr, port: u16, identity: (&[u8], &[u8]), panel: Option<(String, String)>, page: String, hooks: Hooks) -> io::Result<Arc<Server>> {
+        let tls = tls(identity.0, identity.1)?;
+        let listener = TcpListener::bind((ip, port)).or_else(|_| TcpListener::bind((ip, 0)))?;
         listener.set_nonblocking(true)?;
-        let key = (hooks.random)().ok_or(io::ErrorKind::Other)?;
-        let state = State { key, phone: None, sent: Vec::new(), got: Vec::new(), seen: Instant::now(), open: HashMap::new() };
-        let server = Arc::new(Server { address: listener.local_addr()?, page, hooks, state: Mutex::new(state), closed: AtomicBool::new(false) });
+        let panel = panel.map(|(name, token)| Phone { name, code: String::new(), allowed: true, token, ip: ip.into(), asked: Instant::now() });
+        let state = State { key: String::new(), phone: None, panel, sent: Vec::new(), got: Vec::new(), seen: Instant::now(), open: HashMap::new() };
+        let server = Arc::new(Server { address: listener.local_addr()?, tls, page: Mutex::new(page), hooks, state: Mutex::new(state), closed: AtomicBool::new(false) });
         let own = server.clone();
         std::thread::spawn(move || own.listen(listener));
         Ok(server)
@@ -241,10 +282,22 @@ impl Server {
     }
 
     /// Turns away a phone nobody answered, and closes once the phone has been gone for a while.
+    /// With a panel kept, the page stays open for it and only the other phone and the QR code go.
     fn tidy(&self) {
         let (late, idle) = {
-            let s = self.state();
-            (s.phone.as_ref().is_some_and(|p| !p.allowed && p.asked.elapsed() > ANSWER_TIME), s.seen.elapsed() > IDLE)
+            let mut s = self.state();
+            let late = s.phone.as_ref().is_some_and(|p| !p.allowed && p.asked.elapsed() > ANSWER_TIME);
+            let idle = s.seen.elapsed() > IDLE;
+            if idle && s.panel.is_some() {
+                let had = s.phone.take().is_some() | !std::mem::take(&mut s.key).is_empty();
+                s.seen = Instant::now();
+                drop(s);
+                if had {
+                    (self.hooks.changed)();
+                }
+                return;
+            }
+            (late, idle)
         };
         if late {
             self.answer(false);
@@ -264,9 +317,61 @@ impl Server {
         self.closed.load(Ordering::SeqCst)
     }
 
+    pub fn address(&self) -> SocketAddr {
+        self.address
+    }
+
+    pub fn set_page(&self, page: String) {
+        *self.page.lock().unwrap_or_else(|e| e.into_inner()) = page;
+    }
+
+    /// Shows or hides the QR code. While hidden, no new phone can ask to come in.
+    pub fn door(&self, open: bool) {
+        {
+            let mut s = self.state();
+            if open == !s.key.is_empty() {
+                return;
+            }
+            s.key = if open { (self.hooks.random)().unwrap_or_default() } else { String::new() };
+            s.seen = Instant::now();
+        }
+        (self.hooks.changed)();
+    }
+
+    /// Keeps the connected phone as the desk panel. Its name and token are what lets it back in later.
+    pub fn keep(&self) -> Option<(String, String)> {
+        let kept = {
+            let mut s = self.state();
+            if !s.phone.as_ref()?.allowed {
+                return None;
+            }
+            s.panel = s.phone.take();
+            // The code was for this phone. Another one gets its own when somebody asks for it.
+            s.key = String::new();
+            s.panel.as_ref().map(|p| (p.name.clone(), p.token.clone()))
+        };
+        (self.hooks.changed)();
+        kept
+    }
+
+    pub fn forget_panel(&self) {
+        self.state().panel = None;
+        (self.hooks.changed)();
+    }
+
+    /// Sends the phone away that is not the panel.
+    pub fn disconnect(&self) {
+        {
+            let mut s = self.state();
+            s.phone = None;
+            s.key = String::new();
+        }
+        (self.hooks.changed)();
+    }
+
     pub fn view(&self) -> View {
         let s = self.state();
-        View { url: format!("http://{}/#{}", self.address, s.key), phone: s.phone.clone(), sent: s.sent.clone(), got: s.got.clone() }
+        View { url: (!s.key.is_empty()).then(|| format!("https://{}/#{}", self.address, s.key)), phone: s.phone.clone(), panel: s.panel.clone(), sent: s.sent.clone(), got: s.got.clone() }
     }
 
     /// Lets the waiting phone in, or sends it away and makes a new code for the next one.
@@ -324,19 +429,47 @@ impl Server {
         (self.hooks.changed)();
     }
 
-    fn answer_to(&self, mut stream: TcpStream, ip: IpAddr) {
+    /// A caller that never finishes the greeting must not hold its place for long.
+    fn greet(&self, mut raw: TcpStream) -> Option<Wire> {
+        let (start, mut conn) = (Instant::now(), ServerConnection::new(self.tls.clone()).ok()?);
+        while conn.is_handshaking() {
+            if start.elapsed() > HEAD_TIME {
+                return None;
+            }
+            while conn.wants_write() {
+                conn.write_tls(&mut raw).ok()?;
+            }
+            if conn.is_handshaking() && conn.wants_read() {
+                conn.read_tls(&mut raw).ok().filter(|n| *n > 0)?;
+                if conn.process_new_packets().is_err() {
+                    let _ = conn.write_tls(&mut raw); // tells the caller why
+                    return None;
+                }
+            }
+        }
+        Some(StreamOwned::new(conn, raw))
+    }
+
+    fn answer_to(&self, stream: TcpStream, ip: IpAddr) {
         let _ = stream.set_nonblocking(false);
         let _ = stream.set_read_timeout(Some(HEAD_TIME));
         let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
-        let Some(mut req) = read_head(&mut stream) else { return };
-        let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
+        let Some(mut stream) = self.greet(stream) else { return };
+        self.serve(&mut stream, ip);
+        stream.conn.send_close_notify();
+        let _ = stream.flush();
+    }
+
+    fn serve(&self, stream: &mut Wire, ip: IpAddr) {
+        let Some(mut req) = read_head(stream) else { return };
+        let _ = stream.sock.set_read_timeout(Some(Duration::from_secs(30)));
         let header = |name: &str| req.headers.get(name).map(String::as_str).unwrap_or("");
 
         // Another site in the phone's browser must not reach in, under this address or under a name of its own.
         let here = self.address.to_string();
         let origin = header("origin");
-        if header("host") != here || !(origin.is_empty() || origin == format!("http://{here}")) {
-            return refuse(&mut stream, "403 Forbidden");
+        if header("host") != here || !(origin.is_empty() || origin == format!("https://{here}")) {
+            return refuse(stream, "403 Forbidden");
         }
         let length = header("content-length").parse::<u64>().unwrap_or(0);
         let token = header("x-key").to_string();
@@ -345,42 +478,62 @@ impl Server {
 
         if route == ("GET", "/") {
             let nonce = (self.hooks.random)().unwrap_or_default();
-            let policy = format!("Content-Security-Policy: default-src 'none'; style-src 'nonce-{nonce}'; script-src 'nonce-{nonce}'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n");
-            return reply(&mut stream, "200 OK", "text/html; charset=utf-8", &policy, self.page.replace("{{nonce}}", &nonce).as_bytes());
+            let policy = format!("Content-Security-Policy: default-src 'none'; style-src 'nonce-{nonce}'; script-src 'nonce-{nonce}'; connect-src 'self'; img-src data: 'self'; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n");
+            return reply(stream, "200 OK", "text/html; charset=utf-8", &policy, self.page.lock().unwrap_or_else(|e| e.into_inner()).clone().replace("{{nonce}}", &nonce).as_bytes());
+        }
+        if route == ("GET", "/icon.png") {
+            return reply(stream, "200 OK", "image/png", "", include_bytes!("../icons/128x128@2x.png"));
         }
         if route == ("POST", "/hello") {
             return match self.hello(&token, ip, header("user-agent")) {
-                Some((token, code)) => json(&mut stream, serde_json::json!({ "token": token, "code": code })),
-                None => refuse(&mut stream, "403 Forbidden"),
+                Some((token, code)) => json(stream, serde_json::json!({ "token": token, "code": code })),
+                None => refuse(stream, "403 Forbidden"),
             };
         }
 
-        let phone = self.state().phone.clone().filter(|p| p.ip == ip);
+        // A phone kept as the panel may come back with another address; one that visits keeps the address it was let in with.
+        let (phone, kept) = {
+            let mut s = self.state();
+            if let Some(p) = s.panel.as_mut().filter(|p| same(&p.token, &token)) {
+                p.ip = ip;
+            }
+            match s.panel.clone().filter(|p| p.ip == ip && (token.is_empty() || same(&p.token, &token))) {
+                Some(p) => (Some(p), true),
+                None => (s.phone.clone().filter(|p| p.ip == ip), false),
+            }
+        };
         // A link to a file can't carry the key; its id is just as hard to guess.
         if let (true, Some(id)) = (req.method == "GET", req.path.strip_prefix("/file/")) {
             return match phone.filter(|p| p.allowed) {
-                Some(_) => self.give(&mut stream, id),
-                None => refuse(&mut stream, "403 Forbidden"),
+                Some(_) => self.give(stream, id),
+                None => refuse(stream, "403 Forbidden"),
             };
         }
-        let Some(phone) = phone.filter(|p| same(&p.token, &token)) else { return refuse(&mut stream, "403 Forbidden") };
-        self.state().seen = Instant::now();
+        let Some(phone) = phone.filter(|p| same(&p.token, &token)) else { return refuse(stream, "403 Forbidden") };
+        if !kept {
+            self.state().seen = Instant::now();
+        }
         if route == ("GET", "/state") {
             if !phone.allowed {
-                return json(&mut stream, serde_json::json!({ "code": phone.code }));
+                return json(stream, serde_json::json!({ "code": phone.code }));
             }
             let sent: Vec<_> = self.state().sent.iter().map(|i| serde_json::json!({ "id": i.id, "name": i.name, "size": i.size, "file": i.path.is_some() })).collect();
-            return json(&mut stream, serde_json::json!({ "sent": sent, "now": (self.hooks.playing)() }));
+            return json(stream, serde_json::json!({ "sent": sent, "kept": kept, "now": (self.hooks.playing)(kept) }));
         }
         if !phone.allowed {
-            return refuse(&mut stream, "403 Forbidden");
+            return refuse(stream, "403 Forbidden");
+        }
+        if let (true, Some(name)) = (req.method == "GET", req.path.strip_prefix("/picture/")) {
+            return match (self.hooks.picture)(name) {
+                Some(picture) => reply(stream, "200 OK", "text/plain", "", picture.as_bytes()),
+                None => refuse(stream, "404 Not Found"),
+            };
         }
         let limit = if req.path == "/file" { FILE_MAX } else { TEXT_MAX };
         if length > limit {
-            return refuse(&mut stream, "413 Payload Too Large");
+            return refuse(stream, "413 Payload Too Large");
         }
-        let Ok(incoming) = stream.try_clone() else { return };
-        let mut body = rest.as_slice().chain(incoming).take(length);
+        let mut body = rest.as_slice().chain(&mut *stream).take(length);
         match route {
             ("POST", "/text") => {
                 let mut text = Vec::new();
@@ -392,7 +545,7 @@ impl Server {
                     (self.hooks.text)(&text);
                     self.received(text, length, None);
                 }
-                json(&mut stream, serde_json::json!({}));
+                json(stream, serde_json::json!({}));
             }
             ("POST", "/file") => {
                 let name = safe_name(&percent_decode(req.query.strip_prefix("name=").unwrap_or("")));
@@ -401,9 +554,9 @@ impl Server {
                         (self.hooks.saved)(&path);
                         let name = path.file_name().map_or(name, |n| n.to_string_lossy().into_owned());
                         self.received(name, length, Some(path));
-                        json(&mut stream, serde_json::json!({}));
+                        json(stream, serde_json::json!({}));
                     }
-                    Err(_) => refuse(&mut stream, "507 Insufficient Storage"),
+                    Err(_) => refuse(stream, "507 Insufficient Storage"),
                 }
             }
             ("POST", "/do") => {
@@ -413,11 +566,11 @@ impl Server {
                 }
                 let (what, value) = text.split_once(' ').unwrap_or((&text, "0"));
                 match value.parse::<u32>() {
-                    Ok(value) if (self.hooks.act)(what, value.min(100)) => json(&mut stream, serde_json::json!({})),
-                    _ => refuse(&mut stream, "400 Bad Request"),
+                    Ok(value) if (self.hooks.act)(what, value.min(100)) => json(stream, serde_json::json!({})),
+                    _ => refuse(stream, "400 Bad Request"),
                 }
             }
-            _ => refuse(&mut stream, "404 Not Found"),
+            _ => refuse(stream, "404 Not Found"),
         }
     }
 
@@ -439,7 +592,7 @@ impl Server {
         Some((token, code))
     }
 
-    fn give(&self, stream: &mut TcpStream, id: &str) {
+    fn give(&self, stream: &mut Wire, id: &str) {
         let item = self.state().sent.iter().find(|i| i.id == id).cloned();
         let Some((mut file, item)) = item.and_then(|i| Some((File::open(i.path.as_ref()?).ok()?, i))) else { return refuse(stream, "404 Not Found") };
         let Ok(size) = file.metadata().map(|m| m.len()) else { return };
@@ -448,7 +601,7 @@ impl Server {
             percent_encode(&item.name)
         );
         if stream.write_all(head.as_bytes()).is_ok() {
-            let _ = self.pour(&mut Read::by_ref(&mut file).take(size), stream);
+            let _ = self.pour(&mut Read::by_ref(&mut file).take(size), stream).and_then(|_| stream.flush());
         }
     }
 
@@ -487,6 +640,7 @@ impl Server {
 
 #[cfg(test)]
 mod tests {
+    #![allow(deprecated)]
     use super::*;
     use std::sync::atomic::AtomicU32;
 
@@ -499,12 +653,44 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("portik-phone-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
-        let hooks = Hooks { random, folder: folder.clone(), changed: Box::new(|| {}), text: Box::new(|_| {}), saved: Box::new(|_| {}), playing: Box::new(|| serde_json::json!({ "volume": 40 })), act: Box::new(|what, value| what == "volume" && value <= 100) };
-        (Server::open(Ipv4Addr::LOCALHOST, "<script nonce=\"{{nonce}}\"></script>".into(), hooks).unwrap(), folder)
+        let hooks = Hooks { random, folder: folder.clone(), changed: Box::new(|| {}), text: Box::new(|_| {}), saved: Box::new(|_| {}), picture: Box::new(|name| (name == "art").then(|| "data:image/png;base64,AA==".into())), playing: Box::new(|kept| serde_json::json!({ "volume": 40, "mine": kept })), act: Box::new(|what, value| what == "volume" && value <= 100) };
+        let (cert, key) = certificate(2026).unwrap();
+        let s = Server::open(Ipv4Addr::LOCALHOST, 0, (&cert, &key), None, "<script nonce=\"{{nonce}}\"></script>".into(), hooks).unwrap();
+        s.door(true);
+        (s, folder)
+    }
+
+    /// The phone accepts the certificate the way a person does who goes on past the browser's warning.
+    #[derive(Debug)]
+    struct GoOn;
+    impl rustls::client::danger::ServerCertVerifier for GoOn {
+        fn verify_server_cert(&self, _: &rustls::pki_types::CertificateDer, _: &[rustls::pki_types::CertificateDer], _: &rustls::pki_types::ServerName, _: &[u8], _: rustls::pki_types::UnixTime) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+            Ok(rustls::client::danger::ServerCertVerified::assertion())
+        }
+        fn verify_tls12_signature(&self, _: &[u8], _: &rustls::pki_types::CertificateDer, _: &rustls::DigitallySignedStruct) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+            Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+        }
+        fn verify_tls13_signature(&self, _: &[u8], _: &rustls::pki_types::CertificateDer, _: &rustls::DigitallySignedStruct) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+            Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+        }
+        fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+            rustls::crypto::ring::default_provider().signature_verification_algorithms.supported_schemes()
+        }
+    }
+
+    fn call(s: &Server) -> StreamOwned<rustls::ClientConnection, TcpStream> {
+        let config = rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .dangerous()
+            .with_custom_certificate_verifier(Arc::new(GoOn))
+            .with_no_client_auth();
+        let name = rustls::pki_types::ServerName::from(s.address.ip());
+        StreamOwned::new(rustls::ClientConnection::new(Arc::new(config), name).unwrap(), TcpStream::connect(s.address).unwrap())
     }
 
     fn ask(s: &Server, line: &str, headers: &str, body: &[u8]) -> (u16, Vec<u8>) {
-        let mut c = TcpStream::connect(s.address).unwrap();
+        let mut c = call(s);
         let host = if headers.contains("Host:") { String::new() } else { format!("Host: {}\r\n", s.address) };
         c.write_all(format!("{line} HTTP/1.1\r\n{host}{headers}Content-Length: {}\r\n\r\n", body.len()).as_bytes()).unwrap();
         let _ = c.write_all(body);
@@ -516,7 +702,7 @@ mod tests {
     }
 
     fn enter(s: &Server) -> String {
-        let key = s.view().url.split_once('#').unwrap().1.to_string();
+        let key = s.view().url.unwrap().split_once('#').unwrap().1.to_string();
         let (status, body) = ask(s, "POST /hello", &format!("X-Key: {key}\r\nUser-Agent: Mozilla (iPhone)\r\n"), b"");
         assert_eq!(status, 200);
         // The same picture does not let a second phone in.
@@ -558,7 +744,7 @@ mod tests {
     fn other_sites_stay_out() {
         let (s, folder) = server("origin");
         assert_eq!(ask(&s, "GET /", "Host: evil.example\r\n", b"").0, 403);
-        assert_eq!(ask(&s, "POST /hello", "Origin: http://evil.example\r\n", b"").0, 403);
+        assert_eq!(ask(&s, "POST /hello", "Origin: https://evil.example\r\n", b"").0, 403);
         s.close();
         let _ = std::fs::remove_dir_all(folder);
     }
@@ -577,7 +763,7 @@ mod tests {
         assert_eq!(ask(&s, "POST /file?name=..%2F..%5Cout.txt", &key, b"1").0, 200);
         assert!(folder.join("out.txt").is_file());
         // A phone that leaves half way leaves nothing behind.
-        let mut c = TcpStream::connect(s.address).unwrap();
+        let mut c = call(&s);
         c.write_all(format!("POST /file?name=half.bin HTTP/1.1\r\nHost: {}\r\n{key}Content-Length: 100\r\n\r\nabc", s.address).as_bytes()).unwrap();
         drop(c);
         std::thread::sleep(Duration::from_millis(300));
@@ -599,6 +785,51 @@ mod tests {
         for (body, status) in [("volume 10", 200), ("volume 900", 200), ("volume -1", 400), ("volume", 200), ("shutdown", 400), ("", 400)] {
             assert_eq!(ask(&s, "POST /do", &key, body.as_bytes()).0, status, "{body}");
         }
+        s.close();
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn a_kept_panel_comes_back_and_leaves_room_for_another_phone() {
+        let (s, folder) = server("panel");
+        assert!(s.keep().is_none());
+        let panel = enter(&s);
+        assert!(s.keep().is_none(), "nobody has let it in yet");
+        s.answer(true);
+        let (name, token) = s.keep().unwrap();
+        assert_eq!((name.as_str(), format!("X-Key: {token}\r\n")), ("iPhone", panel.clone()));
+        assert!(s.view().url.is_none(), "the code is hidden again");
+        s.door(true);
+        let state = |key: &str| serde_json::from_slice::<serde_json::Value>(&ask(&s, "GET /state", key, b"").1).unwrap();
+        assert_eq!((&state(&panel)["kept"], &state(&panel)["now"]["mine"]), (&true.into(), &true.into()));
+        assert_eq!(ask(&s, "GET /picture/art", &panel, b""), (200, b"data:image/png;base64,AA==".to_vec()));
+        assert_eq!(ask(&s, "GET /picture/art", "", b"").0, 403);
+        assert_eq!(ask(&s, "GET /picture/other", &panel, b"").0, 404);
+
+        // A visitor beside it, whose leaving changes nothing for the panel.
+        let visitor = enter(&s);
+        s.answer(true);
+        assert_eq!((&state(&visitor)["kept"], &state(&visitor)["now"]["mine"]), (&false.into(), &false.into()));
+        s.disconnect();
+        assert_eq!(ask(&s, "GET /state", &visitor, b"").0, 403);
+        assert_eq!(state(&panel)["kept"], true);
+        assert!(s.view().url.is_none(), "no QR code, so nobody new can ask");
+        assert_eq!(ask(&s, "POST /hello", "X-Key: \r\n", b"").0, 403);
+
+        s.forget_panel();
+        assert_eq!(ask(&s, "GET /state", &panel, b"").0, 403);
+        s.close();
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn nothing_is_said_without_encryption() {
+        let (s, folder) = server("plain");
+        let mut c = TcpStream::connect(s.address).unwrap();
+        c.write_all(format!("GET / HTTP/1.1\r\nHost: {}\r\n\r\n", s.address).as_bytes()).unwrap();
+        let mut all = Vec::new();
+        let _ = c.read_to_end(&mut all);
+        assert!(!all.windows(4).any(|w| w == b"HTTP"));
         s.close();
         let _ = std::fs::remove_dir_all(folder);
     }

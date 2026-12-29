@@ -854,5 +854,18 @@
   "phone.page.slides": "幻灯片",
   "phone.page.slideBack": "上一页",
   "phone.page.slideNext": "下一页",
-  "phone.page.slideEnd": "结束放映"
+  "phone.page.slideEnd": "结束放映",
+  "phone.warning": "证书由这台电脑自行生成，因此手机会提醒一次。点“高级”（iPhone 上点“显示详细信息”），然后继续前往页面。",
+  "phone.panel": "桌面面板：{name}",
+  "phone.panelName": "手机",
+  "phone.keep": "设为桌面面板",
+  "phone.keepHint": "只要这台电脑开着，页面就会自动连接，无需新的二维码。iPhone 全屏：点“共享”，再点“添加到主屏幕”。",
+  "phone.forget": "移除",
+  "phone.another": "连接另一部手机",
+  "phone.page.desk": "时钟和音乐",
+  "phone.page.full": "全屏",
+  "phone.page.away": "无法连接到电脑",
+  "phone.page.now": "现在",
+  "phone.page.today": "今天",
+  "phone.page.tomorrow": "明天"
 }

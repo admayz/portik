@@ -854,5 +854,18 @@
   "phone.page.slides": "العرض التقديمي",
   "phone.page.slideBack": "رجوع",
   "phone.page.slideNext": "الشريحة التالية",
-  "phone.page.slideEnd": "إنهاء العرض"
+  "phone.page.slideEnd": "إنهاء العرض",
+  "phone.warning": "يحذّر الهاتف مرة واحدة لأن هذا الكمبيوتر أنشأ الشهادة بنفسه. اضغط على خيارات متقدمة (على iPhone: إظهار التفاصيل) ثم تابع إلى الصفحة.",
+  "phone.panel": "لوحة المكتب: {name}",
+  "phone.panelName": "الهاتف",
+  "phone.keep": "استخدامه لوحةً للمكتب",
+  "phone.keepHint": "تتصل الصفحة تلقائيًا عندما يعمل هذا الكمبيوتر دون رمز جديد. لملء الشاشة على iPhone: مشاركة ثم إضافة إلى الشاشة الرئيسية.",
+  "phone.forget": "إزالة",
+  "phone.another": "توصيل هاتف آخر",
+  "phone.page.desk": "الساعة والموسيقى",
+  "phone.page.full": "ملء الشاشة",
+  "phone.page.away": "يتعذر الوصول إلى الكمبيوتر",
+  "phone.page.now": "الآن",
+  "phone.page.today": "اليوم",
+  "phone.page.tomorrow": "غدًا"
 }
