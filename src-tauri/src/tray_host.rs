@@ -348,7 +348,7 @@ pub fn is_running() -> bool {
 }
 
 pub fn has_icons() -> bool {
-    is_running() && tray().icons.iter().any(TrayIcon::shows)
+    is_running() && tray().icons.iter().any(|i| i.shows() && unsafe { IsWindow(Some(HWND(i.hwnd as *mut _))) }.as_bool())
 }
 
 #[derive(serde::Serialize)]
@@ -410,7 +410,7 @@ fn click_messages(button: &str, version: u32) -> Vec<u32> {
 }
 
 /// How a message reaches the program: before version 4 the icon's number and the message, from it on the pointer's
-/// place and both of them together.
+/// place and both of them together (Shell_NotifyIcon: "LOWORD(lParam) contains notification events", HIWORD the icon ID).
 fn click_params(message: u32, version: u32, uid: u32, at: (i32, i32)) -> (usize, isize) {
     if version >= 4 {
         (pack(at.0, at.1) as usize, pack(message as i32, uid as i32) as i32 as isize)
