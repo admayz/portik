@@ -123,6 +123,12 @@ struct TrayIcon {
     picture: Option<String>,
 }
 
+impl TrayIcon {
+    fn shows(&self) -> bool {
+        !self.hidden && self.callback != 0 && self.icon.is_some()
+    }
+}
+
 struct Tray {
     icons: Vec<TrayIcon>,
     next_id: u32,
@@ -341,6 +347,10 @@ pub fn is_running() -> bool {
     HOST.load(Ordering::SeqCst) != 0
 }
 
+pub fn has_icons() -> bool {
+    is_running() && tray().icons.iter().any(TrayIcon::shows)
+}
+
 #[derive(serde::Serialize)]
 pub struct TrayItem {
     id: u32,
@@ -368,7 +378,7 @@ fn list() -> Vec<TrayItem> {
         }
         tray.icons
             .iter()
-            .filter(|i| !i.hidden && i.callback != 0 && i.icon.is_some())
+            .filter(|i| i.shows())
             .map(|i| (i.id, i.hwnd, i.tip.clone(), i.picture.clone()))
             .collect()
     };

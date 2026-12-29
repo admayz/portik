@@ -1189,7 +1189,8 @@ const Dock = memo(function Dock() {
     const r = document.querySelector(".ds-tray")?.getBoundingClientRect();
     if (!r) return;
     // The dock comes back up when a panel opens, so the panel goes where the button will be.
-    togglePop("tray", new DOMRect(r.x, r.y - (isHidden ? 100 + floatGap : 0), r.width, r.height));
+    const at = new DOMRect(r.x, r.y - (isHidden ? 100 + floatGap : 0), r.width, r.height);
+    trayReady().then((ready) => { if (ready) togglePop("tray", at); });
   };
   useEffect(() => {
     const un = getCurrentWebviewWindow().listen("dock-open-tray", () => openTrayRef.current());

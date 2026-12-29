@@ -2335,7 +2335,7 @@ pub fn open_tray_window(app: AppHandle) {
     // Portik's own list opens on the dock, where it is while the taskbar is hidden.
     let dock_shown = NATIVE_TASKBAR_HIDDEN.load(Ordering::Relaxed)
         && app.get_webview_window("dock").is_some_and(|w| w.is_visible().unwrap_or(false));
-    if dock_shown && crate::tray_host::is_running() && app.emit_to("dock", "dock-open-tray", ()).is_ok() {
+    if dock_shown && crate::tray_host::has_icons() && app.emit_to("dock", "dock-open-tray", ()).is_ok() {
         return;
     }
     open_windows_tray(app);
