@@ -560,6 +560,7 @@ function App() {
       const listening = song && event.payload.title === LISTENING;
       const key = event.payload.app === "Klavye"; // a blink, not a notification
       const stay = listening ? 30_000 : song ? 10_000 : key ? 1500 : event.payload.app === "Ekran çevirisi" ? 12_000 : 6000;
+      if (key) toastHeld.current = false; // over a held notification it still goes away by itself
       setToast(event.payload);
       if (!listening && !key) {
         setToastHistory((h) => [{ ...event.payload, at: Date.now() }, ...h].slice(0, 20));
