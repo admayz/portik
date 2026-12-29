@@ -151,6 +151,7 @@ fn remove_logon_task() {
 
 pub fn uninstall(install_dir: &Path, all_users: bool, shortcuts: &[PathBuf]) -> Result<(), String> {
     stop_running_portik();
+    crate::registry::restore_tray_icons();
     remove_logon_task();
 
     let exe = crate::payload::app_exe_path(install_dir);

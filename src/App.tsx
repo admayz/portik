@@ -505,9 +505,16 @@ function App() {
   // A notification waits while the pointer is on it, so it can be read and clicked.
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const toastHeld = useRef(false);
-  const closeToastIn = useCallback((ms: number) => {
+  const pointerOnNotch = useRef(false);
+  const notchOpen = useRef(false);
+  notchOpen.current = isHovered;
+  const closeToastIn = useCallback((ms: number, blink = false) => {
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => { if (!toastHeld.current) setToast(null); }, ms);
+    toastTimer.current = setTimeout(() => {
+      // Also one that came while the pointer was already resting on the closed notch.
+      if (!blink && pointerOnNotch.current && !notchOpen.current) toastHeld.current = true;
+      if (!toastHeld.current) setToast(null);
+    }, ms);
   }, []);
 
   // Volume/brightness HUD inside the notch (replaces the edge overlays). The first event of each kind only seeds the value.
@@ -559,7 +566,7 @@ function App() {
         setUnseenToasts(true);
       }
       if (notchMode === 'peek') triggerEventPeek(stay);
-      closeToastIn(stay);
+      closeToastIn(stay, key);
     });
     return () => { unlisten.then((fn) => fn()); };
   }, [notchMode, triggerEventPeek, closeToastIn]);
@@ -2597,6 +2604,7 @@ function App() {
           e.stopPropagation();
         }}
         onHoverStart={() => {
+          pointerOnNotch.current = true;
           clearTimeout(shelfCollapseTimer.current);
           clearTimeout(keyboardCloseTimer.current);
           clearTimeout(leftBehindTimer.current);
@@ -2606,6 +2614,7 @@ function App() {
           if (!openOnClick && !isHovered) expandNotch();
         }}
         onHoverEnd={() => {
+          pointerOnNotch.current = false;
           if (toastHeld.current) {
             toastHeld.current = false;
             closeToastIn(2500);

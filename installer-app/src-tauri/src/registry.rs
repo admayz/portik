@@ -1,5 +1,5 @@
 use windows::Win32::System::Registry::{
-    RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegGetValueW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
+    RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegGetValueW, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
     HKEY_LOCAL_MACHINE, KEY_WRITE, REG_DWORD, REG_OPTION_NON_VOLATILE, REG_SZ, RRF_RT_REG_SZ,
 };
 use windows::core::PCWSTR;
@@ -92,6 +92,25 @@ pub fn existing_install() -> Option<(String, bool)> {
         let dir = text.trim_end_matches('\0').trim_matches('"').to_string();
         crate::payload::app_exe_path(std::path::Path::new(&dir)).is_file().then_some((dir, all_users))
     })
+}
+
+/// Portik moves the taskbar's tray icons into the hidden icons list while that is open (src-tauri/src/tray_promoted.rs).
+/// Closed in that moment, it leaves their ids in a file; put them back as the user had them.
+pub fn restore_tray_icons() {
+    let Ok(appdata) = std::env::var("APPDATA") else { return };
+    let file = std::path::Path::new(&appdata).join("com.admayz.portik").join("tray_promoted.txt");
+    let Ok(ids) = std::fs::read_to_string(&file) else { return };
+    for id in ids.lines().filter(|l| !l.is_empty()) {
+        unsafe {
+            let path: Vec<u16> = format!(r"Control Panel\NotifyIconSettings\{id}").encode_utf16().chain(std::iter::once(0)).collect();
+            let mut key = HKEY::default();
+            if RegOpenKeyExW(HKEY_CURRENT_USER, PCWSTR(path.as_ptr()), Some(0), KEY_WRITE, &mut key).is_ok() {
+                let _ = set_dword(key, "IsPromoted", 1);
+                let _ = RegCloseKey(key);
+            }
+        }
+    }
+    let _ = std::fs::remove_file(file);
 }
 
 pub fn remove_uninstall_entry(all_users: bool) -> windows::core::Result<()> {

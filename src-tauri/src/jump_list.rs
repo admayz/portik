@@ -333,6 +333,19 @@ pub async fn jump_list(path: String, args: Option<String>, hwnd: Option<isize>) 
     .unwrap_or_default()
 }
 
+/// Store apps have no program file to hand the document to.
+unsafe fn open_in_store_app(app: &str, file: &str) -> bool {
+    use windows::Win32::UI::Shell::{ApplicationActivationManager, IApplicationActivationManager, IShellItemArray, SHCreateShellItemArrayFromShellItem};
+    let id = app.rsplit_once('\\').map_or(app, |(_, id)| id);
+    let open = || -> windows::core::Result<u32> {
+        let item: IShellItem = SHCreateItemFromParsingName(PCWSTR(wide(file).as_ptr()), None)?;
+        let items: IShellItemArray = SHCreateShellItemArrayFromShellItem(&item)?;
+        let manager: IApplicationActivationManager = CoCreateInstance(&ApplicationActivationManager, None, windows::Win32::System::Com::CLSCTX_ALL)?;
+        manager.ActivateForFile(PCWSTR(wide(id).as_ptr()), &items, windows::core::w!("open"))
+    };
+    open().is_ok()
+}
+
 /// What to start for an item. A file goes to the app whose list it was in, which need not be its default app.
 fn launch_target(app: &str, item: &JumpItem) -> (String, String) {
     let lower = app.to_lowercase();
@@ -353,6 +366,9 @@ pub async fn jump_list_open(app_path: String, item: JumpItem) {
             } else {
                 app_path
             };
+            if item.document && app.contains('!') && open_in_store_app(&app, &item.path) {
+                return;
+            }
             let (file, args) = launch_target(&app, &item);
             let (file, args, dir) = (wide(&file), wide(&args), wide(&item.dir));
             let result = ShellExecuteW(
