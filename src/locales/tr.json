@@ -865,5 +865,18 @@
   "phone.page.slides": "Sunum",
   "phone.page.slideBack": "Geri",
   "phone.page.slideNext": "Sonraki slayt",
-  "phone.page.slideEnd": "Sunumu bitir"
+  "phone.page.slideEnd": "Sunumu bitir",
+  "phone.warning": "Sertifikayı bu bilgisayar ürettiği için telefon bir kez uyarır. Gelişmiş'e (iPhone'da Ayrıntıları Göster) dokunup sayfaya devam et.",
+  "phone.panel": "Masa paneli: {name}",
+  "phone.panelName": "telefon",
+  "phone.keep": "Masa paneli yap",
+  "phone.keepHint": "Sayfa, bilgisayar açıkken yeni kod istemeden kendiliğinden bağlanır. iPhone'da tam ekran için Paylaş'a, sonra Ana Ekrana Ekle'ye dokun.",
+  "phone.forget": "Kaldır",
+  "phone.another": "Başka telefon bağla",
+  "phone.page.desk": "Saat ve müzik",
+  "phone.page.full": "Tam ekran",
+  "phone.page.away": "Bilgisayara ulaşılamıyor",
+  "phone.page.now": "Şu an",
+  "phone.page.today": "Bugün",
+  "phone.page.tomorrow": "Yarın"
 }

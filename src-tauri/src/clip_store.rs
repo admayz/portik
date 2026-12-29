@@ -53,7 +53,7 @@ pub struct Store {
     pub clips: Vec<Clip>,
 }
 
-fn crypt(data: &[u8], protect: bool) -> Option<Vec<u8>> {
+pub(crate) fn crypt(data: &[u8], protect: bool) -> Option<Vec<u8>> {
     use windows::Win32::Foundation::{LocalFree, HLOCAL};
     use windows::Win32::Security::Cryptography::{CryptProtectData, CryptUnprotectData, CRYPT_INTEGER_BLOB};
     let input = CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr() as *mut u8 };
