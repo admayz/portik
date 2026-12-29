@@ -3972,7 +3972,7 @@ img {
 .ph-ask { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: var(--ui-t2); text-align: center; }
 .ph-ask > b { font-size: 30px; font-weight: 700; letter-spacing: 0.12em; text-indent: 0.12em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .ph-ask > div { display: flex; gap: 8px; width: 100%; margin-top: 2px; }
-.ph-send { display: flex; gap: 6px; flex-shrink: 0; }
+.ph-send { display: flex; flex-wrap: wrap; gap: 6px; flex-shrink: 0; }
 .ph-root button { font-family: inherit; }
 .ph-btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; min-height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-s); background: var(--ui-fill); color: inherit; font-size: var(--ui-t1); cursor: pointer; }
 .ph-btn:hover { background: var(--ui-hover); }

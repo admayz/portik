@@ -851,5 +851,18 @@
   "phone.page.slides": "Diaporama",
   "phone.page.slideBack": "Retour",
   "phone.page.slideNext": "Diapo suivante",
-  "phone.page.slideEnd": "Terminer le diaporama"
+  "phone.page.slideEnd": "Terminer le diaporama",
+  "phone.warning": "Le téléphone avertit une fois, car cet ordinateur a créé le certificat. Touchez Avancé (sur iPhone : Afficher les détails), puis continuez vers la page.",
+  "phone.panel": "Panneau de bureau : {name}",
+  "phone.panelName": "téléphone",
+  "phone.keep": "Utiliser comme panneau de bureau",
+  "phone.keepHint": "La page se reconnecte seule quand cet ordinateur est allumé, sans nouveau code. Plein écran sur iPhone : Partager, puis Sur l'écran d'accueil.",
+  "phone.forget": "Retirer",
+  "phone.another": "Connecter un autre téléphone",
+  "phone.page.desk": "Horloge et musique",
+  "phone.page.full": "Plein écran",
+  "phone.page.away": "L'ordinateur est injoignable",
+  "phone.page.now": "Maintenant",
+  "phone.page.today": "Aujourd'hui",
+  "phone.page.tomorrow": "Demain"
 }
