@@ -1,5 +1,37 @@
 [
   {
+    "version": "1.0.4",
+    "date": "2026-12-29",
+    "tr": {
+      "added": [
+        "Dock'ta sağ tık menüsü uygulamanın kendi listesini de gösterir: son dosya ve projeler, görevler.",
+        "VPN bağlıyken dock'ta ağ simgesinin yanında kalkan görünür."
+      ],
+      "fixed": [
+        "İndirme motoru artık Portik'le birlikte kuruluyor; yeni kurulumda İndirmeler \"İndirme motoru kurulu değil\" demiyor. Video indirmek için gereken araç da ilk videoda kendiliğinden iniyor.",
+        "Dock önizlemesinde pencerenin kendi başlığı yazar: açık proje, belge ya da sayfa.",
+        "Çentiğe gelen bildirim, üstüne gelince kapanmaz; okunup tıklanabilir.",
+        "Windows'ta görev çubuğuna sabitlenmiş tepsi simgeleri de Portik'in gizli simgeler listesinde.",
+        "Takvimde \"+2 more\" yazısı Türkçe; kendi takviminde de olan bir tatil iki kez görünmüyor.",
+        "Raftaki yazılar da telefona gönderiliyor; telefon bildirimi ve sayfasındaki küçük hatalar giderildi."
+      ]
+    },
+    "en": {
+      "added": [
+        "The dock's right-click menu also shows the app's own list: recent files and projects, tasks.",
+        "A shield next to the network icon in the dock while a VPN is connected."
+      ],
+      "fixed": [
+        "The download engine now comes with Portik, so Downloads works right after a new install. The tool videos need is downloaded by itself with the first video.",
+        "Dock previews show the window's own title: the open project, document or page.",
+        "A notification in the notch no longer closes under the pointer; it can be read and clicked.",
+        "Tray icons that Windows keeps on the taskbar are in Portik's hidden icons list too.",
+        "A holiday your own calendar also has is no longer shown twice, and the \"+2 more\" label follows the app's language.",
+        "Text on the shelf is sent to the phone too; small faults of the phone notification and page are fixed."
+      ]
+    }
+  },
+  {
     "version": "1.0.3",
     "date": "2026-12-28",
     "tr": {
