@@ -2332,6 +2332,17 @@ pub fn open_tray_from_button(dx: f64, dy: f64) {
 
 #[tauri::command]
 pub fn open_tray_window(app: AppHandle) {
+    // Portik's own list opens on the dock, where it is while the taskbar is hidden.
+    let dock_shown = NATIVE_TASKBAR_HIDDEN.load(Ordering::Relaxed)
+        && app.get_webview_window("dock").is_some_and(|w| w.is_visible().unwrap_or(false));
+    if dock_shown && crate::tray_host::is_running() && app.emit_to("dock", "dock-open-tray", ()).is_ok() {
+        return;
+    }
+    open_windows_tray(app);
+}
+
+/// Windows' own list. Win+B opens this one: it can be used with the keyboard.
+pub fn open_windows_tray(app: AppHandle) {
     let anchor = notch_anchor(&app);
     std::thread::spawn(move || crate::tray_icons::open_native_tray(anchor));
 }
@@ -2641,6 +2652,15 @@ unsafe fn process_image_path(pid: u32) -> Option<String> {
     let _ = CloseHandle(handle);
     res.ok()?;
     Some(String::from_utf16_lossy(&buf[..size as usize]))
+}
+
+/// The program a window belongs to, by its friendly name.
+pub fn window_program_name(hwnd: isize) -> String {
+    let mut pid = 0u32;
+    unsafe {
+        windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId(HWND(hwnd as *mut _), Some(&mut pid));
+        process_image_path(pid).map(|path| friendly_process_name(&path)).unwrap_or_default()
+    }
 }
 
 /// Friendly exe name from version info (FileDescription), else the file stem.

@@ -148,6 +148,8 @@ fn main() {
             open_tray_window,
             open_tray_at_cursor,
             open_tray_from_button,
+            crate::tray_host::tray_list,
+            crate::tray_host::tray_click,
             show_desktop,
             open_wifi_settings,
             open_sound_settings,
@@ -648,7 +650,7 @@ fn refused(window: &str, command: &str) -> bool {
         && matches!(
             command,
             "phone_start" | "phone_words" | "phone_desk" | "phone_keep" | "phone_forget" | "phone_stop" | "phone_answer" | "phone_send_files" | "phone_send_text" | "phone_take_back" |
-            "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
+            "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "tray_click" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
                 | "ai_connect" | "ai_forget" | "cloudflare_setup"
         )
 }
@@ -672,6 +674,7 @@ mod guard_tests {
         assert!(super::refused("pin-3", "open_app"));
         assert!(super::refused("shot", "end_task"));
         assert!(super::refused("shot", "jump_list_open"));
+        assert!(super::refused("shot", "tray_click"));
         assert!(super::refused("translate", "ai_connect"));
         assert!(!super::refused("dock", "open_app"));
         assert!(!super::refused("translate", "clip_paste_text"));

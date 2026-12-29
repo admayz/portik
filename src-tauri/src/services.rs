@@ -236,7 +236,7 @@ unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: windows::Win32::
                             send_start_menu_mask();
                             if let Some(app) = KEYBOARD_HOOK_APP_HANDLE.get().cloned() {
                                 // It asks the main thread for window state, which the hook must not wait for.
-                                std::thread::spawn(move || crate::commands::open_tray_window(app));
+                                std::thread::spawn(move || crate::commands::open_windows_tray(app));
                             }
                         }
                         return windows::Win32::Foundation::LRESULT(1);
@@ -314,7 +314,7 @@ use crate::utils::*;
 /// Runs on the main thread, at startup and again when Explorer restarts (TaskbarCreated).
 pub fn setup_taskbar_hook() {
     use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowA, EVENT_OBJECT_SHOW, EVENT_OBJECT_LOCATIONCHANGE, WINEVENT_OUTOFCONTEXT};
+    use windows::Win32::UI::WindowsAndMessaging::{EVENT_OBJECT_SHOW, EVENT_OBJECT_LOCATIONCHANGE, WINEVENT_OUTOFCONTEXT};
     static SHOW_HOOK: std::sync::Once = std::sync::Once::new();
     static LOCATION_HOOK: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
     unsafe {
@@ -326,7 +326,7 @@ pub fn setup_taskbar_hook() {
             let _ = UnhookWinEvent(HWINEVENTHOOK(old as *mut _));
         }
         // Location changes fire for every moving window and caret on the desktop, so only Explorer's are listened to.
-        let Ok(tray) = FindWindowA(windows::core::PCSTR(c"Shell_TrayWnd".as_ptr() as *const u8), windows::core::PCSTR::null()) else { return };
+        let Some(tray) = crate::tray_host::explorer_taskbar() else { return };
         let mut pid = 0u32;
         GetWindowThreadProcessId(tray, Some(&mut pid));
         if pid == 0 { return; }
@@ -1794,11 +1794,10 @@ pub fn setup_system_worker(app_handle: AppHandle) -> CommandSender {
 
                 // Enforce native taskbar hiding (periodic check)
                 if NATIVE_TASKBAR_HIDDEN.load(Ordering::Relaxed) {
-                    use windows::Win32::UI::WindowsAndMessaging::{FindWindowA, IsWindowVisible};
-                    let tray_class = windows::core::PCSTR(c"Shell_TrayWnd".as_ptr() as *const u8);
+                    use windows::Win32::UI::WindowsAndMessaging::IsWindowVisible;
 
                     let mut should_rehide = false;
-                    if let Ok(tray_hwnd) = FindWindowA(tray_class, windows::core::PCSTR::null()) {
+                    if let Some(tray_hwnd) = crate::tray_host::explorer_taskbar() {
                         if IsWindowVisible(tray_hwnd).as_bool() { should_rehide = true; }
                     }
                     if !should_rehide {
