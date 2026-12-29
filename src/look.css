@@ -13,7 +13,8 @@
   --k-on: var(--portik-on-highlight, #0f1120);
   --k-accent: var(--portik-highlight, var(--k-text));
   --k-raise: transparent;
-  --k-arch: 999px 999px var(--ui-r-xs) var(--ui-r-xs);
+  /* Percentages, because 999px would shrink the bottom corners to nothing. */
+  --k-arch: 50% 50% 5px 5px;
   /* The picture (site/scene.ts), by night */
   --sky1: #0b1733; --sky2: #34466f; --sun: #f6ecd2; --sea1: #1c3454; --sea2: #0d1d33; --glint: #6d86ad; --sail: #c9d3e6;
   --hill1: #22335a; --hill2: #1b2a4c; --floor1: #2b2f45; --floor2: #1c2034; --joint: #191d30;
@@ -26,11 +27,11 @@
 }
 :root.coast {
   --k-bg: #0f1120; --k-text: #f1efeb; --k-soft: #a9adbf; --k-line: #2a2e47; --k-field: #474e6b;
-  --k-wall: #171a2d; --k-fill: #1b1f36; --k-press: #262b47; --k-accent: #8cc7d8; --k-raise: var(--k-bg);
+  --k-wall: #171a2d; --k-fill: #1b1f36; --k-press: #262b47; --k-accent: var(--portik-highlight, #8cc7d8); --k-raise: var(--k-bg);
 }
 :root.coast.light-mode {
   --k-bg: #fff; --k-text: #17303b; --k-soft: #566872; --k-line: #e5dfd6; --k-field: #aeb5be;
-  --k-wall: #fbf1e4; --k-fill: #fbf6ee; --k-press: #f5eadb; --k-accent: #0e6277;
+  --k-wall: #fbf1e4; --k-fill: #fbf6ee; --k-press: #f5eadb; --k-accent: var(--portik-highlight, #0e6277);
 }
 
 :root:root {
@@ -55,8 +56,17 @@ html :is(button, input, select, textarea) { font-family: inherit; }
 
 /* ── Icon tiles ── */
 :root:root {
-  :is(.tool-icon, .ui-tile, .qs-ic, .setting-icon-bg, .cc-pill-icon-wrapper, .xp-letter) { border-radius: var(--k-arch); color: var(--k-accent); background: var(--k-press); }
+  :is(.tool-icon, .ui-tile, .qs-ic, .setting-icon-bg, .cc-pill-icon-wrapper, .xp-letter, .tl-ic, .wl-ic) { border-radius: var(--k-arch); color: var(--k-accent); background: var(--k-press); }
   :is(.tool-icon, .qs-ic) { box-sizing: border-box; }
+  /* Even sizes: an odd icon in an even tile lands on half a pixel and looks off centre. */
+  :is(.ui-tile:not(.small), .setting-icon-bg, .qs-ic, .tl-ic) > svg { width: 18px; height: 18px; }
+  .setting-item .setting-icon-bg svg { width: 18px; height: 18px; }
+  .ui-tile.small > svg { width: 14px; height: 14px; }
+  :is(.tool-icon, .wl-ic) > svg { width: 20px; height: 20px; }
+  .ds-ic > svg { width: 16px; height: 16px; }
+  .ds-powerpop .pw-row svg { width: 18px; height: 18px; }
+  /* An arch is wider at the bottom, so its middle is a little below the middle of its box. */
+  :is(.tool-icon, .ui-tile, .qs-ic, .setting-icon-bg, .cc-pill-icon-wrapper, .tl-ic, .wl-ic) > svg { translate: 0 1px; }
   .setting-item .setting-icon-bg { color: var(--tool); background: var(--k-press); svg { color: var(--tool); } }
 }
 
@@ -78,13 +88,15 @@ html :is(button, input, select, textarea) { font-family: inherit; }
 
 /* ── Windows: the side list stands on a wall of its own ── */
 :root:root {
-  :is(.settings-sidebar, .dt nav, .cw-sidebar) { margin: 0 0 10px 10px; padding: 10px; border: 0; border-radius: 18px; background: var(--k-wall); }
+  :is(.settings-sidebar, .dt nav, .as-nav, .cw-sidebar) { margin: 0 0 10px 10px; padding: 10px; border: 0; border-radius: 18px; background: var(--k-wall); }
   .settings-sidebar { width: 204px; height: auto; .sidebar-group { margin: 7px 0 1px 11px; } }
   .cw-sidebar { margin-top: 4px; }
-  :is(.settings-sidebar .sidebar-tab, .dt nav button) { padding: 5.5px 11px; border-radius: 12px; font-size: var(--ui-t3); color: var(--k-text); opacity: 1; }
+  :is(.settings-sidebar .sidebar-tab, .dt nav button, .as-nav button) { padding: 5.5px 11px; border-radius: 12px; font-size: var(--ui-t3); color: var(--k-text); opacity: 1; }
   .settings-sidebar .sidebar-tab :is(svg, .sidebar-tab-icon) { color: var(--k-soft); stroke: currentColor; }
-  :is(.settings-sidebar .sidebar-tab.active, .dt nav button.on) { color: var(--k-on); background: var(--k-main); font-weight: 600; &::before { display: none; } }
-  .settings-sidebar .sidebar-tab.active :is(svg, .sidebar-tab-icon), .dt nav button.on svg { color: var(--k-on); }
+  :is(.settings-sidebar .sidebar-tab.active, .dt nav button.on, .as-nav button.on) { color: var(--k-on); background: var(--k-main); font-weight: 600; &::before { display: none; } }
+  .settings-sidebar .sidebar-tab.active :is(svg, .sidebar-tab-icon), :is(.dt, .as-body) nav button.on svg { color: var(--k-on); }
+  .as-nav button { &:not(.on):hover { background: var(--k-press); } &:not(.on) svg { color: var(--k-soft); } }
+  .cu-scroll:has(> .as-title) { padding: 10px 28px 28px; }
   :is(.settings-search, .dt-search) { border: 0; border-radius: 12px; background: var(--k-raise); box-shadow: inset 0 0 0 1px var(--k-line); &:focus-within { box-shadow: inset 0 0 0 1px var(--k-main); } }
 }
 
@@ -170,6 +182,11 @@ html :is(button, input, select, textarea) { font-family: inherit; }
   .cw-cell.selected::before, .cw-cell.selected.today::before { border-color: var(--k-main); background: var(--k-press); box-shadow: inset 0 0 0 1px var(--k-main); }
   .dl-found label.on .dl-tick { background: var(--k-main); &::after { border-color: var(--k-on); } }
   .cb-link { color: var(--k-accent); }
+  .cb-item { --kind: var(--k-accent); }
+  .cb-kinds button.on { color: var(--k-on); background: var(--k-main); }
+  .cb-act button.on { color: var(--k-accent); }
+  :is(.sys-spark, .sys-label, .w-sclabel, .as-chart svg, .as-chead b, .lyr-tr, .dw-ic, .wx-rain.on, .w-wicon, .w-card .mc-src, .mc-src) { color: var(--k-accent); }
+  .as-tag { color: var(--k-accent); background: var(--k-press); &.hot { color: #ff7a70; background: rgb(255 69 58 / 0.14); } }
 }
 
 /* ── Notch ── */
@@ -193,6 +210,15 @@ html :is(button, input, select, textarea) { font-family: inherit; }
   .calendar-day.today { color: var(--k-on); border-color: transparent; background: var(--k-main); }
   :is(.ask-btn, .nq-btn, .ask-head button, .ap-swap, .ap-bar button:not(.on)) { color: var(--k-accent); background: var(--k-press); }
   .ap-bar button.on { color: var(--k-on); background: var(--k-main); }
+  .agenda-title { background: var(--k-press); }
+  .toast-icon-letter { color: var(--k-on); background: var(--k-main); }
+  .notch-download b { background: var(--k-accent); }
+  .cmp2-src { color: var(--k-accent); }
+  .calendar-day.has-events:not(.today) { border-color: transparent; background: var(--k-fill); }
+  .calendar-day.selected:not(.today) { border-color: var(--k-main); }
+  .cal-views { border-radius: 999px; background: var(--k-wall); button { border-radius: 999px; } }
+  :is(.xp-btn, .shelf-btn, .cv-chip, .cv-link, .cv-action) { border-radius: 999px; }
+  .sum-note { border-radius: var(--ui-r); border: 1px solid var(--k-field); background: transparent; }
   .shelf-empty { border-color: var(--k-field); color: var(--k-accent); background: var(--k-fill); }
 }
 
@@ -203,19 +229,40 @@ html :is(button, input, select, textarea) { font-family: inherit; }
   .ds-row > svg.lucide-chevron-right { padding: 0; color: var(--k-soft); background: none; }
   .ds-pop.ds-powerpop { background: var(--portik-bg-expanded); .pw-row:not(.sure) { color: var(--k-text); } }
   :is(.dc-day.today, .cp-day.today, .cp-letter, .dd-dot.on, .ds-ic.on, .dl-steps i, .dl-time input:focus) { color: var(--k-on); background: var(--k-main); box-shadow: none; }
+  .ds-ic { border-radius: var(--k-arch); &.on { color: var(--k-on); background: var(--k-main); } }
+  .ds-slider, .ds-mon { --tool: var(--k-main) !important; }
+  .dock-desktops { border-radius: 999px; background: var(--k-wall); box-shadow: inset 0 0 0 1px var(--k-line); }
+  .dd-pill { border-radius: 999px; background: var(--k-main); box-shadow: none; }
+  .dd-seg.on { color: var(--k-on); }
+  .sg-listen { border-radius: 999px; color: var(--k-on); background: var(--k-main); &:hover:not(:disabled) { background: color-mix(in srgb, var(--k-main) 86%, var(--k-accent)); } }
+  .tl-sw { border-radius: 999px; background: var(--k-field); &.on { background: var(--k-main); i { background: var(--k-on); } } }
+  :is(.cv-section, .popup-section-label) { letter-spacing: 0; text-transform: none; font-weight: 600; color: var(--k-soft); opacity: 1; }
+  .wl-label { font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--k-soft); opacity: 1; }
+  .wl-top > b { font-size: 21px; font-weight: 600; letter-spacing: -0.03em; }
+  .wl-tile { border: 1px solid var(--k-line); border-radius: 16px; background: transparent; box-shadow: none; &:hover { background: var(--k-fill); } }
+  /* The picture by night, whatever the theme: the samples on it are white. */
+  .wl-sw { background: linear-gradient(#0b1733, #34466f 60%, #1c3454 60%, #0d1d33); }
+  .wl-style.on .wl-sw { box-shadow: 0 0 0 2px var(--k-main); }
+  .ds-sep { background: var(--k-line); }
   .dc-wrow.today { background: var(--k-press); }
   .menu-item:not(.quit):hover::before { display: none; }
 }
 
 /* ── Widgets ── */
-:root:root.coast {
+:root:root {
   .w-card { border-radius: 22px; }
-  /* The see-through styles keep their glass. */
-  .w-card:is(.w-style-matte, .w-style-solid) { background: var(--k-bg); box-shadow: inset 0 0 0 1px var(--k-line); }
-  .w-head > span { color: var(--k-accent) !important; background: var(--k-press); }
+  .w-head > span { color: var(--k-accent); background: var(--k-press); }
+  :is(.w-tbar, .w-prow, .w-uhead) u, .w-cday u.now { background: var(--k-accent); }
   .w-titem.done .w-chk { border-color: var(--k-accent); background: var(--k-accent); }
-  .w-usage { --w-bar: var(--k-accent); }
+  :is(.w-trow button.on, .w-cgrid span.today) { color: var(--k-on); background: var(--k-main); }
+  :is(.w-chead span, .w-ulabel, .w-whours i) { color: var(--k-accent); }
+  .w-uhead em { color: var(--k-accent); background: var(--k-press); }
+  .w-wdays u { background: var(--k-accent); }
+  .w-vol input { background: linear-gradient(90deg, var(--k-accent) var(--p), var(--k-press) var(--p)); }
+  .w-audio .w-outs button.on { background: var(--k-press); }
 }
+/* The see-through styles keep their glass. */
+:root:root.coast .w-card:is(.w-style-matte, .w-style-solid) { background: var(--k-bg); box-shadow: inset 0 0 0 1px var(--k-line); }
 
 /* ── Screenshot and recording bars ── */
 :root:root {

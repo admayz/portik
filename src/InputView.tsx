@@ -44,7 +44,7 @@ const short = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}b` : n >= 100
 const isMouse = (id: string) => MOUSE.some(([m]) => m === id);
 const keys = (day: Record<string, number>) => Object.entries(day).reduce((n, [id, c]) => (isMouse(id) ? n : n + c), 0);
 /** Square root, so rarely used keys still show next to the space bar. */
-const heat = (n: number, max: number) => (n ? `rgba(255, 122, 26, ${(0.16 + 0.84 * Math.sqrt(n / max)).toFixed(2)})` : undefined);
+const heat = (n: number, max: number) => (n ? `color-mix(in srgb, var(--k-accent) ${Math.round(12 + 48 * Math.sqrt(n / max))}%, transparent)` : undefined);
 
 function Block({ rows, width, counts, max }: { rows: Key[][]; width: number; counts: Record<string, number>; max: number }) {
   return (

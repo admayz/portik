@@ -2,11 +2,11 @@
 .tl header { display: flex; align-items: center; gap: 8px; }
 .tl header svg { opacity: 0.6; }
 .tl header b { flex: 1; font-size: var(--ui-t2); font-weight: 600; opacity: 0.75; }
-.tl button { border: 0; border-radius: var(--ui-r-s); background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; cursor: pointer; }
+.tl button { border: 0; border-radius: var(--ui-r-s); background: var(--k-press); color: inherit; font: inherit; cursor: pointer; }
 .tl button:disabled { opacity: 0.35; cursor: default; }
 .tl header button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; background: none; }
-.tl header button:hover { background: rgba(255, 255, 255, 0.12); }
-.tl-source { flex: none; height: 64px; resize: none; box-sizing: border-box; padding: 8px 10px; border: 0; border-radius: var(--ui-r-s); background: rgba(255, 255, 255, 0.07); color: inherit; font: inherit; font-size: var(--ui-t3); line-height: 1.45; outline: none; }
+.tl header button:hover { background: var(--k-press); }
+.tl-source { flex: none; height: 64px; resize: none; box-sizing: border-box; padding: 8px 10px; border: 0; border-radius: var(--ui-r-s); background: var(--k-fill); color: inherit; font: inherit; font-size: var(--ui-t3); line-height: 1.45; outline: none; }
 .tl-source::placeholder, .tl-ask textarea::placeholder { color: inherit; opacity: var(--ui-faint); }
 .tl-text { flex: 1; min-height: 0; overflow-y: auto; white-space: pre-wrap; font-size: var(--ui-t4); line-height: 1.5; user-select: text; cursor: text; }
 .tl-text.quiet { opacity: var(--ui-dim); }

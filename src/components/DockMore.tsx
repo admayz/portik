@@ -297,32 +297,32 @@ export function NotificationsPopover({ toasts, anchor, containerRef, onClose }: 
 
 type PlacedWidget = { id: string; kind: string; page: number };
 
-const WIDGET_GROUPS: { title: string; items: { kind: string; name: string; desc: string; Icon: typeof Clock; tint: string }[] }[] = [
+const WIDGET_GROUPS: { title: string; items: { kind: string; name: string; desc: string; Icon: typeof Clock }[] }[] = [
   { title: "Zaman ve hava", items: [
-    { kind: "clock", name: "Saat", desc: "Büyük saat ve tarih", Icon: Clock, tint: "#0a84ff" },
-    { kind: "weather", name: "Hava durumu", desc: "Anlık ve 5 günlük", Icon: CloudSun, tint: "#ffd60a" },
-    { kind: "calendar", name: "Takvim", desc: "Aylık takvim", Icon: Calendar, tint: "#ff453a" },
+    { kind: "clock", name: "Saat", desc: "Büyük saat ve tarih", Icon: Clock },
+    { kind: "weather", name: "Hava durumu", desc: "Anlık ve 5 günlük", Icon: CloudSun },
+    { kind: "calendar", name: "Takvim", desc: "Aylık takvim", Icon: Calendar },
   ] },
   { title: "Sistem", items: [
-    { kind: "system", name: "Sistem", desc: "CPU, GPU, RAM, ağ, FPS", Icon: Cpu, tint: "#2dd4bf" },
-    { kind: "game", name: "Oyun özeti", desc: "FPS, takılma, sıcaklık", Icon: Gamepad2, tint: "#f472b6" },
-    { kind: "processes", name: "İşlemler", desc: "En çok kaynak kullananlar", Icon: Activity, tint: "#84cc16" },
-    { kind: "docker", name: "Docker", desc: "Konteynerler", Icon: Container, tint: "#38bdf8" },
+    { kind: "system", name: "Sistem", desc: "CPU, GPU, RAM, ağ, FPS", Icon: Cpu },
+    { kind: "game", name: "Oyun özeti", desc: "FPS, takılma, sıcaklık", Icon: Gamepad2 },
+    { kind: "processes", name: "İşlemler", desc: "En çok kaynak kullananlar", Icon: Activity },
+    { kind: "docker", name: "Docker", desc: "Konteynerler", Icon: Container },
   ] },
   { title: "Medya", items: [
-    { kind: "music", name: "Müzik", desc: "Şarkı, kontroller, sözler", Icon: Music, tint: "#ff375f" },
-    { kind: "shazam", name: "Şarkı tanı", desc: "Çalan şarkıyı bulur", Icon: AudioLines, tint: "#38bdf8" },
-    { kind: "audio", name: "Ses", desc: "Seviye ve çıkış cihazı", Icon: Headphones, tint: "#c084fc" },
+    { kind: "music", name: "Müzik", desc: "Şarkı, kontroller, sözler", Icon: Music },
+    { kind: "shazam", name: "Şarkı tanı", desc: "Çalan şarkıyı bulur", Icon: AudioLines },
+    { kind: "audio", name: "Ses", desc: "Seviye ve çıkış cihazı", Icon: Headphones },
   ] },
   { title: "Üretkenlik", items: [
-    { kind: "note", name: "Not", desc: "Yapışkan not", Icon: NotebookPen, tint: "#ffcc00" },
-    { kind: "todo", name: "Yapılacaklar", desc: "Görev listesi", Icon: ListChecks, tint: "#30d158" },
-    { kind: "timer", name: "Zamanlayıcı", desc: "Geri sayım", Icon: Timer, tint: "#ff9f0a" },
+    { kind: "note", name: "Not", desc: "Yapışkan not", Icon: NotebookPen },
+    { kind: "todo", name: "Yapılacaklar", desc: "Görev listesi", Icon: ListChecks },
+    { kind: "timer", name: "Zamanlayıcı", desc: "Geri sayım", Icon: Timer },
   ] },
   { title: "Yapay zeka ve piyasa", items: [
-    { kind: "agent", name: "Yapay zeka ajanı", desc: "Ne yaptığı, süresi", Icon: Bot, tint: "#bf5af2" },
-    { kind: "claude", name: "Yapay zeka kullanımı", desc: "Limitler ve token", Icon: Gauge, tint: "#d97757" },
-    { kind: "markets", name: "Piyasa", desc: "Kripto, dolar, euro", Icon: TrendingUp, tint: "#34c759" },
+    { kind: "agent", name: "Yapay zeka ajanı", desc: "Ne yaptığı, süresi", Icon: Bot },
+    { kind: "claude", name: "Yapay zeka kullanımı", desc: "Limitler ve token", Icon: Gauge },
+    { kind: "markets", name: "Piyasa", desc: "Kripto, dolar, euro", Icon: TrendingUp },
   ] },
 ];
 const KIND_NAME = Object.fromEntries(WIDGET_GROUPS.flatMap((g) => g.items.map((i) => [i.kind, i.name])));
@@ -371,9 +371,9 @@ export function WidgetsPopover({ anchor, containerRef, onClose }: { anchor: DOMR
         <div key={g.title} className="wl-group">
           <div className="wl-label">{g.title}</div>
           <div className="wl-grid">
-            {g.items.map(({ kind, name, desc, Icon, tint }) => (
+            {g.items.map(({ kind, name, desc, Icon }) => (
               <button key={kind} className="wl-tile" onClick={() => add(kind)}>
-                <span className="wl-ic" style={{ background: `${tint}26`, color: tint }}><Icon size={19} strokeWidth={1.9} /></span>
+                <span className="wl-ic"><Icon size={19} strokeWidth={1.9} /></span>
                 <span className="wl-tx"><b>{name}</b><em>{desc}</em></span>
                 <i className="wl-plus"><Plus size={14} strokeWidth={2.4} /></i>
               </button>

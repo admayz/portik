@@ -49,6 +49,7 @@ import {
   zoneDayShift,
   zoneDifferenceLabel,
   zoneOffsetLabel,
+  notchFontLoaded,
 } from "./dualClock";
 import {
   formatNotchDate,
@@ -2392,13 +2393,15 @@ function App() {
   }, [isPlaying]);
 
   // Second clock beside the time
+  const [fontLoaded, setFontLoaded] = useState(false);
+  useEffect(() => { void notchFontLoaded().then(() => setFontLoaded(true)); }, []);
   const showDualClock = settingsDualClockEnabled && !settingsLegacyMode && dualTime !== "";
   const dualClockSize = useMemo(
     () => (showDualClock ? measureDualClock(time, dualClockLabel, dualTime, dualDayShift) : null),
-    [showDualClock, time, dualClockLabel, dualTime, dualDayShift]
+    [showDualClock, time, dualClockLabel, dualTime, dualDayShift, fontLoaded]
   );
   const showDate = settingsDateEnabled && !settingsLegacyMode && dateText !== "";
-  const dateExtra = useMemo(() => (showDate ? measureNotchDate(dateText) : 0), [showDate, dateText]);
+  const dateExtra = useMemo(() => (showDate ? measureNotchDate(dateText) : 0), [showDate, dateText, fontLoaded]);
   // Room the dual clock and the date take beside the time.
   const dualClockExtra = (dualClockSize?.extra ?? 0) + dateExtra;
   const dualClockTooltip = useMemo(

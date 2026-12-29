@@ -198,9 +198,6 @@ html :is(.ds-pop) { border: 1px solid var(--ui-line); }
 /* ── Downloads: a tile per file, coloured by what it is doing ── */
 .dl-row { --tool: #38bdf8; }
 
-/* ── Assistant tabs carry their own colour ── */
-.cu-tabs button svg { vertical-align: -2px; margin-right: 6px; color: var(--tool); }
-.cu-tabs button.on { background: color-mix(in srgb, var(--tool, var(--ui-accent)) 18%, transparent); }
 
 
 
