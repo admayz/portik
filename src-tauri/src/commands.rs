@@ -904,6 +904,8 @@ pub async fn get_active_windows(app: AppHandle, window: Window) -> Vec<AppInfo> 
         let mut grouped: HashMap<String, AppInfo> = HashMap::new();
         
         for app in apps {
+            // The window's own title (project, document, page), not the app's name.
+            let title = app.hwnd.and_then(crate::utils::window_title).unwrap_or_else(|| app.name.clone());
             let path = app.path.to_lowercase();
             let name = app.name.to_lowercase();
             
@@ -921,16 +923,16 @@ pub async fn get_active_windows(app: AppHandle, window: Window) -> Vec<AppInfo> 
 
             if let Some(existing) = grouped.get_mut(&key) {
                 if let Some(ref mut hwnds) = existing.all_hwnds {
-                    hwnds.push((app.hwnd.unwrap_or(0), app.name.clone()));
+                    hwnds.push((app.hwnd.unwrap_or(0), title));
                 } else {
                     existing.all_hwnds = Some(vec![
                         (existing.hwnd.unwrap_or(0), existing.name.clone()),
-                        (app.hwnd.unwrap_or(0), app.name.clone())
+                        (app.hwnd.unwrap_or(0), title)
                     ]);
                 }
             } else {
                 let mut new_app = app.clone();
-                new_app.all_hwnds = Some(vec![(app.hwnd.unwrap_or(0), app.name.clone())]);
+                new_app.all_hwnds = Some(vec![(app.hwnd.unwrap_or(0), title)]);
                 grouped.insert(key, new_app);
             }
         }

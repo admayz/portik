@@ -314,6 +314,51 @@ pub async fn get_lan_status() -> LanStatus {
         .unwrap_or(LanStatus { present: false, connected: false, name: String::new() })
 }
 
+/// VPN programs bring their own network adapter, which is up only while connected.
+fn is_vpn_adapter(kind: u32, description: &str) -> bool {
+    const IF_TYPE_PPP: u32 = 23; // the VPNs set up in Windows
+    const MARKERS: [&str; 12] = [
+        "vpn", "fortinet", "wireguard", "wintun", "tap-windows", "openvpn", "anyconnect", "cisco secure client", "globalprotect",
+        "pangp", "tailscale", "check point virtual",
+    ];
+    let description = description.to_lowercase();
+    kind == IF_TYPE_PPP || MARKERS.iter().any(|m| description.contains(m))
+}
+
+fn vpn_connected_sync() -> bool {
+    use windows::Win32::NetworkManagement::IpHelper::{
+        GetAdaptersAddresses, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER, GAA_FLAG_SKIP_MULTICAST, IP_ADAPTER_ADDRESSES_LH,
+    };
+    use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
+    let flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    unsafe {
+        let mut size = 0u32;
+        GetAdaptersAddresses(0, flags, None, None, &mut size);
+        if size == 0 {
+            return false;
+        }
+        let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
+        let first = buffer.as_mut_ptr() as *mut IP_ADAPTER_ADDRESSES_LH;
+        if GetAdaptersAddresses(0, flags, None, Some(first), &mut size) != 0 {
+            return false;
+        }
+        let mut adapter = first as *const IP_ADAPTER_ADDRESSES_LH;
+        while !adapter.is_null() {
+            let a = &*adapter;
+            if a.OperStatus == IfOperStatusUp && !a.FirstUnicastAddress.is_null() && is_vpn_adapter(a.IfType, &a.Description.to_string().unwrap_or_default()) {
+                return true;
+            }
+            adapter = a.Next;
+        }
+        false
+    }
+}
+
+#[tauri::command]
+pub async fn vpn_connected() -> bool {
+    tauri::async_runtime::spawn_blocking(vpn_connected_sync).await.unwrap_or(false)
+}
+
 #[tauri::command]
 pub fn open_ethernet_settings() {
     use windows::Win32::UI::Shell::ShellExecuteA;

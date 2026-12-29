@@ -120,7 +120,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 
 - **Tık:** açar ya da öne getirir; birden çok pencere varsa her tıkta sıradakine geçer. **Orta tık:** açık uygulamanın pencerelerini kapatır (kaydetme sorusu yine çıkar).
 - **Önizleme:** üstünde bekleyince pencerelerin görüntüsü; oradan kapatma ve müzik denetimi. Çalan uygulamanın simgesinin çevresindeki halka şarkıyla dolar.
-- **Sağ tık:** sabitle, kaldır, yeniden adlandır, simgeyi değiştir, dock'tan gizle. Sıralamak için sürükleyin. İstenirse Windows görev çubuğunun sabitlenenleri izlenir.
+- **Sağ tık:** uygulamanın kendi listesi (son dosya ve projeler, görevler); sabitle, kaldır, yeniden adlandır, simgeyi değiştir, dock'tan gizle. Sıralamak için sürükleyin. İstenirse Windows görev çubuğunun sabitlenenleri izlenir.
 - **Klasörler:** uygulamaya sağ tıklayıp yeni ya da var olan bir klasöre taşıyın. Klasör tıkla açılır, adı değişir; sağ tık uygulamayı çıkarır.
 - **Rozet:** yeni mesajı olan uygulamada nokta ya da okunmamış sayısı.
 - **Dosya sürükleme:** simgenin üstünde tutunca uygulama öne gelir; sürüklerken beliren çöp kutusuna bırakınca Geri Dönüşüm Kutusu'na gider.
@@ -200,7 +200,7 @@ Paylaşılanlar **Sistem asistanı › Paylaşımlar**'dadır: kalan süre, kopy
 
 <img src="docs/screenshots/downloads.png" width="700" alt="İndirmeler" />
 
-Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) pencere açmadan çalışır (`mdm` klasörü, Portik'in yanında); yalnız bu bilgisayardan erişilir, iş bitince kapanır. Tarayıcı eklentisi açıkken arka planda kalır.
+Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) pencere açmadan çalışır (`mdm` klasörü, Portik'le birlikte kurulur); yalnız bu bilgisayardan erişilir, iş bitince kapanır. Tarayıcı eklentisi açıkken arka planda kalır. Video aracı (yt-dlp) ilk videoda kendiliğinden iner.
 
 - **Ekleme:** bağlantı, video, magnet, `.torrent`, sürükle bırak. Yedek adres: `adres | yedek | yedek`. İstenirse kopyalanan bağlantılar kendiliğinden yakalanır (pano geçmişi açıkken).
 - **Link yakala:** bir sayfayı ya da metni tarar, türe göre süzüp seçtiklerinizi indirir; resim galerisi de indirir (gallery-dl ilk seferde onayınızla kurulur).
@@ -440,4 +440,4 @@ Portik, [Nectar](https://github.com/sonder-studio/Nectar)'ın (1.14.0) değişti
 - [Nectar](https://github.com/sonder-studio/Nectar): kua8 ve katkıda bulunanlar
 - [Bloom](https://github.com/SehajveerSingh2005/bloom): Sehajveer Singh, ilk fikir ve kod
 - [SongRec](https://github.com/marin-m/SongRec): şarkı tanıma algoritması (GPL-3.0)
-- [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager): indirme motoru (GPL-3.0)
+- [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager): indirme motoru (GPL-3.0); değiştirilmeden dağıtılır, sürümü ve kaynağı `mdm/SOURCE.txt` içinde

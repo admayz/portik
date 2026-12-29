@@ -104,6 +104,7 @@ fn stop_running_portik() {
 }
 
 fn restore_taskbar_if_left_hidden() {
+    crate::tray_promoted::restore();
     let Ok(appdata) = std::env::var("APPDATA") else { return };
     let flag: PathBuf = Path::new(&appdata).join("com.admayz.portik").join("taskbar_hidden.flag");
     if flag.exists() {
@@ -151,6 +152,8 @@ const APP_FILES: &[&str] = &[
     r"mdm\misterdownloadmanager-nmhost.exe",
     r"mdm\ATTRIBUTION.txt",
     r"mdm\LICENSE.txt",
+    r"mdm\SOURCE.txt",
+    r"mdm\misterdownloadmanager.exe.old",
 ];
 // The engine's own folders in `mdm`: its browser extension, ffmpeg, and the state it keeps when run by itself
 const ENGINE_DIRS: &[&str] = &["extension", "ffmpeg", "data"];

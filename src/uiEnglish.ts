@@ -182,10 +182,10 @@ Geçersiz dosya adı ~ Invalid file name
 Video bitti ~ Video finished
 İndirmeler ~ Downloads
 Video indirilemedi ~ Video download failed
-Komut satırı aracı kurulu değil ~ Command line tool is not installed
+Yardımcı araç kurulamadı ~ Could not install the helper tool
+Video aracı (yt-dlp) indirilemedi: {} ~ Could not download the video tool (yt-dlp): {}
 Klasörler bulunamadı ~ Folders not found
 Geçici klasör açılamadı ~ Could not create a temporary folder
-Komut satırı aracı başlamadı ~ Command line tool did not start
 Diskte yer yok ~ Disk is full
 Video duraklatıldı ~ Video paused
 Bilinmeyen hata ~ Unknown error
@@ -425,6 +425,7 @@ Sırada · {} ~ Queued · {}
 Yalnız ses {} ~ Audio only {}
 En uyumlu {} ~ Most compatible {}
 Video aranıyor… ~ Looking for video…
+İlk videoda gereken araçlar indirilir, bu biraz sürebilir. ~ The first video downloads the tools it needs, which can take a while.
 Vazgeç ~ Cancel
 Ses (MP3…) ~ Audio (MP3…)
 Altyazı ~ Subtitles

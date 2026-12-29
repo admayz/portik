@@ -34,6 +34,12 @@ pub fn resolve_shortcut(path: &str) -> Option<(String, String)> {
     }
 }
 
+pub fn window_title(hwnd: isize) -> Option<String> {
+    let mut text = [0u16; 512];
+    let len = unsafe { windows::Win32::UI::WindowsAndMessaging::GetWindowTextW(HWND(hwnd as *mut _), &mut text) };
+    (len > 0).then(|| String::from_utf16_lossy(&text[..len as usize]))
+}
+
 pub static ORIGINAL_TRAY_RECT: std::sync::Mutex<Option<windows::Win32::Foundation::RECT>> = std::sync::Mutex::new(None);
 static ORIGINAL_SEC_TRAY_RECTS: std::sync::Mutex<Vec<(isize, windows::Win32::Foundation::RECT)>> = std::sync::Mutex::new(Vec::new());
 static ORIGINAL_TASKBAR_STATE: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
@@ -168,6 +174,7 @@ pub fn secondary_taskbars() -> Vec<windows::Win32::Foundation::HWND> {
 pub fn set_taskbar_visibility(visible: bool, always_on_top: bool) {
     if visible {
         crate::state::NATIVE_TASKBAR_HIDDEN.store(false, std::sync::atomic::Ordering::SeqCst);
+        crate::tray_promoted::restore();
     }
 
     unsafe {

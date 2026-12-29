@@ -10,7 +10,7 @@ import { AudioOutputList, useAudioOutputs } from "./AudioOutputs";
 import { AppIcon } from "./AppIcon";
 import { Braces, Coffee,
   ArrowDownToLine, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, ChevronRight, ChevronUp, EthernetPort,
-  Activity, AudioLines, Bell, Camera, ClipboardList, Droplet, LayoutGrid, Lock, MoonStar, Power, RotateCw, File, Folder, Moon, Sun, Trash, Trash2, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, Languages, Pipette } from "lucide-react";
+  Activity, AudioLines, Bell, Camera, ClipboardList, Droplet, LayoutGrid, Lock, MoonStar, Power, RotateCw, File, Folder, Moon, Sun, Trash, Trash2, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, Languages, Pipette, ShieldCheck } from "lucide-react";
 
 type Net = "wifi" | "lan" | "off";
 type Bat = { level: number; charging: boolean } | null;
@@ -20,6 +20,7 @@ type Vol = { volume: number; is_muted: boolean } | null;
 export function useDockStatus() {
   const [vol, setVol] = useState<Vol>(null);
   const [net, setNet] = useState<Net>("wifi");
+  const [vpn, setVpn] = useState(false);
   const [bat, setBat] = useState<Bat>(null);
   const [brightness, setBrightness] = useState<number | null>(null);
   useEffect(() => {
@@ -29,6 +30,9 @@ export function useDockStatus() {
       listen<{ volume: number; is_muted: boolean }>("volume-change", (e) => setVol(e.payload)),
       listen<{ brightness: number }>("brightness-change", (e) => setBrightness(e.payload.brightness)),
     ];
+    const readVpn = () => invoke<boolean>("vpn_connected").then(setVpn).catch(() => { });
+    readVpn();
+    const vpnId = setInterval(readVpn, 5000);
     const readNet = () => Promise.all([
       invoke<{ connected: boolean }>("get_lan_status").catch(() => null),
       invoke<{ connected: boolean }>("get_wifi_status").catch(() => null),
@@ -43,9 +47,9 @@ export function useDockStatus() {
       b.addEventListener("levelchange", read);
       b.addEventListener("chargingchange", read);
     }).catch(() => { });
-    return () => { clearInterval(netId); un.forEach((u) => u.then((f) => f())); };
+    return () => { clearInterval(netId); clearInterval(vpnId); un.forEach((u) => u.then((f) => f())); };
   }, []);
-  return { vol, setVol, net, bat, brightness, setBrightness };
+  return { vol, setVol, net, vpn, bat, brightness, setBrightness };
 }
 
 const volIcon = (v: Vol) => {
@@ -99,6 +103,7 @@ export function DockStatus({ status, open, onToggle, focus, toolsOpen, onTools, 
       </button>
       <button className={`ds-btn ds-group${open ? " on" : ""}`} onClick={(e) => onToggle(e.currentTarget.getBoundingClientRect())}>
         <NetIcon size={15} strokeWidth={2} />
+        {status.vpn && <span className="ds-vpn" role="img" aria-label="VPN" title="VPN"><ShieldCheck size={15} strokeWidth={2} /></span>}
         <VolIcon size={15} strokeWidth={2} />
         {status.bat && (
           <span className={`ds-bat${status.bat.charging ? " charging" : status.bat.level < 20 ? " low" : ""}`}>

@@ -315,6 +315,9 @@ fn main() {
             crate::clipboard::clip_hide,
             crate::nvml::get_nvidia_stats,
             crate::dock_extras::recent_downloads,
+            crate::jump_list::jump_list,
+            crate::jump_list::jump_list_open,
+            crate::connections::vpn_connected,
             crate::watchers::open_download,
             crate::downloads::downloads_open,
             crate::downloads::downloads_list,
@@ -418,6 +421,7 @@ fn main() {
             crate::game_boost::restore(app.handle());
             hotkeys::start(app.handle().clone());
             init_taskbar_marker(app.handle());
+            crate::tray_promoted::restore();
             // Crash-recovery: if a previous session was force-killed while the native
             // taskbar was hidden, restore it now. Runs before the frontend re-hides it
             // (init_dock fires after a delay), so the flag must be removed first.
@@ -640,7 +644,7 @@ fn refused(window: &str, command: &str) -> bool {
         && matches!(
             command,
             "phone_start" | "phone_answer" | "phone_send_files" |
-            "open_app" | "launch_new_instance" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
+            "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
                 | "ai_connect" | "ai_forget" | "cloudflare_setup"
         )
 }
@@ -663,6 +667,7 @@ mod guard_tests {
     fn viewers_cannot_start_programs_but_the_dock_can() {
         assert!(super::refused("pin-3", "open_app"));
         assert!(super::refused("shot", "end_task"));
+        assert!(super::refused("shot", "jump_list_open"));
         assert!(super::refused("translate", "ai_connect"));
         assert!(!super::refused("dock", "open_app"));
         assert!(!super::refused("translate", "clip_paste_text"));
