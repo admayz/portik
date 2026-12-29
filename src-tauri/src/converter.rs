@@ -459,19 +459,24 @@ fn new_folder(parent: &Path, stem: &str) -> std::io::Result<PathBuf> {
 
 // ── Documents ──
 
-/// Macros stay off, nothing is asked, and the user's own open documents are left alone. A made-up password turns the
-/// password question of a locked file into an error.
+/// Macros stay off and nothing is asked. A new Word or Excel is started each time; should Windows ever hand over the
+/// user's own, or PowerPoint's only one, it is not hidden or closed and gets its settings back. A made-up password turns
+/// the password question of a locked file into an error.
 const WORD: &str = r#"
 $a = New-Object -ComObject Word.Application
-try { $a.Visible = $false; $a.DisplayAlerts = 0; $a.AutomationSecurity = 3
+$had = $a.Documents.Count; $s = $a.AutomationSecurity; $q = $a.DisplayAlerts
+try { if ($had -eq 0) { $a.Visible = $false }; $a.DisplayAlerts = 0; $a.AutomationSecurity = 3
   $d = $a.Documents.Open($env:PORTIK_IN, $false, $true, $false, 'portik')
-  $d.SaveAs2($env:PORTIK_OUT, [int]$env:PORTIK_FORMAT); $d.Close(0) } finally { $a.Quit(0) }"#;
+  $d.SaveAs2($env:PORTIK_OUT, [int]$env:PORTIK_FORMAT); $d.Close(0)
+} finally { if ($had -eq 0) { $a.Quit(0) } else { $a.AutomationSecurity = $s; $a.DisplayAlerts = $q } }"#;
 const EXCEL: &str = r#"
 $a = New-Object -ComObject Excel.Application
-try { $a.Visible = $false; $a.DisplayAlerts = $false; $a.AutomationSecurity = 3; $m = [Type]::Missing
+$had = $a.Workbooks.Count; $s = $a.AutomationSecurity; $q = $a.DisplayAlerts; $m = [Type]::Missing
+try { if ($had -eq 0) { $a.Visible = $false }; $a.DisplayAlerts = $false; $a.AutomationSecurity = 3
   $b = $a.Workbooks.Open($env:PORTIK_IN, 0, $true, $m, 'portik', $m, $true, $m, $m, $m, $m, $m, $m, ($env:PORTIK_LOCAL -eq '1'))
   if ($env:PORTIK_FORMAT -eq '0') { $b.ExportAsFixedFormat(0, $env:PORTIK_OUT) } else { $b.SaveAs($env:PORTIK_OUT, [int]$env:PORTIK_FORMAT) }
-  $b.Close($false) } finally { $a.Quit() }"#;
+  $b.Close($false)
+} finally { if ($had -eq 0) { $a.Quit() } else { $a.AutomationSecurity = $s; $a.DisplayAlerts = $q } }"#;
 const POWERPOINT: &str = r#"
 $a = New-Object -ComObject PowerPoint.Application
 $had = $a.Presentations.Count; $s = $a.AutomationSecurity
