@@ -120,7 +120,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 
 - **Tık:** açar ya da öne getirir; birden çok pencere varsa her tıkta sıradakine geçer. **Orta tık:** açık uygulamanın pencerelerini kapatır (kaydetme sorusu yine çıkar).
 - **Önizleme:** üstünde bekleyince pencerelerin görüntüsü; oradan kapatma ve müzik denetimi. Çalan uygulamanın simgesinin çevresindeki halka şarkıyla dolar.
-- **Sağ tık:** sabitle, kaldır, yeniden adlandır, simgeyi değiştir, dock'tan gizle. Sıralamak için sürükleyin. İstenirse Windows görev çubuğunun sabitlenenleri izlenir.
+- **Sağ tık:** uygulamanın kendi listesi (son dosya ve projeler, görevler); sabitle, kaldır, yeniden adlandır, simgeyi değiştir, dock'tan gizle. Sıralamak için sürükleyin. İstenirse Windows görev çubuğunun sabitlenenleri izlenir.
 - **Klasörler:** uygulamaya sağ tıklayıp yeni ya da var olan bir klasöre taşıyın. Klasör tıkla açılır, adı değişir; sağ tık uygulamayı çıkarır.
 - **Rozet:** yeni mesajı olan uygulamada nokta ya da okunmamış sayısı.
 - **Dosya sürükleme:** simgenin üstünde tutunca uygulama öne gelir; sürüklerken beliren çöp kutusuna bırakınca Geri Dönüşüm Kutusu'na gider.

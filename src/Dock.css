@@ -684,6 +684,29 @@ body {
   background: #ef4444;
 }
 
+.menu-label {
+  padding: 6px 12px 4px;
+  color: var(--portik-text-muted, rgba(255, 255, 255, 0.55));
+  font-size: var(--ui-t2);
+}
+
+.jump-list {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.jump-item {
+  max-width: 260px;
+  padding-block: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.submenu .menu-item {
+  white-space: nowrap;
+}
+
 .menu-divider {
   height: 1px;
   background: var(--portik-border, rgba(255, 255, 255, 0.1));
@@ -2384,3 +2407,7 @@ body {
 .ds-powerpop .pw-row { color: #fff; font-size: var(--ui-t3); font-weight: 500; }
 .ds-powerpop .pw-row svg { opacity: 0.9; }
 .ds-powerpop .pw-row.sure { color: #ff8a82; }
+
+.ds-vpn {
+  display: inline-flex;
+}

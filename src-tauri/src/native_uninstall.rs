@@ -104,6 +104,7 @@ fn stop_running_portik() {
 }
 
 fn restore_taskbar_if_left_hidden() {
+    crate::tray_promoted::restore();
     let Ok(appdata) = std::env::var("APPDATA") else { return };
     let flag: PathBuf = Path::new(&appdata).join("com.admayz.portik").join("taskbar_hidden.flag");
     if flag.exists() {

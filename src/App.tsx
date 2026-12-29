@@ -502,6 +502,13 @@ function App() {
 
   const [toast, setToast] = useState<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string } | null>(null);
   const [toastHistory, setToastHistory] = useState<ToastItem[]>([]);
+  // A notification waits while the pointer is on it, so it can be read and clicked.
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const toastHeld = useRef(false);
+  const closeToastIn = useCallback((ms: number) => {
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => { if (!toastHeld.current) setToast(null); }, ms);
+  }, []);
 
   // Volume/brightness HUD inside the notch (replaces the edge overlays). The first event of each kind only seeds the value.
   const [hud, setHud] = useState<Hud | null>(null);
@@ -536,7 +543,6 @@ function App() {
     return () => { un.then((f) => f()); };
   }, []);
   useEffect(() => {
-    let clear: ReturnType<typeof setTimeout> | undefined;
     const unlisten = listen<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string }>("notification-toast", (event) => {
       // Focus mode (toggled from the dock, shared via localStorage): keep the history, skip the card.
       const song = event.payload.app === SONG_APP; // asked for by the user, so focus mode doesn't hide it
@@ -544,7 +550,6 @@ function App() {
         setToastHistory((h) => [{ ...event.payload, at: Date.now() }, ...h].slice(0, 20));
         return;
       }
-      clearTimeout(clear);
       const listening = song && event.payload.title === LISTENING;
       const key = event.payload.app === "Klavye"; // a blink, not a notification
       const stay = listening ? 30_000 : song ? 10_000 : key ? 1500 : event.payload.app === "Ekran çevirisi" ? 12_000 : 6000;
@@ -554,10 +559,10 @@ function App() {
         setUnseenToasts(true);
       }
       if (notchMode === 'peek') triggerEventPeek(stay);
-      clear = setTimeout(() => setToast(null), stay);
+      closeToastIn(stay);
     });
-    return () => { clearTimeout(clear); unlisten.then((fn) => fn()); };
-  }, [notchMode, triggerEventPeek]);
+    return () => { unlisten.then((fn) => fn()); };
+  }, [notchMode, triggerEventPeek, closeToastIn]);
 
   useEffect(() => {
     if (windowLabel !== 'main') return;
@@ -2584,7 +2589,7 @@ function App() {
           borderBottomRightRadius: isCalendarMode ? 28 : 18,
         }}
         onClickCapture={(e) => {
-          if (!openOnClick || isHovered || isTimerFinished) return;
+          if (!openOnClick || isHovered || isTimerFinished || (e.target as HTMLElement).closest('.toast-panel')) return;
           e.stopPropagation();
           expandNotch();
         }}
@@ -2596,9 +2601,16 @@ function App() {
           clearTimeout(keyboardCloseTimer.current);
           clearTimeout(leftBehindTimer.current);
           // Already open (by a shortcut, or shrunk away from the pointer a moment ago): stay on this panel.
+          // A notification stays up to be read and clicked; the keyboard language blink isn't one.
+          if (toastOpen && toast?.app !== "Klavye") { toastHeld.current = true; return; }
           if (!openOnClick && !isHovered) expandNotch();
         }}
         onHoverEnd={() => {
+          if (toastHeld.current) {
+            toastHeld.current = false;
+            closeToastIn(2500);
+            if (!isHovered) return;
+          }
           if (tourActive || portikMode === 'ask' || phoneWaits.current) return; // the panel closes itself (Esc, or another window taking the keyboard)
           if (portikMode === 'shelf' && shelfHoldsOpen()) {
             deferShelfCollapse();

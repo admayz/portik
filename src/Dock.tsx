@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useMemo, useRef, memo } from 'react';
+import { Fragment, useState, useEffect, useLayoutEffect, useMemo, useRef, memo } from 'react';
 import { dockGap } from "./defaultLook";
 import { motion, AnimatePresence, Reorder, useIsPresent } from 'framer-motion';
 import { invoke } from '@tauri-apps/api/core';
@@ -266,6 +266,10 @@ function DriveIcon({ letter }: { letter: string }) {
     </svg>
   );
 }
+
+// The app's own list, as on the Windows taskbar: recent files, its groups and tasks.
+interface JumpItem { name: string; path: string; args: string; dir: string; document: boolean }
+interface JumpGroup { kind: "recent" | "frequent" | "tasks" | "custom"; title: string; items: JumpItem[] }
 
 // One dot per open window, capped at three.
 interface AppMediaSession {
@@ -646,7 +650,8 @@ const Dock = memo(function Dock() {
     setRenameApp(null);
     invoke('set_menu_open', { open: false, rect: null }).catch(() => {});
   };
-  const [contextMenu, setContextMenu] = useState<{ x: number, y: number, app: AppInfo | null } | null>(null);
+  const [contextMenu, setContextMenu] = useState<{ x: number, y: number, app: AppInfo | null, jump: JumpGroup[] } | null>(null);
+  const contextMenuAsk = useRef(0);
   const [contextMenuHeight, setContextMenuHeight] = useState(0);
   const [contextMenuWidth, setContextMenuWidth] = useState(0);
   const [activeSubmenu, setActiveSubmenu] = useState<string | null>(null);
@@ -1245,7 +1250,7 @@ const Dock = memo(function Dock() {
     } else {
       // Same app pinned under another entry shape (running window vs shortcut) must not duplicate.
       if (pinnedApps.some(a => isSameApp(a, app))) return;
-      newPinned = [...pinnedApps, { ...app, is_pinned: true, is_running: false, hwnd: undefined }];
+      newPinned = [...pinnedApps, { ...app, is_pinned: true, is_running: false, hwnd: undefined, all_hwnds: undefined }];
       fetchIcon(app.path, app.name); 
     }
     setPinnedApps(newPinned);
@@ -1258,7 +1263,7 @@ const Dock = memo(function Dock() {
 
 
 
-  const handleContextMenu = (e: React.MouseEvent, app: AppInfo | null) => {
+  const handleContextMenu = async (e: React.MouseEvent, app: AppInfo | null) => {
     e.stopPropagation();
     e.preventDefault();
     tourDockAction();
@@ -1268,14 +1273,23 @@ const Dock = memo(function Dock() {
     setContextMenuWidth(0);
     const dockRect = dockRef.current?.getBoundingClientRect();
     const target = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    setContextMenu({
-      x: app ? target.left + target.width / 2 : (dockRect ? dockRect.left + dockRect.width / 2 : e.clientX),
-      y: dockRect ? dockRect.top : e.clientY,
-      app,
-    });
+    const x = app ? target.left + target.width / 2 : (dockRect ? dockRect.left + dockRect.width / 2 : e.clientX);
+    const y = dockRect ? dockRect.top : e.clientY;
+    // The list is read before the menu opens, so the menu doesn't grow under the pointer. A slow one is left out;
+    // Rust remembers what took long, so it is there the next time.
+    const ask = ++contextMenuAsk.current;
+    const jump = app && app.path !== 'start' && app.path !== 'portik-settings'
+      ? await Promise.race([
+          invoke<JumpGroup[]>('jump_list', { path: app.path, args: app.args ?? null, hwnd: app.hwnd ?? null }).then((list) => list ?? []).catch(() => []),
+          new Promise<JumpGroup[]>((done) => setTimeout(() => done([]), 400)),
+        ])
+      : [];
+    if (ask !== contextMenuAsk.current) return;
+    setContextMenu({ x, y, app, jump });
   };
 
   const closeMenu = () => {
+    contextMenuAsk.current++; // one still waiting for its list must not open afterwards
     setContextMenu(null);
     setActiveSubmenu(null);
     invoke('set_menu_open', { open: false, rect: null }).catch(() => {});
@@ -1313,7 +1327,7 @@ const Dock = memo(function Dock() {
       rect = { 
         x: Math.round(r.x), 
         y: Math.round(r.y), 
-        width: Math.round(r.width + (activeSubmenu ? 160 : 0)), 
+        width: Math.round(r.width + (activeSubmenu ? 240 : 0)), 
         height: Math.round(r.height) 
       };
       open = true;
@@ -1449,10 +1463,10 @@ const Dock = memo(function Dock() {
     return [...pinned, ...unpinned];
   }, [pinnedApps, activeApps, activeOrder, hiddenApps]);
 
-  const portikOptionsMenu = () => {
+  const portikOptionsMenu = (appItems?: React.ReactNode) => {
     const on = (id: string) => menuItems.includes(id);
     const hasTop = ["calendar", "settings", "taskmgr", "restart", "clearicons"].some(on);
-    if (!hasTop && !on("quit")) return null;
+    if (!hasTop && !on("quit") && !appItems) return null;
     return (
       <div
         className="menu-item has-submenu"
@@ -1462,6 +1476,8 @@ const Dock = memo(function Dock() {
         {t("dockmenu.options")}
         <span className="submenu-arrow">▶</span>
         <div className="submenu">
+          {appItems}
+          {appItems && (hasTop || on("quit")) && <div className="menu-divider" />}
           {on("calendar") && <div className="menu-item" onClick={() => { invoke('open_calendar_window'); closeMenu(); }}>{t("dockmenu.openCalendar")}</div>}
           {on("settings") && <div className="menu-item" onClick={() => { invoke('open_settings_window'); closeMenu(); }}>{t("dockmenu.openSettings")}</div>}
           {on("taskmgr") && <div className="menu-item" onClick={() => { invoke('open_app', { appName: 'taskmgr' }); closeMenu(); }}>{t("dockmenu.taskManager")}</div>}
@@ -1473,6 +1489,84 @@ const Dock = memo(function Dock() {
       </div>
     );
   };
+
+  // Portik's own entries for an app: in the menu itself, or under "Portik Options" when the app brings a list.
+  const appEntries = (app: AppInfo) => (
+    <>
+      {(app.is_pinned || app.is_running) && app.path !== 'start' && (
+        <div className="menu-item" onClick={() => hideFromDock(app)}>
+          {t("dockmenu.hide")}
+        </div>
+      )}
+      {app.path !== 'start' && (
+        <>
+          <div className="menu-divider" />
+          {folders.folders.map((f) => (
+            <div key={f.id} className="menu-item" onClick={() => addToFolder(app, f.id)}>
+              “{f.name}” klasörüne taşı
+            </div>
+          ))}
+          <div className="menu-item" onClick={() => addToFolder(app, null)}>
+            Yeni klasöre taşı
+          </div>
+        </>
+      )}
+      {app.is_pinned && app.path !== 'start' && (
+        <>
+          <div className="menu-divider" />
+          <div className="menu-item" onClick={() => {
+            const isHost = isBrowserHost(app.path);
+            const ck = isHost ? `${app.path}:${app.name.toLowerCase()}` : app.path;
+            iconPickerTargetRef.current = ck;
+            closeMenu();
+            setTimeout(() => {
+              document.getElementById('icon-file-input')?.click();
+            }, 50);
+          }}>
+            {t("dockmenu.changeIcon")}
+          </div>
+          {(() => {
+            const isHost = isBrowserHost(app.path);
+            const ck = isHost ? `${app.path}:${app.name.toLowerCase()}` : app.path;
+            return customIcons[ck] ? (
+              <div className="menu-item" onClick={() => {
+                handleRemoveCustomIcon(app);
+                closeMenu();
+              }}>
+                {t("dockmenu.resetIcon")}
+              </div>
+            ) : null;
+          })()}
+        </>
+      )}
+      {app.is_pinned && app.path !== 'start' && (
+        <div className="menu-item" onClick={() => { setRenameApp(app); closeMenu(); }}>
+          {t("dockmenu.rename")}
+        </div>
+      )}
+      <div className="menu-divider" />
+      <div className="menu-item" onClick={() => { setShowAddPopup(true); closeMenu(); }}>
+        {t("dockmenu.addApp")}
+      </div>
+    </>
+  );
+
+  const jumpList = (app: AppInfo, groups: JumpGroup[]) => groups.map((g, i) => (
+    <Fragment key={i}>
+      <div className="menu-label">{g.kind === 'custom' ? g.title : t(`dockmenu.${g.kind}`)}</div>
+      {g.items.map((item, n) => (
+        <div
+          key={n}
+          className="menu-item jump-item"
+          title={item.document ? item.path : undefined}
+          onClick={() => { invoke('jump_list_open', { appPath: app.path, item }).catch(console.error); closeMenu(); }}
+        >
+          {item.name}
+        </div>
+      ))}
+      <div className="menu-divider" />
+    </Fragment>
+  ));
 
   const hideFromDock = (app: AppInfo) => {
     const id = appIdentity(app.path, app.executable, app.name);
@@ -2298,6 +2392,12 @@ const Dock = memo(function Dock() {
                   </div>
                 </>
               )}
+              {contextMenu.jump.length > 0 && (
+                // Portik's four entries below always stay in the window; a long list scrolls.
+                <div className="jump-list" style={{ maxHeight: Math.max(120, (contextMenu.y - 20) / scale - 190) }}>
+                  {jumpList(contextMenu.app, contextMenu.jump)}
+                </div>
+              )}
               {contextMenu.app.is_running && contextMenu.app.path !== 'start' && (
                 <>
                   <div className="menu-item" onClick={() => { handleNewInstance(contextMenu.app!); closeMenu(); }}>
@@ -2309,62 +2409,12 @@ const Dock = memo(function Dock() {
               {contextMenu.app.path !== 'start' && !(contextMenu.app.is_pinned && taskbarKeys.has(itemKey(contextMenu.app))) && <div className="menu-item" onClick={() => togglePin(contextMenu.app!)}>
                 {contextMenu.app.is_pinned ? t("dockmenu.unpin") : t("dockmenu.pin")}
               </div>}
-              {(contextMenu.app.is_pinned || contextMenu.app.is_running) && contextMenu.app.path !== 'start' && (
-                <div className="menu-item" onClick={() => hideFromDock(contextMenu.app!)}>
-                  {t("dockmenu.hide")}
-                </div>
-              )}
-              {contextMenu.app.path !== 'start' && (
+              {contextMenu.jump.length > 0 ? portikOptionsMenu(appEntries(contextMenu.app)) : (
                 <>
-                  <div className="menu-divider" />
-                  {folders.folders.map((f) => (
-                    <div key={f.id} className="menu-item" onClick={() => addToFolder(contextMenu.app!, f.id)}>
-                      “{f.name}” klasörüne taşı
-                    </div>
-                  ))}
-                  <div className="menu-item" onClick={() => addToFolder(contextMenu.app!, null)}>
-                    Yeni klasöre taşı
-                  </div>
+                  {appEntries(contextMenu.app)}
+                  {portikOptionsMenu()}
                 </>
               )}
-              {contextMenu.app.is_pinned && contextMenu.app.path !== 'start' && (
-                <>
-                  <div className="menu-divider" />
-                  <div className="menu-item" onClick={() => {
-                    const isHost = isBrowserHost(contextMenu.app!.path);
-                    const ck = isHost ? `${contextMenu.app!.path}:${contextMenu.app!.name.toLowerCase()}` : contextMenu.app!.path;
-                    iconPickerTargetRef.current = ck;
-                    closeMenu();
-                    setTimeout(() => {
-                      document.getElementById('icon-file-input')?.click();
-                    }, 50);
-                  }}>
-                    {t("dockmenu.changeIcon")}
-                  </div>
-                  {(() => {
-                    const isHost = isBrowserHost(contextMenu.app!.path);
-                    const ck = isHost ? `${contextMenu.app!.path}:${contextMenu.app!.name.toLowerCase()}` : contextMenu.app!.path;
-                    return customIcons[ck] ? (
-                      <div className="menu-item" onClick={() => {
-                        handleRemoveCustomIcon(contextMenu.app!);
-                        closeMenu();
-                      }}>
-                        {t("dockmenu.resetIcon")}
-                      </div>
-                    ) : null;
-                  })()}
-                </>
-              )}
-              {contextMenu.app.is_pinned && contextMenu.app.path !== 'start' && (
-                <div className="menu-item" onClick={() => { setRenameApp(contextMenu.app!); closeMenu(); }}>
-                  {t("dockmenu.rename")}
-                </div>
-              )}
-              <div className="menu-divider" />
-              <div className="menu-item" onClick={() => { setShowAddPopup(true); closeMenu(); }}>
-                {t("dockmenu.addApp")}
-              </div>
-              {portikOptionsMenu()}
               {contextMenu.app.is_running && (
                 <>
                   <div className="menu-divider" />

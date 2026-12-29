@@ -415,6 +415,12 @@ pub fn open_native_tray(anchor: Option<(i32, i32)>) {
     };
 
     let hidden = !unsafe { IsWindowVisible(tray) }.as_bool();
+    // Before the taskbar is shown and until it is hidden again.
+    let promoted = if hidden { crate::tray_promoted::InFlyout::new() } else { None };
+    if promoted.is_some() {
+        // Explorer moves the icons on its own time.
+        std::thread::sleep(std::time::Duration::from_millis(150));
+    }
     let was_hidden_by_portik = hidden && crate::state::NATIVE_TASKBAR_HIDDEN.swap(false, Ordering::SeqCst);
     let original_ex = unsafe { GetWindowLongA(tray, GWL_EXSTYLE) };
     if hidden {

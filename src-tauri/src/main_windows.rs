@@ -315,6 +315,9 @@ fn main() {
             crate::clipboard::clip_hide,
             crate::nvml::get_nvidia_stats,
             crate::dock_extras::recent_downloads,
+            crate::jump_list::jump_list,
+            crate::jump_list::jump_list_open,
+            crate::connections::vpn_connected,
             crate::watchers::open_download,
             crate::downloads::downloads_open,
             crate::downloads::downloads_list,
@@ -418,6 +421,7 @@ fn main() {
             crate::game_boost::restore(app.handle());
             hotkeys::start(app.handle().clone());
             init_taskbar_marker(app.handle());
+            crate::tray_promoted::restore();
             // Crash-recovery: if a previous session was force-killed while the native
             // taskbar was hidden, restore it now. Runs before the frontend re-hides it
             // (init_dock fires after a delay), so the flag must be removed first.
