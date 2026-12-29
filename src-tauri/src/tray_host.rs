@@ -168,8 +168,8 @@ impl Tray {
                     None => return,
                 };
                 let icon = &mut self.icons[at];
-                if n.message == NIM_ADD {
-                    // The same program after a restart has another window.
+                if n.message == NIM_ADD && (icon.hwnd, icon.uid) != (n.hwnd, n.uid) {
+                    // The same program after a restart has another window. An icon added again as it was keeps its version, as in Explorer.
                     (icon.hwnd, icon.uid, icon.version) = (n.hwnd, n.uid, 0);
                 }
                 if n.flags & NIF_MESSAGE != 0 { icon.callback = n.callback; }
