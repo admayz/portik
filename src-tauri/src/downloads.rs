@@ -716,6 +716,44 @@ fn need_ytdlp(app: &AppHandle) -> Result<(), String> {
     install_helper(app, "install-ytdlp").map_err(|e| format!("Video aracı (yt-dlp) indirilemedi: {e}"))
 }
 
+/// A look-up came back complete, so yt-dlp has the JavaScript runtime it needs (or nothing asked for one yet).
+static RUNTIME_SETTLED: AtomicBool = AtomicBool::new(false);
+
+/// What yt-dlp says a page holds. YouTube lists its qualities only with a JavaScript runtime, so a missing one is fetched
+/// and the page asked again. Without one the short list is still an answer.
+fn look_up(app: &AppHandle, url: &str) -> Result<Value, String> {
+    let look = || -> Result<Value, String> {
+        let out = cli(app).ok_or(NO_ENGINE)?.args(["--json", "video-info"]).arg(url).output().map_err(|e| e.to_string())?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        let line = text.lines().find(|l| l.trim_start().starts_with('{')).ok_or("Video bilgisi alınamadı")?;
+        serde_json::from_str(line).map_err(|e| e.to_string())
+    };
+    let mut v = look()?;
+    if v["needs_js_runtime"] == true && install_helper(app, "install-js-runtime").is_ok() {
+        v = look()?;
+    }
+    if is_youtube(url) && v["needs_js_runtime"] == false {
+        RUNTIME_SETTLED.store(true, Ordering::SeqCst);
+    }
+    Ok(v)
+}
+
+fn is_youtube(url: &str) -> bool {
+    url.contains("youtube.com/") || url.contains("youtu.be/")
+}
+
+/// A playlist's videos and those left from before start without a look-up of their own, so the first one makes it.
+fn need_runtime(app: &AppHandle, url: &str) {
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    if !is_youtube(url) {
+        return;
+    }
+    let _turn = ONE_AT_A_TIME.lock();
+    if !RUNTIME_SETTLED.load(Ordering::SeqCst) {
+        let _ = look_up(app, url);
+    }
+}
+
 fn toast(app: &AppHandle, title: &str, body: &str) {
     let _ = app.emit("notification-toast", json!({ "app": "İndirmeler", "title": title, "body": body, "icon": null, "aumid": "" }));
 }
@@ -773,6 +811,7 @@ fn video_get(app: AppHandle, spec: Spec) {
         if let Err(e) = need_ytdlp(&app) {
             return finish(&app, Some(&tmp), Some(&e), None);
         }
+        need_runtime(&app, &url);
         cmd.arg("--json").arg("video-get");
         match format.as_deref().filter(|f| !f.is_empty()) {
             Some(f) => cmd.args(["-f", f]),
@@ -927,17 +966,7 @@ pub async fn downloads_video_info(app: AppHandle, url: String) -> Result<Value, 
             return Err("Bu bir video adresi değil".into());
         }
         need_ytdlp(&app)?;
-        let look = || -> Result<Value, String> {
-            let out = cli(&app).ok_or(NO_ENGINE)?.args(["--json", "video-info"]).arg(&url).output().map_err(|e| e.to_string())?;
-            let text = String::from_utf8_lossy(&out.stdout);
-            let line = text.lines().find(|l| l.trim_start().starts_with('{')).ok_or("Video bilgisi alınamadı")?;
-            serde_json::from_str(line).map_err(|e| e.to_string())
-        };
-        let mut v = look()?;
-        // YouTube lists its qualities only with a JavaScript runtime. Without one the short list is still an answer.
-        if v["needs_js_runtime"] == true && install_helper(&app, "install-js-runtime").is_ok() {
-            v = look()?;
-        }
+        let v = look_up(&app, &url)?;
         match v["error"].as_str() {
             Some(e) => Err(e.to_string()),
             None => Ok(v),
