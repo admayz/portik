@@ -866,5 +866,18 @@
   "phone.page.slides": "Slides",
   "phone.page.slideBack": "Back",
   "phone.page.slideNext": "Next slide",
-  "phone.page.slideEnd": "End the show"
+  "phone.page.slideEnd": "End the show",
+  "phone.warning": "The phone warns once because this computer made the certificate itself. Choose Advanced (on iPhone: Show Details), then go on to the page.",
+  "phone.panel": "Desk panel: {name}",
+  "phone.panelName": "phone",
+  "phone.keep": "Make it the desk panel",
+  "phone.keepHint": "The page opens by itself whenever this computer is on, without a new code. For full screen on iPhone: Share, then Add to Home Screen.",
+  "phone.forget": "Remove",
+  "phone.another": "Connect another phone",
+  "phone.page.desk": "Clock and music",
+  "phone.page.full": "Full screen",
+  "phone.page.away": "The computer can't be reached",
+  "phone.page.now": "Now",
+  "phone.page.today": "Today",
+  "phone.page.tomorrow": "Tomorrow"
 }

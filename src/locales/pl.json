@@ -851,5 +851,18 @@
   "phone.page.slides": "Prezentacja",
   "phone.page.slideBack": "Wstecz",
   "phone.page.slideNext": "Następny slajd",
-  "phone.page.slideEnd": "Zakończ pokaz"
+  "phone.page.slideEnd": "Zakończ pokaz",
+  "phone.warning": "Telefon ostrzeże raz, bo certyfikat utworzył ten komputer. Dotknij Zaawansowane (na iPhonie: Pokaż szczegóły) i przejdź do strony.",
+  "phone.panel": "Panel na biurko: {name}",
+  "phone.panelName": "telefon",
+  "phone.keep": "Ustaw jako panel na biurko",
+  "phone.keepHint": "Strona łączy się sama, gdy ten komputer jest włączony, bez nowego kodu. Pełny ekran na iPhonie: Udostępnij, potem Do ekranu początkowego.",
+  "phone.forget": "Usuń",
+  "phone.another": "Połącz inny telefon",
+  "phone.page.desk": "Zegar i muzyka",
+  "phone.page.full": "Pełny ekran",
+  "phone.page.away": "Komputer jest nieosiągalny",
+  "phone.page.now": "Teraz",
+  "phone.page.today": "Dzisiaj",
+  "phone.page.tomorrow": "Jutro"
 }
