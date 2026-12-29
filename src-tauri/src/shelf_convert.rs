@@ -1,7 +1,6 @@
-//! Turns the shelf's pictures into PDF, JPG, PNG, WebP or ICO. Results go next to the original, which is never touched.
+//! Turns pictures into PDF or another picture format, for the shelf and the converter window. Results go next to the original, which is never touched.
 //! The PDF writer is adapted from Kiro (GPLv3, https://github.com/fruyorsan/kiro).
 
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use image::{DynamicImage, ImageDecoder, ImageFormat, RgbImage};
@@ -17,7 +16,28 @@ fn size_of(size: &str) -> (u8, Option<u32>) {
     }
 }
 
+/// HEIC and AVIF photos, with the picture codecs of Windows.
+fn open_with_windows(path: &Path) -> windows_core::Result<DynamicImage> {
+    use windows::Graphics::Imaging::{BitmapAlphaMode, BitmapDecoder, BitmapPixelFormat, BitmapTransform, ColorManagementMode, ExifOrientationMode};
+    use windows::Storage::{FileAccessMode, StorageFile};
+    let file = StorageFile::GetFileFromPathAsync(&windows_core::HSTRING::from(path.as_os_str()))?.get()?;
+    let decoder = BitmapDecoder::CreateAsync(&file.OpenAsync(FileAccessMode::Read)?.get()?)?.get()?;
+    let (w, h) = (decoder.OrientedPixelWidth()?, decoder.OrientedPixelHeight()?);
+    let pixels = decoder.GetPixelDataTransformedAsync(BitmapPixelFormat::Rgba8, BitmapAlphaMode::Straight, &BitmapTransform::new()?, ExifOrientationMode::RespectExifOrientation, ColorManagementMode::ColorManageToSRgb)?.get()?.DetachPixelData()?;
+    image::RgbaImage::from_raw(w, h, pixels.to_vec()).map(DynamicImage::ImageRgba8).ok_or_else(|| windows::Win32::Foundation::E_FAIL.into())
+}
+
+fn shrink(img: DynamicImage, longest: Option<u32>) -> DynamicImage {
+    match longest {
+        Some(side) if img.width().max(img.height()) > side => img.resize(side, side, image::imageops::FilterType::Lanczos3),
+        _ => img,
+    }
+}
+
 fn open(path: &Path, longest: Option<u32>) -> Result<DynamicImage, String> {
+    if path.extension().is_some_and(|e| ["heic", "heif", "avif"].iter().any(|x| e.eq_ignore_ascii_case(x))) {
+        return open_with_windows(path).map(|img| shrink(img, longest)).map_err(|_| "Windows bu resmi açamıyor. Microsoft Store'dan HEIF, HEVC ya da AV1 uzantısı gerekebilir".into());
+    }
     let mut reader = image::ImageReader::open(path).and_then(|r| r.with_guessed_format()).map_err(|e| e.to_string())?;
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(20_000);
@@ -27,10 +47,7 @@ fn open(path: &Path, longest: Option<u32>) -> Result<DynamicImage, String> {
     let turn = decoder.orientation().map_err(|e| e.to_string())?;
     let mut img = DynamicImage::from_decoder(decoder).map_err(|e| e.to_string())?;
     img.apply_orientation(turn); // phone photos are stored sideways
-    Ok(match longest {
-        Some(side) if img.width().max(img.height()) > side => img.resize(side, side, image::imageops::FilterType::Lanczos3),
-        _ => img,
-    })
+    Ok(shrink(img, longest))
 }
 
 /// JPEG and PDF have no transparency: it becomes white.
@@ -46,7 +63,7 @@ fn on_white(img: &DynamicImage) -> RgbImage {
     })
 }
 
-fn jpeg(img: &DynamicImage, quality: u8) -> Result<(Vec<u8>, u32, u32), String> {
+pub fn jpeg(img: &DynamicImage, quality: u8) -> Result<(Vec<u8>, u32, u32), String> {
     let rgb = on_white(img);
     let mut out = Vec::new();
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality).encode_image(&rgb).map_err(|e| e.to_string())?;
@@ -102,21 +119,12 @@ fn pdf(pages: &[(Vec<u8>, u32, u32)]) -> Vec<u8> {
     out
 }
 
-/// Writes `stem.ext`, or `stem (2).ext` when that name is taken, never over another file.
-fn write_new(dir: &Path, stem: &str, ext: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
+/// Creates an empty `stem.ext`, or `stem (2).ext` when that name is taken, never over another file.
+pub fn reserve(dir: &Path, stem: &str, ext: &str) -> std::io::Result<PathBuf> {
     for n in 1.. {
         let path = dir.join(if n == 1 { format!("{stem}.{ext}") } else { format!("{stem} ({n}).{ext}") });
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(mut file) => {
-                return match file.write_all(bytes) {
-                    Ok(()) => Ok(path),
-                    Err(e) => {
-                        drop(file);
-                        let _ = std::fs::remove_file(&path);
-                        Err(e)
-                    }
-                };
-            }
+            Ok(_) => return Ok(path),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(e) => return Err(e),
         }
@@ -124,11 +132,19 @@ fn write_new(dir: &Path, stem: &str, ext: &str, bytes: &[u8]) -> std::io::Result
     unreachable!()
 }
 
+fn write_new(dir: &Path, stem: &str, ext: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
+    let path = reserve(dir, stem, ext)?;
+    std::fs::write(&path, bytes).map(|()| path.clone()).inspect_err(|_| { let _ = std::fs::remove_file(&path); })
+}
+
 #[derive(serde::Serialize, Default, Debug)]
 pub struct Converted {
     paths: Vec<String>,
     /// The pictures that could not be read or written.
     failed: Vec<String>,
+    /// Why the first of them failed.
+    #[serde(skip)]
+    why: Option<String>,
 }
 
 /// `fallback` takes the result when the picture's own folder can't be written to.
@@ -140,6 +156,9 @@ pub fn convert(paths: &[String], target: &str, size: &str, fallback: Option<&Pat
         "png" => Some(ImageFormat::Png),
         "webp" => Some(ImageFormat::WebP),
         "ico" => Some(ImageFormat::Ico),
+        "gif" => Some(ImageFormat::Gif),
+        "bmp" => Some(ImageFormat::Bmp),
+        "tiff" => Some(ImageFormat::Tiff),
         _ => return Err(format!("unknown format: {target}")),
     };
     let mut done = Converted::default();
@@ -150,6 +169,7 @@ pub fn convert(paths: &[String], target: &str, size: &str, fallback: Option<&Pat
             .map(|path| path.to_string_lossy().into_owned())
             .map_err(|e| e.to_string())
     };
+    let mut why = None;
     let mut pages = Vec::new();
     let mut first = None;
     for source in paths.iter().map(Path::new) {
@@ -160,14 +180,30 @@ pub fn convert(paths: &[String], target: &str, size: &str, fallback: Option<&Pat
                 first.get_or_insert(source);
             }),
         });
-        if result.is_err() {
+        if let Err(e) = result {
+            why.get_or_insert(e);
             done.failed.push(source.to_string_lossy().into_owned());
         }
     }
     if let Some(first) = first {
         done.paths.push(save(first, &pdf(&pages))?);
     }
+    done.why = why;
     Ok(done)
+}
+
+/// One picture into one file, or all of them into one PDF; every one must work.
+pub fn convert_all(paths: &[String], target: &str, size: &str, fallback: Option<&Path>) -> Result<PathBuf, String> {
+    let paths = if target == "pdf" { paths } else { &paths[..1] };
+    let done = convert(paths, target, size, fallback)?;
+    match (done.paths.first(), done.failed.first()) {
+        (Some(path), None) => Ok(path.into()),
+        (made, failed) => {
+            if let Some(path) = made { let _ = std::fs::remove_file(path); } // a PDF with pictures missing
+            let name = failed.and_then(|f| Path::new(f).file_name()).unwrap_or_default().to_string_lossy();
+            Err(format!("{name}: {}", done.why.unwrap_or_default()))
+        }
+    }
 }
 
 #[cfg(test)]
@@ -191,7 +227,7 @@ mod tests {
     fn every_format_is_written_next_to_the_picture_and_opens_again() {
         let dir = folder("formats");
         let source = picture(&dir, "a.png", 600, 300);
-        for (target, w) in [("jpg", 600), ("webp", 600), ("ico", 256), ("png", 600)] {
+        for (target, w) in [("jpg", 600), ("webp", 600), ("ico", 256), ("gif", 600), ("bmp", 600), ("tiff", 600), ("png", 600)] {
             let done = convert(&[source.clone()], target, "full", None).unwrap();
             assert!(done.failed.is_empty(), "{target}: {done:?}");
             let name = if target == "png" { "a (2).png".into() } else { format!("a.{target}") };

@@ -9,6 +9,9 @@ const SIZES = ["full", "medium", "small"];
 
 export const isPicture = (item: ShelfItem) => item.kind === "file" && /\.(png|jpe?g|webp|bmp|gif|ico|tiff?)$/i.test(item.path ?? "");
 
+/** What the converter window can take (kind_of in converter.rs). */
+export const isConvertible = (item: ShelfItem) => item.kind === "file" && /\.(png|jpe?g|webp|bmp|gif|ico|tiff?|hei[cf]|avif|pdf|mp4|m4v|mov|mkv|webm|flv|ts|3gp|avi|wmv|asf|mp3|m4a|aac|wav|flac|ogg|opus|ac3|wma|docx?|rtf|odt|xlsx?|ods|csv|pptx?|odp|txt|md|html?)$/i.test(item.path ?? "");
+
 type Props = { pictures: ShelfItem[]; onAdd: (paths: string[]) => void; onClose: () => void };
 
 /** Pictures on the shelf to PDF, JPG, PNG, WebP or ICO; the results land beside them on the shelf. */
