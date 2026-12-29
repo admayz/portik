@@ -36,12 +36,12 @@ export function usePhone(enabled: boolean): PhoneState | null {
 
 type Props = {
   state: PhoneState | null;
-  shelfFiles: string[];
+  shelf: { path?: string; text?: string }[];
   onBack: () => void;
   tip: (text: string | undefined) => Record<string, unknown>;
 };
 
-export function PhoneView({ state, shelfFiles, onBack, tip }: Props) {
+export function PhoneView({ state, shelf, onBack, tip }: Props) {
   const t = useT();
   const [error, setError] = useState<string | null>(null);
   const phone = state?.phone ?? null;
@@ -70,6 +70,12 @@ export function PhoneView({ state, shelfFiles, onBack, tip }: Props) {
   const chooseFiles = async () => {
     const paths = await pick({ multiple: true }).catch(() => null);
     if (paths?.length) await invoke("phone_send_files", { paths });
+  };
+
+  const sendShelf = async () => {
+    const paths = shelf.flatMap((i) => i.path ?? []);
+    if (paths.length) await invoke("phone_send_files", { paths });
+    for (const { text } of shelf) if (text) await invoke("phone_send_text", { text });
   };
 
   const rows = [...(state?.sent ?? []).map((i) => ({ ...i, mine: true })), ...(state?.got ?? []).map((i) => ({ ...i, mine: false }))];
@@ -107,13 +113,13 @@ export function PhoneView({ state, shelfFiles, onBack, tip }: Props) {
           <div className="ph-send">
             <button className="ph-btn" onClick={() => void chooseFiles()}><Paperclip size={12} />{t("phone.files")}</button>
             <button className="ph-btn" onClick={() => void sendClipboard()}><ClipboardPaste size={12} />{t("phone.clipboard")}</button>
-            {shelfFiles.length > 0 && <button className="ph-btn" onClick={() => void invoke("phone_send_files", { paths: shelfFiles })}><Layers size={12} />{t("phone.shelf")}</button>}
+            {shelf.length > 0 && <button className="ph-btn" onClick={() => void sendShelf()}><Layers size={12} />{t("phone.shelf")}</button>}
           </div>
           <div className="cv-list">
             {rows.length === 0 && <div className="cv-hint">{t("phone.empty")}</div>}
             {rows.map((i) => (
               <div key={i.id} className="cv-row ph-row">
-                <span className="cv-name">{i.name}</span>
+                <span className="cv-name" data-user-text>{i.name}</span>
                 <span className="cv-status">{t(i.mine ? "phone.sent" : i.path ? "phone.got" : "phone.gotText")}</span>
                 {i.mine ? (
                   <button className="cv-icon-btn" aria-label={t("phone.takeBack")} {...tip(t("phone.takeBack"))} onClick={() => void invoke("phone_take_back", { id: i.id })}><X size={12} /></button>

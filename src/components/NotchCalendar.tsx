@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { CaldavState, CalEvent } from "../hooks/useCaldav";
 import { dateLocale, useT, weekdayNames } from "../i18n";
 import { useHolidays } from "../holidays";
+import { withHolidays } from "../holidayDates";
 import { daysSinceWeekStart, useWeekStart } from "../weekStart";
 
 type View = "day" | "week" | "month" | "agenda";
@@ -62,7 +63,7 @@ export function NotchCalendar({ caldav, hour12 }: Props) {
   const weekStart = useWeekStart();
   const connected = caldav.connected;
   const holidays = useHolidays();
-  const events = useMemo(() => [...caldav.events, ...holidays], [caldav.events, holidays]);
+  const events = useMemo(() => withHolidays(caldav.events, holidays), [caldav.events, holidays]);
   const today = startOfDay(new Date());
   const [view, setViewState] = useState<View>(readView);
   const [anchor, setAnchor] = useState<Date>(today);

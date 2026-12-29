@@ -32,3 +32,13 @@ export function feastDays(year: number): [Date, [string, string]][] {
     ]);
   });
 }
+
+type Dated = { title: string; allDay: boolean; start: number; end: number };
+
+const holidayName = (title: string) => title.toLocaleLowerCase("tr").replace(/’/g, "'").trim().replace(/\s+(günü|tatili)$/, "");
+
+/** The person's events and the holidays, without a holiday that their own calendar already has that day. */
+export function withHolidays<T extends Dated>(own: T[], holidays: T[]): T[] {
+  const has = (h: T) => own.some((e) => e.allDay && e.start < h.end && e.end > h.start && holidayName(e.title) === holidayName(h.title));
+  return [...own, ...holidays.filter((h) => !has(h))];
+}
