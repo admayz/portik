@@ -325,9 +325,11 @@ fn is_vpn_adapter(kind: u32, description: &str) -> bool {
     kind == IF_TYPE_PPP || MARKERS.iter().any(|m| description.contains(m))
 }
 
-struct VpnAdapter {
+struct Adapter {
     index: u32,
     kind: u32,
+    description: String,
+    metric: u32,
     /// Its IPv4 networks: address and prefix length.
     networks: Vec<(u32, u8)>,
 }
@@ -346,7 +348,7 @@ fn in_network(address: u32, network: u32, prefix: u8) -> bool {
 
 /// Many VPN programs leave their adapter up, with an address, while disconnected. Connected means traffic goes through
 /// it: Windows prefers it for the internet, or it leads to networks beyond its own.
-fn carries_traffic(adapter: &VpnAdapter, routes: &[Route]) -> bool {
+fn carries_traffic(adapter: &Adapter, routes: &[Route]) -> bool {
     if adapter.kind == IF_TYPE_PPP {
         return true;
     }
@@ -364,54 +366,60 @@ fn carries_traffic(adapter: &VpnAdapter, routes: &[Route]) -> bool {
     })
 }
 
-fn vpn_connected_sync() -> bool {
+/// The adapters that are up. OnLinkPrefixLength comes without GAA_FLAG_INCLUDE_PREFIX, which is for the FirstPrefix list.
+fn adapters_up() -> Vec<Adapter> {
     use windows::Win32::NetworkManagement::IpHelper::{
-        FreeMibTable, GetAdaptersAddresses, GetIpForwardTable2, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER, GAA_FLAG_SKIP_MULTICAST,
-        IP_ADAPTER_ADDRESSES_LH, MIB_IPFORWARD_TABLE2,
+        GetAdaptersAddresses, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER, GAA_FLAG_SKIP_MULTICAST, IP_ADAPTER_ADDRESSES_LH,
     };
     use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
     use windows::Win32::Networking::WinSock::{AF_INET, SOCKADDR_IN};
     let flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    let mut adapters = Vec::new();
     unsafe {
         let mut size = 0u32;
         GetAdaptersAddresses(AF_INET.0 as u32, flags, None, None, &mut size);
         if size == 0 {
-            return false;
+            return adapters;
         }
         let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
         let first = buffer.as_mut_ptr() as *mut IP_ADAPTER_ADDRESSES_LH;
         if GetAdaptersAddresses(AF_INET.0 as u32, flags, None, Some(first), &mut size) != 0 {
-            return false;
+            return adapters;
         }
-        let mut vpns = Vec::new();
-        let mut metrics = std::collections::HashMap::new();
         let mut adapter = first as *const IP_ADAPTER_ADDRESSES_LH;
         while !adapter.is_null() {
             let a = &*adapter;
-            let index = a.Anonymous1.Anonymous.IfIndex;
             if a.OperStatus == IfOperStatusUp {
-                metrics.insert(index, a.Ipv4Metric);
-                if is_vpn_adapter(a.IfType, &a.Description.to_string().unwrap_or_default()) {
-                    let mut networks = Vec::new();
-                    let mut address = a.FirstUnicastAddress;
-                    while !address.is_null() {
-                        let socket = (*address).Address.lpSockaddr as *const SOCKADDR_IN;
-                        if !socket.is_null() && (*socket).sin_family == AF_INET {
-                            networks.push((u32::from_be((*socket).sin_addr.S_un.S_addr), (*address).OnLinkPrefixLength));
-                        }
-                        address = (*address).Next;
+                let mut networks = Vec::new();
+                let mut address = a.FirstUnicastAddress;
+                while !address.is_null() {
+                    let socket = (*address).Address.lpSockaddr as *const SOCKADDR_IN;
+                    if !socket.is_null() && (*socket).sin_family == AF_INET {
+                        networks.push((u32::from_be((*socket).sin_addr.S_un.S_addr), (*address).OnLinkPrefixLength));
                     }
-                    if !networks.is_empty() {
-                        vpns.push(VpnAdapter { index, kind: a.IfType, networks });
-                    }
+                    address = (*address).Next;
                 }
+                adapters.push(Adapter {
+                    index: a.Anonymous1.Anonymous.IfIndex, kind: a.IfType, description: a.Description.to_string().unwrap_or_default(),
+                    metric: a.Ipv4Metric, networks,
+                });
             }
             adapter = a.Next;
         }
-        if vpns.is_empty() {
-            return false;
-        }
+    }
+    adapters
+}
 
+fn vpn_connected_sync() -> bool {
+    use windows::Win32::NetworkManagement::IpHelper::{FreeMibTable, GetIpForwardTable2, MIB_IPFORWARD_TABLE2};
+    use windows::Win32::Networking::WinSock::AF_INET;
+    let adapters = adapters_up();
+    let mut vpns = adapters.iter().filter(|a| !a.networks.is_empty() && is_vpn_adapter(a.kind, &a.description)).peekable();
+    if vpns.peek().is_none() {
+        return false;
+    }
+    let metrics: std::collections::HashMap<u32, u32> = adapters.iter().map(|a| (a.index, a.metric)).collect();
+    unsafe {
         let mut table: *mut MIB_IPFORWARD_TABLE2 = std::ptr::null_mut();
         if GetIpForwardTable2(AF_INET, &mut table).is_err() || table.is_null() {
             return false;
@@ -428,7 +436,7 @@ fn vpn_connected_sync() -> bool {
             }))
             .collect();
         FreeMibTable(table as *const _);
-        vpns.iter().any(|v| carries_traffic(v, &routes))
+        vpns.any(|v| carries_traffic(v, &routes))
     }
 }
 
@@ -538,10 +546,14 @@ mod vpn_tests {
         u32::from_be_bytes([a, b, c, d])
     }
 
+    fn adapter(kind: u32, networks: Vec<(u32, u8)>) -> Adapter {
+        Adapter { index: VPN, kind, description: String::new(), metric: 0, networks }
+    }
+
     fn connected(address: u32, prefix: u8, vpn_routes: &[(u32, u8, u32)]) -> bool {
         let mut routes = vec![Route { index: ETHERNET, to: 0, prefix: 0, cost: 25 }, Route { index: ETHERNET, to: ip(192, 168, 1, 0), prefix: 24, cost: 281 }];
         routes.extend(vpn_routes.iter().map(|&(to, prefix, cost)| Route { index: VPN, to, prefix, cost }));
-        carries_traffic(&VpnAdapter { index: VPN, kind: 6, networks: vec![(address, prefix)] }, &routes)
+        carries_traffic(&adapter(6, vec![(address, prefix)]), &routes)
     }
 
     #[test]
@@ -561,7 +573,7 @@ mod vpn_tests {
         assert!(connected(ip(10, 8, 0, 2), 24, &[(0, 1, 257), (ip(128, 0, 0, 0), 1, 257)]));
         assert!(connected(ip(10, 212, 134, 200), 32, &[(ip(172, 16, 0, 0), 12, 257)]));
         assert!(connected(ip(10, 8, 0, 2), 24, &[(ip(10, 0, 0, 0), 8, 257)]));
-        assert!(carries_traffic(&VpnAdapter { index: VPN, kind: IF_TYPE_PPP, networks: vec![] }, &[]));
+        assert!(carries_traffic(&adapter(IF_TYPE_PPP, vec![]), &[]));
     }
 
     #[test]
@@ -569,6 +581,8 @@ mod vpn_tests {
         // GitHub's machines have no VPN.
         if std::env::var_os("GITHUB_ACTIONS").is_some() {
             assert!(!vpn_connected_sync());
+            let networks: Vec<_> = adapters_up().into_iter().flat_map(|a| a.networks).collect();
+            assert!(!networks.is_empty() && networks.iter().all(|&(_, prefix)| prefix > 0), "{networks:?}");
         }
     }
 }
