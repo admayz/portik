@@ -140,7 +140,7 @@ FunctionEnd
   ${If} ${FileExists} "$INSTDIR\mdm\misterdownloadmanager.exe"
     ; From the environment: $APPDATA is everyone's folder when installing for all users
     ReadEnvStr $0 APPDATA
-    System::Call 'kernel32::SetEnvironmentVariable(t "MDM_DATA_DIR", t "$0\com.admayz.portik\mdm")'
+    System::Call 'kernel32::SetEnvironmentVariableW(w "MDM_DATA_DIR", w "$0\com.admayz.portik\mdm")'
     nsExec::Exec /TIMEOUT=10000 '"$INSTDIR\mdm\misterdownloadmanager.exe" /exit'
     Pop $0
     Delete "$INSTDIR\mdm\misterdownloadmanager.exe.old"

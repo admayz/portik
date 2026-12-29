@@ -74,10 +74,10 @@ if ($Try) {
     $env:MDM_REMOTE = "off"
     $env:MDM_ARIA2 = "on"
     $env:MDM_ARIA2_PORT = $port
-    $env:MDM_ARIA2_SECRET = "0123456789abcdef0123456789abcdef" # as long as Portik's: it refuses short ones
+    $env:MDM_ARIA2_SECRET = [guid]::NewGuid().ToString("N") # as long as Portik's: it refuses short ones
     $engine = Start-Process $exe -ArgumentList "--headless", "--data", "`"$data`"", "--downloads", "`"$data`"" -PassThru
     try {
-        $body = '{"jsonrpc":"2.0","id":1,"method":"aria2.getVersion","params":["token:0123456789abcdef0123456789abcdef"]}'
+        $body = "{`"jsonrpc`":`"2.0`",`"id`":1,`"method`":`"aria2.getVersion`",`"params`":[`"token:$env:MDM_ARIA2_SECRET`"]}"
         $answer = $null
         foreach ($i in 1..60) {
             try { $answer = Invoke-RestMethod "http://127.0.0.1:$port/jsonrpc" -Method Post -Body $body -TimeoutSec 5; break } catch { Start-Sleep -Milliseconds 500 }
