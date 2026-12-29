@@ -56,7 +56,6 @@ fn browser_mode(app: &AppHandle) -> bool {
     data_dir(app).is_ok_and(|d| d.join("browser-on").exists())
 }
 
-/// The engine lives in an `mdm` folder next to Portik.
 /// Phone access: the engine's web page, open to the home network (devices still pair with a code).
 fn phone_mode(app: &AppHandle) -> bool {
     data_dir(app).is_ok_and(|d| d.join("phone-on").exists())
@@ -176,6 +175,9 @@ fn sync_bridge(app: &AppHandle) -> Result<Option<String>, String> {
     Ok(want.map(|a| format!("https://{a}/")))
 }
 
+const NO_ENGINE: &str = "İndirme motoru kurulu değil";
+
+/// The engine lives in an `mdm` folder next to Portik (scripts/get-engine.ps1 puts it there for a release).
 fn engine_exe() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?.parent()?.join("mdm").join("misterdownloadmanager.exe");
     exe.is_file().then_some(exe)
@@ -219,7 +221,7 @@ fn ensure(app: &AppHandle) -> Result<String, String> {
     let secret = secret(app)?;
     let mut engine = ENGINE.lock().map_err(|e| e.to_string())?;
     if call(&secret, "aria2.getVersion", vec![]).is_err() {
-        let exe = engine_exe().ok_or("İndirme motoru kurulu değil")?;
+        let exe = engine_exe().ok_or(NO_ENGINE)?;
         let downloads = crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?;
         let child = Command::new(exe)
             .arg("--headless").arg("--data").arg(data_dir(app)?).arg("--downloads").arg(downloads)
@@ -686,9 +688,32 @@ fn is_video_page(url: &str) -> bool {
     rest.starts_with("youtu.be/") || rest.starts_with("youtube.com/watch") || rest.starts_with("youtube.com/shorts/") || rest.starts_with("youtube.com/playlist") || rest.starts_with("vimeo.com/")
 }
 
-/// The command-line tool lives in `mdm\cli` of the data folder, beside a hard link to the engine (it looks for it there).
-fn cli(app: &AppHandle) -> Option<PathBuf> {
-    data_dir(app).ok().map(|d| d.join("cli").join("misterdownloadmanager-cli.exe")).filter(|p| p.exists())
+/// The engine as its own command line, on Portik's data. (Its separate command-line program only starts this, and
+/// antivirus programs may block that one, so it isn't shipped.)
+fn cli(app: &AppHandle) -> Option<Command> {
+    let mut cmd = Command::new(engine_exe()?);
+    cmd.arg("--cli").env("MDM_DATA_DIR", data_dir(app).ok()?).creation_flags(NO_WINDOW);
+    Some(cmd)
+}
+
+/// Fetches one of the engine's helpers through the engine, which checks its signature.
+fn install_helper(app: &AppHandle, command: &str) -> Result<(), String> {
+    let out = cli(app).ok_or(NO_ENGINE)?.args(["--json", command]).output().map_err(|e| e.to_string())?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let said = String::from_utf8_lossy(&out.stdout).lines().find_map(|l| serde_json::from_str::<Value>(l).ok()?["error"].as_str().map(String::from));
+    Err(said.or_else(|| String::from_utf8_lossy(&out.stderr).lines().last().map(String::from)).unwrap_or_else(|| "Yardımcı araç kurulamadı".into()))
+}
+
+/// Videos need yt-dlp, which a new install doesn't have yet: it is fetched the first time a video is asked for.
+fn need_ytdlp(app: &AppHandle) -> Result<(), String> {
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    let _turn = ONE_AT_A_TIME.lock();
+    if data_dir(app)?.join("tools").join("yt-dlp").join("current.json").exists() {
+        return Ok(());
+    }
+    install_helper(app, "install-ytdlp").map_err(|e| format!("Video aracı (yt-dlp) indirilemedi: {e}"))
 }
 
 fn toast(app: &AppHandle, title: &str, body: &str) {
@@ -701,7 +726,7 @@ fn video_get(app: AppHandle, spec: Spec) {
     if !spec.url.starts_with("http://") && !spec.url.starts_with("https://") {
         return;
     }
-    let Some(exe) = cli(&app) else { return toast(&app, "Video indirilemedi", "Komut satırı aracı kurulu değil") };
+    let Some(mut cmd) = cli(&app) else { return toast(&app, "Video indirilemedi", NO_ENGINE) };
     let Spec { url, format, container, title, label, subs, chapters, folder, paused } = spec.clone();
     // The extension may hand over the same page more than once; one run per page at a time.
     let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
@@ -745,7 +770,9 @@ fn video_get(app: AppHandle, spec: Spec) {
         if std::fs::create_dir_all(&tmp).is_err() {
             return finish(&app, None, Some("Geçici klasör açılamadı"), None);
         }
-        let mut cmd = Command::new(exe);
+        if let Err(e) = need_ytdlp(&app) {
+            return finish(&app, Some(&tmp), Some(&e), None);
+        }
         cmd.arg("--json").arg("video-get");
         match format.as_deref().filter(|f| !f.is_empty()) {
             Some(f) => cmd.args(["-f", f]),
@@ -770,8 +797,8 @@ fn video_get(app: AppHandle, spec: Spec) {
         if let Some(proxy) = paced.as_ref().map(|r| format!("127.0.0.1:{}", r.port)).or(own) {
             cmd.args(["--proxy", &format!("http://{proxy}")]);
         }
-        let child = cmd.arg("-o").arg(&tmp).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(NO_WINDOW).spawn();
-        let Ok(mut child) = child else { return finish(&app, Some(&tmp), Some("Komut satırı aracı başlamadı"), None) };
+        let child = cmd.arg("-o").arg(&tmp).arg(&url).stdout(Stdio::piped()).stderr(Stdio::null()).spawn();
+        let Ok(mut child) = child else { return finish(&app, Some(&tmp), Some("İndirme motoru açılmadı"), None) };
         if let Ok(mut j) = JOBS.lock() {
             for x in j.iter_mut().filter(|x| x.id == id) {
                 x.pid = child.id();
@@ -899,11 +926,18 @@ pub async fn downloads_video_info(app: AppHandle, url: String) -> Result<Value, 
         if !url.starts_with("http://") && !url.starts_with("https://") {
             return Err("Bu bir video adresi değil".into());
         }
-        let exe = cli(&app).ok_or("Komut satırı aracı kurulu değil")?;
-        let out = Command::new(exe).args(["--json", "video-info"]).arg(&url).env("MDM_DATA_DIR", data_dir(&app)?).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
-        let text = String::from_utf8_lossy(&out.stdout);
-        let line = text.lines().find(|l| l.trim_start().starts_with('{')).ok_or("Video bilgisi alınamadı")?;
-        let v: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
+        need_ytdlp(&app)?;
+        let look = || -> Result<Value, String> {
+            let out = cli(&app).ok_or(NO_ENGINE)?.args(["--json", "video-info"]).arg(&url).output().map_err(|e| e.to_string())?;
+            let text = String::from_utf8_lossy(&out.stdout);
+            let line = text.lines().find(|l| l.trim_start().starts_with('{')).ok_or("Video bilgisi alınamadı")?;
+            serde_json::from_str(line).map_err(|e| e.to_string())
+        };
+        let mut v = look()?;
+        // YouTube lists its qualities only with a JavaScript runtime. Without one the short list is still an answer.
+        if v["needs_js_runtime"] == true && install_helper(&app, "install-js-runtime").is_ok() {
+            v = look()?;
+        }
         match v["error"].as_str() {
             Some(e) => Err(e.to_string()),
             None => Ok(v),
@@ -1033,8 +1067,8 @@ pub async fn downloads_playlist(app: AppHandle, url: String) -> Result<Value, St
         if !url.starts_with("http") {
             return Err("Oynatma listesi adresi gerekli".into());
         }
-        let exe = cli(&app).ok_or("Komut satırı aracı kurulu değil")?;
-        let out = Command::new(exe).args(["--json", "playlist-info", "--count", "200"]).arg(&url).env("MDM_DATA_DIR", data_dir(&app)?).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
+        need_ytdlp(&app)?;
+        let out = cli(&app).ok_or(NO_ENGINE)?.args(["--json", "playlist-info", "--count", "200"]).arg(&url).output().map_err(|e| e.to_string())?;
         let lines: Vec<Value> = String::from_utf8_lossy(&out.stdout).lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
         let entries: Vec<&Value> = lines.iter().filter(|v| v["url"].is_string() && v["unavailable"] != true).collect();
         if entries.is_empty() {
@@ -2134,8 +2168,7 @@ pub async fn downloads_magnet_info(app: AppHandle, url: String) -> Result<Value,
         if !url.starts_with("magnet:?") {
             return Err("Bu bir magnet bağlantısı değil".into());
         }
-        let exe = cli(&app).ok_or("Komut satırı aracı kurulu değil")?;
-        let out = Command::new(exe).args(["--json", "torrent-info"]).arg(&url).env("MDM_DATA_DIR", data_dir(&app)?).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
+        let out = cli(&app).ok_or(NO_ENGINE)?.args(["--json", "torrent-info"]).arg(&url).output().map_err(|e| e.to_string())?;
         let text = String::from_utf8_lossy(&out.stdout);
         let v: Value = text.lines().find_map(|l| serde_json::from_str(l).ok()).ok_or("Torrent'in dosyaları bulunamadı")?;
         let files: Vec<Value> = v["files"].as_array().ok_or_else(|| v["error"].as_str().unwrap_or("Torrent'in dosyaları bulunamadı").to_string())?
@@ -2152,16 +2185,7 @@ fn gallery_installed(app: &AppHandle) -> bool {
 /// Installs gallery-dl through the engine's own tool (which checks its signature). Only on the person's click.
 #[tauri::command]
 pub async fn downloads_gallery_install(app: AppHandle) -> Result<(), String> {
-    blocking(move || {
-        let exe = cli(&app).ok_or("Komut satırı aracı kurulu değil")?;
-        let out = Command::new(exe).args(["--json", "install-gallery-dl"]).env("MDM_DATA_DIR", data_dir(&app)?).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
-        if out.status.success() {
-            Ok(())
-        } else {
-            Err(String::from_utf8_lossy(&out.stderr).lines().last().unwrap_or("gallery-dl kurulamadı").to_string())
-        }
-    })
-    .await
+    blocking(move || install_helper(&app, "install-gallery-dl")).await
 }
 
 /// Downloads an image gallery's page into Downloads\Galeri, shown in the list like a video.
@@ -2173,15 +2197,14 @@ pub async fn downloads_gallery(app: AppHandle, url: String) -> Result<(), String
     if !gallery_installed(&app) {
         return Err("gallery-dl kurulu değil".into());
     }
-    let exe = cli(&app).ok_or("Komut satırı aracı kurulu değil")?;
+    let mut cmd = cli(&app).ok_or(NO_ENGINE)?;
     let dest = PathBuf::from(crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?).join("Galeri");
-    let data = data_dir(&app)?;
     let id = NEXT_JOB.fetch_add(1, Ordering::SeqCst);
     let title = url.split("://").nth(1).unwrap_or(&url).trim_end_matches('/').to_string();
     JOBS.lock().map_err(|e| e.to_string())?.push(Job { id, url: url.clone(), title, label: "Galeri".into(), pid: 0, downloaded: 0, size: 0, speed: 0, state: "active", path: String::new(), message: String::new(), spec: None, go: false });
     std::thread::spawn(move || {
         let proxy = proxy_address(&prefs(&app).proxy).map(|p| vec!["--proxy".to_string(), format!("http://{p}")]).unwrap_or_default();
-        let child = Command::new(exe).args(["--json", "gallery-get"]).args(proxy).arg("-o").arg(&dest).arg(&url).env("MDM_DATA_DIR", &data).stdout(Stdio::piped()).stderr(Stdio::piped()).creation_flags(NO_WINDOW).spawn();
+        let child = cmd.args(["--json", "gallery-get"]).args(proxy).arg("-o").arg(&dest).arg(&url).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn();
         let result = child.map_err(|e| e.to_string()).and_then(|child| {
             if let Ok(mut j) = JOBS.lock() {
                 j.iter_mut().filter(|x| x.id == id).for_each(|x| x.pid = child.id());
@@ -2215,7 +2238,7 @@ pub async fn downloads_open_engine(app: AppHandle) -> Result<(), String> {
         stop(&app);
         let secret = secret(&app)?;
         let downloads = crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?;
-        Command::new(engine_exe().ok_or("İndirme motoru kurulu değil")?)
+        Command::new(engine_exe().ok_or(NO_ENGINE)?)
             .arg("--data").arg(data_dir(&app)?).arg("--downloads").arg(downloads)
             .envs(remote_env(&app))
             .env("MDM_ARIA2", "on")
@@ -2550,9 +2573,7 @@ pub async fn downloads_pair(app: AppHandle) -> Result<Pairing, String> {
             return Err("Bağlantı kapalı".into());
         }
         ensure(&app)?;
-        // Next to the engine the tool may be blocked by antivirus, so the copy in the data folder comes first.
-        let cli = cli(&app).or_else(|| engine_exe().map(|e| e.with_file_name("misterdownloadmanager-cli.exe"))).ok_or("İndirme motoru kurulu değil")?;
-        let out = Command::new(cli).arg("pair").env("MDM_DATA_DIR", data_dir(&app)?).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
+        let out = cli(&app).ok_or(NO_ENGINE)?.arg("pair").output().map_err(|e| e.to_string())?;
         let text = String::from_utf8_lossy(&out.stdout);
         pairing_from(&text).ok_or_else(|| "Kod alınamadı".to_string())
     })

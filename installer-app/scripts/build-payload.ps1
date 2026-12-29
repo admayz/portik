@@ -1,4 +1,4 @@
-# Builds the main app in release mode (no bundling) and zips the exe into
+# Builds the main app in release mode (no bundling) and zips the exe and the download engine into
 # installer-app/src-tauri/payload.zip, which the installer embeds at compile time
 # via `include_bytes!` (see src-tauri/src/payload.rs). Run this before building
 # installer-app itself, and re-run it any time the main app changes.
@@ -19,11 +19,13 @@ if (-not (Test-Path $exePath)) {
     throw "Expected build output not found at $exePath"
 }
 
+& (Join-Path $root "scripts/get-engine.ps1")
+
 $payloadZip = Join-Path $installerSrcTauri "payload.zip"
 if (Test-Path $payloadZip) { Remove-Item $payloadZip }
 
 Write-Host "Zipping payload..."
-Compress-Archive -Path $exePath -DestinationPath $payloadZip
+Compress-Archive -Path $exePath, (Join-Path $root "engine/mdm") -DestinationPath $payloadZip
 
 $sizeMb = [Math]::Round((Get-Item $payloadZip).Length / 1MB, 1)
 Write-Host "Payload written to $payloadZip ($sizeMb MB)"

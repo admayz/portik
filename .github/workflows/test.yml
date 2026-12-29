@@ -120,6 +120,10 @@ jobs:
             src-tauri
             installer-app/src-tauri
 
+      - name: Get the download engine and try it
+        shell: pwsh
+        run: ./scripts/get-engine.ps1 -Try
+
       - name: Build Portik
         shell: bash
         run: |

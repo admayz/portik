@@ -94,7 +94,7 @@ fn dir_size_kb(dir: &std::path::Path) -> u32 {
     if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {
             if let Ok(meta) = entry.metadata() {
-                total += meta.len();
+                total += if meta.is_dir() { u64::from(dir_size_kb(&entry.path())) * 1024 } else { meta.len() };
             }
         }
     }
@@ -130,6 +130,7 @@ pub async fn start_install(
             ProgressEvent { stage: "closing".into(), percent: 0.0, message: "Closing Portik if it is open...".into() },
         );
         crate::uninstall::stop_running_portik();
+        crate::uninstall::stop_engine(&install_path_extract);
         crate::payload::extract(&install_path_extract, |p, msg| {
             let _ = app_extract.emit(
                 "install-progress",

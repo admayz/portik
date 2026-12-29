@@ -200,7 +200,7 @@ Paylaşılanlar **Sistem asistanı › Paylaşımlar**'dadır: kalan süre, kopy
 
 <img src="docs/screenshots/downloads.png" width="700" alt="İndirmeler" />
 
-Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) pencere açmadan çalışır (`mdm` klasörü, Portik'in yanında); yalnız bu bilgisayardan erişilir, iş bitince kapanır. Tarayıcı eklentisi açıkken arka planda kalır.
+Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) pencere açmadan çalışır (`mdm` klasörü, Portik'le birlikte kurulur); yalnız bu bilgisayardan erişilir, iş bitince kapanır. Tarayıcı eklentisi açıkken arka planda kalır. Video aracı (yt-dlp) ilk videoda kendiliğinden iner.
 
 - **Ekleme:** bağlantı, video, magnet, `.torrent`, sürükle bırak. Yedek adres: `adres | yedek | yedek`. İstenirse kopyalanan bağlantılar kendiliğinden yakalanır (pano geçmişi açıkken).
 - **Link yakala:** bir sayfayı ya da metni tarar, türe göre süzüp seçtiklerinizi indirir; resim galerisi de indirir (gallery-dl ilk seferde onayınızla kurulur).
@@ -440,4 +440,4 @@ Portik, [Nectar](https://github.com/sonder-studio/Nectar)'ın (1.14.0) değişti
 - [Nectar](https://github.com/sonder-studio/Nectar): kua8 ve katkıda bulunanlar
 - [Bloom](https://github.com/SehajveerSingh2005/bloom): Sehajveer Singh, ilk fikir ve kod
 - [SongRec](https://github.com/marin-m/SongRec): şarkı tanıma algoritması (GPL-3.0)
-- [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager): indirme motoru (GPL-3.0)
+- [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager): indirme motoru (GPL-3.0); değiştirilmeden dağıtılır, sürümü ve kaynağı `mdm/SOURCE.txt` içinde
