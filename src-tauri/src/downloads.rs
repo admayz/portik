@@ -689,7 +689,7 @@ fn is_video_page(url: &str) -> bool {
 }
 
 /// The engine as its own command line, on Portik's data. (Its separate command-line program only starts this, and
-/// antivirus programs have blocked that one, so it isn't shipped.)
+/// antivirus programs may block that one, so it isn't shipped.)
 fn cli(app: &AppHandle) -> Option<Command> {
     let mut cmd = Command::new(engine_exe()?);
     cmd.arg("--cli").env("MDM_DATA_DIR", data_dir(app).ok()?).creation_flags(NO_WINDOW);
