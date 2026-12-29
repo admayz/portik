@@ -247,6 +247,7 @@
   "appearance.style.liquid": "Cristal líquido",
   "appearance.style.material": "Material You",
   "appearance.mode": "Modo del tema",
+  "appearance.mode.coast": "Portik (día y noche)",
   "appearance.mode.desc": "Claro, oscuro o tus propios colores",
   "appearance.mode.auto": "Auto (como Windows)",
   "appearance.mode.dark": "Oscuro (translúcido)",

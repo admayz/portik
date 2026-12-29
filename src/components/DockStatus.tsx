@@ -136,29 +136,29 @@ export function ToolsPopover({ anchor, containerRef, onClose, focus, onPick }: {
   const trash = useTrash();
   const [awake, setAwake] = useState(false);
   useEffect(() => { invoke<boolean>("keep_awake", { on: null }).then(setAwake).catch(() => { }); }, []);
-  const rows: { key: string; label: string; sub?: string; Icon: typeof Moon; tint: string; on?: boolean; run: () => void; ctx?: () => void; toggle?: boolean }[] = [
-    { key: "focus", label: "Odak modu", sub: "Bildirimleri sustur", Icon: Moon, tint: "#bf5af2", on: focus.on, run: focus.toggle, toggle: true },
-    { key: "awake", label: "Uyanık tut", sub: "Bilgisayar uykuya geçmesin", Icon: Coffee, tint: "#d6a06a", on: awake, run: () => { invoke<boolean>("keep_awake", { on: !awake }).then(setAwake).catch(() => { }); }, toggle: true },
-    { key: "widgets", label: "Widget'lar", sub: "Masaüstüne ekle", Icon: LayoutGrid, tint: "#0a84ff", run: () => onPick("widgets") },
-    { key: "song", label: "Şarkı tanı", sub: "Çalan şarkıyı bulur", Icon: AudioLines, tint: "#38bdf8", run: () => onPick("song") },
-    { key: "assist", label: "Sistem asistanı", sub: "Kayıt, neden, temizlik", Icon: Activity, tint: "#2dd4bf", run: () => { invoke("open_assistant_window").catch(() => { }); onClose(); } },
-    { key: "clip", label: "Pano geçmişi", sub: "Alt + \"", Icon: ClipboardList, tint: "#ff9f0a", run: () => { invoke("clip_open").catch(() => { }); onClose(); } },
-    { key: "shot", label: "Ekran görüntüsü", sub: "Alt+Shift+S · seç, çiz, kopyala", Icon: Camera, tint: "#ff375f", run: () => { takeScreenshot(); onClose(); } },
-    { key: "color", label: "Renk seçici", sub: "Alt+Shift+C", Icon: Pipette, tint: "#c084fc", run: () => { invoke("shot_start", { mode: "color" }).catch(() => { }); onClose(); } },
-    { key: "translate", label: "Ekrandan çeviri", sub: "Alt+Shift+T · seç, çevir", Icon: Languages, tint: "#38bdf8", run: () => { invoke("shot_start", { mode: "translate" }).catch(() => { }); onClose(); } },
-    { key: "dev", label: "Araç kutusu", sub: "JSON, portlar, pencere düzeni…", Icon: Braces, tint: "#facc15", run: () => { invoke("open_devtools_window").catch(() => { }); onClose(); } },
-    { key: "dl", label: "İndirilenler", sub: "Son dosyalar", Icon: ArrowDownToLine, tint: "#30d158", run: () => onPick("downloads") },
+  const rows: { key: string; label: string; sub?: string; Icon: typeof Moon; on?: boolean; run: () => void; ctx?: () => void; toggle?: boolean }[] = [
+    { key: "focus", label: "Odak modu", sub: "Bildirimleri sustur", Icon: Moon, on: focus.on, run: focus.toggle, toggle: true },
+    { key: "awake", label: "Uyanık tut", sub: "Bilgisayar uykuya geçmesin", Icon: Coffee, on: awake, run: () => { invoke<boolean>("keep_awake", { on: !awake }).then(setAwake).catch(() => { }); }, toggle: true },
+    { key: "widgets", label: "Widget'lar", sub: "Masaüstüne ekle", Icon: LayoutGrid, run: () => onPick("widgets") },
+    { key: "song", label: "Şarkı tanı", sub: "Çalan şarkıyı bulur", Icon: AudioLines, run: () => onPick("song") },
+    { key: "assist", label: "Sistem asistanı", sub: "Kayıt, neden, temizlik", Icon: Activity, run: () => { invoke("open_assistant_window").catch(() => { }); onClose(); } },
+    { key: "clip", label: "Pano geçmişi", sub: "Alt + \"", Icon: ClipboardList, run: () => { invoke("clip_open").catch(() => { }); onClose(); } },
+    { key: "shot", label: "Ekran görüntüsü", sub: "Alt+Shift+S · seç, çiz, kopyala", Icon: Camera, run: () => { takeScreenshot(); onClose(); } },
+    { key: "color", label: "Renk seçici", sub: "Alt+Shift+C", Icon: Pipette, run: () => { invoke("shot_start", { mode: "color" }).catch(() => { }); onClose(); } },
+    { key: "translate", label: "Ekrandan çeviri", sub: "Alt+Shift+T · seç, çevir", Icon: Languages, run: () => { invoke("shot_start", { mode: "translate" }).catch(() => { }); onClose(); } },
+    { key: "dev", label: "Araç kutusu", sub: "JSON, portlar, pencere düzeni…", Icon: Braces, run: () => { invoke("open_devtools_window").catch(() => { }); onClose(); } },
+    { key: "dl", label: "İndirilenler", sub: "Son dosyalar", Icon: ArrowDownToLine, run: () => onPick("downloads") },
     {
-      key: "trash", label: "Çöp kutusu", sub: trash.full ? "Dolu · sağ tık boşaltır" : "Boş", Icon: trash.full ? Trash2 : Trash, tint: trash.full ? "#ff6b61" : "#8e8e93",
+      key: "trash", label: "Çöp kutusu", sub: trash.full ? "Dolu · sağ tık boşaltır" : "Boş", Icon: trash.full ? Trash2 : Trash,
       run: () => { invoke("open_app", { appName: "shell:RecycleBinFolder", args: null }).catch(() => { }); onClose(); },
       ctx: () => { if (trash.full) invoke("empty_recycle_bin").then(() => setTimeout(trash.refresh, 4000)).catch(() => { }); },
     },
   ];
   return (
     <DockPop anchor={anchor} containerRef={containerRef} onClose={onClose} className="ds-tools">
-      {rows.map(({ key, label, sub, Icon, tint, on, run, ctx, toggle }) => (
+      {rows.map(({ key, label, sub, Icon, on, run, ctx, toggle }) => (
         <button key={key} className="tl-row" onClick={run} onContextMenu={(e) => { e.preventDefault(); ctx?.(); }}>
-          <span className="tl-ic" style={{ background: `${tint}2b`, color: tint }}><Icon size={18} strokeWidth={2} fill={key === "focus" && on ? "currentColor" : "none"} /></span>
+          <span className="tl-ic"><Icon size={18} strokeWidth={2} fill={key === "focus" && on ? "currentColor" : "none"} /></span>
           <span className="tl-tx"><b>{label}</b><em>{sub}</em></span>
           {toggle && <span className={`tl-sw${on ? " on" : ""}`}><i /></span>}
         </button>
