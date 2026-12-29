@@ -3970,6 +3970,7 @@ dependencies = [
  "qrcode",
  "reqwest 0.12.28",
  "resvg",
+ "ring",
  "roxmltree",
  "rqrr",
  "rrule",

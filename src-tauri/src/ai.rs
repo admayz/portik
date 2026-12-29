@@ -1,6 +1,6 @@
 //! The AI services a question or a translation can go to with the user's own key. Most speak OpenAI's chat format;
-//! Claude has its own. A key is kept in Windows' credential store, sent only to its own service, and never logged,
-//! exported with the settings or shown again. OpenCode, the program, is in ask.rs.
+//! Claude has its own. A key is kept in Windows' credential store, sent only to its own service, and never logged
+//! or shown again; it leaves only in a transfer file locked with a password (transfer.rs). OpenCode, the program, is in ask.rs.
 use serde_json::{json, Value};
 use std::time::Duration;
 
@@ -100,7 +100,7 @@ pub fn default_model(id: &str, quick: bool) -> &'static str {
     }
 }
 
-fn entry(id: &str) -> Result<keyring::Entry, String> {
+pub fn entry(id: &str) -> Result<keyring::Entry, String> {
     keyring::Entry::new("com.admayz.portik", &format!("ai-{id}")).map_err(|e| e.to_string())
 }
 

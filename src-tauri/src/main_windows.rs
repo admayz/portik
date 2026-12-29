@@ -281,6 +281,13 @@ fn main() {
             reset_settings,
             export_settings_dialog,
             import_settings_dialog,
+            crate::transfer::transfer_save,
+            crate::transfer::transfer_pick,
+            crate::transfer::transfer_unlock,
+            crate::transfer::transfer_forget,
+            crate::transfer::transfer_apply,
+            crate::transfer::transfer_undo,
+            crate::transfer::transfer_undo_time,
             updater::check_for_updates,
             updater::install_update,
             updater::get_update_state,
@@ -639,6 +646,10 @@ fn context() -> tauri::Context<tauri::Wry> {
 /// Commands that start programs, end them, delete things or change where keys and texts go. The windows that only show something (screen
 /// capture, pins, translation, calendar, usage) never need them, so a script that got into one cannot.
 fn refused(window: &str, command: &str) -> bool {
+    // The file that moves Portik holds every key: only Settings writes or opens it.
+    if command.starts_with("transfer_") {
+        return window != "settings";
+    }
     let shows_only = matches!(window, "shot" | "translate" | "calendar" | "claude-usage" | "rec") || window.starts_with("pin-");
     shows_only
         && matches!(
@@ -669,6 +680,8 @@ mod guard_tests {
         assert!(super::refused("shot", "end_task"));
         assert!(super::refused("shot", "jump_list_open"));
         assert!(super::refused("translate", "ai_connect"));
+        assert!(super::refused("dock", "transfer_save"));
+        assert!(!super::refused("settings", "transfer_save"));
         assert!(!super::refused("dock", "open_app"));
         assert!(!super::refused("translate", "clip_paste_text"));
     }

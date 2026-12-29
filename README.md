@@ -350,7 +350,8 @@ Açmak için **Ayarlar › Çentik › Yapay zeka ajanları**. Portik kancaları
 - **Oyunu hızlandır** (varsayılan kapalı): tam ekran bir oyun öndeyken ona diğer programlardan önce işlemci verilir ve Windows bildirimleri susturulur; oyundan çıkınca ikisi de geri alınır. Oyun sırasında gelen bildirimler sonradan da görünmeyebilir. Oyunun dosyalarına ve belleğine dokunulmaz. Hile koruması (EasyAntiCheat, BattlEye, Vanguard, FACEIT) olan oyunlarda yalnız bildirimler susar. Kazanç bilgisayara göre değişir; güçlü bir bilgisayarda fark görmeyebilirsiniz.
 - **Bellek tasarrufu:** kullanılmayan belleği geri verir. Maksimum seçeneği ekran kartını kullanmayarak yaklaşık 140 MB daha kazandırır, yeniden başlatma ister.
 - **Genel:** açılışta başlatma, 24 saat biçimi, haftanın ilk günü, düşük pil sınırı, eski görünüm için Klasik Mod.
-- **Yedek:** ayarları ve hazır metinleri dışa / içe aktarma, sıfırlama, kaldırma.
+- **Başka bilgisayara taşıma ve yedek:** ayarlar, dock, simgeler, widget'lar, notlar, Portik takvimi ve hazır metinler tek dosyada. İsterseniz yapay zekâ anahtarları, takvim hesapları ve paylaşım sunucusu da girer; o zaman dosya sizin parolanızla şifrelenir (AES-256). İçe aktarmadan önce yedek alınır, tek tıkla geri alınır. Pano geçmişi taşınmaz.
+- **Sıfırlama ve kaldırma:** Ayarlar › Hakkında.
 - **Yardım:** ayarlarda arama (`Ctrl` + `F`), **Rehber**, yeniden oynatılabilen tur, tanılama ve günlükler.
 
 <img src="docs/screenshots/guide.png" width="700" alt="Ayarlar › Rehber" />

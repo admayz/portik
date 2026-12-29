@@ -86,6 +86,48 @@ pub fn stored_credentials(account: &Account) -> Option<Creds> {
     Some(Creds { url: account.url.clone(), username: account.username.clone(), password })
 }
 
+/// Every account with its password, for a transfer file. One that has lost its password is left out.
+pub fn with_passwords(app: &AppHandle) -> Result<Vec<(Account, String)>, String> {
+    accounts_readable(app)?;
+    let mut all = Vec::new();
+    for account in list_accounts(app) {
+        match entry(account.key_name())?.get_password() {
+            Ok(password) => all.push((account, password)),
+            Err(keyring::Error::NoEntry) => {}
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+    Ok(all)
+}
+
+/// Adds accounts from a transfer file to `here`; with `only`, the others are signed out.
+pub fn restore(app: &AppHandle, here: Vec<Account>, incoming: &[(Account, String)], only: bool) -> Result<(), String> {
+    let same = |a: &Account, b: &Account| a.username == b.username && a.url.trim_end_matches('/') == b.url.trim_end_matches('/');
+    let mut accounts = here.clone();
+    if only {
+        accounts.retain(|a| incoming.iter().any(|(b, _)| a.id == b.id && same(a, b)));
+    }
+    for (i, (account, password)) in incoming.iter().enumerate() {
+        let account = match accounts.iter().find(|a| same(a, account)) {
+            Some(known) => known.clone(),
+            None => {
+                let mut account = account.clone();
+                if accounts.iter().any(|a| a.id == account.id || a.key_name() == account.key_name()) {
+                    account.id = format!("caldav:{:x}", calendar_sync::now_ms() + i as i64);
+                }
+                accounts.push(account.clone());
+                account
+            }
+        };
+        entry(account.key_name())?.set_password(password).map_err(|e| e.to_string())?;
+    }
+    save_accounts(app, &accounts)?;
+    for gone in here.iter().filter(|a| !accounts.iter().any(|b| b.key_name() == a.key_name())) {
+        let _ = entry(gone.key_name())?.delete_credential();
+    }
+    Ok(())
+}
+
 pub fn error_chain(e: &dyn std::error::Error) -> String {
     let mut parts = vec![e.to_string()];
     let mut source = e.source();
