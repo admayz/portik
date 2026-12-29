@@ -705,7 +705,7 @@ function BrightnessNotch({
 function OverlayApp() {
   const t = useT();
   useEffect(() => {
-    return initTheme();
+    return initTheme({ night: true });
   }, []);
 
   type Mode = 'idle' | 'volume' | 'brightness' | 'splash' | 'updating';

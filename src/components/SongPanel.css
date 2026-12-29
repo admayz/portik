@@ -5,14 +5,14 @@
 .sg-note { font-size: var(--ui-t1); opacity: 0.65; }
 .sg-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .sg-row { display: flex; align-items: center; gap: 8px; flex: none; }
-.sg-cover { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--ui-r-xs); overflow: hidden; flex: none; background: rgba(255, 255, 255, 0.1); }
+.sg-cover { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--ui-r-xs); overflow: hidden; flex: none; background: var(--k-press); }
 .sg-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .sg-row span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sg-row b, .sg-row em { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: normal; }
 .sg-row b { font-size: var(--ui-t2); font-weight: 600; }
 .sg-row em { font-size: var(--ui-t1); opacity: var(--ui-dim); }
 .sg-row button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: var(--ui-r-s); background: none; flex: none; }
-.sg-row button:hover { background: rgba(255, 255, 255, 0.12); }
+.sg-row button:hover { background: var(--k-press); }
 .sg-row .sg-remove { width: 22px; opacity: 0; }
 .sg-row:hover .sg-remove, .sg-row .sg-remove:focus-visible { opacity: 0.55; }
 .sg-row .sg-remove:hover { opacity: 1; background: #ff453a; color: #fff; }

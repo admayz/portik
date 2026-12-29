@@ -42,8 +42,8 @@ function useLive(fn: () => void, ms: number, deps: unknown[] = []) {
 }
 
 /** The title line every list-like widget shares: its name in its one colour, a quiet detail on the right. */
-const Head = ({ title, color, right }: { title: string; color: string; right?: React.ReactNode }) => (
-  <div className="w-head"><span style={{ color }}>{title}</span>{right && <em>{right}</em>}</div>
+const Head = ({ title, right }: { title: string; right?: React.ReactNode }) => (
+  <div className="w-head"><span>{title}</span>{right && <em>{right}</em>}</div>
 );
 
 function useNow(ms = 1000) {
@@ -146,10 +146,10 @@ type CpuInfo = { ghz: number | null; temp_c: number | null };
 type FpsInfo = { fps: number | null; frame_ms: number | null; name: string | null; error: string | null };
 const rate = (b: number) => (b >= 1048576 ? { v: (b / 1048576).toFixed(1), u: "MB/sn" } : { v: String(Math.round(b / 1024)), u: "KB/sn" });
 
-function SysCard({ label, color, value, unit, sub, spark, wide, full, tip }: { label: string; color: string; value: string; unit?: string; sub?: string; spark?: React.ReactNode; wide?: boolean; full?: boolean; tip?: string }) {
+function SysCard({ label, value, unit, sub, spark, wide, full, tip }: { label: string; value: string; unit?: string; sub?: string; spark?: React.ReactNode; wide?: boolean; full?: boolean; tip?: string }) {
   return (
     <div className={`w-sc${wide ? " wide" : ""}${full ? " full" : ""}${spark ? " has-spark" : ""}`} title={tip}>
-      <span className="w-sclabel" style={{ color }}>{label}</span>
+      <span className="w-sclabel">{label}</span>
       <b className="w-scval">{unit === "%" ? percent(value) : <>{value}{unit && <small>{unit}</small>}</>}</b>
       <span className="w-scsub">{sub || " "}</span>
       {spark && <div className="w-scspark">{spark}</div>}
@@ -182,19 +182,19 @@ function System({ size }: { size: number }) {
   const ramSub = usedGb ? `${usedGb.toFixed(1)} / ${Math.round(m.ram_total_gb)} GB` : "";
   return (
     <div className={`w-sgrid s${size}`} onClick={() => invoke("open_assistant_window").catch(() => { })} title="Sistem asistanı">
-      <SysCard label="CPU" color="#2dd4bf" value={String(m.cpu)} unit="%" sub={cpuSub} spark={sparks && <Spark data={hist.cpu} color="#2dd4bf" />} />
-      <SysCard label="GPU" color="#84cc16" value={m.gpu === null ? "—" : String(m.gpu)} unit={m.gpu === null ? "" : "%"} sub={gpuSub} spark={sparks && <Spark data={hist.gpu} color="#84cc16" />} />
-      <SysCard label="RAM" color="#a78bfa" value={String(Math.round(m.ram))} unit="%" sub={ramSub} spark={sparks && <Spark data={hist.ram} color="#a78bfa" />} />
-      {size >= 1 && <SysCard label="Ağ" color="#f59e0b" value={d.v} unit={d.u} sub={`↑ ${u.v} ${u.u}`} wide spark={<Spark data={hist.net} color="#f59e0b" max={Math.max(...hist.net, 100 * 1024)} />} />}
+      <SysCard label="CPU" value={String(m.cpu)} unit="%" sub={cpuSub} spark={sparks && <Spark data={hist.cpu} />} />
+      <SysCard label="GPU" value={m.gpu === null ? "—" : String(m.gpu)} unit={m.gpu === null ? "" : "%"} sub={gpuSub} spark={sparks && <Spark data={hist.gpu} />} />
+      <SysCard label="RAM" value={String(Math.round(m.ram))} unit="%" sub={ramSub} spark={sparks && <Spark data={hist.ram} />} />
+      {size >= 1 && <SysCard label="Ağ" value={d.v} unit={d.u} sub={`↑ ${u.v} ${u.u}`} wide spark={<Spark data={hist.net} max={Math.max(...hist.net, 100 * 1024)} />} />}
       {size >= 1 && (
         <SysCard
-          label="FPS" color="#f472b6" value={fps.fps === null ? "—" : String(fps.fps)}
+          label="FPS" value={fps.fps === null ? "—" : String(fps.fps)}
           sub={fps.error === "denied" ? "Windows izni gerekli" : fps.error ? "Okunamadı" : fps.fps === null ? "Oyun yok" : `${fps.name ?? ""} · ${fps.frame_ms?.toFixed(1)} ms`}
           tip={fps.error === "denied" ? "Hesabını 'Performans Günlüğü Kullanıcıları' grubuna ekleyip oturumu yeniden aç" : undefined}
-          spark={<Spark data={fpsHist} color="#f472b6" max={Math.max(...fpsHist, 60)} />}
+          spark={<Spark data={fpsHist} max={Math.max(...fpsHist, 60)} />}
         />
       )}
-      {size === 2 && <SysCard label="Disk" color="#38bdf8" value={String(m.disk_free_gb)} unit="GB" sub="boş alan" full />}
+      {size === 2 && <SysCard label="Disk" value={String(m.disk_free_gb)} unit="GB" sub="boş alan" full />}
     </div>
   );
 }
@@ -245,7 +245,7 @@ function Music({ size }: { size: number }) {
     ];
     return () => { un.forEach((u) => u.then((f) => f())); };
   }, []);
-  if (!m?.has_media) return <div className="w-agent"><Head title="Müzik" color="#1ed760" /><div className="w-astep w-idle">Çalan bir şey yok</div></div>;
+  if (!m?.has_media) return <div className="w-agent"><Head title="Müzik" /><div className="w-astep w-idle">Çalan bir şey yok</div></div>;
   const dur = m.duration_ms ?? 0;
   return (
     <MusicCard
@@ -278,7 +278,7 @@ function Note() {
   const [text, setText] = useState(() => localStorage.getItem(key) ?? "");
   return (
     <div className="w-notewrap">
-      <Head title="Not" color="#ffd60a" />
+      <Head title="Not" />
       <textarea
         className="w-note"
         value={text}
@@ -310,7 +310,7 @@ function Timer() {
   const toggle = () => setEndAt(endAt === null ? Date.now() + left * 1000 : null);
   return (
     <div className="w-timer">
-      <Head title="Zamanlayıcı" color="#ff9f0a" right={`${total / 60} dk`} />
+      <Head title="Zamanlayıcı" right={`${total / 60} dk`} />
       <b>{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</b>
       <div className="w-tbar"><u style={{ width: `${total ? (left / total) * 100 : 0}%` }} /></div>
       <div className="w-trow">
@@ -332,7 +332,7 @@ function Todo() {
   const save = (next: TodoItem[]) => { setItems(next); localStorage.setItem(key, JSON.stringify(next)); };
   return (
     <div className="w-todo">
-      <Head title="Yapılacaklar" color="#30d158" right={items.length ? `${items.filter((x) => x.done).length}/${items.length}` : undefined} />
+      <Head title="Yapılacaklar" right={items.length ? `${items.filter((x) => x.done).length}/${items.length}` : undefined} />
       <div className="w-tlist">
         {items.length === 0 && <span className="w-tempty">Henüz görev yok</span>}
         {items.map((it, i) => (
@@ -370,12 +370,12 @@ function Agent() {
     });
     return () => { un.then((f) => f()); };
   }, []);
-  if (!a) return <div className="w-agent"><Head title="Ajan" color="#60a5fa" /><div className="w-astep w-idle">Boşta</div></div>;
+  if (!a) return <div className="w-agent"><Head title="Ajan" /><div className="w-astep w-idle">Boşta</div></div>;
   const step = agentStep(a, t);
   const running = a.state === "working" || a.state === "tool";
   return (
     <div className="w-agent">
-      <Head title={a.name ?? t("agent.default")} color="#60a5fa" right={<>{a.project}<span className={`agent-dot ${a.state}`} /></>} />
+      <Head title={a.name ?? t("agent.default")} right={<>{a.project}<span className={`agent-dot ${a.state}`} /></>} />
       <div className="w-astep">{running ? step.verb : t(`agent.${a.state}`)}</div>
       <div className="w-atarget">{running ? step.target : ""}</div>
       {running && since.current && <span className="w-atime">{clock(now.getTime() - since.current)}</span>}
@@ -397,7 +397,7 @@ function until(ms: number, now: number) {
   return `${m} dk`;
 }
 
-const barColor = (p: number) => (p >= 90 ? "#ff453a" : p >= 75 ? "#ff9f0a" : "#d97757");
+const barColor = (p: number) => (p >= 90 ? "#ff453a" : p >= 75 ? "#ff9f0a" : "var(--k-accent)");
 
 function LimitRow({ label, lim, now, weekly }: { label: string; lim: Lim; now: number; weekly?: boolean }) {
   const pct = Math.min(100, Math.max(0, lim.used_pct));
@@ -425,7 +425,7 @@ function ClaudeUsage() {
   }, 60_000);
   return (
     <div className="w-usage" onClick={() => invoke("open_claude_usage_window").catch(() => { })} title="Ayrıntılar">
-      <Head title="Claude" color="#e9875f" right={l?.plan} />
+      <Head title="Claude" right={l?.plan} />
       {l === null && <span className="w-tempty">Okunuyor…</span>}
       {l?.error && <span className="w-lerr">{l.error}</span>}
       {l?.five_hour && <LimitRow label="5 saatlik" lim={l.five_hour} now={now} />}
@@ -464,7 +464,7 @@ function Markets() {
   }, 60_000);
   return (
     <div className="w-markets">
-      <Head title="Piyasa" color="#34d399" />
+      <Head title="Piyasa" />
       {q.length === 0 && <span className="w-tempty">Yükleniyor…</span>}
       {q.map((x) => (
         <div key={x.label} className="w-qrow">
@@ -485,7 +485,7 @@ function Processes() {
   useLive(() => { invoke<Proc[]>("top_processes").then(setP).catch(() => { }); }, 4000);
   return (
     <div className="w-procs">
-      <Head title="İşlemler" color="#2dd4bf" right="CPU · bellek" />
+      <Head title="İşlemler" right="CPU · bellek" />
       {p.length === 0 && <span className="w-tempty">Okunuyor…</span>}
       {p.map((x) => (
         <div key={x.name} className="w-prow">
@@ -506,7 +506,7 @@ function Docker() {
   useLive(() => { invoke<Box[] | null>("docker_containers").then(setC).catch(() => setC(null)); }, 10_000);
   return (
     <div className="w-docker">
-      <Head title="Docker" color="#38bdf8" right={c?.length ? `${c.filter((x) => x.running).length}/${c.length} çalışıyor` : undefined} />
+      <Head title="Docker" right={c?.length ? `${c.filter((x) => x.running).length}/${c.length} çalışıyor` : undefined} />
       {c === undefined && <span className="w-tempty">Okunuyor…</span>}
       {c === null && <span className="w-tempty">Docker çalışmıyor ya da kurulu değil</span>}
       {c?.length === 0 && <span className="w-tempty">Konteyner yok</span>}
@@ -539,7 +539,7 @@ function Audio() {
   const pct = Math.round(vol.volume * 100);
   return (
     <div className="w-audio">
-      <Head title="Ses" color="#c084fc" right={vol.is_muted ? "Sessiz" : percent(pct)} />
+      <Head title="Ses" right={vol.is_muted ? "Sessiz" : percent(pct)} />
       <div className="w-vol">
         <button onClick={() => invoke("toggle_mute").catch(() => { })} aria-label="Sesi aç veya kapat">{vol.is_muted ? <VolumeX size={17} /> : <Volume2 size={17} />}</button>
         <input type="range" min={0} max={100} value={pct} aria-label="Ses düzeyi" style={{ "--p": `${pct}%` } as React.CSSProperties}
@@ -564,7 +564,7 @@ function Game() {
   const open = () => invoke("open_assistant_window").catch(() => { });
   if (!g) return (
     <div className="w-game" onClick={open}>
-      <Head title="Oyun özeti" color="#f472b6" />
+      <Head title="Oyun özeti" />
       <div className="w-astep w-idle">Kayıt yok</div>
       <span className="w-gnote">2 dakikadan uzun oynayınca burada görünür.</span>
     </div>
@@ -574,7 +574,7 @@ function Game() {
   const day = when.toDateString() === new Date().toDateString() ? "Bugün" : when.toLocaleDateString(uiLocale(), { day: "numeric", month: "short" });
   return (
     <div className="w-game" onClick={open} title="Olay kayıtlarını aç">
-      <Head title="Oyun özeti" color="#f472b6" right={g.live ? "Şimdi" : `${day} ${when.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}`} />
+      <Head title="Oyun özeti" right={g.live ? "Şimdi" : `${day} ${when.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}`} />
       <div className="w-gname">{g.name}<em>{mins >= 60 ? `${Math.floor(mins / 60)} sa ${mins % 60} dk` : `${mins} dk`}</em></div>
       <div className="w-gstats">
         <div><b>{Math.round(g.fps_sum / Math.max(1, g.secs))}</b><em>ortalama FPS</em></div>
@@ -590,7 +590,7 @@ function Game() {
 function Shazam() {
   return (
     <div className="w-song">
-      <Head title="Şarkı tanı" color="#38bdf8" />
+      <Head title="Şarkı tanı" />
       <SongPanel />
     </div>
   );
