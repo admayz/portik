@@ -346,6 +346,8 @@ impl Server {
                 return None;
             }
             s.panel = s.phone.take();
+            // The code was for this phone. Another one gets its own when somebody asks for it.
+            s.key = String::new();
             s.panel.as_ref().map(|p| (p.name.clone(), p.token.clone()))
         };
         (self.hooks.changed)();
@@ -796,6 +798,8 @@ mod tests {
         s.answer(true);
         let (name, token) = s.keep().unwrap();
         assert_eq!((name.as_str(), format!("X-Key: {token}\r\n")), ("iPhone", panel.clone()));
+        assert!(s.view().url.is_none(), "the code is hidden again");
+        s.door(true);
         let state = |key: &str| serde_json::from_slice::<serde_json::Value>(&ask(&s, "GET /state", key, b"").1).unwrap();
         assert_eq!((&state(&panel)["kept"], &state(&panel)["now"]["mine"]), (&true.into(), &true.into()));
         assert_eq!(ask(&s, "GET /picture/art", &panel, b""), (200, b"data:image/png;base64,AA==".to_vec()));

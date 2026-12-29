@@ -216,6 +216,8 @@ const stores = () => { const all = []; try { all.push(localStorage); } catch { }
 const remember = () => { try { (kept ? localStorage : sessionStorage).setItem("portik", token); } catch { } };
 const forget = () => stores().forEach((s) => s.removeItem("portik"));
 token = stores().map((s) => s.getItem("portik")).find(Boolean) ?? null;
+// Only the panel's token outlives the tab, so the panel knows itself even while the computer is off.
+try { kept = !!localStorage.getItem("portik"); } catch { }
 const ask = (path, options = {}) => fetch(path, { ...options, headers: { "X-Key": token } });
 
 function show(id) {
@@ -384,6 +386,14 @@ function list(sent) {
   }));
 }
 
+/** The panel opens on its clock; somebody who came to send a photo sees that first. */
+function settle() {
+  go(kept ? "window" : "files", "auto");
+  turned();
+  fullButton();
+  stayAwake();
+}
+
 function enter() {
   const first = $("in").hidden, now = !!state.kept;
   if (first) show("in");
@@ -395,11 +405,7 @@ function enter() {
       // An iPhone gives a page on the home screen a memory of its own, so the address has to carry the key there.
       if (/iPhone|iPad/.test(navigator.userAgent) && !alone()) history.replaceState(null, "", "/#t=" + token);
     }
-    // The panel opens on its clock; somebody who came to send a photo sees that first.
-    go(kept ? "window" : "files", "auto");
-    turned();
-    fullButton();
-    stayAwake();
+    settle();
   }
   list(state.sent);
   news(state.now);
@@ -423,7 +429,12 @@ async function look() {
     misses++;
     if (kept) {
       // The computer sleeps or is off: the clock goes on and the panel waits for it.
-      if (misses >= 3) { document.body.classList.add("away"); tick(); wait = 10000; }
+      if (misses >= 3) {
+        document.body.classList.add("away");
+        if ($("in").hidden) { show("in"); news({ volume: 0, brightness: 0 }); settle(); }
+        tick();
+        wait = 10000;
+      }
     } else {
       if (misses >= 4) show("over");
       // A minute or two without an answer: the computer closed the page. Coming back to this tab asks once more.
@@ -468,7 +479,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { lo
 
 (async () => {
   const key = location.hash.slice(1);
-  if (key.startsWith("t=")) token = key.slice(2);
+  if (key.startsWith("t=")) { token = key.slice(2); kept = true; }
   else if (key) {
     history.replaceState(null, "", "/");
     const old = token;
@@ -476,7 +487,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { lo
     try {
       const answer = await ask("/hello", { method: "POST" });
       token = answer.ok ? (await answer.json()).token : old;
-      if (answer.ok) { forget(); remember(); }
+      if (answer.ok) { forget(); kept = false; remember(); }
     } catch { token = old; }
   }
   if (token) look(); else over();
