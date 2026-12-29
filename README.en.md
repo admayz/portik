@@ -323,9 +323,9 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 - **System:** System (click it to open the assistant), Processes, Docker, Game summary (FPS, stutter and temperature of games longer than 2 minutes; FPS needs you to be in the Windows "Performance Log Users" group)
 - **Media:** Music, Identify song, Audio (level and output device)
 - **Productivity:** Note, To-do, Timer (5, 10, 25 minutes)
-- **AI and markets:** AI agent, Claude usage, Markets (Bitcoin, Ethereum, dollar and euro in lira)
+- **AI and markets:** AI agent, AI usage, Markets (Bitcoin, Ethereum, dollar and euro in lira)
 
-**Claude usage window:** opens when you click its widget. Shows how full your limits are and whether they will last at this pace, and tokens for the last 24 hours, 7, 30 or 90 days by model and day.
+**AI usage:** the widget lists Claude Code and every service you added a key for; the list scrolls. A click opens a window with limits, balance, and tokens for the last 24 hours, 7, 30 or 90 days by service, model and day. OpenRouter, DeepSeek, Kimi, DeepL and Groq tell how much is left; for the others only the tokens that went through Portik are counted.
 
 ### Song recognition
 

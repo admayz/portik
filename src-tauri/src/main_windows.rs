@@ -376,7 +376,9 @@ fn main() {
             crate::widgets::get_widgets,
             crate::claude_usage::claude_usage,
             crate::claude_usage::claude_limits,
-            crate::claude_usage::claude_stats,
+            crate::ai_usage::usage_services,
+            crate::ai_usage::usage_account,
+            crate::ai_usage::usage_stats,
             crate::cpu_info::get_cpu_info,
             crate::fps::get_fps,
             crate::monitor::monitor_history,
@@ -442,6 +444,7 @@ fn main() {
             crate::timers::start(app.handle());
             crate::widgets::start(&app.handle().clone());
             crate::usage::load(app.path().app_data_dir().ok());
+            crate::ai_usage::load(app.path().app_data_dir().ok());
             crate::input_stats::start(app.path().app_data_dir().ok());
             crate::monitor::start(app.path().app_data_dir().ok());
 

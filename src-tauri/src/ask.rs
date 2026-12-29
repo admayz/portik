@@ -199,6 +199,7 @@ fn run_with(prompt: String, pictures: &[String], session: Option<String>, model:
         return Err("OpenCode 3 dakikada cevap vermedi".into());
     };
     let _ = child.wait();
+    crate::ai_usage::count_opencode(model.as_deref().unwrap_or(MODEL), &raw);
     // OpenCode passes on what the service said, but not its status code.
     parse(&raw).map_err(|problem| if pictures.is_empty() { problem } else { crate::ai::maybe_blind(&problem) })
 }
@@ -276,6 +277,11 @@ pub async fn ai_models(provider: String) -> Result<Vec<Model>, String> {
     crate::ai::models(&crate::ai::access(&provider).ok_or("Anahtar yok")?).await
 }
 
+/// The services that have a key, and OpenCode where it is installed.
+pub fn ready() -> Vec<&'static str> {
+    crate::ai::IDS.into_iter().filter(|id| crate::ai::access(id).is_some()).chain(find().map(|_| OPENCODE)).collect()
+}
+
 /// What the Settings page shows. Keys are not in it, only which services have one.
 #[derive(serde::Serialize)]
 pub struct Status {
@@ -291,13 +297,11 @@ pub struct Status {
 #[tauri::command]
 pub async fn ai_status(app: AppHandle) -> Status {
     let translate = crate::translate::route(&app);
-    let mut ready: Vec<&'static str> = crate::ai::IDS.into_iter().filter(|id| crate::ai::access(id).is_some()).collect();
-    ready.extend(find().map(|_| OPENCODE));
     Status {
         ask: chosen(&app),
         translate_model: if translate == "ask" || translate == "cloudflare" { String::new() } else { with_model(&app, translate.clone(), true).model },
         translate,
-        ready,
+        ready: ready(),
         custom_url: crate::ai::access("custom").map(|a| a.url),
         cloudflare: crate::share::share_base(app),
     }
@@ -306,7 +310,9 @@ pub async fn ai_status(app: AppHandle) -> Status {
 /// Saves a key once the service has accepted it.
 #[tauri::command]
 pub async fn ai_connect(provider: String, key: String, url: String) -> Result<Vec<Model>, String> {
-    crate::ai::connect(&provider, &key, &url).await
+    let models = crate::ai::connect(&provider, &key, &url).await?;
+    crate::ai_usage::forget_said(&provider);
+    Ok(models)
 }
 
 #[tauri::command]
@@ -314,6 +320,7 @@ pub async fn ai_forget(provider: String) -> Result<(), String> {
     if !crate::ai::IDS.contains(&provider.as_str()) {
         return Err("Bilinmeyen sağlayıcı".into());
     }
+    crate::ai_usage::forget_said(&provider);
     crate::ai::forget(&provider)
 }
 

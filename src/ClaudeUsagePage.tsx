@@ -1,13 +1,15 @@
 import { percent, uiLocale } from "./i18n";
 import "./uiEnglish";
 import './platform';
-import { StrictMode, useCallback, useEffect, useMemo, useState } from "react";
+import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Boundary } from "./components/Boundary";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
-import { Gauge, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { ExternalLink, Gauge, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
+import { CLAUDE_CODE, METER, money, reading, serviceName, servicePage, silence, tokens, until, useAiUsage, type Account, type Lim, type Limits, type Service } from "./aiUsage";
 import { WindowControls } from "./components/WindowControls";
 import { initTheme } from "./theme";
 import "./Calendar.css";
@@ -15,11 +17,9 @@ import "./ClaudeUsagePage.css";
 
 const appWindow = getCurrentWebviewWindow();
 
-type Lim = { used_pct: number; resets_at_ms: number | null };
-type Limits = { five_hour: Lim | null; seven_day: Lim | null; seven_day_opus: Lim | null; seven_day_sonnet: Lim | null; plan: string | null; error: string | null };
 type Bucket = { label: string; input: number; cache_write: number; cache_read: number; output: number };
 type Model = { name: string; input: number; cache_write: number; cache_read: number; output: number; messages: number };
-type Stats = { buckets: Bucket[]; models: Model[]; sessions: number; hourly: boolean };
+type Stats = { buckets: Bucket[]; models: Model[]; sources: { id: string; tokens: number }[]; messages: number; sessions: number; hourly: boolean };
 
 const HOUR = 3600_000;
 const sum = (b: { input: number; cache_write: number; cache_read: number; output: number }) => b.input + b.cache_write + b.cache_read + b.output;
@@ -31,13 +31,6 @@ export function fmt(n: number) {
   if (n >= 1e6) return short(n / 1e6, "M");
   if (n >= 1e3) return short(n / 1e3, "K");
   return String(n);
-}
-
-function until(ms: number, now: number) {
-  const m = Math.max(0, Math.round((ms - now) / 60000));
-  if (m >= 1440) return `${Math.floor(m / 1440)} g ${Math.floor((m % 1440) / 60)} sa`;
-  if (m >= 60) return `${Math.floor(m / 60)} sa ${m % 60} dk`;
-  return `${m} dk`;
 }
 
 /** Share of the window that has passed, 0-100. */
@@ -66,26 +59,71 @@ function LimitCard({ label, lim, windowMs, now }: { label: string; lim: Lim; win
   );
 }
 
-function LimitsView() {
-  const [l, setL] = useState<Limits | null>(null);
-  const [now, setNow] = useState(Date.now());
-  const load = useCallback(() => { invoke<Limits>("claude_limits").then((r) => { setL(r); setNow(Date.now()); }).catch(() => { }); }, []);
-  useEffect(() => {
-    load();
-    const t = setInterval(() => { load(); }, 60_000);
-    return () => clearInterval(t);
-  }, [load]);
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
+function ClaudeCode({ limits: l, now }: { limits: Limits | null; now: number }) {
   return (
-    <div className="cu-view">
-      <div className="cu-provider"><span className="cu-spark">✺</span> Claude {l?.plan && <em>{l.plan}</em>}<button className="cu-refresh" onClick={load} aria-label="Yenile"><RefreshCw size={14} /></button></div>
+    <>
       {l === null && <div className="cu-muted">Okunuyor…</div>}
       {l?.error && <div className="cu-error">{l.error}</div>}
       {l?.five_hour && <LimitCard label="Oturum (5 saat)" lim={l.five_hour} windowMs={5 * HOUR} now={now} />}
       {l?.seven_day && <LimitCard label="Haftalık" lim={l.seven_day} windowMs={168 * HOUR} now={now} />}
       {l?.seven_day_opus && <LimitCard label="Haftalık · Opus" lim={l.seven_day_opus} windowMs={168 * HOUR} now={now} />}
       {l?.seven_day_sonnet && <LimitCard label="Haftalık · Sonnet" lim={l.seven_day_sonnet} windowMs={168 * HOUR} now={now} />}
-      <div className="cu-note">Beyaz çizgi, kullanımı pencereye eşit yaymak istersen kalan yüzdenin olması gereken yeri gösterir. Çubuğun sağındaki süre, yenilenmeye kalan süredir.</div>
+      {l?.five_hour && <div className="cu-note">Çubuktaki ince çizgi, kullanımı pencereye eşit yaymak istersen kalan yüzdenin olması gereken yeri gösterir. Çubuğun sağındaki süre, yenilenmeye kalan süredir.</div>}
+    </>
+  );
+}
+
+function ServiceCard({ service, account, now }: { service: Service; account?: Account; now: number }) {
+  const why = silence(service.id, account);
+  const page = servicePage(service.id);
+  const figures: [string, string][] = [
+    ...(account?.balance ?? []).map((b): [string, string] => ["Bakiye", money(b.amount, b.currency)]),
+    ...(account?.spent_today != null ? [["Bugün harcanan", money(account.spent_today, "USD")] as [string, string]] : []),
+    ...(account?.spent_month != null ? [["Bu ay harcanan", money(account.spent_month, "USD")] as [string, string]] : []),
+    ...(service.requests > 0 ? [["Portik'ten, 24 sa", `${tokens(service.tokens)} token`], ["İstek, 24 sa", String(service.requests)]] as [string, string][] : []),
+  ];
+  return (
+    <div className="cu-card">
+      {account === undefined && <div className="cu-muted">Okunuyor…</div>}
+      {account?.error && <div className="cu-error">{account.error}</div>}
+      {figures.length > 0 && <div className="cu-figures">{figures.map(([label, value], i) => <div key={label + i}><span>{label}</span><b>{value}</b></div>)}</div>}
+      {account?.meters.map((m) => {
+        const { pct, text } = reading(m);
+        return (
+          <div key={m.kind + m.model} className="cu-meter">
+            <div><span>{m.model ?? METER[m.kind]}</span><b>{text}</b></div>
+            {pct !== null && <div className="cu-mbar"><i style={{ width: `${pct}%` }} /></div>}
+            {m.resets_at_ms && <em>{`${until(m.resets_at_ms, now)} sonra yenilenir`}</em>}
+          </div>
+        );
+      })}
+      {(why || page) && <div className="cu-why"><span>{why}</span>{page && <button onClick={() => openUrl(page).catch(console.error)}>Sağlayıcının sayfası<ExternalLink size={12} /></button>}</div>}
+    </div>
+  );
+}
+
+function LimitsView() {
+  const { services, accounts, limits, load } = useAiUsage();
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    load();
+    const t = setInterval(() => load(), 60_000);
+    return () => clearInterval(t);
+  }, [load]);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
+  return (
+    <div className="cu-view">
+      {services === null && <div className="cu-muted">Okunuyor…</div>}
+      {services?.length === 0 && <div className="cu-muted">Ayarlar › Sor ve çeviri'den bir yapay zeka ekle</div>}
+      {services?.map((s, i) => (
+        <section key={s.id} className="cu-service">
+          <div className="cu-provider">
+            <span className="cu-spark">✺</span> {serviceName(s.id)} {s.id === CLAUDE_CODE && limits?.plan && <em>{limits.plan}</em>}
+            {i === 0 && <button className="cu-refresh" onClick={() => { load(true); setNow(Date.now()); }} aria-label="Yenile"><RefreshCw size={14} /></button>}
+          </div>
+          {s.id === CLAUDE_CODE ? <ClaudeCode limits={limits} now={now} /> : <ServiceCard service={s} account={accounts[s.id]} now={now} />}
+        </section>
+      ))}
     </div>
   );
 }
@@ -134,14 +172,23 @@ const TYPES: { key: "input" | "cache_read" | "cache_write" | "output"; label: st
   { key: "input", label: "Girdi", color: "#9aa0a6" },
   { key: "cache_read", label: "Önbellek okuma", color: "#5f6368" },
   { key: "cache_write", label: "Önbellek yazma", color: "#bdc1c6" },
-  { key: "output", label: "Çıktı", color: "#ffffff" },
+  { key: "output", label: "Çıktı", color: "var(--k-text, #fff)" },
 ];
 
 function TokensView() {
   const [days, setDays] = useState(30);
   const [stats, setStats] = useState<Stats | null>(null);
   const [by, setBy] = useState<"model" | "day">("model");
-  useEffect(() => { setStats(null); invoke<Stats>("claude_stats", { days }).then(setStats).catch(() => { }); }, [days]);
+  const [provider, setProvider] = useState("all");
+  const [services, setServices] = useState<Service[]>([]);
+  useEffect(() => { invoke<Service[]>("usage_services").then(setServices).catch(() => { }); }, []);
+  useEffect(() => {
+    // An answer for the choice before must not land on the new one.
+    let gone = false;
+    setStats(null);
+    invoke<Stats>("usage_stats", { provider, days }).then((s) => { if (!gone) setStats(s); }).catch(() => { });
+    return () => { gone = true; };
+  }, [provider, days]);
   const tot = useMemo(() => {
     const t = { input: 0, cache_write: 0, cache_read: 0, output: 0 };
     stats?.buckets.forEach((b) => { t.input += b.input; t.cache_write += b.cache_write; t.cache_read += b.cache_read; t.output += b.output; });
@@ -154,6 +201,7 @@ function TokensView() {
   const maxRow = Math.max(1, ...rows.map((r) => r.tokens));
   return (
     <div className="cu-view">
+      {services.length > 1 && <div className="cu-who">{[{ id: "all" }, ...services].map((s) => <button key={s.id} className={s.id === provider ? "on" : ""} onClick={() => setProvider(s.id)}>{s.id === "all" ? "Hepsi" : serviceName(s.id)}</button>)}</div>}
       <div className="cu-ranges">{RANGES.map((r) => <button key={r.days} className={r.days === days ? "on" : ""} onClick={() => setDays(r.days)}>{r.label}</button>)}</div>
       {!stats && <div className="cu-muted">Okunuyor… (ilk seferde kayıtlar taranır, birkaç saniye sürebilir)</div>}
       {stats && (
@@ -161,11 +209,13 @@ function TokensView() {
           <div className="cu-top">
             <div className="cu-big">
               <b>{fmt(all)}</b>
-              <span>{stats.sessions} oturum</span>
-              <div className="cu-src"><i /> <span>Claude Code</span><em>{stats.sessions} oturum</em><b>{fmt(all)}</b></div>
+              <span>{provider === CLAUDE_CODE ? `${stats.sessions} oturum` : `${stats.messages} istek`}</span>
+              {stats.sources.map((s) => <div key={s.id} className="cu-src"><i /> <span>{serviceName(s.id)}</span><b>{fmt(s.tokens)}</b></div>)}
             </div>
             <div className="cu-chartbox"><h4>Günlük işlenen token</h4><AreaChart buckets={stats.buckets} hourly={stats.hourly} /></div>
           </div>
+
+          {provider !== CLAUDE_CODE && <div className="cu-note">Claude Code dışındaki sağlayıcılarda yalnız Portik'ten sorduğun ve çevirdiğin sayılır.</div>}
 
           <h4 className="cu-h">Toplamlar</h4>
           <div className="cu-totals">
@@ -216,7 +266,7 @@ function UsageWindow() {
   return (
     <div className="cw cu">
       <div className="cw-titlebar" data-tauri-drag-region>
-        <span className="cw-title-text" data-tauri-drag-region><span className="ui-tile small" style={{ ["--tool" as string]: "#d97757" }}><Gauge size={13} /></span>Claude kullanımı</span>
+        <span className="cw-title-text" data-tauri-drag-region><span className="ui-tile small" style={{ ["--tool" as string]: "#d97757" }}><Gauge size={13} /></span>Yapay zeka kullanımı</span>
         <WindowControls />
       </div>
       <div className="cu-bar">

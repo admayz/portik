@@ -81,7 +81,7 @@ const CALENDAR_SPEC: Spec = Spec {
 const CLAUDE_USAGE_SPEC: Spec = Spec {
     label: CLAUDE_USAGE,
     url: "claude-usage.html",
-    title: "Claude usage",
+    title: "AI usage",
     width: 900.0,
     height: 680.0,
     min_width: 680.0,
