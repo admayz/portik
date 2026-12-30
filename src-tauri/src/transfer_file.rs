@@ -337,6 +337,17 @@ fn written(store: &Store, id: &str) -> bool {
     !text("note").is_empty() || !["", "[]"].contains(&text("todo").as_str())
 }
 
+/// Both texts, or the longer one when it already holds the other.
+fn join_notes(imported: &str, here: &str) -> String {
+    if imported.contains(here.trim()) {
+        imported.into()
+    } else if here.contains(imported.trim()) {
+        here.into()
+    } else {
+        format!("{}\n\n{}", imported.trim_end(), here)
+    }
+}
+
 /// Joins an imported file with what this computer has: the file's settings and dock win, nothing the user wrote here is lost.
 pub fn merge(mut new: Bundle, here: &Bundle) -> Bundle {
     let snippets = |b: &Bundle| list_of(b.store.get(SNIPPETS).map(|s| Value::String(s.clone())).as_ref().or(b.settings.get(SNIPPETS)));
@@ -354,8 +365,11 @@ pub fn merge(mut new: Bundle, here: &Bundle) -> Bundle {
     }
     for (key, value) in here.store.iter().filter(|(k, _)| is_content(k)) {
         let imported = new.store.entry(key.clone()).or_insert_with(|| value.clone());
-        if key == QUICK_NOTE && !imported.contains(value.trim()) {
-            *imported = format!("{}\n\n{}", imported.trim_end(), value);
+        if key == QUICK_NOTE || key.starts_with("portik-widget-note-") {
+            *imported = join_notes(imported, value);
+        } else if key.starts_with("portik-widget-todo-") {
+            let items = |text: &str| list_of(Some(&Value::String(text.into())));
+            *imported = Value::Array(union(items(imported), items(value), "t")).to_string();
         }
     }
     if !all.is_empty() {
@@ -562,6 +576,19 @@ mod tests {
         let calendar = json_in(&all.files, CALENDAR).unwrap();
         assert_eq!((calendar["events"].as_array().unwrap().len(), calendar["events"][0]["title"].as_str()), (2, Some("ev")));
         assert_eq!(calendar["todos"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_widget_on_both_computers_keeps_both_texts() {
+        let bundle = |note: &str, todo: &str| Bundle {
+            store: [("portik-widget-note-1", note), ("portik-widget-todo-2", todo)].map(|(k, v)| (k.to_string(), v.to_string())).into(),
+            ..Default::default()
+        };
+        let all = merge(bundle("ev", r#"[{"t":"a","done":true}]"#), &bundle("iş", r#"[{"t":"a","done":false},{"t":"b","done":false}]"#));
+        assert_eq!(all.store["portik-widget-note-1"], "ev\n\niş");
+        assert_eq!(all.store["portik-widget-todo-2"], r#"[{"t":"a","done":true},{"t":"b","done":false}]"#);
+        assert_eq!(join_notes("süt", "süt, ekmek"), "süt, ekmek");
+        assert_eq!(join_notes("süt, ekmek", "süt"), "süt, ekmek");
     }
 
     #[test]

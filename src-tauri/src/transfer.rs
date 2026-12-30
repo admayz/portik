@@ -9,6 +9,8 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 const BACKUP: &str = "before-transfer.bin";
+/// There while an import is under way, and after one that stopped halfway.
+const UNFINISHED: &str = "before-transfer.unfinished";
 
 enum Picked {
     Locked(Locked),
@@ -256,6 +258,14 @@ fn put(app: &AppHandle, bundle: &Bundle, only: bool) -> Result<(), String> {
     write_secrets(app, accounts, &bundle.secrets.clone().unwrap_or_default(), only)
 }
 
+/// Trying again after an import that stopped halfway keeps the backup from before the first try.
+fn keep_backup(dir: &Path, backup: &[u8]) -> Result<(), String> {
+    if !(dir.join(UNFINISHED).exists() && dir.join(BACKUP).exists()) {
+        write_whole(&dir.join(BACKUP), backup)?;
+    }
+    write_whole(&dir.join(UNFINISHED), b"1")
+}
+
 /// Brings the opened file in and answers with the new localStorage. The page restarts Portik right after.
 #[tauri::command]
 pub async fn transfer_apply(app: AppHandle, store: Store) -> Result<Store, String> {
@@ -268,9 +278,11 @@ pub async fn transfer_apply(app: AppHandle, store: Store) -> Result<Store, Strin
         };
         // No way back, no import.
         let backup = serde_json::to_vec(&here).map_err(|e| e.to_string())?;
-        write_whole(&data_dir(&app)?.join(BACKUP), &crate::clip_store::crypt(&backup, true).ok_or("backup")?)?;
+        let dir = data_dir(&app)?;
+        keep_backup(&dir, &crate::clip_store::crypt(&backup, true).ok_or("backup")?).map_err(|_| "backup")?;
         let all = file::merge(new, &here);
         put(&app, &all, false).map_err(|e| format!("half: {e}"))?;
+        let _ = std::fs::remove_file(dir.join(UNFINISHED));
         hold(None);
         Ok(all.store)
     })
@@ -292,6 +304,7 @@ pub async fn transfer_undo(app: AppHandle) -> Result<Store, String> {
         let plain = crate::clip_store::crypt(&std::fs::read(&path).map_err(|e| e.to_string())?, false).ok_or("damaged")?;
         let before: Bundle = serde_json::from_slice(&plain).map_err(|_| "damaged")?;
         put(&app, &before, true)?;
+        let _ = std::fs::remove_file(data_dir(&app)?.join(UNFINISHED));
         let _ = std::fs::remove_file(path);
         Ok(before.store)
     })
@@ -301,6 +314,20 @@ pub async fn transfer_undo(app: AppHandle) -> Result<Store, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_second_try_keeps_the_first_backup() {
+        let dir = std::env::temp_dir().join(format!("portik-backup-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let saved = || std::fs::read(dir.join(BACKUP)).unwrap();
+        keep_backup(&dir, b"first").unwrap();
+        keep_backup(&dir, b"half").unwrap();
+        assert_eq!(saved(), b"first");
+        std::fs::remove_file(dir.join(UNFINISHED)).unwrap();
+        keep_backup(&dir, b"next").unwrap();
+        assert_eq!(saved(), b"next");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn the_folder_ends_up_with_exactly_the_files_that_travel() {
