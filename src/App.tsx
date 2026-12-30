@@ -43,6 +43,7 @@ import { TimerLive, type Timer } from "./components/TimerLive";
 import { SystemPanel } from "./components/SystemPanel";
 import { AskPanel, askRoom, giveAsk, type AskRoom, type AskTab, type Fill } from "./components/AskPanel";
 import { NotificationsPanel, AppsPanel, ClipboardPanel, PanelTabs, SummaryPanel, NotchHud, useLyrics, openToast, type Hud, type ToastItem } from "./components/ExtraPanels";
+import { PrivacyMarks, type PrivacyUse } from "./components/PrivacyMarks";
 import type { WidgetConfig } from "./components/StatusWidgetConfig";
 import {
   DEFAULT_DUAL_CLOCK_ZONE,
@@ -518,6 +519,8 @@ function App() {
     }, ms);
   }, []);
 
+  // Who is using the microphone, camera or location, and whether the microphones are off.
+  const [privacy, setPrivacy] = useState<PrivacyUse>({ mic: [], camera: [], location: [], muted: false });
   // Volume/brightness HUD inside the notch (replaces the edge overlays). The first event of each kind only seeds the value.
   const [hud, setHud] = useState<Hud | null>(null);
   useEffect(() => {
@@ -537,17 +540,24 @@ function App() {
     };
     const un1 = listen<{ volume: number; is_muted: boolean }>("volume-change", (e) => show({ kind: "volume", value: e.payload.volume * 100, muted: e.payload.is_muted }));
     const un2 = listen<{ brightness: number }>("brightness-change", (e) => show({ kind: "brightness", value: e.payload.brightness, muted: false }));
-    return () => { clearTimeout(clear); un1.then((f) => f()); un2.then((f) => f()); };
+    // The shortcut was asked for, so it always shows, also the first time.
+    const un3 = listen<boolean | null>("mic-muted", (e) => {
+      setPrivacy((p) => ({ ...p, muted: e.payload === true }));
+      setHud({ kind: "mic", value: e.payload === null ? 0 : 1, muted: e.payload === true });
+      clearTimeout(clear);
+      clear = setTimeout(() => setHud(null), 1600);
+    });
+    return () => { clearTimeout(clear); un1.then((f) => f()); un2.then((f) => f()); un3.then((f) => f()); };
   }, [windowLabel]);
   const [unseenToasts, setUnseenToasts] = useState(false);
-  const [micUsers, setMicUsers] = useState<string[]>([]);
   const [downloading, setDownloading] = useState<{ count: number; pct: number }>({ count: 0, pct: 0 });
   useEffect(() => {
     const un = listen<{ count: number; pct: number }>("downloads-progress", (e) => setDownloading(e.payload));
     return () => { un.then((f) => f()); };
   }, []);
   useEffect(() => {
-    const un = listen<string[]>("privacy-use", (e) => setMicUsers(e.payload));
+    const un = listen<PrivacyUse>("privacy-use", (e) => setPrivacy(e.payload));
+    invoke<PrivacyUse>("privacy_state").then((now) => now && setPrivacy(now)).catch(() => {});
     return () => { un.then((f) => f()); };
   }, []);
   useEffect(() => {
@@ -2464,6 +2474,8 @@ function App() {
     if ((showPowerPulse || showLowBatteryPulse || showUpdatePulse) && !isHovered) return 200;
 
     let w = 140 + dualClockExtra + (agentWings ? (isMusicMode ? 24 : 56) : 0);
+    // Room for more than one privacy mark beside the clock.
+    w += Math.max(0, [privacy.camera.length, privacy.mic.length, privacy.location.length, privacy.muted].filter(Boolean).length - 1) * 22;
     if (isMusicMode) {
       if (settingsVisualizerEnabled && isPlaying) w += 30;
       if (settingsAlbumArtEnabled) w += 30;
@@ -3405,7 +3417,7 @@ function App() {
               {isNotchWindow && downloading.count > 0 && (
                 <i className="notch-download" title={`${downloading.count} indirme · %${Math.round(downloading.pct)}`}><b style={{ width: `${downloading.pct}%` }} /></i>
               )}
-              {isNotchWindow && micUsers.length > 0 && <i className="privacy-dot" title={`Mikrofon: ${micUsers.join(", ")}`} />}
+              {isNotchWindow && !hud && !toastOpen && <PrivacyMarks use={privacy} />}
 
               <AnimatePresence>
                 {toastOpen && toast && (

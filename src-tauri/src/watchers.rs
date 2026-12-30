@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Emitter};
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{
@@ -125,21 +125,59 @@ fn watch_streams(app: AppHandle) {
     }
 }
 
-// ── Microphone in use ───────────────────────────────────────────────────────────
+// ── Camera, microphone and location in use ──────────────────────────────────────
 
-fn watch_mic(app: AppHandle) {
-    let mut mic = Vec::<String>::new();
+#[derive(Clone, Default, PartialEq, serde::Serialize)]
+pub struct PrivacyUse {
+    mic: Vec<String>,
+    camera: Vec<String>,
+    location: Vec<String>,
+    /// Every microphone is switched off.
+    muted: bool,
+}
+
+fn privacy_now() -> PrivacyUse {
+    PrivacyUse {
+        mic: crate::commands::mic_users(),
+        camera: crate::privacy::users("webcam"),
+        location: crate::privacy::users("location"),
+        muted: crate::mic::muted() == Some(true),
+    }
+}
+
+/// For a notch that opens after the last change.
+#[tauri::command]
+pub async fn privacy_state() -> PrivacyUse {
+    tauri::async_runtime::spawn_blocking(privacy_now).await.unwrap_or_default()
+}
+
+fn watch_privacy(app: AppHandle) {
+    let mut last = PrivacyUse::default();
+    // A program that asks for the location every minute gets one card, not one a minute.
+    let mut told: std::collections::HashMap<(&str, String), Instant> = Default::default();
     loop {
         std::thread::sleep(Duration::from_secs(3));
+        // Also during a game: that is when a headset gets plugged back in.
+        crate::mic::reopen();
         // Asking Windows for the audio sessions is not free, and no notch shows over a full-screen game.
         if crate::state::CURRENT_FOREGROUND_FULLSCREEN.load(std::sync::atomic::Ordering::Relaxed) { continue; }
-        let now = crate::commands::mic_users();
-        if now == mic { continue; }
-        for name in now.iter().filter(|n| !mic.contains(n)) {
-            card(&app, "Gizlilik", "Mikrofon kullanılıyor".into(), name.clone(), None);
+        let now = privacy_now();
+        if now == last { continue; }
+        let kinds = [
+            ("Mikrofon kullanılıyor", &now.mic, &last.mic),
+            ("Kamera kullanılıyor", &now.camera, &last.camera),
+            ("Konum kullanılıyor", &now.location, &last.location),
+        ];
+        for (title, names, before) in kinds {
+            for name in names.iter().filter(|n| !before.contains(n)) {
+                if told.get(&(title, name.clone())).is_none_or(|at| at.elapsed() > Duration::from_secs(600)) {
+                    told.insert((title, name.clone()), Instant::now());
+                    card(&app, "Gizlilik", title.into(), name.clone(), None);
+                }
+            }
         }
-        mic = now;
-        let _ = app.emit("privacy-use", &mic);
+        last = now;
+        let _ = app.emit("privacy-use", &last);
     }
 }
 
@@ -231,7 +269,7 @@ mod tests {
 
 pub fn start(app: AppHandle) {
     let a = app.clone();
-    std::thread::spawn(move || watch_mic(a));
+    std::thread::spawn(move || watch_privacy(a));
     let a = app.clone();
     std::thread::spawn(move || watch_downloads(a));
     let a = app.clone();

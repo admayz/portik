@@ -5,7 +5,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { motion } from "framer-motion";
-import { MicVocal, type LucideProps, Sun, SunDim, Volume, Volume1, Volume2, VolumeX, BatteryCharging, BatteryMedium, Bell, House, CalendarDays, ClipboardList, Cpu, Inbox, LayoutGrid, Music, SlidersHorizontal, MessageCircle, Languages } from "lucide-react";
+import { MicVocal, type LucideProps, Sun, SunDim, Volume, Volume1, Volume2, VolumeX, BatteryCharging, BatteryMedium, Bell, House, CalendarDays, ClipboardList, Cpu, Inbox, LayoutGrid, Music, SlidersHorizontal, MessageCircle, Languages, Mic, MicOff } from "lucide-react";
 import { takeKeyboard } from "../keyboardHold";
 
 const TAB_ICONS: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
@@ -234,9 +234,18 @@ export function SummaryPanel({ hour12, weather, battery, events }: {
   );
 }
 
-export type Hud = { kind: "volume" | "brightness"; value: number; muted: boolean };
+export type Hud = { kind: "volume" | "brightness" | "mic"; value: number; muted: boolean };
 
 export function NotchHud({ hud }: { hud: Hud }) {
+  if (hud.kind === "mic") {
+    // value 0: there is no microphone to switch.
+    return (
+      <div className="hud">
+        {hud.muted || !hud.value ? <MicOff size={15} strokeWidth={2.2} color="#ff453a" /> : <Mic size={15} strokeWidth={2.2} />}
+        <span>{!hud.value ? "Mikrofon bulunamadı" : hud.muted ? "Mikrofon kapalı" : "Mikrofon açık"}</span>
+      </div>
+    );
+  }
   const v = hud.muted ? 0 : Math.round(hud.value);
   const Icon = hud.kind === "brightness" ? (v < 50 ? SunDim : Sun) : hud.muted || v === 0 ? VolumeX : v < 34 ? Volume : v < 67 ? Volume1 : Volume2;
   return (
