@@ -4,11 +4,11 @@
 
 # Portik
 
-**Windows için çentik ve dock. Pano geçmişi, hızlı arama, ekran görüntüsü ve kaydı, indirmeler, çeviri, "Sor", araç kutusu, widget'lar ve sistem asistanı tek uygulamada.**
+**Windows için ücretsiz ve açık kaynak çentik ve dock. Pano geçmişi, hızlı arama, ekran görüntüsü ve kaydı, indirmeler, çeviri, yapay zekaya sorma, dosya dönüştürücü, araç kutusu, widget'lar, sistem asistanı ve telefon paneli tek uygulamada.**
 
-**Türkçe** · [English](README.en.md) · [Web sitesi](https://admayz.github.io/portik/)
+**Türkçe** · [English](README.en.md) · [Web sitesi: kurmadan deneyin](https://admayz.github.io/portik/) · [İndir](https://github.com/admayz/portik/releases/latest)
 
-<img src="docs/screenshots/desktop.jpg" width="860" alt="Portik: açık çentik ve dock" />
+<img src="site/img/og-tr.jpg" width="860" alt="Portik: açık çentik, dock ve widget'lar" />
 
 </div>
 
@@ -18,10 +18,10 @@
 
 ## İçindekiler
 
-- [Kısayollar](#kısayollar) · [Çentik](#çentik) · [Çentik uyarıları](#çentik-uyarıları) · [Dock](#dock) · [Hızlı arama](#hızlı-arama) · [Pano geçmişi](#pano-geçmişi)
+- [Kısayollar](#kısayollar) · [Çentik](#çentik) · [Çentik uyarıları](#çentik-uyarıları) · [Telefon](#telefon) · [Dock](#dock) · [Hızlı arama](#hızlı-arama) · [Pano geçmişi](#pano-geçmişi)
 - [Ekran görüntüsü ve kaydı](#ekran-görüntüsü) · [Dosya paylaşma](#dosya-paylaşma) · [İndirmeler](#indirmeler) · [Çeviri](#çeviri) · [Sor](#sor) · [Dönüştürücü](#dönüştürücü) · [Araç kutusu](#araç-kutusu)
 - [Takvim](#takvim-ve-zaman) · [Sistem asistanı](#sistem-asistanı) · [Widget'lar](#widgetlar) · [Şarkı tanıma](#şarkı-tanıma) · [Yapay zeka ajanları](#yapay-zeka-ajanları)
-- [Görünüm ve ayarlar](#görünüm-ve-ayarlar) · [Kurulum](#kurulum-kaynaktan) · [Gizlilik](#gizlilik) · [Sorun çıkarsa](#sorun-çıkarsa)
+- [Görünüm ve ayarlar](#görünüm-ve-ayarlar) · [Kurulum](#kurulum) · [Gizlilik](#gizlilik) · [Sorun çıkarsa](#sorun-çıkarsa)
 
 ## Kısayollar
 
@@ -50,43 +50,33 @@ Kısayollar **Ayarlar › Kısayollar** bölümünden değiştirilir. Çentiği 
 
 Ekranın üstünde küçük bir siyah hap: saat ve çalan şarkı. Fareyi üstüne getirince açılır. Alttaki noktalardan (üzerine gelince simge olurlar) ya da fare tekerleğiyle sayfalar arasında gezilir.
 
-<img src="docs/screenshots/notch-closed.png" width="380" alt="Kapalı çentik" />
+<img src="docs/screenshots/notch-closed-tr.webp" width="230" alt="Kapalı çentik" />
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="docs/screenshots/notch-command.png" alt="Kontrol merkezi" /><br /><sub><b>Kontrol merkezi:</b> Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu, odak, pil tasarrufu, ses, parlaklık</sub></td>
-<td align="center" width="50%"><img src="docs/screenshots/notch-music.png" alt="Müzik" /><br /><sub><b>Müzik:</b> oynat, geç, ses; yanında şarkı sözleri ve istersen sözlerin satır satır çevirisi</sub></td>
+<td align="center" width="50%"><img src="site/img/notch-control-tr.webp" alt="Denetim Merkezi" /><br /><sub><b>Denetim Merkezi:</b> bağlantılar, modlar, ses, parlaklık</sub></td>
+<td align="center" width="50%"><img src="site/img/notch-calendar-tr.webp" alt="Takvim" /><br /><sub><b>Takvim:</b> etkinlikler, zamanlayıcı, kronometre</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/screenshots/notch-system.png" alt="Sistem" /><br /><sub><b>Sistem:</b> CPU, GPU, RAM, ağ</sub></td>
-<td align="center"><img src="docs/screenshots/notch-calendar.png" alt="Takvim ve zamanlayıcı" /><br /><sub><b>Takvim, zamanlayıcı, kronometre</b> (isteğe bağlı Pomodoro)</sub></td>
+<td align="center"><img src="site/img/notch-summary-tr.webp" alt="Özet" /><br /><sub><b>Özet:</b> hava, pil, sıradaki etkinlik, hızlı not</sub></td>
+<td align="center"><img src="docs/screenshots/notch-apps-tr.webp" alt="Uygulamalar" /><br /><sub><b>Uygulamalar:</b> dock'a sabitlenenler</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/screenshots/notch-apps.png" alt="Uygulamalar" /><br /><sub><b>Uygulamalar</b></sub></td>
-<td align="center"><img src="docs/screenshots/notch-ask.png" alt="Sor" /><br /><sub><b>Sor</b></sub></td>
-</tr>
-<tr>
-<td align="center"><img src="docs/screenshots/notch-translate.png" alt="Çeviri" /><br /><sub><b>Yazarak çeviri</b></sub></td>
-<td>
-
-Diğer sayfalar: **Özet**, **Raf** ve **Bildirimler**; hepsi aşağıda.
-
-</td>
+<td align="center"><img src="site/img/notch-music-tr.webp" alt="Müzik" /><br /><sub><b>Müzik:</b> denetimler, sözler ve satır satır çevirisi</sub></td>
+<td align="center"><img src="site/img/notch-system-tr.webp" alt="Sistem" /><br /><sub><b>Sistem:</b> CPU, GPU, RAM, ağ</sub></td>
 </tr>
 </table>
 
+On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildirimler, Uygulamalar, Pano, [Sor](#sor) ve [Çeviri](#çeviri).
+
 - **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, gece ışığı, pil tasarrufu, telefon, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları: pilleri görünür, tıklayınca kulaklık ya da hoparlör bağlanır, **Bağlantıyı kes** ayırır. Fare ve klavye gibi cihazlar kendiliğinden bağlanır; her cihaz pilini bildirmez. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
-- **Telefona aktar:** Denetim Merkezi'ndeki telefon düğmesi bir QR kod açar. Telefonun kamerasıyla okutun, iki ekrandaki sayı aynıysa bilgisayardan izin verin; iki yöne de dosya ve yazı gider. Telefonda uygulama gerekmez, ikisi aynı ağda olmalı. Gelen dosyalar İndirilenler'e, yazılar panoya gider. İnternete bir şey yüklenmez, aktarım şifrelidir. Sertifikayı bilgisayarınız ürettiği için telefon ilk açılışta bir kez uyarır.
-- **Telefon kumandası:** aynı sayfada yana kaydırınca saat ve müzik, bilgisayarın yükü (CPU, GPU, RAM), dock'a sabitlenen uygulamalar ve sunum düğmeleri çıkar; şarkı, ses ve parlaklık oradan yönetilir. Slayt düğmeleri öndeki pencereye Page Up, Page Down ve Esc gönderir.
-- **Masa panelinin sayfaları:** bilgisayarın son yarım saati, ağ hızı, ping, diskler ve en çok kaynak kullananlar; her uygulamanın sesi, ses çıkışı ve mikrofon; gece ışığı, rahatsız etme, masaüstleri, pencere düzenleri ve güç; ajanda, yapılacaklar, zamanlayıcı, kronometre ve hava; yapay zekâ oturumlarına telefondan izin verme ve Claude limitleri; bildirimler; dokunmatik yüzey ve klavye (bilgisayarda **Fare ve klavye** açılınca). Hangi sayfaların görüneceği telefondan seçilir, gece için karartılmış bir saat vardır. **Ayarlar › Telefon paneli**'nden bir kez bağlanınca Discord (ses kanalı, konuşanlar, mikrofon, kanala girip çıkma) ve Slack (okunmamış mesajlar) sayfaları eklenir.
-- **Masa paneli:** telefon bağlıyken **Masa paneli yap** deyince o telefon hatırlanır ve bilgisayar her açıldığında kendiliğinden bağlanır. Saat, hava, sıradaki etkinlik ve müzik hep görünür; yanında başka bir telefon da bağlanabilir, o telefon takvimi görmez. Bilgisayarın ağdaki adresi değişirse kodu yeniden okutmak gerekir.
 - **Sağ tık menüsü:** çentiğe sağ tıklayınca ayarlar, takvim, çentik modu, yeniden başlatma ve çıkış.
 - **Özet:** saat, hava durumu, pil, 48 saat içindeki sıradaki etkinlik ve hemen yazılabilen bir **hızlı not**.
 - **Sistem:** CPU, ekran kartı, RAM ve ağ, küçük grafikleriyle. NVIDIA kartlarda sıcaklık ve ekran belleği de görünür.
 - **Müzik:** oynat, geç, sar; birden çok kaynaktan birini seç; oynatıcının penceresini aç. Kapağa tıklayınca büyük ve küçük düzen arasında geçer. Müzik başlayınca sayfa kendiliğinden öne gelir, durunca eskisine döner. Şarkı sözleri çalan satırla akar; altında Türkçe çevirisi gösterilebilir.
 - **Takvim, zamanlayıcı, kronometre:** ay görünümü ve etkinlikler, hazır ya da elle yazılan süreler, Pomodoro, turlu kronometre. Süre işlerken çentiğin altında ilerleme çizgisi vardır.
 - **Raf:** en çok 10 dosya ya da yazı. Çentiğe sürükleyip bırakın, sonra istediğiniz programa sürükleyin. Çift tık dosyayı açar, yazıya tık kopyalar. Yeni ekran görüntüleri kendiliğinden eklenir. Yeniden başlatınca kalması ayardan açılır. **Dönüştür** raftaki resimleri PDF (hepsi tek dosyada), JPG, PNG, WebP ya da ICO yapar, istenirse küçültür; sonuç resmin yanına kaydedilip rafa eklenir, asıl resim değişmez. Başka tür dosyalar varsa hepsi [Dönüştürücü](#dönüştürücü)'de açılır.
-- **Bildirimler ve Uygulamalar:** son 20 bildirim ve dock'a sabitlenen uygulamalar.
+- **Bildirimler, Uygulamalar ve Pano:** son 20 bildirim, dock'a sabitlenen uygulamalar ve son kopyaladıklarınız. Pano sayfasında bir kayda tıklamak onu yeniden kopyalar; yanındaki düğmeler çevirir ya da Sor'a ekler.
 - **Kapalı çentikte:** saat, çalan şarkı ve seçtiğiniz göstergeler (hava, hava kalitesi, pil, Bluetooth pili, CPU, RAM, disk, ağ, ping, klavye dili); istenirse tarih ve ikinci bir saat dilimi. Hızlı aramada kurulan zamanlayıcı ikinci satırda geri sayar.
 - **Ayarlanabilenler:** sayfaların sırası ve hangilerinin görüneceği, Denetim Merkezi'nin düzeni, üstüne gelince mi tıklayınca mı açılacağı, sola ya da sağa kaydırma, kenar gecikmesi, tekerleğin yönü, hangi monitörlerde duracağı.
 - **Mod:** *Sabit* hep görünür, *Akıllı* üstüne pencere gelince gizlenir, *Göz Atma* yalnız imleç ekran kenarına gelince çıkar. Dock'ta da aynıdır.
@@ -110,18 +100,50 @@ Diğer sayfalar: **Özet**, **Raf** ve **Bildirimler**; hepsi aşağıda.
 
 **Odak modu** (dock'un araçlar paneli ya da çentikteki Rahatsız Etmeyin) açıkken kart çıkmaz; bildirimler yalnız listede birikir.
 
+## Telefon
+
+Telefonunuz masada duran bir panel, kumanda ve dosya aktarma aracı olur. Telefonda uygulama gerekmez; sayfa tarayıcıda açılır, ikisinin aynı ağda olması yeter.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/img/phone-dark-tr.webp" /><img src="site/img/phone-tr.webp" width="620" alt="Telefondaki masa paneli: saat, hava, sıradaki etkinlik ve çalan şarkı" /></picture>
+
+- **Telefona aktar:** Denetim Merkezi'ndeki telefon düğmesi bir QR kod açar. Telefonun kamerasıyla okutun, iki ekrandaki sayı aynıysa bilgisayardan izin verin; iki yöne de dosya ve yazı gider. Gelen dosyalar İndirilenler'e, yazılar panoya gider. İnternete bir şey yüklenmez, aktarım şifrelidir. Sertifikayı bilgisayarınız ürettiği için telefon ilk açılışta bir kez uyarır.
+- **Telefon kumandası:** aynı sayfada yana kaydırınca saat ve müzik, bilgisayarın yükü (CPU, GPU, RAM), dock'a sabitlenen uygulamalar ve sunum düğmeleri çıkar; şarkı, ses ve parlaklık oradan yönetilir. Slayt düğmeleri öndeki pencereye Page Up, Page Down ve Esc gönderir.
+- **Masa paneli:** telefon bağlıyken **Masa paneli yap** deyince o telefon hatırlanır ve bilgisayar her açıldığında kendiliğinden bağlanır. Saat, hava, sıradaki etkinlik ve müzik hep görünür; yanında başka bir telefon da bağlanabilir, o telefon takvimi görmez. Bilgisayarın ağdaki adresi değişirse kodu yeniden okutmak gerekir.
+
+**Panelin sayfaları**
+
+| Sayfa | İçinde |
+| --- | --- |
+| Bilgisayar | Son yarım saat, ağ hızı, ping, diskler, en çok kaynak kullananlar |
+| Ses | Her uygulamanın sesi, ses çıkışı, mikrofon |
+| Kontroller | Gece ışığı, rahatsız etme, masaüstleri, pencere düzenleri, güç |
+| Gün | Ajanda, yapılacaklar, zamanlayıcı, kronometre, hava |
+| Yapay zeka | Oturumların izin sorularını yanıtlama, Claude limitleri |
+| Bildirimler | Bilgisayara gelen bildirimler |
+| Dokunmatik yüzey | Fare ve klavye; bilgisayarda **Fare ve klavye** açılınca çalışır |
+| Discord | Ses kanalı, konuşanlar, mikrofon, kanala girip çıkma |
+| Slack | Okunmamış mesajlar |
+
+Hangi sayfaların görüneceği telefondan seçilir; gece için karartılmış bir saat vardır. Discord ve Slack, **Ayarlar › Telefon paneli**'nden bir kez bağlanınca eklenir.
+
 ## Dock
 
 Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava durumu, sanal masaüstleri, Başlat ve uygulamalar, sistem simgeleri, saat ve bildirimler.
 
-<img src="docs/screenshots/dock.png" width="860" alt="Dock" />
+<img src="site/img/dock-tr.webp" width="860" alt="Dock" />
 
-<img src="docs/screenshots/dock-menu.png" width="330" alt="Dock sağ tık menüsü" />
+<table>
+<tr>
+<td align="center" valign="top"><img src="docs/screenshots/dock-tools-tr.webp" width="230" alt="Araçlar paneli" /><br /><sub><b>Araçlar paneli</b></sub></td>
+<td align="center" valign="top"><img src="docs/screenshots/dock-menu-tr.webp" width="180" alt="Sağ tık menüsü" /><br /><sub><b>Sağ tık menüsü</b></sub></td>
+<td align="center" valign="top"><img src="docs/screenshots/dock-hidden-tr.webp" width="250" alt="Gizli simgeler" /><br /><sub><b>Gizli simgeler</b></sub></td>
+</tr>
+</table>
 
 **Uygulamalar**
 
 - **Tık:** açar ya da öne getirir; birden çok pencere varsa her tıkta sıradakine geçer. **Orta tık:** açık uygulamanın pencerelerini kapatır (kaydetme sorusu yine çıkar).
-- **Önizleme:** üstünde bekleyince pencerelerin görüntüsü; oradan kapatma ve müzik denetimi. Çalan uygulamanın simgesinin çevresindeki halka şarkıyla dolar.
+- **Önizleme:** üstünde bekleyince pencerelerin görüntüsü ve kendi başlığı (açık proje, belge ya da sayfa); oradan kapatma ve müzik denetimi. Çalan uygulamanın simgesinin çevresindeki halka şarkıyla dolar.
 - **Sağ tık:** uygulamanın kendi listesi (son dosya ve projeler, görevler); sabitle, kaldır, yeniden adlandır, simgeyi değiştir, dock'tan gizle. Sıralamak için sürükleyin. İstenirse Windows görev çubuğunun sabitlenenleri izlenir.
 - **Klasörler:** uygulamaya sağ tıklayıp yeni ya da var olan bir klasöre taşıyın. Klasör tıkla açılır, adı değişir; sağ tık uygulamayı çıkarır.
 - **Rozet:** yeni mesajı olan uygulamada nokta ya da okunmamış sayısı.
@@ -131,13 +153,13 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 
 - **Hava:** saatlik ve günlük tahmin, yağmur uyarısı, hava kalitesi (Avrupa indeksi: 20'ye kadar iyi, 100'ün üstü aşırı kötü). **Sanal masaüstleri:** düğmeyle geçiş, `+` ile yenisi.
 - **Güç düğmesi:** kilitle, uyku, kapat, yeniden başlat; son ikisi ikinci tıkı bekler.
-- **Durum paneli:** ağ, her monitör için parlaklık, uygulama başına ses, çıkış cihazı seçimi, pil.
+- **Durum paneli:** ağ (VPN bağlıyken yanında bir kalkan görünür), her monitör için parlaklık, uygulama başına ses, çıkış cihazı seçimi, pil.
 - **Bildirimler:** son 30 bildirim ve görülmeyenlerin sayısı. Portik kapanınca silinir.
 - **Araçlar paneli:** odak modu, **uyanık tut** (bilgisayar uykuya geçmez), widget'lar, şarkı tanı, sistem asistanı, pano geçmişi, ekran görüntüsü, renk seçici, ekrandan çeviri, araç kutusu, dönüştürücü, indirilenler, çöp kutusu (sağ tık boşaltır).
 
 **Ayarlardan eklenen düğmeler ve görünüm**
 
-- Arama (Windows Arama, PowerToys, Raycast ya da başka bir başlatıcı), takvim, gizli sistem simgeleri, görev görünümü, Geri Dönüşüm Kutusu, sürücüler, masaüstünü göster çubuğu. Başlat'a sağ tık `Win` + `X` menüsünü açar, simgesi değiştirilebilir.
+- Arama (Windows Arama, PowerToys, Raycast ya da başka bir başlatıcı), takvim, gizli simgeler (tepsideki programlar Portik'in kendi listesinde açılır, sol ve sağ tık simgede çalışır), görev görünümü, Geri Dönüşüm Kutusu, sürücüler, masaüstünü göster çubuğu. Başlat'a sağ tık `Win` + `X` menüsünü açar, simgesi değiştirilebilir.
 - Yalnız simge, dock'un alt kenara uzaklığı, pencere büyütülünce tam genişlik, üç çalışma göstergesi, gizlenme ve önizleme gecikmesi, dock için yer ayırma.
 - Sabit, Akıllı ya da Göz Atma modu; her monitörde ayrı dock ve istenirse yalnız o ekranın açık uygulamaları ve kendi sabitlenenleri; Chrome, Edge ve Brave profillerine ayrı simge.
 
@@ -145,7 +167,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 
 `Alt` + `Boşluk` (başka bir programdaysa `Shift` + `Alt` + `Boşluk`). Ok tuşlarıyla seçin, `Enter` ile çalıştırın. Tek kutudan:
 
-<img src="docs/screenshots/search.png" width="560" alt="Hızlı arama" />
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/img/search-dark-tr.webp" /><img src="site/img/search-tr.webp" width="560" alt="Hızlı arama" /></picture>
 
 - **Uygulama:** adın bir parçası ya da baş harfleri yeter, çok kullandıklarınız önce gelir. Portik'in araçları ve araç kutusundan Metin karşılaştır, Portlar, Dosya kilidi, Pencere düzeni de adıyla açılır.
 - **Hesap:** `12*(3+1)`, `200*18%`, `2^10`. `Enter` sonucu kopyalar.
@@ -161,7 +183,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 
 ## Pano geçmişi
 
-<img src="docs/screenshots/clipboard.png" width="380" alt="Pano geçmişi" />
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/img/clipboard-dark-tr.webp" /><img src="site/img/clipboard-tr.webp" width="380" alt="Pano geçmişi" /></picture>
 
 - **Yapıştırma:** `Enter`; biçimsiz yapıştırmak için `Shift` + `Enter`; ilk dokuz kayıt için `Ctrl` + `1` … `9`.
 - **Çoklu seçim:** `Ctrl` + `Boşluk` ya da `Ctrl` + tık; seçtiğiniz sırayla yapıştırılır.
@@ -173,13 +195,15 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 
 ## Ekran görüntüsü
 
+<img src="site/img/shot-tr.webp" width="700" alt="Ekran görüntüsünü işaretleme" />
+
 Alanı sürükleyin, kenarlarından boyutlandırın, işaretleyin, kopyalayın ya da kaydedin. Seçmeden `Enter` bütün ekranı alır.
 
 - Kalem, çizgi, ok, kutu, vurgulayıcı, yazı, numaralı adım, bulanıklaştırma; 6 renk, 3 kalınlık.
 - **Numara:** ekranın tamamını seçip numaralandırmaya başlar. Adımın şekli (daire, kare, baklava, iğne), rengi, boyutu ayarlanır. Araç çubuğu taşınabilir.
 - **Yazıyı kopyala** (OCR) ve **QR kodu oku**. **Sor'da bu resmi sor:** seçilen alan çentikteki Sor'a eklenir.
 - **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur; `Ctrl` + `C` kopyalar, çift tıkla ya da `Esc` ile kapanır.
-- **Bağlantı al:** görüntüyü kendi alan adınıza yükler (1 gün, 7 gün ya da silene kadar). Silmek için bağlantıyı hızlı aramaya yapıştırın.
+- **Bağlantı al:** görüntüyü kendi Cloudflare sunucunuza yükler, alan adı gerekmez (1 gün, 7 gün ya da silene kadar). Silmek için bağlantıyı hızlı aramaya yapıştırın.
 - `Enter` ya da çift tık kopyalar, `Ctrl` + `S` `Resimler\Screenshots` içine kaydeder, `Ctrl` + `Z` geri alır, `Esc` kapatır.
 
 ### Ekran kaydı
@@ -200,7 +224,7 @@ Paylaşılanlar **Sistem asistanı › Paylaşımlar**'dadır: kalan süre, kopy
 
 `Alt` + `Shift` + `I`: bağlantı ya da magnet yapıştırın, `.torrent` ekleyin.
 
-<img src="docs/screenshots/downloads.png" width="700" alt="İndirmeler" />
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/img/downloads-dark-tr.webp" /><img src="site/img/downloads-tr.webp" width="700" alt="İndirmeler" /></picture>
 
 Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) pencere açmadan çalışır (`mdm` klasörü, Portik'le birlikte kurulur); yalnız bu bilgisayardan erişilir, iş bitince kapanır. Tarayıcı eklentisi açıkken arka planda kalır. Video aracı (yt-dlp) ilk videoda kendiliğinden iner.
 
@@ -229,9 +253,11 @@ Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anef
 
 Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'daki yapay zeka, DeepL, başka bir sağlayıcı ya da kendi Cloudflare sunucunuz. Sunucu yalnız Türkçe ve İngilizce çevirir; diğer dilleri, cevap vermezse yazarak çeviriyi ve şarkı sözlerini de Sor'daki yapay zeka çevirir.
 
-<img src="docs/screenshots/translate.png" width="420" alt="Çeviri penceresi" />
+<img src="site/img/notch-translate-tr.webp" width="480" alt="Yazarak çeviri" />
 
 ## Sor
+
+<img src="docs/screenshots/notch-ask-tr.webp" width="400" alt="Sor" />
 
 `Alt` + `Shift` + `A`: çentikte bir şey sorun. Önceden seçtiğiniz yazı soruya eklenir; kutunun yanındaki pano düğmesi son kopyalananı ekler. Ardından sorulanlar konuşmayı sürdürür. Konuşma çentik kapansa da durur, Portik kapanınca silinir. Cevaba çift tık kopyalar, çöp kutusu konuşmayı temizler.
 
@@ -247,6 +273,8 @@ Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'
 - OpenCode seçiliyse ve [Argus](https://github.com/Ray-lea/Argus) kuruluysa (ve Argus'ta AI erişimi açıksa) "bilgisayarım neden yavaş" gibi soruları canlı süreç ve geçmiş verisine bakarak yanıtlar.
 
 ## Dönüştürücü
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/converter-dark-tr.webp" /><img src="docs/screenshots/converter-tr.webp" width="620" alt="Dönüştürücü" /></picture>
 
 **Dock › Araçlar › Dönüştürücü**, **Ayarlar › Araçlar** ya da hızlı aramada "dönüştür". Dosyaları bırakın, biçimi seçin; sonuç asıl dosyanın yanına kaydedilir, asıl dosya değişmez. Hiçbir şey internete yüklenmez.
 
@@ -273,26 +301,18 @@ Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/toolbox.png" alt="Zaman damgası" /></td>
-<td width="50%"><img src="docs/screenshots/tool-diff.png" alt="Karşılaştır" /></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="site/img/toolbox-dark-tr.webp" /><img src="site/img/toolbox-tr.webp" alt="JSON düzenle" /></picture></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tool-diff-dark-tr.webp" /><img src="docs/screenshots/tool-diff-tr.webp" alt="Karşılaştır" /></picture></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/tool-regex.png" alt="Regex" /></td>
-<td><img src="docs/screenshots/tool-color.png" alt="Renk" /></td>
-</tr>
-<tr>
-<td><img src="docs/screenshots/tool-password.png" alt="Şifre" /></td>
-<td><img src="docs/screenshots/tool-ports.png" alt="Portlar" /></td>
-</tr>
-<tr>
-<td><img src="docs/screenshots/tool-layout.png" alt="Pencere düzeni" /></td>
-<td></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tool-regex-dark-tr.webp" /><img src="docs/screenshots/tool-regex-tr.webp" alt="Regex" /></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tool-ports-dark-tr.webp" /><img src="docs/screenshots/tool-ports-tr.webp" alt="Portlar" /></picture></td>
 </tr>
 </table>
 
 ## Takvim ve zaman
 
-<img src="docs/screenshots/calendar.png" width="700" alt="Takvim" />
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/img/calendar-dark-tr.webp" /><img src="site/img/calendar-tr.webp" width="700" alt="Takvim" /></picture>
 
 Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya da tepsi menüsünden açılır.
 
@@ -306,8 +326,8 @@ Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya d
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/assistant.png" alt="Uygulama kullanımı" /></td>
-<td width="50%"><img src="docs/screenshots/graphs.png" alt="Grafikler" /></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="site/img/assistant-dark-tr.webp" /><img src="site/img/assistant-tr.webp" alt="Uygulama kullanımı" /></picture></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/graphs-dark-tr.webp" /><img src="docs/screenshots/graphs-tr.webp" alt="Grafikler" /></picture></td>
 </tr>
 </table>
 
@@ -327,12 +347,12 @@ Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya d
 Masaüstünde duran 16 küçük pencere. **Dock › Araçlar › Widget'lar**'dan eklenir, sürükleyip taşınır, köşeden boyutlandırılır; hava, sistem ve müzik büyüdükçe daha çok şey gösterir. 3 ayrı sayfa ve 5 görünüm vardır: Şeffaf, Buğulu, Mat cam, Sıvı cam, Düz.
 
 <p>
-<img src="docs/screenshots/widget-weather.png" width="270" alt="Hava durumu" />
-<img src="docs/screenshots/widget-system.png" width="270" alt="Sistem" />
-<img src="docs/screenshots/widget-music.png" width="270" alt="Müzik" />
-<img src="docs/screenshots/widget-calendar.png" width="270" alt="Takvim" />
-<img src="docs/screenshots/widget-todo.png" width="270" alt="Yapılacaklar" />
-<img src="docs/screenshots/widget-timer.png" width="270" alt="Zamanlayıcı" />
+<img src="site/img/widget-weather-tr.webp" width="270" alt="Hava durumu" />
+<img src="site/img/widget-system-tr.webp" width="270" alt="Sistem" />
+<img src="site/img/widget-music-tr.webp" width="270" alt="Müzik" />
+<img src="docs/screenshots/widget-calendar-tr.webp" width="270" alt="Takvim" />
+<img src="docs/screenshots/widget-usage-tr.webp" width="270" alt="Yapay zeka kullanımı" />
+<img src="site/img/widget-todo-tr.webp" width="200" alt="Yapılacaklar" />
 </p>
 
 - **Zaman ve hava:** Saat, Hava durumu, Takvim
@@ -342,6 +362,8 @@ Masaüstünde duran 16 küçük pencere. **Dock › Araçlar › Widget'lar**'da
 - **Yapay zeka ve piyasa:** Yapay zeka ajanı, Yapay zeka kullanımı, Piyasa (Bitcoin, Ethereum, dolar, euro)
 
 **Yapay zeka kullanımı:** widget, Claude Code'u ve anahtarını eklediğiniz her sağlayıcıyı alt alta gösterir; liste kaydırılır. Tıklayınca açılan pencere limitleri, bakiyeyi ve son 24 saat, 7, 30 ya da 90 günün token'larını sağlayıcıya, modele ve güne göre gösterir. OpenRouter, DeepSeek, Kimi, DeepL ve Groq kalan kullanımı bildirir; diğerlerinde yalnız Portik'ten geçen token'lar sayılır.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/usage-dark-tr.webp" /><img src="docs/screenshots/usage-tr.webp" width="700" alt="Yapay zeka kullanımı penceresi" /></picture>
 
 ### Şarkı tanıma
 
@@ -355,7 +377,7 @@ Açmak için **Ayarlar › Çentik › Yapay zeka ajanları**. Portik kancaları
 
 ## Görünüm ve ayarlar
 
-<img src="docs/screenshots/settings.png" width="700" alt="Ayarlar" />
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark-tr.webp" /><img src="docs/screenshots/settings-tr.webp" width="700" alt="Ayarlar" /></picture>
 
 - Tüm pencerelerde, çentikte, dock'ta ve widget'larda aynı tasarım dili.
 - **Stil:** Düz, Buzlu Cam, Sıvı Cam, Material You; cam stillerde duvar kağıdı arkadan görünebilir.
@@ -370,11 +392,30 @@ Açmak için **Ayarlar › Çentik › Yapay zeka ajanları**. Portik kancaları
 - **Sıfırlama ve kaldırma:** Ayarlar › Hakkında.
 - **Yardım:** ayarlarda arama (`Ctrl` + `F`), **Rehber**, yeniden oynatılabilen tur, tanılama ve günlükler.
 
-<img src="docs/screenshots/guide.png" width="700" alt="Ayarlar › Rehber" />
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/guide-dark-tr.webp" /><img src="docs/screenshots/guide-tr.webp" width="700" alt="Ayarlar › Rehber" /></picture>
 
 Tüm ayar anahtarları: [SETTINGS.md](SETTINGS.md).
 
-## Kurulum (kaynaktan)
+## Kurulum
+
+1. [Releases](https://github.com/admayz/portik/releases/latest) sayfasından `Portik-Setup-<sürüm>.exe` dosyasını indirin ve açın.
+2. Windows "bilinmeyen yayıncı" uyarısı verirse **Ek bilgi**'ye, sonra **Yine de çalıştır**'a tıklayın. Portik'in ücretli bir imza sertifikası yoktur. Dosyayı doğrulamak için SHA-256 kodunu aynı sayfadaki `SHA256SUMS.txt` ile karşılaştırabilirsiniz.
+
+Kurmadan kullanmak için aynı sayfada `portable` adlı bir zip de vardır.
+
+**Gerekenler:** 64 bit Windows 11 ve WebView2 (Windows 11 ile gelir). En az 4 GB bellek önerilir. Windows 10'da ve 4 GB bellekli bir bilgisayarda henüz denenmedi.
+
+### Güncellemeler
+
+Yeni sürümler [Releases](https://github.com/admayz/portik/releases) sayfasında çıkar. Ayarlar > Hakkında'da **Otomatik Güncelleme** açıksa Portik açılırken yeni sürümü indirip kendisi kurar. Bozuk bir sürüm herkese yayılmasın diye yalnız en az 24 saat önce çıkmış sürümler kendiliğinden kurulur; aynı sayfadaki düğmeyle beklemeden güncellenir. Otomatik Güncelleme başta kapalıdır. Kurulmadan çalışan (taşınabilir ya da elle derlenen) kopyada güncelleme yalnız Releases sayfasını açar.
+
+Portik açık kaldıkça günde bir yeni sürüm arar ve yalnız haber verir; çalışırken kendiliğinden kurmaz.
+
+Güncellemeden sonraki ilk açılışta Portik, o sürümde eklenenleri ve düzeltilen hataları gösterir; hepsi Ayarlar > Hakkında > **Yenilikler**'de durur.
+
+Yeni sürüm çıkarmak için: [docs/releasing.md](docs/releasing.md).
+
+### Kaynaktan derleme
 
 [Rust](https://rustup.rs/) ve [Bun](https://bun.sh/) gerekir.
 
@@ -387,16 +428,6 @@ bun run tauri build --no-bundle
 ```
 
 Çıkan dosya: `src-tauri\target\release\portik.exe`.
-
-### Güncellemeler
-
-Yeni sürümler [Releases](https://github.com/admayz/portik/releases) sayfasında çıkar; ilk kurulum için `Portik-Setup-<sürüm>.exe` indirilir. Ayarlar > Hakkında'da **Otomatik Güncelleme** açıksa Portik açılırken yeni sürümü indirip kendisi kurar. Bozuk bir sürüm herkese yayılmasın diye yalnız en az 24 saat önce çıkmış sürümler kendiliğinden kurulur; aynı sayfadaki düğmeyle beklemeden güncellenir. Otomatik Güncelleme başta kapalıdır. Kurulmadan çalışan (taşınabilir ya da elle derlenen) kopyada güncelleme yalnız Releases sayfasını açar.
-
-Portik açık kaldıkça günde bir yeni sürüm arar ve yalnız haber verir; çalışırken kendiliğinden kurmaz.
-
-Güncellemeden sonraki ilk açılışta Portik, o sürümde eklenenleri ve düzeltilen hataları gösterir; hepsi Ayarlar > Hakkında > **Yenilikler**'de durur.
-
-Yeni sürüm çıkarmak için: [docs/releasing.md](docs/releasing.md).
 
 ### Testler
 
@@ -440,6 +471,8 @@ Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda duru
 - **Takvim eşitleme:** eklediğiniz takvim sunucularına.
 - **Bağlantı denetimi:** internet uyarısı ve ping göstergesi 1.1.1.1, 8.8.8.8 ve www.msftconnecttest.com adreslerine kısa bağlantı kurar; içinde bilgi yoktur.
 - **Yayın uyarısı:** yalnız kanal yazdıysanız Kick ve Twitch'e sorulur.
+- **Yapay zeka kullanımı:** OpenRouter, DeepSeek, Kimi ve DeepL'e bakiyeniz ya da sınırınız kendi anahtarınızla sorulur.
+- **Telefon paneli:** telefonla bilgisayar ev ağınızda doğrudan konuşur. Slack sayfasını bağlarsanız okunmamış mesajlar Slack'ten okunur, Discord ise bilgisayardaki Discord uygulamasından okunur; bağlanırken ve oturum yenilenirken discord.com'a gidilir.
 - **Güncelleme denetimi:** GitHub'daki sürümlere bakılır.
 
 ## Sorun çıkarsa

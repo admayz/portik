@@ -13,6 +13,7 @@
  *   small  1 on a phone: the song's lyrics take one line
  *   mode   what the screenshot tool is opened for
  *   quiet  1 for a window nobody asked for yet: it leaves the keyboard to the page
+ *   version  the version Portik says it is, where no script tag names it
  *   trap   1 on the page's own screen: turning the wheel there never scrolls the page
  *
  * Every button does something. What only Windows can do (its settings, turning off, opening a file) shows a card that
@@ -20,7 +21,7 @@
  * for Portik's own events. A window that opens later asks for all of it first (`hello`).
  */
 (() => {
-  const opt = { ...Object.fromEntries(new URLSearchParams(location.search)), ...window.__shot }, version = document.currentScript?.dataset.version ?? "1.0.1";
+  const opt = { ...Object.fromEntries(new URLSearchParams(location.search)), ...window.__shot }, version = opt.version ?? document.currentScript?.dataset.version ?? "1.0.1";
   // Windows' own light or dark is the page's here: Portik's windows follow it (since 1.0.5).
   let dark = opt.dark === "1";
   const scheme = Object.assign(new EventTarget(), { media: "(prefers-color-scheme: dark)" }), ofWindow = window.matchMedia.bind(window);
