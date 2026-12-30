@@ -93,8 +93,14 @@ jobs:
         with:
           workspaces: src-tauri
 
+      - name: Get the engine, whose ffmpeg the converter's test uses
+        shell: pwsh
+        run: ./scripts/get-engine.ps1
+
       - name: Rust tests
         working-directory: src-tauri
+        env:
+          PORTIK_ENGINE: "1"
         run: cargo test --locked --no-fail-fast
 
   build:
