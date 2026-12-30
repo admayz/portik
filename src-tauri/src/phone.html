@@ -201,7 +201,7 @@
   [dir=rtl] .tile.hold::before { transform-origin: right; }
   .tile.hold.down::before { transform: scaleX(1); transition: transform 1.2s linear; }
   .tile.hold > * { position: relative; }
-  .line-in { display: flex !important; gap: 10px; }
+  .line-in:not([hidden]) { display: flex !important; gap: 10px; }
   .line-in input { flex: 1; height: 52px; padding: 0 18px; border: 1.5px solid var(--line); border-radius: 26px; background: var(--bg); color: inherit; font: inherit; }
   .line-in button { flex: none; padding: 0 8px; font-weight: 600; }
   .check { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 44px; text-align: start; }
