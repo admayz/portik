@@ -86,10 +86,10 @@ pub fn part(id: &str) -> Option<Value> {
     if let Ok(mut asked) = chat.asked.lock() {
         *asked = Some(Instant::now());
     }
+    let turn = chat.turn.load(Ordering::SeqCst);
     if !chat.working.swap(true, Ordering::SeqCst) {
         let is_discord = id == "discord";
         tauri::async_runtime::spawn(async move {
-            let turn = chat.turn.load(Ordering::SeqCst);
             if is_discord { talk(chat, turn).await } else { read(chat, turn).await }
             chat.working.store(false, Ordering::SeqCst);
         });
@@ -333,9 +333,10 @@ async fn allow(client: &str, secret: &str) -> Result<Value, String> {
 #[tauri::command]
 pub fn chat_forget(id: String) -> Result<(), String> {
     chat(&id).ok_or("Bilinmeyen hizmet")?;
-    changed(&id, false);
     match entry(&id)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(e.to_string()),
+        Ok(()) | Err(keyring::Error::NoEntry) => {}
+        Err(e) => return Err(e.to_string()),
     }
+    changed(&id, false);
+    Ok(())
 }
