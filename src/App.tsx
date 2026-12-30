@@ -42,7 +42,7 @@ import { AgentLeft, AgentDot, AgentLive, AgentPanel, type AgentActivity } from "
 import { TimerLive, type Timer } from "./components/TimerLive";
 import { SystemPanel } from "./components/SystemPanel";
 import { AskPanel, askRoom, giveAsk, type AskRoom, type AskTab, type Fill } from "./components/AskPanel";
-import { NotificationsPanel, AppsPanel, ClipboardPanel, PanelTabs, SummaryPanel, NotchHud, useLyrics, openToast, type Hud, type ToastItem } from "./components/ExtraPanels";
+import { NotificationsPanel, AppsPanel, ClipboardPanel, PanelTabs, SummaryPanel, NotchHud, useLyrics, openToast, codeOf, CopyCode, type Hud, type ToastItem } from "./components/ExtraPanels";
 import { PrivacyMarks, type PrivacyUse } from "./components/PrivacyMarks";
 import type { WidgetConfig } from "./components/StatusWidgetConfig";
 import {
@@ -583,7 +583,8 @@ function App() {
       }
       const listening = song && event.payload.title === LISTENING;
       const key = event.payload.app === "Klavye"; // a blink, not a notification
-      const stay = listening || reminder ? 30_000 : song ? 10_000 : key ? 1500 : event.payload.app === "Ekran çevirisi" ? 12_000 : 6000;
+      // A code takes a moment longer to read and copy.
+      const stay = listening || reminder ? 30_000 : codeOf(event.payload) ? 12_000 : song ? 10_000 : key ? 1500 : event.payload.app === "Ekran çevirisi" ? 12_000 : 6000;
       if (key) toastHeld.current = false; // over a held notification it still goes away by itself
       // Alerts that arrive together reach here before React draws, so the card on screen is kept in a ref.
       const shown = toastNow.current;
@@ -2492,7 +2493,7 @@ function App() {
     if (!isExpanded || isHidden) {
       return isImpacted ? 28.9 : 44.2;
     }
-    if (toastOpen) return (toast?.body ? (toast.app === "Ekran çevirisi" ? 190 : 128) : 104) + (toast?.path || toast?.join ? 32 : 0);
+    if (toastOpen) return (toast?.body ? (toast.app === "Ekran çevirisi" ? 190 : 128) : 104) + (toast && (toast.path || toast.join || codeOf(toast)) ? 32 : 0);
     if (agentLive || timerLive) return 62;
     if (portikMode === 'agent') {
       const ask = agentActivity?.ask;
@@ -3437,6 +3438,7 @@ function App() {
                       <span className="toast-app">{toast.app}</span>
                       {toast.title && <b className="toast-title">{toast.title}</b>}
                       {toast.body && <span className={`toast-body${toast.app === "Ekran çevirisi" ? " long" : ""}`}>{toast.body}</span>}
+                      {codeOf(toast) && <CopyCode key={codeOf(toast)} code={codeOf(toast)!} onDone={() => { toastHeld.current = false; closeToastIn(1200, true); }} />}
                       {toast.join && toast.url && (
                         <div className="toast-actions">
                           <button onClick={(e) => { e.stopPropagation(); openToast(toast); setToast(null); }}>{t("alerts.join")}</button>

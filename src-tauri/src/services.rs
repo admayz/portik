@@ -3879,9 +3879,10 @@ pub unsafe extern "system" fn enum_windows_proc(hwnd: HWND, lparam: LPARAM) -> B
                     let class_len = windows::Win32::UI::WindowsAndMessaging::GetClassNameA(hwnd, &mut class_name);
                     let window_class = std::str::from_utf8(&class_name[..class_len as usize]).unwrap_or("");
 
-                    // Explorer folder windows and property sheets (#32770 with a tab control) both count,
-                    // so Properties shows under File Explorer.
+                    // Explorer folder windows, its copy and move window, and property sheets (#32770 with a tab
+                    // control) all count, so they show under File Explorer as on the taskbar.
                     let is_explorer_window = window_class == "CabinetWClass"
+                        || window_class == "OperationStatusWindow"
                         || window_class == "ExploreWClass"
                         || (window_class == "#32770" && dialog_has_tab_control(hwnd));
 

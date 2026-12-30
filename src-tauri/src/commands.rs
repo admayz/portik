@@ -2970,6 +2970,7 @@ pub fn restore_taskbar_and_exit(handle: &AppHandle) {
             if let Ok(hwnd) = w.hwnd() { unregister_appbar_native(hwnd); }
         }
     }
+    crate::taskbar_progress::return_tasks();
     set_taskbar_visibility(true, true);
     NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
     // Destroy all webview windows before exiting so Chromium's UnregisterClass for

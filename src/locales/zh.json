@@ -997,6 +997,8 @@
   "phone.page.offline": "无法连接互联网",
   "phone.page.chatLogin": "授权已失效。请在电脑的 设置 › 手机面板 中重新连接",
   "alerts.events": "日历",
+  "toast.copyCode": "复制验证码 {code}",
+  "toast.codeCopied": "验证码已复制",
   "alerts.join": "加入",
   "alerts.taskCount": "{n} 项任务",
   "notch.eventAlerts": "日程和任务提醒",

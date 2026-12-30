@@ -99,6 +99,8 @@ Cards and indicators the notch shows on its own:
 | Track changed, headphones or speakers connected | **Off by default:** Settings › Notch › Track pop-up and Device alerts |
 | A Kick or Twitch stream started | Only for channels you write into `settings.json`: [`portik-streams`](SETTINGS.md) |
 
+**Verification codes:** when a notification holds a sign-in or confirmation code, the card and the Notifications page get a **copy** button. The code stays out of clipboard history, and is not stored or sent anywhere.
+
 While **focus mode** (the dock's tools panel, or Do Not Disturb in the notch) is on, no cards come up and notifications only collect in the list.
 
 ## Phone
@@ -148,6 +150,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 - **Right click:** the app's own list (recent files and projects, tasks); pin, unpin, rename, change the icon, hide from the dock. Drag to reorder. It can follow the Windows taskbar's pins.
 - **Folders:** right click an app to move it to a new or existing folder. A click opens the folder, it can be renamed, and a right click takes an app out.
 - **Badge:** a dot or the unread count on apps with new messages.
+- **Progress bar:** the icon of an app that is copying or downloading shows how far it is (yellow when paused, red on an error). Only while Portik hides the taskbar.
 - **Dragging files:** hold one over an icon and that app comes forward; drop it on the bin that appears to send it to the Recycle Bin.
 
 **Status and panels**
@@ -494,5 +497,6 @@ Portik is a modified version of [Nectar](https://github.com/sonder-studio/Nectar
 
 - [Nectar](https://github.com/sonder-studio/Nectar) by kua8 and contributors
 - [Bloom](https://github.com/SehajveerSingh2005/bloom) by Sehajveer Singh, the original idea and code
+- [Smooth](https://github.com/fursonek/smooth): how taskbar progress messages are read (GPL-3.0)
 - [SongRec](https://github.com/marin-m/SongRec) for the song recognition algorithm (GPL-3.0)
 - [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager), the download engine (GPL-3.0); shipped unchanged, its version and source are in `mdm/SOURCE.txt`
