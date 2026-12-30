@@ -67,9 +67,9 @@ const APP_FILES: &[&str] = &[
 const ENGINE_DIRS: &[&str] = &["extension", "ffmpeg", "data"];
 
 /// Deletes only Portik's own files, then `mdm` and the folder itself if nothing else is left in them. The engine can
-/// outlive Portik and hold its own file, so it is stopped first (only the one running from Portik's folders). Its
+/// outlive Portik and hold its own file, so it is stopped first (only the one running from this folder). Its
 /// folders go only when the engine was really there, and never through a link to somewhere else. The folder arrives in
-/// $env:PORTIK_DIR, so nothing in its name is ever read as script; the engine fetched later is in $env:PORTIK_ENGINE_DIR.
+/// $env:PORTIK_DIR, so nothing in its name is ever read as script. The engine fetched on request is Portik's own to remove (engine.rs).
 fn remove_app_files_command(pid: u32, run_once: &str) -> String {
     let names = APP_FILES.iter().map(|f| format!("'{f}'")).collect::<Vec<_>>().join(", ");
     let engine_dirs = ENGINE_DIRS.iter().map(|d| format!("'{d}'")).collect::<Vec<_>>().join(", ");
@@ -77,22 +77,20 @@ fn remove_app_files_command(pid: u32, run_once: &str) -> String {
         "Wait-Process -Id {pid} -ErrorAction SilentlyContinue; \
          $dir = $env:PORTIK_DIR; \
          $engine = Join-Path $dir 'mdm'; \
-         $own = $env:PORTIK_ENGINE_DIR; \
          $had_engine = Test-Path -LiteralPath (Join-Path $engine 'misterdownloadmanager.exe'); \
          Get-Process -Name 'misterdownloadmanager*' -ErrorAction SilentlyContinue | \
-           Where-Object {{ $_.Path -and (Split-Path -Parent $_.Path) -in $engine, $own }} | \
-           Stop-Process -Force -PassThru -ErrorAction SilentlyContinue | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue; \
+           Where-Object {{ $_.Path -and (Split-Path -Parent $_.Path) -eq $engine }} | Stop-Process -Force -ErrorAction SilentlyContinue; \
          $files = @({names}) | ForEach-Object {{ Join-Path $dir $_ }}; \
          $left = {{ @($files | Where-Object {{ Test-Path -LiteralPath $_ }}) }}; \
          for ($i = 0; $i -lt 40 -and (& $left).Count; $i++) {{ \
            & $left | ForEach-Object {{ Remove-Item -LiteralPath $_ -Force -ErrorAction SilentlyContinue -ErrorVariable +failed }}; \
            if ((& $left).Count) {{ Start-Sleep -Milliseconds 500 }} \
          }}; \
-         @(if ($had_engine) {{ @({engine_dirs}) | ForEach-Object {{ Join-Path $engine $_ }} }}; $own) | Where-Object {{ $_ -and (Test-Path -LiteralPath $_) }} | ForEach-Object {{ \
+         if ($had_engine) {{ @({engine_dirs}) | ForEach-Object {{ Join-Path $engine $_ }} | Where-Object {{ Test-Path -LiteralPath $_ }} | ForEach-Object {{ \
            if (-not (@(Get-Item -LiteralPath $_ -Force) + @(Get-ChildItem -LiteralPath $_ -Recurse -Force) | Where-Object {{ $_.Attributes -band [IO.FileAttributes]::ReparsePoint }})) {{ \
              Remove-Item -LiteralPath $_ -Recurse -Force -ErrorAction SilentlyContinue \
            }} \
-         }}; \
+         }} }}; \
          if ((Test-Path -LiteralPath $engine) -and -not (Get-ChildItem -LiteralPath $engine -Force)) {{ \
            Remove-Item -LiteralPath $engine -Force -ErrorAction SilentlyContinue \
          }}; \
@@ -105,11 +103,6 @@ fn remove_app_files_command(pid: u32, run_once: &str) -> String {
            Remove-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue \
          }}"
     )
-}
-
-/// Where Portik puts the download engine when it is asked for (src-tauri/src/engine.rs).
-fn engine_dir() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA").map(|d| Path::new(&d).join("com.admayz.portik").join("engine")).unwrap_or_default()
 }
 
 fn remove_logon_task() {
@@ -141,7 +134,6 @@ pub fn uninstall(install_dir: &Path, all_users: bool, shortcuts: &[PathBuf]) -> 
         std::process::Command::new(crate::elevate::system_exe("powershell.exe"))
             .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_command])
             .env("PORTIK_DIR", install_dir)
-            .env("PORTIK_ENGINE_DIR", engine_dir())
             .current_dir(std::env::temp_dir())
             .creation_flags(flags)
             .spawn()

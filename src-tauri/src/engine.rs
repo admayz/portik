@@ -31,7 +31,7 @@ static NOW: Mutex<State> = Mutex::new(State { installed: false, percent: None, e
 static FETCH: Mutex<Option<tokio::task::AbortHandle>> = Mutex::new(None);
 
 /// In the user's own folder, because Portik's may be in Program Files.
-pub fn folder() -> Option<PathBuf> {
+fn folder() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("com.admayz.portik").join("engine"))
 }
 
@@ -123,6 +123,37 @@ async fn install(dir: PathBuf, say: impl Fn(u8) + Clone + Send + 'static) -> Res
     result
 }
 
+/// For uninstalling: ends the engine that runs from Portik's own folder for it and deletes that folder.
+pub fn remove() {
+    if let Some(dir) = folder().filter(|d| d.is_dir()) {
+        remove_from(&dir, std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("com.admayz.portik").join("mdm")));
+    }
+}
+
+fn remove_from(dir: &Path, data: Option<PathBuf>) {
+    let exe = dir.join(EXE);
+    let gone = || (0..20).any(|_| {
+        let gone = !exe.exists() || std::fs::remove_file(&exe).is_ok();
+        if !gone {
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        gone
+    });
+    // It is asked to save and leave first. Never as administrator: the user can write to this folder, so the file could be anything
+    if let Some(data) = data.filter(|_| exe.is_file() && !crate::native_uninstall::is_elevated()) {
+        let _ = Command::new(&exe).arg("/exit").env("MDM_DATA_DIR", data).creation_flags(NO_WINDOW).spawn();
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    if !gone() {
+        // The folder arrives in the environment, so nothing in its name is read as script
+        let _ = Command::new("powershell").args(["-NoProfile", "-Command", "Get-Process -Name 'misterdownloadmanager*' -ErrorAction SilentlyContinue | \
+            Where-Object { $_.Path -and (Split-Path -Parent $_.Path) -eq $env:PORTIK_DIR } | Stop-Process -Force -ErrorAction SilentlyContinue"])
+            .env("PORTIK_DIR", dir).creation_flags(NO_WINDOW).status();
+        gone();
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 #[tauri::command]
 pub fn engine_state() -> State {
     State { installed: exe().is_some(), ..NOW.lock().map(|n| n.clone()).unwrap_or_default() }
@@ -186,6 +217,25 @@ pub mod tests {
         std::fs::write(base.join("engine.zip"), "something else").unwrap();
         assert!(unpack(&base.join("engine.zip"), &base, &base.join("done")).is_err());
         assert!(!base.join("done").exists() && !base.join("engine").exists());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn uninstalling_ends_and_removes_the_engine() {
+        let Some(from) = installed() else { return };
+        let base = std::env::temp_dir().join(format!("portik-engine-remove-{}", std::process::id()));
+        let (dir, data) = (base.join("Adem\u{2019}s 'engine'"), base.join("data"));
+        std::fs::create_dir_all(dir.join("ffmpeg")).unwrap();
+        std::fs::write(dir.join("ffmpeg").join("ffmpeg.zip"), "x").unwrap();
+        std::fs::copy(from.join(EXE), dir.join(EXE)).unwrap();
+        let mut engine = Command::new(dir.join(EXE)).arg("--headless").arg("--data").arg(&data).arg("--downloads").arg(&data)
+            .env("MDM_DATA_DIR", &data).env("MDM_REMOTE", "off").env("MDM_ARIA2", "off").creation_flags(NO_WINDOW).spawn().unwrap();
+        std::thread::sleep(Duration::from_secs(3));
+        assert!(matches!(engine.try_wait(), Ok(None)), "it did not stay open");
+        remove_from(&dir, Some(data));
+        let left = matches!(engine.try_wait(), Ok(Some(_)));
+        let _ = engine.kill();
+        assert!(left && !dir.exists());
         let _ = std::fs::remove_dir_all(&base);
     }
 
