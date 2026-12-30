@@ -699,10 +699,13 @@ Sonra +ad yaz ~ Then type +name
 Hazır metin · Enter: yapıştır ~ Snippet · Enter: paste
 Uygulama ~ App
 Panodan yapıştır ~ Paste from clipboard
+Dosya · {} ~ File · {}
+Klasör · {} ~ Folder · {}
+Ctrl + Enter: klasörde göster ~ Ctrl + Enter: show in folder
+Uygulama, dosya, hesap, “100 dolar”… ~ App, file, sum, “100 dollars”…
 Enter: iptal et ~ Enter: cancel
 Siteyi aç ~ Open site
 Google'da ara ~ Search Google
-Uygulama, hesap, “100 dolar”, “10 km mil”… ~ App, sum, “100 usd”, “10 km mi”…
 Silene kadar ~ Until deleted
 1 saatten az kaldı ~ Less than 1 hour left
 Paylaşım yok. Ekran görüntüsündeki zincir simgesi ya da hızlı aramada "dosya paylaş" ile eklenir. ~ No shares. Add one with the chain icon on a screenshot, or "share a file" in quick search.

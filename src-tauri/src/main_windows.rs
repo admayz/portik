@@ -337,6 +337,8 @@ fn main() {
             crate::jump_list::jump_list_open,
             crate::connections::vpn_connected,
             crate::watchers::open_download,
+            crate::file_search::file_search,
+            crate::file_search::file_open,
             crate::downloads::downloads_open,
             crate::downloads::downloads_list,
             crate::downloads::downloads_add,
@@ -672,6 +674,10 @@ fn refused(window: &str, command: &str) -> bool {
     // The file that moves Portik holds every key: only Settings writes or opens it.
     if command.starts_with("transfer_") {
         return window != "settings";
+    }
+    // Finding and opening any file is quick search's alone.
+    if command.starts_with("file_search") || command == "file_open" {
+        return window != "search";
     }
     let shows_only = matches!(window, "shot" | "translate" | "calendar" | "claude-usage" | "rec") || window.starts_with("pin-");
     shows_only
