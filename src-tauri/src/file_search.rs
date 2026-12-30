@@ -53,6 +53,17 @@ fn wanted(path: &str, system: &[String]) -> bool {
         && !low.ends_with("\\desktop.ini")
 }
 
+/// Lower case, with the Turkish i's alike, as the search window compares names.
+fn fold(text: &str) -> String {
+    text.replace('İ', "i").to_lowercase().replace('ı', "i")
+}
+
+/// Names that begin with what was typed come first; each group keeps the index's order, newest first.
+fn rank(paths: &mut [String], query: &str) {
+    let query = fold(query.trim());
+    paths.sort_by_cached_key(|p| !fold(p.rsplit('\\').next().unwrap_or(p)).starts_with(&query));
+}
+
 fn system_folders() -> Vec<String> {
     ["SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData"]
         .iter()
@@ -69,8 +80,8 @@ struct Row {
     value: [u16; 1024],
 }
 
-/// Runs the query through the Windows Search OLE DB provider and hands each row's text to `row`, until it says stop.
-unsafe fn rows(sql: &str, mut row: impl FnMut(String) -> bool) -> windows::core::Result<()> {
+/// Runs the query through the Windows Search OLE DB provider and hands each row's text to `row`.
+unsafe fn rows(sql: &str, mut row: impl FnMut(String)) -> windows::core::Result<()> {
     let init: IDataInitialize = CoCreateInstance(&MSDAINITIALIZE, None, CLSCTX_INPROC_SERVER)?;
     let mut source = None;
     init.GetDataSource(
@@ -111,8 +122,7 @@ unsafe fn rows(sql: &str, mut row: impl FnMut(String) -> bool) -> windows::core:
     accessor.CreateAccessor(DBACCESSOR_ROWDATA.0 as u32, 1, &binding, size_of::<Row>(), &mut handle, None)?;
 
     let mut data = Box::new(Row { status: 0, length: 0, value: [0; 1024] });
-    let mut more = true;
-    while more {
+    loop {
         let mut id = 0usize;
         let mut got = 0usize;
         set.GetNextRows(0, 0, &mut got, &mut [&mut id as *mut usize])?;
@@ -122,7 +132,7 @@ unsafe fn rows(sql: &str, mut row: impl FnMut(String) -> bool) -> windows::core:
         // A path too long for the buffer comes back marked as cut off and is left out.
         if set.GetData(id, handle, &mut *data as *mut Row as *mut _).is_ok() && data.status == DBSTATUS_S_OK.0 as u32 {
             let length = (data.length / 2).min(data.value.len());
-            more = row(String::from_utf16_lossy(&data.value[..length]));
+            row(String::from_utf16_lossy(&data.value[..length]));
         }
         set.ReleaseRows(1, &id, std::ptr::null(), std::ptr::null_mut(), std::ptr::null_mut())?;
     }
@@ -133,25 +143,26 @@ unsafe fn rows(sql: &str, mut row: impl FnMut(String) -> bool) -> windows::core:
 fn search(query: &str) -> Result<Vec<Found>, String> {
     let Some(sql) = sql(query) else { return Ok(Vec::new()) };
     let system = system_folders();
-    let mut found = Vec::new();
+    let mut paths = Vec::new();
     unsafe {
         let com = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
-        let done = rows(&sql, |url| {
-            // The index can be behind: a file that is gone is not offered.
-            if let Some(path) = path_of(&url).filter(|p| wanted(p, &system)) {
-                if let Ok(meta) = std::fs::metadata(&path) {
-                    let name = Path::new(&path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                    found.push(Found { folder: meta.is_dir(), name, path });
-                }
-            }
-            found.len() < SHOWN
-        });
+        let done = rows(&sql, |url| paths.extend(path_of(&url).filter(|p| wanted(p, &system))));
         if com {
             CoUninitialize();
         }
         done.map_err(|e| e.to_string())?;
     }
-    Ok(found)
+    rank(&mut paths, query);
+    // The index can be behind: a file that is gone is not offered.
+    Ok(paths
+        .into_iter()
+        .filter_map(|path| {
+            let meta = std::fs::metadata(&path).ok()?;
+            let name = Path::new(&path).file_name()?.to_string_lossy().into_owned();
+            Some(Found { folder: meta.is_dir(), name, path })
+        })
+        .take(SHOWN)
+        .collect())
 }
 
 #[tauri::command]
@@ -188,6 +199,13 @@ mod tests {
         let q = sql("adem's 50%_[x]").unwrap();
         assert!(q.contains("System.FileName LIKE '%adem''s%'"), "{q}");
         assert!(q.contains("System.FileName LIKE '%50[%][_][[]x]%'"), "{q}");
+    }
+
+    #[test]
+    fn names_that_begin_with_the_text_come_first() {
+        let mut paths = ["C:\\a\\yeni rapor.txt", "C:\\a\\Rapor.txt", "C:\\a\\rapor eski.txt"].map(String::from);
+        rank(&mut paths, "rapor");
+        assert_eq!(paths, ["C:\\a\\Rapor.txt", "C:\\a\\rapor eski.txt", "C:\\a\\yeni rapor.txt"]);
     }
 
     #[test]
