@@ -83,8 +83,9 @@ const collide: CollisionDetection = (args) => {
   return part.length ? part : hits;
 };
 
-/** Parts that also have a switch of their own under Buttons: taking them out here turns that switch off. */
-export type DockSwitches = Partial<Record<DockPart, { on: boolean; toggle: () => void }>>;
+/** Parts that also have a switch of their own under Buttons: taking them out here turns that switch off.
+ *  `usual` is how Portik ships it (defaultLook.ts); a reset goes back to that. */
+export type DockSwitches = Partial<Record<DockPart, { on: boolean; usual: boolean; toggle: () => void }>>;
 
 export function DockLayoutConfig({ switches, hasDrives }: { switches: DockSwitches; hasDrives: boolean }) {
   const t = useT();
@@ -115,6 +116,12 @@ export function DockLayoutConfig({ switches, hasDrives }: { switches: DockSwitch
   const remove = (id: DockPart) => {
     if (switches[id]) switches[id].toggle();
     else change(placePart(layout, id, "off"));
+  };
+
+  const moved = Object.values(switches).filter((s) => s.on !== s.usual);
+  const reset = () => {
+    change(defaultDockLayout());
+    moved.forEach((s) => s.toggle());
   };
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -167,8 +174,8 @@ export function DockLayoutConfig({ switches, hasDrives }: { switches: DockSwitch
               </div>
             </div>
           )}
-          {!isDefaultDockLayout(layout) && (
-            <button type="button" className="panel-order-reset" onClick={() => change(defaultDockLayout())}><RotateCcw size={12} />{t("notch.panelOrder.reset")}</button>
+          {(!isDefaultDockLayout(layout) || moved.length > 0) && (
+            <button type="button" className="panel-order-reset" onClick={reset}><RotateCcw size={12} />{t("notch.panelOrder.reset")}</button>
           )}
         </div>
         <DragOverlay>

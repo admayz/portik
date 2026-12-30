@@ -293,11 +293,11 @@ export function DockTab({
               <DockLayoutConfig
                 hasDrives={dockDrives.length > 0}
                 switches={{
-                  search: { on: dockSearchEnabled, toggle: toggleDockSearch },
-                  calendar: { on: dockCalendarEnabled, toggle: toggleDockCalendar },
-                  "tray-icon": { on: dockTray, toggle: toggleDockTray },
-                  taskview: { on: dockTaskView, toggle: toggleDockTaskView },
-                  recycle: { on: dockRecycle, toggle: toggleDockRecycle },
+                  search: { on: dockSearchEnabled, usual: true, toggle: toggleDockSearch },
+                  calendar: { on: dockCalendarEnabled, usual: false, toggle: toggleDockCalendar },
+                  "tray-icon": { on: dockTray, usual: false, toggle: toggleDockTray },
+                  taskview: { on: dockTaskView, usual: true, toggle: toggleDockTaskView },
+                  recycle: { on: dockRecycle, usual: false, toggle: toggleDockRecycle },
                 }}
               />
             </SettingSection>

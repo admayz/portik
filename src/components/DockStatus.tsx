@@ -63,12 +63,13 @@ const batIcon = (b: Bat) => (b?.charging ? BatteryCharging : !b ? BatteryFull : 
 
 type Part = { open: boolean; onOpen: (anchor: DOMRect) => void };
 
-/** One of the bar's own buttons. It hands over where it is, so its panel opens above it. */
-function BarButton({ className, open, onOpen, label, children }: { className: string; open: boolean; onOpen: (anchor: DOMRect, e: MouseEvent) => void; label?: string; children: ReactNode }) {
+/** One of the bar's own buttons. It hands over where it is, so its panel opens above it. A right click shows the dock's menu only with `barMenu`. */
+function BarButton({ className, open, onOpen, label, barMenu, children }: { className: string; open: boolean; onOpen: (anchor: DOMRect, e: MouseEvent) => void; label?: string; barMenu?: boolean; children: ReactNode }) {
   return (
     <button
       className={`${className}${open ? " on" : ""}`} aria-label={label}
       onClick={(e) => { e.stopPropagation(); onOpen(e.currentTarget.getBoundingClientRect(), e); }}
+      onContextMenu={barMenu ? undefined : (e) => e.stopPropagation()}
     >
       {children}
     </button>
@@ -89,7 +90,7 @@ export function TrashDrop() {
   useTrashDrop();
   if (!useFileDrag()) return null;
   return (
-    <button className="ds-btn ds-stack ds-trashdrop" data-trash aria-label="Geri dönüşüm kutusu">
+    <button className="ds-btn ds-stack ds-trashdrop" data-trash aria-label="Geri dönüşüm kutusu" onContextMenu={(e) => e.stopPropagation()}>
       <Trash2 size={16} strokeWidth={2} />
     </button>
   );
@@ -150,7 +151,7 @@ export function BellButton({ unseen, ...part }: Part & { unseen: number }) {
 
 export function PowerButton(part: Part) {
   return (
-    <BarButton className="ds-btn ds-power" label="Kapat" {...part}>
+    <BarButton className="ds-btn ds-power" label="Kapat" barMenu {...part}>
       <Power size={16} strokeWidth={2.1} />
     </BarButton>
   );
@@ -503,7 +504,7 @@ export function DockWeather({ rainSoon, ...part }: Part & { rainSoon: boolean })
   const label = t(key) === key ? weatherCondition : t(key);
   if (temperature === null) return null;
   return (
-    <BarButton className="dock-weather" {...part}>
+    <BarButton className="dock-weather" barMenu {...part}>
       <span className="dw-icw">
         <Icon size={20} strokeWidth={1.9} className="dw-ic" />
         {rainSoon && <Droplet size={9} className="dw-drop" fill="currentColor" />}
