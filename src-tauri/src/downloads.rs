@@ -2116,7 +2116,7 @@ fn start_timed(app: &AppHandle) {
 // VirusTotal: only a file's SHA-256 is ever sent, with the person's own key, kept in Windows' credential store.
 const VT: &str = "https://www.virustotal.com/api/v3/files/";
 
-fn vt_entry() -> Result<keyring::Entry, String> {
+pub fn vt_entry() -> Result<keyring::Entry, String> {
     keyring::Entry::new("com.admayz.portik", "virustotal").map_err(|e| e.to_string())
 }
 

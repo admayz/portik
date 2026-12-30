@@ -1322,6 +1322,9 @@ input:checked + .slider:before {
   gap: 10px;
 }
 
+.transfer-ready .caldav-account-calendars { margin: 0; }
+.caldav-form-footer :is(.caldav-btn, .caldav-actions) { flex: none; white-space: nowrap; }
+
 .caldav-hint {
   font-size: var(--ui-t1);
   line-height: 1.4;

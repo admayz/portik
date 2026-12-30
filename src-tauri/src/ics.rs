@@ -68,6 +68,50 @@ fn saved_url(id: &str) -> Option<String> {
     secret(id).ok()?.get_password().ok()
 }
 
+/// Every link with its address, for a transfer file. The address is empty when it is lost.
+pub fn with_addresses(app: &AppHandle) -> Result<Vec<(LinkMeta, String)>, String> {
+    links_readable(app)?;
+    let mut all = Vec::new();
+    for link in list_links(app) {
+        match secret(&link.id)?.get_password() {
+            Ok(url) => all.push((link, url)),
+            Err(keyring::Error::NoEntry) => all.push((link, String::new())),
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+    Ok(all)
+}
+
+/// Adds links from a transfer file; with `only`, the others are removed.
+pub fn restore(app: &AppHandle, incoming: &[(LinkMeta, String)], only: bool) -> Result<(), String> {
+    links_readable(app)?;
+    let here = list_links(app);
+    let mut links = here.clone();
+    if only {
+        links.retain(|l| incoming.iter().any(|(m, _)| m.id == l.id));
+    }
+    for (link, url) in incoming {
+        if url.is_empty() && !only {
+            continue;
+        }
+        if links.iter().any(|l| l.id != link.id && saved_url(&l.id).as_ref() == Some(url)) {
+            continue;
+        }
+        if url.is_empty() {
+            let _ = secret(&link.id)?.delete_credential();
+        } else {
+            secret(&link.id)?.set_password(url).map_err(|e| e.to_string())?;
+        }
+        links.retain(|l| l.id != link.id);
+        links.push(link.clone());
+    }
+    write_links(app, &links)?;
+    for gone in here.iter().filter(|l| !links.iter().any(|k| k.id == l.id)) {
+        let _ = secret(&gone.id)?.delete_credential();
+    }
+    Ok(())
+}
+
 pub fn color_for(id: &str) -> String {
     let sum: usize = id.bytes().map(|b| b as usize).sum();
     PALETTE[sum % PALETTE.len()].to_string()
