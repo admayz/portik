@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useT } from "../i18n";
 import { DockPop } from "./DockStatus";
 
-type TrayItem = { id: number; name: string; icon: string | null };
+// reachable: false for an icon Portik only knows from Windows' notes; a click on it needs Windows' own list.
+type TrayItem = { reachable: boolean; id: number; name: string; icon: string | null };
 
 // What the panel showed last, so it opens full; the fresh list follows within a moment.
 let last: TrayItem[] = [];
@@ -48,7 +49,8 @@ export function TrayPopover({ anchor, containerRef, onClose, side }: {
     openWindowsTray(anchor, { x: e.clientX, y: e.clientY });
     onClose();
   };
-  const press = (item: TrayItem, button: "left" | "double" | "right" | "middle") => {
+  const press = (item: TrayItem, button: "left" | "double" | "right" | "middle", e: { clientX: number; clientY: number }) => {
+    if (!item.reachable) return windowsList(e);
     invoke("tray_click", { id: item.id, button }).catch((err) => console.error("Tray click failed:", err));
     clearTimeout(closing.current);
     // Some programs open on a double click, so the panel waits for a second one. The menu of a right click needs the panel's place.
@@ -65,9 +67,9 @@ export function TrayPopover({ anchor, containerRef, onClose, side }: {
           <button
             key={item.id} className="tr-item" aria-label={item.name}
             onMouseEnter={() => setOver(item.id)} onFocus={() => setOver(item.id)}
-            onClick={(e) => press(item, e.detail === 2 ? "double" : "left")}
-            onAuxClick={(e) => { if (e.button === 1) press(item, "middle"); }}
-            onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); press(item, "right"); }}
+            onClick={(e) => press(item, e.detail === 2 ? "double" : "left", e)}
+            onAuxClick={(e) => { if (e.button === 1) press(item, "middle", e); }}
+            onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); press(item, "right", e); }}
           >
             {item.icon ? <img src={item.icon} alt="" draggable={false} onLoad={(e) => fitIcon(e.currentTarget)} /> : <b>{item.name.slice(0, 1)}</b>}
           </button>

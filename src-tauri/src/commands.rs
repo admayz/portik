@@ -2654,6 +2654,10 @@ unsafe fn process_image_path(pid: u32) -> Option<String> {
     Some(String::from_utf16_lossy(&buf[..size as usize]))
 }
 
+pub fn process_path(pid: u32) -> Option<String> {
+    unsafe { process_image_path(pid) }
+}
+
 /// The program a window belongs to, by its friendly name.
 pub fn window_program_name(hwnd: isize) -> String {
     let mut pid = 0u32;

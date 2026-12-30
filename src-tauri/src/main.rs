@@ -32,6 +32,7 @@ mod i18n;
 #[cfg(windows)] mod tray_icons;
 #[cfg(windows)] mod tray_promoted;
 #[cfg(windows)] mod tray_host;
+#[cfg(windows)] mod tray_missing;
 #[cfg(windows)] mod jump_list;
 #[cfg(windows)] mod active_look;
 #[cfg(windows)] mod attention;
