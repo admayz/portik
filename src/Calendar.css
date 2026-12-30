@@ -843,6 +843,8 @@ button {
   font-size: var(--ui-t2);
   color-scheme: dark;
 }
+.cw-task-when { display: flex; flex-direction: column; gap: 4px; }
+.cw-task-when select { width: 100%; padding: 6px 8px; border: 1px solid var(--cw-line); border-radius: var(--ui-r-xs); background: var(--portik-bg-expanded, #14141a); color: var(--cw-text); font: inherit; font-size: var(--ui-t2); }
 .cw-task-list { list-style: none; margin: 0; padding: 0; }
 .cw-task-list li { display: flex; align-items: flex-start; gap: 8px; padding: 5px 6px; border-radius: var(--ui-r-xs); font-size: var(--ui-t2); }
 .cw-task-list li:hover { background: var(--k-fill); }

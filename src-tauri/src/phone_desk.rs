@@ -232,7 +232,7 @@ pub fn run(app: &AppHandle, what: &Value) -> bool {
         "output" => block_on(crate::audio_devices::set_default_audio_device(id)).is_ok(),
         "app-volume" => n.is_some_and(|pid| block_on(crate::commands::set_app_volume(pid as u32, what["value"].as_f64().unwrap_or(100.0) as f32 / 100.0)).is_ok()),
         "app-mute" => n.zip(on).is_some_and(|(pid, on)| block_on(crate::commands::set_app_mute(pid as u32, on)).is_ok()),
-        "todo-add" => crate::local_calendar::todo_add(app.clone(), text().chars().take(300).collect(), None).is_ok(),
+        "todo-add" => crate::local_calendar::todo_add(app.clone(), text().chars().take(300).collect(), None, None, None).is_ok(),
         "todo-done" => on.is_some_and(|on| crate::local_calendar::todo_set_done(app.clone(), id, on).is_ok()),
         "todo-delete" => crate::local_calendar::todo_delete(app.clone(), id).is_ok(),
         "timer" => n.filter(|m| (1..=1440).contains(m)).map(|m| crate::timers::timer_add(app.clone(), now() + m * 60_000, text())).is_some(),

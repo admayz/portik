@@ -319,6 +319,7 @@ Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya d
 - **Görünümler:** gün, hafta, ay ve ajanda. Güne çift tık o günü açar; istenmeyen takvimler gizlenir.
 - **Resmî tatiller:** Türkiye'nin resmî tatilleri ve arifeleriyle dinî bayramlar (2030'a kadar) kırmızı görünür. Türkçe arayüzde baştan açıktır; Ayarlar › Çentik'ten kapatılır.
 - **Etkinlik ve görev:** başlık, yer, saat ya da tüm gün etkinlik ekle, düzenle, sil; tarihli görevler. Bunlar yalnız bu bilgisayarda durur.
+- **Uyarılar:** etkinlikten önce çentikte kart (baştan 10 dakika; Ayarlar › Çentik), toplantı bağlantısı varsa **Katıl** düğmesi. Tarihli görevler saatinde (yoksa 09:00) hatırlatılır ve her gün, hafta içi, her hafta, ay ya da yıl tekrarlanabilir.
 - **Eşitleme:** Google, iCloud, Outlook, Proton ve Nextcloud takvim bağlantıları (ICS) ve birden çok CalDAV hesabı (ör. OpenCloud). Eşitlenen etkinlikler **yalnız okunur**. Bilgileri Windows Kimlik Bilgisi Yöneticisi'nde saklanır. Ayarlar › Çentik › Takvim Senkronizasyonu.
 - **Zaman:** zamanlayıcı, kronometre, Pomodoro; istenirse ikinci saat.
 
