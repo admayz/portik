@@ -303,15 +303,25 @@ pub fn phone_keep(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// No phone, no panel and no code on the screen.
+fn unused(view: &View) -> bool {
+    view.phone.is_none() && view.panel.is_none() && view.url.is_none()
+}
+
 #[tauri::command]
 pub fn phone_forget(app: AppHandle) -> Result<(), String> {
     let busy = OPEN.lock().map_err(|e| e.to_string())?;
     PANEL.store(false, Ordering::Relaxed);
     if let Some(s) = busy.as_ref() {
         s.forget_panel();
-        if s.view().phone.is_none() {
-            s.close();
-        }
+        // The panel asks every few seconds: it hears that it was removed, and lets its screen sleep, before the page closes.
+        let s = s.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(12));
+            if unused(&s.view()) {
+                s.close();
+            }
+        });
     }
     // The next panel asks for the pointer again.
     crate::phone_desk::INPUT.store(false, Ordering::Relaxed);
@@ -326,8 +336,12 @@ pub fn phone_input(app: AppHandle, on: bool) -> Result<(), String> {
     if on && saved.panel.is_none() {
         return Err("no-panel".into());
     }
-    crate::phone_desk::INPUT.store(on, Ordering::Relaxed);
+    // Stopping it counts even when it can't be saved.
+    if !on {
+        crate::phone_desk::INPUT.store(false, Ordering::Relaxed);
+    }
     store(&app, &Saved { input: on, ..saved })?;
+    crate::phone_desk::INPUT.store(on, Ordering::Relaxed);
     drop(busy);
     let _ = app.emit("phone-changed", ());
     Ok(())
@@ -337,6 +351,9 @@ pub fn phone_input(app: AppHandle, on: bool) -> Result<(), String> {
 pub fn phone_state() -> Option<Shown> {
     use base64::{engine::general_purpose::STANDARD, Engine};
     let view = current()?.view();
+    if unused(&view) {
+        return None;
+    }
     let qr = view.url.as_ref().filter(|_| view.phone.is_none()).and_then(|url| crate::qr::picture(url)).map(|png| format!("data:image/png;base64,{}", STANDARD.encode(png)));
     Some(Shown { view, qr: qr.unwrap_or_default(), input: crate::phone_desk::INPUT.load(Ordering::Relaxed) })
 }

@@ -24,7 +24,8 @@ pub struct Slack {
     people: HashMap<String, Option<String>>,
     /// Up to where a conversation, or a thread in it, has been read.
     marks: HashMap<String, f64>,
-    links: HashMap<String, String>,
+    /// What opens each message in Slack's own app.
+    pub links: HashMap<String, String>,
 }
 
 struct Item {
@@ -121,11 +122,6 @@ impl Slack {
 
         self.links = items.iter().filter_map(|i| Some((i.id.clone(), link(i)?))).collect();
         Ok(items.iter().map(|i| self.show(i)).collect())
-    }
-
-    /// Opens a message that is in the list in Slack's own app.
-    pub fn link(&self, id: &str) -> Option<&String> {
-        self.links.get(id)
     }
 
     fn show(&self, i: &Item) -> Value {

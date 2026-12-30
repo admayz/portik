@@ -2,7 +2,7 @@
 //! asked while the phone shows their page.
 use crate::{discord, slack};
 use serde_json::{json, Value};
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -24,6 +24,8 @@ struct Chat {
 static CHATS: [Chat; 2] = [const { Chat { on: AtomicBool::new(false), turn: AtomicU64::new(0), working: AtomicBool::new(false), asked: Mutex::new(None), shown: Mutex::new(Value::Null) } }; 2];
 static PRESSED: Mutex<VecDeque<Value>> = Mutex::new(VecDeque::new());
 static SLACK: Mutex<Option<slack::Slack>> = Mutex::new(None);
+/// Opens the messages on the page. Beside `SLACK`, which is away while it looks for new ones.
+static LINKS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
 
 impl Chat {
     fn show(&self, turn: u64, value: Value) {
@@ -99,7 +101,7 @@ pub fn part(id: &str) -> Option<Value> {
 pub fn run(what: &Value) -> bool {
     match what["do"].as_str().unwrap_or("") {
         "slack-open" => {
-            let link = SLACK.lock().ok().and_then(|s| s.as_ref()?.link(what["id"].as_str()?).cloned());
+            let link = LINKS.lock().ok().and_then(|l| l.get(what["id"].as_str()?).cloned());
             link.is_some_and(|l| tauri_plugin_opener::open_url(l, None::<&str>).is_ok())
         }
         "discord-mute" | "discord-deaf" | "discord-leave" | "discord-join" => PRESSED.lock().is_ok_and(|mut p| {
@@ -214,7 +216,7 @@ async fn renew(chat: &Chat, turn: u64, client: &str, secret: &str, has: &Value) 
 async fn read(chat: &Chat, turn: u64) {
     while chat.wanted(turn) {
         let mut pause = 60;
-        // Taken out while it asks, so a tap on a message never waits for the network.
+        // Taken out while it asks: nothing waits for the network with the lock held.
         let kept = SLACK.lock().ok().and_then(|mut s| s.take());
         let opened = match kept {
             Some(s) => Ok(s),
@@ -225,6 +227,9 @@ async fn read(chat: &Chat, turn: u64) {
                 let items = s.look().await;
                 let same = chat.turn.load(Ordering::SeqCst) == turn;
                 if let (true, false, Ok(mut kept)) = (same, matches!(items, Err(slack::Failed::Token)), SLACK.lock()) {
+                    if let (Ok(_), Ok(mut links)) = (&items, LINKS.lock()) {
+                        *links = s.links.clone().into_iter().collect();
+                    }
                     *kept = Some(s);
                 }
                 items
@@ -294,6 +299,9 @@ fn changed(id: &str, on: bool) {
     }
     if let (true, Ok(mut slack)) = (id == "slack", SLACK.lock()) {
         *slack = None;
+        if let Ok(mut links) = LINKS.lock() {
+            links.clear();
+        }
     }
 }
 
