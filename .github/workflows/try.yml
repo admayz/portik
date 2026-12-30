@@ -19,7 +19,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           mkdir C:\try\node, C:\try\files | Out-Null; pushd C:\try\node; npm init -y | Out-Null; npm i --silent playwright-core@1.56; popd
-          foreach ($i in 1..70) { gh run download 52799512987 -R $env:GITHUB_REPOSITORY -n portik-trial -D C:\try\build 2>$null; if ($?) { break }; Start-Sleep 20 }
+          foreach ($i in 1..70) { gh run download 52808367093 -R $env:GITHUB_REPOSITORY -n portik-trial -D C:\try\build 2>$null; if ($?) { break }; Start-Sleep 20 }
           Get-ChildItem -Recurse C:\try\build -File | ForEach-Object Name
       - name: Try it
         shell: pwsh
