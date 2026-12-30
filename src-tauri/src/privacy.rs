@@ -1,8 +1,12 @@
 //! Who is using the camera or the location right now, from the record behind Windows' own privacy indicator
 //! (CapabilityAccessManager\\ConsentStore): an app that is using one has a start time and a stop time of 0.
 //! Reading it is a handful of registry calls and touches no device.
+//! A program that crashes can leave its stop time at 0, so a desktop program also has to be running still.
 
 use windows::core::{PCWSTR, PWSTR};
+use windows::Win32::Foundation::{CloseHandle, FILETIME};
+use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
+use windows::Win32::System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::System::Registry::{
     RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, KEY_READ, RRF_RT_REG_QWORD,
 };
@@ -66,6 +70,36 @@ fn boot_time() -> u64 {
     now.saturating_sub(unsafe { windows::Win32::System::SystemInformation::GetTickCount64() } * 10_000)
 }
 
+/// Is the desktop program of this record still the one that started the use: a process of its file name that is
+/// not newer than `start`. One that can't be asked counts, so that a warning is never lost.
+fn still_running(key: &str, start: u64) -> bool {
+    let file = key.rsplit('#').next().unwrap_or(key);
+    unsafe {
+        let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return true };
+        let mut entry = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut more = Process32FirstW(snapshot, &mut entry).is_ok();
+        let mut found = false;
+        while more && !found {
+            let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(entry.szExeFile.len());
+            if String::from_utf16_lossy(&entry.szExeFile[..len]).to_lowercase() == file.to_lowercase() {
+                found = created(entry.th32ProcessID).is_none_or(|at| at <= start);
+            }
+            more = Process32NextW(snapshot, &mut entry).is_ok();
+        }
+        let _ = CloseHandle(snapshot);
+        found
+    }
+}
+
+/// When a process started, as a FILETIME.
+unsafe fn created(pid: u32) -> Option<u64> {
+    let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+    let (mut start, mut a, mut b, mut c) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+    let ok = GetProcessTimes(process, &mut start, &mut a, &mut b, &mut c).is_ok();
+    let _ = CloseHandle(process);
+    ok.then_some(((start.dwHighDateTime as u64) << 32) | start.dwLowDateTime as u64)
+}
+
 /// Apps using "webcam" or "location" now, Portik itself left out.
 pub fn users(capability: &str) -> Vec<String> {
     let base = format!("{STORE}\\{capability}");
@@ -76,7 +110,11 @@ pub fn users(capability: &str) -> Vec<String> {
     let desktop = subkeys(&plain).into_iter().map(|k| (format!("{plain}\\{k}"), k));
     let mut out = Vec::new();
     for (path, key) in packaged.chain(desktop) {
-        if !in_use(time(&path, "LastUsedTimeStart"), time(&path, "LastUsedTimeStop"), boot) {
+        let start = time(&path, "LastUsedTimeStart");
+        if !in_use(start, time(&path, "LastUsedTimeStop"), boot) {
+            continue;
+        }
+        if key.contains('#') && !still_running(&key, start.unwrap_or_default()) {
             continue;
         }
         let name = app_name(&key);
