@@ -737,6 +737,8 @@ const Dock = memo(function Dock() {
   const adaptiveWidth = (viewportWidth - 48 * scale) / scale;
   // A width the user chose, with the same gap at the sides as below, or none.
   const barWidth = dockWidth !== "auto" ? (viewportWidth - 2 * floatGap) / scale - DOCK_PADDING : isAdaptive ? adaptiveWidth : undefined;
+  // With everything taken out of one end, the usual bar is as long as what is left.
+  const emptyEnd = !layout.left.length || !layout.right.length;
   const cornerRadius = dockWidth === "full" && isExpanded ? 0 : isImpacted || isExpanded ? 18 : 17;
 
   useEffect(() => {
@@ -2349,7 +2351,7 @@ const Dock = memo(function Dock() {
           opacity: { type: "tween", duration: 0.2 },
           scale: { duration: 0 },
         }}
-        style={{ originX: 0.5, originY: 1, minWidth: isExpanded ? (dockWidth === 'auto' ? 'min(74vw, 1420px)' : barWidth) : 34, marginBottom: floatGap }}
+        style={{ originX: 0.5, originY: 1, minWidth: isExpanded ? (dockWidth !== 'auto' ? barWidth : emptyEnd ? 0 : 'min(74vw, 1420px)') : 34, marginBottom: floatGap }}
         onContextMenu={(e) => handleContextMenu(e, null)}
         onWheel={dockWheel}
         onAuxClick={dockMiddle}
