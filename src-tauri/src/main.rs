@@ -88,6 +88,8 @@ mod i18n;
 #[cfg(windows)] mod on_demand_windows;
 #[cfg(windows)] mod wallpaper;
 #[cfg(windows)] mod live_preview;
+#[cfg(windows)] mod transfer;
+#[cfg(windows)] mod transfer_file;
 
 // Linux backend
 #[cfg(target_os = "linux")] #[path = "linux/state.rs"] mod state;

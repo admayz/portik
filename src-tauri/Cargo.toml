@@ -133,6 +133,8 @@ window-vibrancy = "0.7.1"
 wmi = "0.14"
 webview2-com = "0.38"
 keyring = { version = "3", features = ["windows-native"] }
+# Encrypts the file that moves Portik to another computer; the updater already brings it.
+ring = "0.17"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 # The phone page (src/phone_server.rs)
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

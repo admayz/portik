@@ -366,7 +366,8 @@ Turn it on in **Settings › Notch › AI agents**. Portik adds its hooks to `~/
 - **Game boost** (off by default): while a full-screen game is in front it gets the processor before other programs and Windows notifications are silenced; both go back when you leave the game. Notifications that arrive during the game may not show up later either. The game's files and memory are not touched. In games with an anti-cheat (EasyAntiCheat, BattlEye, Vanguard, FACEIT) only the notifications are silenced. The gain depends on the computer; on a strong one you may not see a difference.
 - **Memory saver:** hands back unused memory. The maximum option saves about 140 MB more by not using the graphics card and needs a restart.
 - **General:** launch at login, 24-hour time, first day of the week, low battery limit, Legacy Mode for the old look.
-- **Backup:** export / import settings and snippets, reset, uninstall.
+- **Moving to another computer, and backup:** settings, dock, icons, widgets, notes, the Portik calendar and snippets in one file. If you want, AI keys, calendar accounts and the sharing server go in too; the file is then encrypted with your password (AES-256). A backup is made before importing and one click undoes it. Clipboard history is not moved.
+- **Reset and uninstall:** Settings › About.
 - **Help:** settings search (`Ctrl` + `F`), the **Guide**, a tour you can replay, diagnostics and logs.
 
 <img src="docs/screenshots/en-guide.png" width="700" alt="Settings › Guide" />

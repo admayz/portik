@@ -4192,24 +4192,25 @@ pub async fn import_settings_dialog(app: AppHandle) -> Result<bool, String> {
     }
 }
 
-#[tauri::command]
-pub fn import_settings(app: AppHandle, settings: String) -> Result<(), String> {
-    let imported: HashMap<String, serde_json::Value> =
-        serde_json::from_str(&settings).map_err(|e| format!("Invalid JSON: {}", e))?;
-
+/// Puts a whole new settings.json in place and answers with the old one. The windows are not told.
+pub fn swap_settings(app: &AppHandle, settings: &HashMap<String, serde_json::Value>) -> Result<HashMap<String, serde_json::Value>, String> {
     let path = app.path().app_config_dir().map_err(|e| e.to_string())?.join("settings.json");
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
+    let content = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
+    let _one = SAVE.lock().unwrap_or_else(|e| e.into_inner());
+    let before = crate::utils::read_settings(&path)?;
+    crate::utils::write_atomic(&path, &content)?;
+    crate::utils::replace_settings_cache(settings.clone());
+    Ok(before)
+}
 
-    let content = serde_json::to_string_pretty(&imported).map_err(|e| e.to_string())?;
-    let before = {
-        let _one = SAVE.lock().unwrap_or_else(|e| e.into_inner());
-        let before = crate::utils::read_settings(&path)?;
-        crate::utils::write_atomic(&path, &content)?;
-        crate::utils::replace_settings_cache(imported.clone());
-        before
-    };
+#[tauri::command]
+pub fn import_settings(app: AppHandle, settings: String) -> Result<(), String> {
+    let imported: HashMap<String, serde_json::Value> =
+        serde_json::from_str(&settings).map_err(|e| format!("Invalid JSON: {}", e))?;
+    let before = swap_settings(&app, &imported)?;
 
     // Broadcast changes for every imported key so all windows re-sync
     for (key, value) in &imported {
