@@ -34,6 +34,10 @@ const ANSWERS = {
   get_cpu_info: { ghz: 4.85, temp_c: 78 },
   get_fps: { fps: 144, frame_ms: 6.9, name: "Cyberpunk2077", error: null },
   get_media_info: { title: "Bir şarkının oldukça uzun olan adı", artist: "Sanatçı", is_playing: true, has_media: true, position_ms: 93000, duration_ms: 247000, position_updated_at: NOW, seek_enabled: true },
+  usage_services: [{ id: "claude-code", tokens: 0, requests: 0 }, { id: "openrouter", tokens: 184000, requests: 37 }, { id: "gemini", tokens: 92000, requests: 12 }, { id: "deepl", tokens: 0, requests: 0 }],
+  "usage_account:openrouter": { reports: true, balance: [], spent_today: 0.42, spent_month: 12.8, meters: [{ kind: "budget", model: null, used: 25.5, limit: 100, resets_at_ms: null }], error: null },
+  "usage_account:gemini": { reports: false, balance: [], spent_today: null, spent_month: null, meters: [], error: null },
+  "usage_account:deepl": { reports: true, balance: [], spent_today: null, spent_month: null, meters: [{ kind: "characters", model: null, used: 180118, limit: 500000, resets_at_ms: NOW + 9000 * 60000 }], error: null },
   claude_usage: { last_5h: { input: 1200000, output: 340000, cache_read: 0, messages: 40 }, last_24h: { input: 8200000, output: 940000, cache_read: 0, messages: 240 }, per_hour_5h: 300000 },
   claude_limits: { five_hour: { used_pct: 62, resets_at_ms: NOW + 134 * 60000 }, seven_day: { used_pct: 78, resets_at_ms: NOW + 5000 * 60000 }, seven_day_opus: null, seven_day_sonnet: null, plan: "Max", error: null },
   top_processes: ["Cyberpunk2077", "Google Chrome", "Discord", "Code", "Spotify"].map((name, i) => ({ name, cpu: 48 - i * 9, mem_mb: 9200 / (i + 1), path: null })),
@@ -70,7 +74,7 @@ function fakeTauri({ answers, language }) {
         if (args.event === "agent-activity") setTimeout(() => window[`_${args.handler}`]({ event: args.event, id: 1, payload: { state: "tool", tool: "Edit", target: "src/components/SystemPanel.tsx", name: "Claude Code", project: "portik" } }), 50);
         return ++n;
       }
-      return structuredClone(answers[cmd] ?? null);
+      return structuredClone(answers[`${cmd}:${args?.provider}`] ?? answers[cmd] ?? null);
     },
   };
 }

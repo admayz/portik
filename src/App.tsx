@@ -191,31 +191,25 @@ function GreenDownArrowIcon() {
 }
 
 export const Visualizer = memo(function Visualizer({ isPlaying, bars = 5, height = 20 }: { isPlaying: boolean; bars?: number; height?: number }) {
-  const [audioData, setAudioData] = useState<number[]>(new Array(bars).fill(0.18));
+  const box = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!isPlaying) {
-      setAudioData(new Array(bars).fill(0.18));
-      return;
-    }
+  // The bars are moved directly: thirty React renders a second for five numbers would cost more than drawing them.
+  // A layout effect, so that their first frame already has the right height.
+  useLayoutEffect(() => {
+    const draw = (data: number[]) => {
+      Array.from(box.current?.children ?? []).forEach((bar, i) => {
+        (bar as HTMLElement).style.transform = `scaleY(${isPlaying ? Math.max(0.2, data[i] ?? 0.18) : 0.1})`;
+      });
+    };
+    draw([]);
+    if (!isPlaying) return;
 
-    // Frames arrive in bursts faster than the screen refreshes; keep the newest and render it
-    // once per frame instead of re-rendering (and restarting the bar springs) for every event.
-    let latest: number[] | null = null;
+    // Frames can arrive in bursts faster than the screen refreshes; only the newest is drawn.
+    let latest: number[] = [];
     let frame = 0;
     const unlisten = listen<{ frequencies: number[] }>("audio-visualization", (event) => {
-      // If we receive fewer frequencies than bars, repeat or interpolate
-      // If more, slice
-      let data = event.payload.frequencies;
-      if (data.length > bars) data = data.slice(0, bars);
-      while (data.length < bars) data.push(0.18);
-      latest = data;
-      if (!frame) {
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          if (latest) setAudioData(latest);
-        });
-      }
+      latest = event.payload.frequencies;
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; draw(latest); });
     });
 
     return () => {
@@ -225,16 +219,9 @@ export const Visualizer = memo(function Visualizer({ isPlaying, bars = 5, height
   }, [isPlaying, bars]);
 
   return (
-    <div className="visualizer-horizontal" style={{ height: `${height}px`, width: `${bars * 6}px` }}>
-      {audioData.map((value, i) => (
-        <div
-          key={i}
-          className="bar-horizontal"
-          style={{
-            transform: `scaleY(${isPlaying ? Math.max(0.2, value) : 0.1})`,
-            opacity: isPlaying ? 0.95 : 0.5,
-          }}
-        />
+    <div ref={box} className="visualizer-horizontal" style={{ height: `${height}px`, width: `${bars * 6}px` }}>
+      {Array.from({ length: bars }, (_, i) => (
+        <div key={i} className="bar-horizontal" style={{ opacity: isPlaying ? 0.95 : 0.5 }} />
       ))}
     </div>
   );
@@ -758,32 +745,12 @@ function App() {
     };
 
     const DOCK_SYNC_DELAY_MS = 400;
-    const waitForSplash = () => {
-      let started = false;
-      let interval: any;
-      let syncTimer: any;
-      const begin = () => {
-        if (started) return;
-        started = true;
-        syncTimer = setTimeout(() => { interval = proceedWithStartup(); }, DOCK_SYNC_DELAY_MS);
-      };
-      const unlistenSplash = listen("splash-done", () => {
-        begin();
-        unlistenSplash.then(fn => fn());
-      });
-      const safetyTimer = setTimeout(() => {
-        begin();
-        unlistenSplash.then(fn => fn());
-      }, 6000);
-      return () => {
-        clearTimeout(safetyTimer);
-        clearTimeout(syncTimer);
-        if (interval) clearInterval(interval);
-        unlistenSplash.then(fn => fn());
-      };
+    let interval: any;
+    const syncTimer = setTimeout(() => { interval = proceedWithStartup(); }, DOCK_SYNC_DELAY_MS);
+    return () => {
+      clearTimeout(syncTimer);
+      if (interval) clearInterval(interval);
     };
-
-    return waitForSplash();
   }, [windowLabel]);
 
   // Settings state
@@ -977,23 +944,7 @@ function App() {
           setTimeout(() => invoke("sync_appbar"), 5000);
         };
 
-        const runDockInitAfterSplash = () => {
-          let dockStarted = false;
-          const unlistenDock = listen("splash-done", () => {
-            if (dockStarted) return;
-            dockStarted = true;
-            runDockInit();
-            unlistenDock.then(fn => fn());
-          });
-          setTimeout(() => {
-            if (dockStarted) return;
-            dockStarted = true;
-            runDockInit();
-            unlistenDock.then(fn => fn());
-          }, 6000);
-        };
-
-        runDockInitAfterSplash();
+        runDockInit();
       }
 
       const scaleVal = getVal("portik-scale");

@@ -355,7 +355,7 @@ Oturum (5 saat) ~ Session (5 hours)
 Haftalık ~ Weekly
 Haftalık · Opus ~ Weekly · Opus
 Haftalık · Sonnet ~ Weekly · Sonnet
-Beyaz çizgi, kullanımı pencereye eşit yaymak istersen kalan yüzdenin olması gereken yeri gösterir. Çubuğun sağındaki süre, yenilenmeye kalan süredir. ~ The white line shows where the remaining share should be if you spread use evenly. The time beside the bar is what is left until it resets.
+Çubuktaki ince çizgi, kullanımı pencereye eşit yaymak istersen kalan yüzdenin olması gereken yeri gösterir. Çubuğun sağındaki süre, yenilenmeye kalan süredir. ~ The thin line on the bar shows where the remaining share should be if you spread use evenly. The time beside the bar is what is left until it resets.
 7 gün ~ 7 days
 30 gün ~ 30 days
 90 gün ~ 90 days
@@ -373,6 +373,29 @@ Saat ~ Clock
 Gün ~ Day
 Bu aralıkta kayıt yok ~ No records in this range
 Claude kullanımı ~ Claude usage
+Yapay zeka kullanımı ~ AI usage
+Yapay zeka ~ AI
+Ayarlar › Sor ve çeviri'den bir yapay zeka ekle ~ Add an AI in Settings › Ask & translate
+Bakiye ~ Balance
+Bugün harcanan ~ Spent today
+Bu ay harcanan ~ Spent this month
+Portik'ten, 24 sa: {} token · {} istek ~ Through Portik, 24 h: {} tokens · {} requests
+Portik'ten, 24 sa ~ Through Portik, 24 h
+İstek, 24 sa ~ Requests, 24 h
+{} istek ~ {} requests
+Hepsi ~ All
+Sağlayıcının sayfası ~ The service's page
+Claude Code dışındaki sağlayıcılarda yalnız Portik'ten sorduğun ve çevirdiğin sayılır. ~ For services other than Claude Code only what you ask and translate in Portik is counted.
+Karakter ~ Characters
+Ücretsiz modeller, bugün ~ Free models, today
+Günlük istek ~ Daily requests
+Anahtar sınırı ~ Key limit
+Başka bir hizmet ~ Another service
+Bu bilgisayarda çalışır, sınırı yok ~ Runs on this computer, no limit
+OpenCode kendi anahtarlarını kullanır ~ OpenCode uses its own keys
+Kalan kullanımı anahtara bildirmiyor ~ Does not tell the key how much is left
+Günlük sınır, Portik'ten bir istek geçince görünür ~ The daily limit shows after a request from Portik
+Henüz bilgi yok ~ Nothing yet
 Tümü ~ All
 Yazı ~ Text
 Resim ~ Image

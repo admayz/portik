@@ -4,6 +4,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::core::BOOL;
+use crate::own_windows;
 use windows::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, IsWindowVisible, GetWindowLongW, GWL_EXSTYLE, WS_EX_TOOLWINDOW, WH_KEYBOARD_LL, WH_MOUSE_LL, MSLLHOOKSTRUCT, WM_MOUSEMOVE, WM_LBUTTONDOWN, SetWindowsHookExW, CallNextHookEx};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_NAME_WIN32};
@@ -816,6 +817,7 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                     let mut last_device_check = std::time::Instant::now();
                     let mut idle_since = std::time::Instant::now();
                     let mut last_emit: Option<std::time::Instant> = None;
+                    let mut last_sent = [0.0f32; NUM_BANDS];
                     loop {
                         let idle = !visualizer_visible();
                         if !idle {
@@ -941,7 +943,9 @@ pub fn setup_audio_visualization(app_handle: AppHandle) {
                                             prev_values[band_idx] = output[band_idx];
                                         }
                                         let due = last_emit.map_or(true, |t| t.elapsed().as_millis() >= 33);
-                                        if due {
+                                        // In a quiet part the bars stand still; the notch is not woken to draw the same thing.
+                                        if due && output.iter().zip(&last_sent).any(|(new, old)| (new - old).abs() > 0.01) {
+                                            last_sent = output;
                                             last_emit = Some(std::time::Instant::now());
                                             for (label, _) in app_handle.webview_windows() {
                                                 if crate::state::is_notch_label(&label) {
@@ -1598,7 +1602,7 @@ pub fn setup_system_worker(app_handle: AppHandle) -> CommandSender {
                 // Overlap only counts on the monitor the foreground window is on.
                 let monitor_of = |label: &str| {
                     handle_visibility.get_webview_window(label)
-                        .and_then(|w| w.hwnd().ok())
+                        .and_then(|w| own_windows::handle(&w))
                         .and_then(monitor_rect_for_hwnd)
                 };
                 let fg_on = |label: &str| match (fg_info, monitor_of(label)) {
@@ -1670,7 +1674,7 @@ pub fn setup_system_worker(app_handle: AppHandle) -> CommandSender {
                 // and without this guard it emits dock-overlap:true which hides the dock
                 // right after init_dock emits dock-overlap:false.
                 let dock_visible = handle_visibility.get_webview_window("dock")
-                    .is_some_and(|w| w.is_visible().unwrap_or(false));
+                    .is_some_and(|w| own_windows::visible(&w));
                 let effective_dock_overlap = should_overlap && dock_visible;
 
                 crate::state::set_overlap(crate::state::dock_overlap(), "dock", if effective_dock_overlap { 1 } else { 0 });
@@ -1718,7 +1722,7 @@ pub fn setup_system_worker(app_handle: AppHandle) -> CommandSender {
                     if !(is_dock || is_notch_label(&label)) || crate::state::monitor_suffix(&label).is_none() {
                         continue;
                     }
-                    let Ok(w_hwnd) = win.hwnd() else { continue };
+                    let Some(w_hwnd) = own_windows::handle(&win) else { continue };
                     let Some((mx, my, _mw, _mh)) = monitor_rect_for_hwnd(w_hwnd) else { continue };
                     {
                         let fullscreen_here = monitor_fullscreen((mx, my), focused_monitor, current_is_fs, &fullscreen_monitors);
@@ -1766,7 +1770,7 @@ pub fn setup_system_worker(app_handle: AppHandle) -> CommandSender {
                         _ => unfocused_panel_overlap(label.as_str(), is_dock).unwrap_or(false),
                     };
                     // Same visibility guard as the primary dock.
-                    let overlap = overlap && (!is_dock || win.is_visible().unwrap_or(false));
+                    let overlap = overlap && (!is_dock || own_windows::visible(&win));
                     let map = if is_dock { crate::state::dock_overlap() } else { crate::state::notch_overlap() };
                     let new_val = if overlap { 1 } else { 0 };
                     if crate::state::get_overlap(map, &label) != new_val {
@@ -2311,8 +2315,7 @@ fn top_edge_armed(app_handle: &AppHandle, label: &str, in_band: bool, now: i64) 
     let enter = crate::state::notch_edge_enter_ms();
     let armed = crate::state::notch_edge_armed();
     // A fixed notch is always visible, so no gate.
-    let fixed = crate::monitors::resolve_mode_for_label(app_handle, crate::types::WindowKind::Notch, label) == "fixed";
-    if !in_band || fixed {
+    if !in_band || notch_is_fixed(app_handle, label) {
         crate::state::set_i64(enter, label, 0);
         crate::state::set_flag(armed, label, false);
         return false;
@@ -2538,7 +2541,22 @@ fn in_show_desktop_corner(x: i32, y: i32) -> bool {
 /// Smart and Peek notches stay hidden while a fullscreen window covers their monitor.
 fn notch_suppressed(app_handle: &AppHandle, label: &str) -> bool {
     crate::state::get_flag(crate::state::notch_fullscreen(), label)
-        && crate::monitors::resolve_mode_for_label(app_handle, crate::types::WindowKind::Notch, label) != "fixed"
+        && !notch_is_fixed(app_handle, label)
+}
+
+/// Asked on mouse movements, so the answer is kept for a second: the lookup lists the screens on the main thread.
+fn notch_is_fixed(app_handle: &AppHandle, label: &str) -> bool {
+    static KNOWN: Mutex<Option<std::collections::HashMap<String, (bool, Instant)>>> = Mutex::new(None);
+    let known = KNOWN.lock().ok().and_then(|map| map.as_ref()?.get(label).copied());
+    if let Some((fixed, _)) = known.filter(|(_, at)| at.elapsed() < Duration::from_secs(1)) {
+        return fixed;
+    }
+    // Looked up without holding the lock: the main thread may be waiting for it.
+    let fixed = crate::monitors::resolve_mode_for_label(app_handle, crate::types::WindowKind::Notch, label) == "fixed";
+    if let Ok(mut map) = KNOWN.lock() {
+        map.get_or_insert_with(Default::default).insert(label.to_string(), (fixed, Instant::now()));
+    }
+    fixed
 }
 
 fn dock_edge_hover_allowed(fullscreen_on_dock: bool, at_bottom_edge: bool, dock_hovered: bool) -> bool {
@@ -2619,7 +2637,7 @@ unsafe fn process_mouse_move(app_handle: &AppHandle, cursor: windows::Win32::Fou
 
             // --- Dock Interaction ---
             if let Some(dock_win) = app_handle.get_webview_window("dock") {
-                if dock_win.is_visible().unwrap_or(false) {
+                if own_windows::visible(&dock_win) {
                     let mut is_click_interactive = false;
                     let mut is_hovered = false;
                     let mut dock_span: Option<(i32, i32)> = None;
@@ -2636,7 +2654,7 @@ unsafe fn process_mouse_move(app_handle: &AppHandle, cursor: windows::Win32::Fou
                         if in_window {
                             if let Ok(region) = crate::state::dock_rects().try_lock() {
                                 if let Some(r) = region.get("dock").copied() {
-                                    let scale = dock_win.scale_factor().unwrap_or(1.0);
+                                    let scale = own_windows::scale(&dock_win);
                                     let pad_x = (5.0 * scale) as i32;
                                     let pad_y_top = (8.0 * scale) as i32;
                                     let pad_y_bottom = (5.0 * scale) as i32;
@@ -2661,7 +2679,7 @@ unsafe fn process_mouse_move(app_handle: &AppHandle, cursor: windows::Win32::Fou
                             if !is_click_interactive && MENU_IS_OPEN.load(Ordering::Relaxed) {
                                 if let Ok(rect) = MENU_RECT.try_lock() {
                                     if let Some(r) = *rect {
-                                        let scale = dock_win.scale_factor().unwrap_or(1.0);
+                                        let scale = own_windows::scale(&dock_win);
                                         let rx = win_pos.x + (r.x as f64 * scale) as i32 - (5.0 * scale) as i32;
                                         let ry = win_pos.y + (r.y as f64 * scale) as i32 - (5.0 * scale) as i32;
                                         let rw = (r.width as f64 * scale) as i32 + (10.0 * scale) as i32;
@@ -2677,7 +2695,7 @@ unsafe fn process_mouse_move(app_handle: &AppHandle, cursor: windows::Win32::Fou
 
                     // Hot-edge detection (Bottom edge)
                     let in_dock_hover = crate::state::get_flag(crate::state::dock_hovered(), "dock");
-                    let scale = dock_win.scale_factor().unwrap_or(1.0);
+                    let scale = own_windows::scale(&dock_win);
                     let over_dock_span = !edge_area_narrow(app_handle, "portik-dock-edge-area")
                         || dock_span.map_or(true, |(l, r)| {
                             let pad = (60.0 * scale) as i32;
@@ -2744,11 +2762,11 @@ unsafe fn process_mouse_move(app_handle: &AppHandle, cursor: windows::Win32::Fou
             // --- Main (TopBar) Interaction ---
             {
                 if let Some(main_win) = app_handle.get_webview_window("main") {
-                    if main_win.is_visible().unwrap_or(false) {
+                    if own_windows::visible(&main_win) {
                         let notch_fs = notch_suppressed(app_handle, "main");
                         let in_notch_hover = !notch_fs && crate::state::get_flag(crate::state::notch_hovered(), "main");
                         let mut is_notch_hovered = false;
-                        let scale = main_win.scale_factor().unwrap_or(1.0);
+                        let scale = own_windows::scale(&main_win);
                         let over_notch_span = !edge_area_narrow(app_handle, "portik-notch-edge-area")
                             || notch_x_span(scale).map_or(true, |(l, r)| {
                                 let pad = (60.0 * scale) as i32;
@@ -2774,7 +2792,7 @@ unsafe fn process_mouse_move(app_handle: &AppHandle, cursor: windows::Win32::Fou
                         if let Some((win_pos, _)) = main_rect_val {
                             if let Ok(region) = crate::state::notch_rects().try_lock() {
                                 if let Some(r) = region.get("main").copied() {
-                                    let scale = main_win.scale_factor().unwrap_or(1.0);
+                                    let scale = own_windows::scale(&main_win);
                                     let pad_x = (20.0 * scale) as i32;
                                     let pad_y_bottom = (5.0 * scale) as i32;
                                     // Hysteresis keeps the notch interactive a little past
@@ -3206,19 +3224,19 @@ fn hit_test_extra_dock_windows(app_handle: &AppHandle, cursor: windows::Win32::F
         .collect();
 
     for (label, dock_win) in windows {
-        if !dock_win.is_visible().unwrap_or(false) {
+        if !own_windows::visible(&dock_win) {
             if crate::state::get_i32(crate::state::dock_extra_last_ignore(), &label, -1) != 1 {
                 let _ = dock_win.set_ignore_cursor_events(true);
                 crate::state::set_i32(crate::state::dock_extra_last_ignore(), &label, 1);
             }
             continue;
         }
-        let Ok(hwnd) = dock_win.hwnd() else { continue };
+        let Some(hwnd) = own_windows::handle(&dock_win) else { continue };
         let Some((mon_x, mon_y, mon_w, mon_h)) = monitor_rect_for_hwnd(hwnd) else { continue };
 
         let mut is_click_interactive = false;
         let mut dock_span: Option<(i32, i32)> = None;
-        let scale = dock_win.scale_factor().unwrap_or(1.0);
+        let scale = own_windows::scale(&dock_win);
 
         let dock_rect_val = crate::state::dock_window_rects().lock().ok().and_then(|m| m.get(&label).copied());
         if let Some((win_pos, win_size)) = dock_rect_val {
@@ -3322,17 +3340,17 @@ fn hit_test_extra_notch_windows(app_handle: &AppHandle, cursor: windows::Win32::
         .collect();
 
     for (label, main_win) in windows {
-        if !main_win.is_visible().unwrap_or(false) {
+        if !own_windows::visible(&main_win) {
             if crate::state::get_i32(crate::state::notch_extra_last_ignore(), &label, -1) != 1 {
                 let _ = main_win.set_ignore_cursor_events(true);
                 crate::state::set_i32(crate::state::notch_extra_last_ignore(), &label, 1);
             }
             continue;
         }
-        let Ok(hwnd) = main_win.hwnd() else { continue };
+        let Some(hwnd) = own_windows::handle(&main_win) else { continue };
         let Some((mon_x, mon_y, mon_w, _mon_h)) = monitor_rect_for_hwnd(hwnd) else { continue };
 
-        let scale = main_win.scale_factor().unwrap_or(1.0);
+        let scale = own_windows::scale(&main_win);
         let notch_fs = notch_suppressed(app_handle, &label);
         let in_notch_hover = !notch_fs && crate::state::get_flag(crate::state::notch_hovered(), &label);
         let in_top_band = cursor.y <= (mon_y + (8.0 * scale) as i32) &&
@@ -4371,7 +4389,7 @@ pub fn start_window_style_guard(app: AppHandle) {
             let is_notch = is_notch_label(&label);
             let is_dock = is_dock_label(&label);
             if !(is_notch || is_dock || label == "overlay") { continue; }
-            let Ok(hwnd) = win.hwnd() else { continue };
+            let Some(hwnd) = own_windows::handle(&win) else { continue };
             unsafe {
                 use windows::Win32::UI::WindowsAndMessaging::{
                     GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
