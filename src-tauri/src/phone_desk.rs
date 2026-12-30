@@ -174,14 +174,20 @@ fn controls(app: &AppHandle) -> Value {
     })
 }
 
-/// A failed answer isn't kept by the module that asks, and this page asks every two seconds.
+/// Asked once a minute in the background, so a slow answer doesn't hold the page up. `false` until the first one is there.
 fn limits() -> Value {
-    static LAST: Mutex<Option<(Instant, Value)>> = Mutex::new(None);
+    static LAST: Mutex<(Option<Instant>, Value)> = Mutex::new((None, Value::Bool(false)));
     let Ok(mut last) = LAST.lock() else { return Value::Null };
-    if last.as_ref().is_none_or(|(at, _)| at.elapsed() > Duration::from_secs(60)) {
-        *last = Some((Instant::now(), serde_json::to_value(block_on(crate::claude_usage::claude_limits())).unwrap_or_default()));
+    if last.0.is_none_or(|t| t.elapsed() > Duration::from_secs(60)) {
+        last.0 = Some(Instant::now());
+        tauri::async_runtime::spawn(async {
+            let now = serde_json::to_value(crate::claude_usage::claude_limits().await).unwrap_or_default();
+            if let Ok(mut last) = LAST.lock() {
+                last.1 = now;
+            }
+        });
     }
-    last.as_ref().map(|(_, v)| v.clone()).unwrap_or_default()
+    last.1.clone()
 }
 
 /// `day` is what the app's window knows: the week's events and the forecast.

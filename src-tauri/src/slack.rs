@@ -24,6 +24,9 @@ pub struct Slack {
     people: HashMap<String, Option<String>>,
     /// Up to where a conversation, or a thread in it, has been read.
     marks: HashMap<String, f64>,
+    /// When each mark was last asked for, counted in questions.
+    checked: HashMap<String, u64>,
+    turn: u64,
     /// What opens each message in Slack's own app.
     pub links: HashMap<String, String>,
 }
@@ -39,7 +42,7 @@ struct Item {
 impl Slack {
     /// Asks Slack whose token this is.
     pub async fn open(token: &str) -> Result<Self, Failed> {
-        let mut slack = Self { token: token.into(), me: String::new(), name: String::new(), people: HashMap::new(), marks: HashMap::new(), links: HashMap::new() };
+        let mut slack = Self { token: token.into(), me: String::new(), name: String::new(), people: HashMap::new(), marks: HashMap::new(), checked: HashMap::new(), turn: 0, links: HashMap::new() };
         let said = slack.ask("auth.test", &[]).await?;
         slack.me = said["user_id"].as_str().ok_or(Failed::Token)?.to_string();
         slack.name = [said["user"].as_str(), said["team"].as_str()].into_iter().flatten().collect::<Vec<_>>().join(" · ");
@@ -58,11 +61,14 @@ impl Slack {
         said_yes(said)
     }
 
-    /// The unread ones, newest first.
-    pub async fn look(&mut self) -> Result<Vec<Value>, Failed> {
+    /// The unread ones, newest first; nothing when they are no longer `wanted` half way.
+    pub async fn look(&mut self, wanted: impl Fn() -> bool) -> Result<Option<Vec<Value>>, Failed> {
         let mention = format!("<@{}>", self.me);
         let mut items: Vec<Item> = Vec::new();
         for query in [mention.as_str(), "to:me"] {
+            if !wanted() {
+                return Ok(None);
+            }
             let found = self.ask("search.messages", &[("query", query), ("sort", "timestamp"), ("sort_dir", "desc"), ("count", "20")]).await?;
             for item in found["messages"]["matches"].as_array().into_iter().flatten().filter_map(item) {
                 if item.from["user"] != self.me.as_str() && !items.iter().any(|i| i.id == item.id) {
@@ -73,29 +79,26 @@ impl Slack {
         items.sort_by(|a, b| b.at.total_cmp(&a.at));
         items.truncate(ITEMS_MAX);
 
-        // Only where something is newer than what is known to be read.
-        let mut asked: Vec<String> = Vec::new();
-        for i in &items {
-            for (key, thread) in [(i.channel.clone(), None), (mark_of(i), i.thread.as_deref())] {
-                if asked.len() >= MARKS_EACH || asked.contains(&key) || self.marks.get(&key).is_some_and(|m| *m >= i.at) {
-                    continue;
-                }
-                let read = match thread {
-                    None => self.ask("conversations.info", &[("channel", &i.channel)]).await.map(|a| a["channel"]["last_read"].clone()),
-                    Some(ts) => self.ask("conversations.replies", &[("channel", &i.channel), ("ts", ts), ("limit", "1")]).await.map(|a| a["messages"][0]["last_read"].clone()),
-                };
-                asked.push(key.clone());
-                match read {
-                    Ok(at) => {
-                        if let Some(at) = time(&at) {
-                            self.marks.insert(key, at);
-                        }
-                    }
-                    // This one can't be seen; the others can.
-                    Err(Failed::Other(_)) => {}
-                    Err(e) => return Err(e),
-                }
+        for (key, channel, thread) in to_ask(&items, &self.marks, &self.checked) {
+            if !wanted() {
+                return Ok(None);
             }
+            let read = match &thread {
+                None => self.ask("conversations.info", &[("channel", &channel)]).await.map(|a| a["channel"]["last_read"].clone()),
+                Some(ts) => self.ask("conversations.replies", &[("channel", &channel), ("ts", ts), ("limit", "1")]).await.map(|a| a["messages"][0]["last_read"].clone()),
+            };
+            match read {
+                Ok(at) => {
+                    if let Some(at) = time(&at) {
+                        self.marks.insert(key.clone(), at);
+                    }
+                }
+                // This one can't be seen; the others can.
+                Err(Failed::Other(_)) => {}
+                Err(e) => return Err(e),
+            }
+            self.turn += 1;
+            self.checked.insert(key, self.turn);
         }
         items.retain(|i| unread(i, &self.marks));
 
@@ -109,6 +112,9 @@ impl Slack {
             }
         }
         for who in names.into_iter().take(PEOPLE_EACH) {
+            if !wanted() {
+                return Ok(None);
+            }
             let name = match self.ask("users.info", &[("user", &who)]).await {
                 Ok(said) => {
                     let user = &said["user"];
@@ -121,7 +127,7 @@ impl Slack {
         }
 
         self.links = items.iter().filter_map(|i| Some((i.id.clone(), link(i)?))).collect();
-        Ok(items.iter().map(|i| self.show(i)).collect())
+        Ok(Some(items.iter().map(|i| self.show(i)).collect()))
     }
 
     fn show(&self, i: &Item) -> Value {
@@ -163,6 +169,22 @@ fn direct(i: &Item) -> bool {
 
 fn mark_of(i: &Item) -> String {
     i.thread.as_ref().map_or(i.channel.clone(), |t| format!("{}:{t}", i.channel))
+}
+
+/// The marks to ask for now, as key, channel and thread: only where something is newer than what is known to be read. The ones
+/// never asked for come first, then those asked longest ago, so with many conversations each one has its turn.
+fn to_ask(items: &[Item], marks: &HashMap<String, f64>, checked: &HashMap<String, u64>) -> Vec<(String, String, Option<String>)> {
+    let mut all: Vec<(String, String, Option<String>)> = Vec::new();
+    for i in items {
+        for (key, thread) in [(i.channel.clone(), None), (mark_of(i), i.thread.clone())] {
+            if !all.iter().any(|(k, ..)| *k == key) && marks.get(&key).is_none_or(|m| i.at > *m) {
+                all.push((key, i.channel.clone(), thread));
+            }
+        }
+    }
+    all.sort_by_key(|(key, ..)| checked.get(key).copied().unwrap_or(0));
+    all.truncate(MARKS_EACH);
+    all
 }
 
 /// A thread keeps its own mark while you follow it; the channel's counts otherwise. With no mark at all, nothing is claimed.
@@ -230,6 +252,20 @@ mod tests {
         assert!(unread(&top, &marks) && !unread(&reply, &marks));
         assert_eq!(link(&top).unwrap(), "slack://channel?team=T1&id=C1&message=200.5");
         assert!(item(&json!({ "channel": {}, "ts": "1" })).is_none());
+    }
+
+    #[test]
+    fn every_conversation_has_its_turn() {
+        let items: Vec<Item> = (0..20).map(|n| item(&json!({ "channel": { "id": format!("C{n}") }, "ts": "200.5" })).unwrap()).collect();
+        let (mut marks, mut checked) = (HashMap::from([("C0".to_string(), 300.0)]), HashMap::new());
+        let first = to_ask(&items, &marks, &checked);
+        assert_eq!((first.len(), first[0].0.as_str()), (MARKS_EACH, "C1"));
+        for (n, (key, ..)) in first.into_iter().enumerate() {
+            marks.insert(key.clone(), 100.0);
+            checked.insert(key, n as u64 + 1);
+        }
+        let next: Vec<String> = to_ask(&items, &marks, &checked).into_iter().map(|(key, ..)| key).collect();
+        assert_eq!(next[..8], ["C13", "C14", "C15", "C16", "C17", "C18", "C19", "C1"]);
     }
 
     #[test]

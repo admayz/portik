@@ -224,10 +224,10 @@ async fn read(chat: &Chat, turn: u64) {
         };
         let looked = match opened {
             Ok(mut s) => {
-                let items = s.look().await;
+                let items = s.look(|| chat.wanted(turn)).await;
                 let same = chat.turn.load(Ordering::SeqCst) == turn;
                 if let (true, false, Ok(mut kept)) = (same, matches!(items, Err(slack::Failed::Token)), SLACK.lock()) {
-                    if let (Ok(_), Ok(mut links)) = (&items, LINKS.lock()) {
+                    if let (Ok(Some(_)), Ok(mut links)) = (&items, LINKS.lock()) {
                         *links = s.links.clone().into_iter().collect();
                     }
                     *kept = Some(s);
@@ -237,7 +237,9 @@ async fn read(chat: &Chat, turn: u64) {
             Err(e) => Err(e),
         };
         match looked {
-            Ok(items) => chat.show(turn, json!({ "state": "ok", "items": items })),
+            // The page was left meanwhile. Should it be back already, look again.
+            Ok(None) => pause = 0,
+            Ok(Some(items)) => chat.show(turn, json!({ "state": "ok", "items": items })),
             Err(slack::Failed::Token) => chat.show(turn, json!({ "state": "login" })),
             // The last list stays.
             Err(slack::Failed::Later(seconds)) => pause = seconds.clamp(30, 900),
