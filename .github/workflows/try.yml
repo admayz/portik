@@ -1,0 +1,29 @@
+name: Try 1.0.6
+on:
+  push:
+    branches: [claude/project-thread-sgz8pw]
+    paths: ['.github/try/**', '.github/workflows/try.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency: { group: try, cancel-in-progress: true }
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - name: Get ready
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir C:\try\node, C:\try\files | Out-Null; pushd C:\try\node; npm init -y | Out-Null; npm i --silent playwright-core@1.56; popd
+          foreach ($i in 1..70) { gh run download 52799512987 -R $env:GITHUB_REPOSITORY -n portik-trial -D C:\try\build 2>$null; if ($?) { break }; Start-Sleep 20 }
+          Get-ChildItem -Recurse C:\try\build -File | ForEach-Object Name
+      - name: Try it
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          $env:NODE_PATH = 'C:\try\node\node_modules'
+          node .github/try/try.cjs (Get-ChildItem -Recurse C:\try\build -Filter '*updater.exe')[0].FullName
