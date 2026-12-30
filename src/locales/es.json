@@ -948,6 +948,8 @@
   "phone.page.pages": "Páginas visibles",
   "phone.page.nightClock": "Reloj nocturno",
   "phone.page.nightAuto": "Abrir solo entre las 23 y las 7 si nadie toca el teléfono",
+  "phone.page.deck": "Teclas",
+  "phone.page.move": "{page}: cambiar de lugar",
   "phone.page.rooms": "Canales de voz",
   "phone.page.noVoice": "No estás en ningún canal de voz",
   "phone.page.call": "Llamada",

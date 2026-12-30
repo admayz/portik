@@ -114,6 +114,7 @@ Your phone becomes a panel on the desk, a remote control and a way to move files
 
 | Page | What is on it |
 | --- | --- |
+| Key deck | Your own keys: open an app, file or site, press keys, control sound and music; one key can do several things in turn |
 | Computer | The last half hour, network speed, ping, drives, busiest programs |
 | Sound | The volume of each app, the sound output, the microphone |
 | Controls | Night light, do not disturb, desktops, window layouts, power |
@@ -124,7 +125,7 @@ Your phone becomes a panel on the desk, a remote control and a way to move files
 | Discord | Voice channel, who speaks, microphone, joining and leaving |
 | Slack | Unread messages |
 
-You choose on the phone which pages show, and there is a dimmed clock for the night. Discord and Slack appear once connected in **Settings › Phone panel**.
+You choose on the phone which pages show and in which order, and there is a dimmed clock for the night. The key deck appears once you set up a key in **Settings › Phone panel**, Discord and Slack once connected there.
 
 ## Dock
 

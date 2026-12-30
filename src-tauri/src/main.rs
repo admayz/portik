@@ -66,6 +66,7 @@ mod i18n;
 #[cfg(windows)] mod qr;
 #[cfg(windows)] mod phone;
 #[cfg(windows)] mod phone_chat;
+#[cfg(windows)] mod phone_deck;
 #[cfg(windows)] mod phone_desk;
 #[cfg(windows)] mod phone_server;
 #[cfg(windows)] mod discord;

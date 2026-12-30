@@ -124,7 +124,7 @@ fn picture(name: &str) -> Option<String> {
 }
 
 /// `kept` is the owner's own panel; the calendar is not for a phone that only came to swap files.
-fn playing(kept: bool) -> serde_json::Value {
+fn playing(app: &AppHandle, kept: bool) -> serde_json::Value {
     let media = crate::commands::get_media_info().filter(|m| m.has_media);
     let (cpu, gpu, ram) = load_now();
     let (mut desk, apps) = DESK.lock().ok().and_then(|d| {
@@ -147,7 +147,7 @@ fn playing(kept: bool) -> serde_json::Value {
         "ram": ram,
         "desk": desk,
         "apps": apps,
-        "calls": kept.then(crate::phone_desk::calls),
+        "calls": kept.then(|| crate::phone_desk::calls(app)),
     })
 }
 
@@ -214,7 +214,7 @@ fn open(app: &AppHandle) -> Result<Arc<Server>, String> {
         (saved.certificate, saved.key) = crate::phone_server::certificate(year).ok_or("no-certificate")?;
         saved.year = year;
     }
-    let (news, copied, screen, pages, desk) = (app.clone(), app.clone(), app.clone(), app.clone(), app.clone());
+    let (news, copied, screen, pages, desk, here) = (app.clone(), app.clone(), app.clone(), app.clone(), app.clone(), app.clone());
     let hooks = Hooks {
         random: crate::agent_api::random_token,
         folder,
@@ -229,7 +229,7 @@ fn open(app: &AppHandle) -> Result<Arc<Server>, String> {
         }),
         saved: Box::new(mark),
         picture: Box::new(picture),
-        playing: Box::new(playing),
+        playing: Box::new(move |kept| playing(&here, kept)),
         act: Box::new(move |what, value| act(&screen, what, value)),
         part: Box::new(move |name| crate::phone_desk::part(&pages, name, || DESK.lock().ok().and_then(|d| d.as_ref().map(|d| d.day.clone())).unwrap_or_default())),
         run: Box::new(move |what| crate::phone_desk::run(&desk, what)),

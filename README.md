@@ -114,6 +114,7 @@ Telefonunuz masada duran bir panel, kumanda ve dosya aktarma aracı olur. Telefo
 
 | Sayfa | İçinde |
 | --- | --- |
+| Tuş takımı | Sizin tuşlarınız: uygulama, dosya ya da site açar, tuşlara basar, sesi ve müziği yönetir; bir tuş birkaç işi sırayla yapabilir |
 | Bilgisayar | Son yarım saat, ağ hızı, ping, diskler, en çok kaynak kullananlar |
 | Ses | Her uygulamanın sesi, ses çıkışı, mikrofon |
 | Kontroller | Gece ışığı, rahatsız etme, masaüstleri, pencere düzenleri, güç |
@@ -124,7 +125,7 @@ Telefonunuz masada duran bir panel, kumanda ve dosya aktarma aracı olur. Telefo
 | Discord | Ses kanalı, konuşanlar, mikrofon, kanala girip çıkma |
 | Slack | Okunmamış mesajlar |
 
-Hangi sayfaların görüneceği telefondan seçilir; gece için karartılmış bir saat vardır. Discord ve Slack, **Ayarlar › Telefon paneli**'nden bir kez bağlanınca eklenir.
+Hangi sayfaların hangi sırayla görüneceği telefondan seçilir; gece için karartılmış bir saat vardır. Tuş takımı **Ayarlar › Telefon paneli**'nde hazırlanınca, Discord ve Slack oradan bir kez bağlanınca eklenir.
 
 ## Dock
 

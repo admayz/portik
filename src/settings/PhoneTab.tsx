@@ -1,8 +1,9 @@
-/** Discord and Slack for the phone that is the desk panel. Each is connected through an app of the user's own, step by step. */
+/** Own buttons, Discord and Slack for the phone that is the desk panel. Each of the last two is connected through an app of the user's own, step by step. */
 import { useEffect, useState, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Check } from "lucide-react";
 import { Out } from "./AskModel";
+import { PhoneDeck } from "./PhoneDeck";
 
 /** The account's name, or null while it is not connected. */
 type Status = Record<"discord" | "slack", string | null>;
@@ -75,6 +76,7 @@ export function PhoneTab() {
   return (
     <div className="ask-page">
       <p>Buradakiler, masa paneli yaptığın telefonda birer sayfa olur. Telefonu bağlamak için çentikteki Denetim Merkezi'nde telefon düğmesine bas ve bağlanınca “Masa paneli yap” de.</p>
+      <PhoneDeck />
       <Account id="discord" name={status.discord} onChange={load} />
       <Account id="slack" name={status.slack} onChange={load} />
     </div>

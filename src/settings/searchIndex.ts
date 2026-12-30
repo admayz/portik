@@ -62,7 +62,7 @@ export const TAB_ENTRIES: SearchEntry[] = Object.keys(TAB_KEYS).map((tab) => ({ 
 
 export const KEYWORDS: Record<string, string> = {
   "tabs.guide": "help manual documentation features how to what is yardım kılavuz nasıl özellikler",
-  "tabs.phone": "discord slack desk panel masa paneli telefon voice ses kanalı",
+  "tabs.phone": "stream deck streamdeck tuş takımı kısayol makro macro keys buttons discord slack desk panel masa paneli telefon voice ses kanalı",
   "general.launchAtLogin": "startup boot autostart start with windows run on startup login",
   "general.lite": "hafif light weak slow low-end performance animation transparency blur eski yavaş zayıf",
   "general.ramSaver": "memory ram performance lag cpu slow",

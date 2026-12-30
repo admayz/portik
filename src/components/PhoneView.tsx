@@ -30,7 +30,7 @@ const PAGE_TEXTS = ["compare", "over", "toPc", "pick", "sendText", "write", "fro
   "day", "agenda", "noEvents", "allDay", "todos", "newTodo", "add", "remove", "timer", "minutes", "break", "work", "stopwatch", "start", "pause", "reset", "weather", "rain",
   "ai", "noAgents", "asks", "allow", "deny", "limits", "noLimits", "hours5", "days7", "resets",
   "alerts", "noAlerts", "clear", "pad", "padHint", "padOff", "typeHere", "paste", "undo", "options", "pages", "nightClock", "nightAuto",
-  "rooms", "noVoice", "call", "hearOn", "hearOff", "leave", "noUnread", "connecting", "discordOff", "offline", "chatLogin"];
+  "deck", "move", "rooms", "noVoice", "call", "hearOn", "hearOff", "leave", "noUnread", "connecting", "discordOff", "offline", "chatLogin"];
 const AGENT_TEXTS = ["working", "tool", "needs_input", "done", "error"];
 
 /** The open phone page, or null. */
