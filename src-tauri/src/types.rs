@@ -109,6 +109,8 @@ pub struct BrightnessChangeEvent {
 pub struct WifiStatus {
     pub enabled: bool,
     pub connected: bool,
+    /// The network it is on, when Windows says.
+    pub name: Option<String>,
 }
 
 #[derive(Clone, Serialize)]

@@ -1,0 +1,38 @@
+/* Quick settings, in the notch and above the dock: tiles, thick bars, a row of round buttons. */
+.qp-tiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; width: 100%; }
+.qp-bars { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.qp-buttons { display: flex; justify-content: space-between; width: 100%; }
+:is(.qp-tile, .qp-bar, .qp-btn) { box-sizing: border-box; background: var(--k-fill); color: var(--k-text); }
+:is(.qp-tile button, .qp-btn, .qp-mute) { border: 0; font: inherit; cursor: pointer; }
+:is(.qp-tile button, .qp-btn, .qp-mute, .qp-bar input):focus-visible { outline: 2px solid var(--k-accent); outline-offset: -2px; }
+
+.qp-tile { display: flex; height: 48px; border-radius: 16px; transition: background 0.15s ease; }
+.qp-tile:hover { background: var(--k-press); }
+.qp-tile button { background: none; color: inherit; border-radius: inherit; }
+.qp-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 4px 0 8px; text-align: left; }
+.qp-icon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--k-arch); color: var(--k-soft); background: var(--k-press); transition: color 0.15s ease, background 0.15s ease; }
+.qp-icon svg { width: 18px; height: 18px; translate: 0 1px; }
+.qp-tile.on .qp-icon { color: var(--k-on); background: var(--k-main); }
+.qp-text { min-width: 0; line-height: 1.25; font-size: var(--ui-t1); }
+.qp-text :is(b, i) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qp-text b { font-size: var(--ui-t2); font-weight: 600; }
+.qp-text i { font-style: normal; color: var(--k-soft); }
+.qp-more { flex: none; width: 32px; padding: 0; display: grid; place-items: center; color: var(--k-soft) !important; }
+.qp-more:hover { color: var(--k-text) !important; }
+
+.qp-bar { position: relative; flex: none; height: 34px; border-radius: 999px; }
+.qp-face { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 9px; color: var(--k-soft); font-size: var(--ui-t1); }
+.qp-face.full { color: var(--k-on); background: var(--k-main); clip-path: inset(0 calc((100% - 34px) * (1 - var(--v))) 0 0 round 17px); }
+.qp-face svg { flex: none; width: 16px; height: 16px; }
+.qp-face span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qp-face em { margin-left: auto; font-style: normal; font-variant-numeric: tabular-nums; }
+.qp-bar input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: inherit; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.qp-bar input::-webkit-slider-runnable-track { height: 34px; background: none; }
+/* As wide as the round end of the fill, so the fill stops right under the pointer. */
+.qp-bar input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 34px; height: 34px; opacity: 0; }
+.qp-mute { position: absolute; left: 0; top: 0; width: 34px; height: 34px; padding: 0; border-radius: 50%; background: none; }
+
+.qp-btn { flex: none; width: 38px; height: 38px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: var(--k-soft); transition: color 0.15s ease, background 0.15s ease; }
+.qp-btn svg { width: 16px; height: 16px; }
+.qp-btn:hover { color: var(--k-text); background: var(--k-press); }
+.qp-btn.on { color: var(--k-on); background: var(--k-main); }

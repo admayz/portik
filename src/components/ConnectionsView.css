@@ -1,0 +1,75 @@
+/* Networks, Bluetooth devices, sound outputs: opened from the quick settings of the notch and the dock. */
+.cv-root { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; gap: 6px; }
+.cv-header { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.cv-title { flex: 1; font-size: var(--ui-t2); font-weight: 600; color: var(--portik-text, rgba(255, 255, 255, 0.9)); }
+.cv-back, .cv-icon-btn { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--k-press); color: var(--portik-text, rgba(255, 255, 255, 0.9)); cursor: pointer; padding: 0; }
+.cv-back:hover, .cv-icon-btn:hover { background: var(--k-press); }
+.cv-link, .cv-action { border: 0; background: none; font-size: var(--ui-t1); color: var(--portik-text, rgba(255, 255, 255, 0.55)); cursor: pointer; padding: 2px 4px; border-radius: var(--ui-r-xs); }
+.cv-link:hover, .cv-action:hover { background: var(--k-press); }
+.cv-action.danger { color: #ff6b6b; }
+.cv-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; scrollbar-width: none; }
+.cv-list::-webkit-scrollbar { display: none; }
+.cv-row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: var(--ui-r-s); background: var(--k-fill); cursor: pointer; flex-shrink: 0; font-size: var(--ui-t2); color: var(--portik-text, rgba(255, 255, 255, 0.9)); }
+.cv-row:hover { background: var(--k-press); }
+.cv-row.connected { outline: 1px solid var(--portik-border, rgba(255, 255, 255, 0.25)); outline-offset: -1px; }
+.cv-row.busy { opacity: 0.6; }
+.cv-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-status { font-size: var(--ui-t1); opacity: var(--ui-dim); flex-shrink: 0; }
+.cv-mode-row { cursor: default; }
+.cv-chip { border: 0; border-radius: var(--ui-r-xs); padding: 3px 8px; font-size: var(--ui-t1); cursor: pointer; background: var(--k-press); color: var(--portik-text, rgba(255, 255, 255, 0.75)); }
+.cv-chip:hover { background: var(--k-press); }
+.cv-chip.on { background: var(--k-press); color: var(--portik-text, #fff); font-weight: 600; }
+.cv-battery { display: inline-flex; align-items: center; gap: 3px; font-size: var(--ui-t1); flex-shrink: 0; }
+.cv-battery.low { color: #ff453a; }
+.cv-lock, .cv-bt-icon { opacity: 0.6; flex-shrink: 0; }
+.cv-signal { display: inline-flex; align-items: flex-end; gap: 1.5px; width: 14px; height: 13px; flex-shrink: 0; }
+.cv-signal i { display: block; width: 2.5px; border-radius: 1px; background: currentColor; opacity: 0.25; }
+.cv-signal i.on { opacity: 0.95; }
+.cv-section { font-size: var(--ui-t1); text-transform: uppercase; letter-spacing: 0.06em; opacity: var(--ui-dim); padding: 8px 4px 2px; flex-shrink: 0; }
+.cv-app-row { cursor: default; }
+.cv-mute { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; border: 0; border-radius: var(--ui-r-xs); padding: 0; background: none; color: inherit; cursor: pointer; }
+.cv-mute:hover { background: var(--k-press); }
+.cv-mute.muted { opacity: 0.55; }
+.cv-app-row .cv-name { flex: 0 1 38%; }
+.cv-app-row:hover .cc-classic-slider-track { background: var(--portik-border, rgba(255, 255, 255, 0.12)); }
+.cv-app-row:hover .cc-classic-fill { box-shadow: 0 0 4px var(--portik-border, rgba(255, 255, 255, 0.15)); }
+.cv-hint { font-size: var(--ui-t1); opacity: var(--ui-dim); text-align: center; padding: 14px 0; }
+.cv-error { font-size: var(--ui-t1); color: #ff8a8a; flex-shrink: 0; }
+.cv-password { display: flex; gap: 6px; padding: 4px 0 2px; }
+.cv-password input { flex: 1; min-width: 0; height: 24px; border-radius: var(--ui-r-xs); border: 1px solid var(--portik-border, rgba(255, 255, 255, 0.15)); background: rgba(0, 0, 0, 0.25); color: inherit; padding: 0 8px; font-size: var(--ui-t1); outline: none; }
+.cv-password button { height: 24px; border: 0; border-radius: var(--ui-r-xs); padding: 0 10px; font-size: var(--ui-t1); cursor: pointer; background: var(--portik-text, rgba(255, 255, 255, 0.9)); color: var(--portik-bg-expanded, #000); }
+.cv-password button:disabled { opacity: 0.4; cursor: default; }
+
+.cc-classic-slider-track {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--portik-group-bg, rgba(255, 255, 255, 0.08));
+    position: relative;
+    display: flex;
+    align-items: center;
+    transition: background 0.15s ease;
+}
+
+.cc-classic-fill {
+    background: var(--portik-highlight, var(--portik-text, rgba(255, 255, 255, 0.9)));
+    border-radius: 3px;
+    height: 100%;
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    transition: width 0.05s linear, background 0.15s ease;
+}
+
+.cc-classic-input {
+    position: absolute;
+    top: -6px;
+    left: 0;
+    width: 100%;
+    height: 18px;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 4;
+    margin: 0;
+}

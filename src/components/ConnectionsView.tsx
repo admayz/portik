@@ -8,6 +8,7 @@ import { BatteryIcon } from "./BatteryIcon";
 import { BluetoothDeviceIcon, type BluetoothDeviceInfo } from "./BluetoothBattery";
 import { isLinux } from "../platform";
 import { takeKeyboard } from "../keyboardHold";
+import "./ConnectionsView.css";
 
 interface WifiNetwork {
   ssid: string;
@@ -60,29 +61,44 @@ interface AudioSession {
   is_muted: boolean;
 }
 
+type AppSound = AudioSession & { pids: number[] };
+
+/** One row per app: Discord and browsers run several audio processes. */
+const byApp = (sessions: AudioSession[]) => {
+  const apps = new Map<string, AppSound>();
+  for (const s of sessions) {
+    const app = apps.get(s.name);
+    if (!app) { apps.set(s.name, { ...s, pids: [s.pid] }); continue; }
+    app.pids.push(s.pid);
+    app.volume = Math.max(app.volume, s.volume);
+    app.is_muted &&= s.is_muted;
+  }
+  return [...apps.values()];
+};
+
 function AppVolumes() {
   const t = useT();
-  const [sessions, setSessions] = useState<AudioSession[] | null>(null);
+  const [sessions, setSessions] = useState<AppSound[] | null>(null);
   const dragging = useRef(false);
 
   useEffect(() => {
     const load = () => {
       if (dragging.current) return;
-      invoke<AudioSession[]>("get_audio_sessions").then(setSessions).catch(() => setSessions((prev) => prev ?? []));
+      invoke<AudioSession[]>("get_audio_sessions").then((all) => setSessions(byApp(all))).catch(() => setSessions((prev) => prev ?? []));
     };
     load();
     const timer = setVisibleInterval(load, 2000);
     return () => clearInterval(timer);
   }, []);
 
-  const setVolume = (pid: number, volume: number) => {
-    setSessions((prev) => prev?.map((s) => (s.pid === pid ? { ...s, volume, is_muted: volume === 0 } : s)) ?? prev);
-    invoke("set_app_volume", { pid, volume }).catch(() => {});
+  const setVolume = (app: AppSound, volume: number) => {
+    setSessions((prev) => prev?.map((s) => (s.name === app.name ? { ...s, volume, is_muted: volume === 0 } : s)) ?? prev);
+    app.pids.forEach((pid) => invoke("set_app_volume", { pid, volume }).catch(() => {}));
   };
 
-  const toggleMute = (pid: number, muted: boolean) => {
-    setSessions((prev) => prev?.map((s) => (s.pid === pid ? { ...s, is_muted: muted } : s)) ?? prev);
-    invoke("set_app_mute", { pid, muted }).catch(() => {});
+  const toggleMute = (app: AppSound, muted: boolean) => {
+    setSessions((prev) => prev?.map((s) => (s.name === app.name ? { ...s, is_muted: muted } : s)) ?? prev);
+    app.pids.forEach((pid) => invoke("set_app_mute", { pid, muted }).catch(() => {}));
   };
 
   return (
@@ -90,7 +106,7 @@ function AppVolumes() {
       <div className="cv-section">{t("connections.audio.apps")}</div>
       {sessions?.length === 0 && <div className="cv-hint">{t("overlay.mixer.empty")}</div>}
       {sessions?.map((s) => (
-        <div key={s.pid} className="cv-row cv-app-row">
+        <div key={s.name} className="cv-row cv-app-row">
           <span className="cv-name">{s.name}</span>
           <button
             type="button"
@@ -98,7 +114,7 @@ function AppVolumes() {
             title={s.is_muted ? t("overlay.unmute") : t("overlay.mute")}
             aria-label={s.is_muted ? t("overlay.unmute") : t("overlay.mute")}
             aria-pressed={s.is_muted}
-            onClick={(e) => { e.stopPropagation(); toggleMute(s.pid, !s.is_muted); }}
+            onClick={(e) => { e.stopPropagation(); toggleMute(s, !s.is_muted); }}
           >
             <SpeakerIcon size={14} muted={s.is_muted} />
           </button>
@@ -110,7 +126,7 @@ function AppVolumes() {
               step="0.01"
               value={s.is_muted ? 0 : s.volume}
               className="cc-classic-input"
-              onChange={(e) => setVolume(s.pid, parseFloat(e.target.value))}
+              onChange={(e) => setVolume(s, parseFloat(e.target.value))}
               onPointerDown={(e) => { e.stopPropagation(); dragging.current = true; }}
               onPointerUp={() => { dragging.current = false; }}
               onPointerCancel={() => { dragging.current = false; }}
@@ -295,6 +311,7 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, onBluetoo
               {n.known && !n.connected && (
                 <button
                   className="cv-icon-btn"
+                  aria-label={t("connections.forget")}
                   {...tip(t("connections.forget"))}
                   onClick={(e) => { e.stopPropagation(); void run(n.ssid, () => invoke("wifi_forget", { ssid: n.ssid }), "…"); }}
                 >
@@ -354,7 +371,7 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, onBluetoo
               </button>
             )}
             {!busy && (
-              <button className="cv-icon-btn" {...tip(t("connections.removeDevice"))} onClick={(e) => { e.stopPropagation(); setConfirmRemove(confirmRemove === d.id ? null : d.id); }}>
+              <button className="cv-icon-btn" aria-label={t("connections.removeDevice")} {...tip(t("connections.removeDevice"))} onClick={(e) => { e.stopPropagation(); setConfirmRemove(confirmRemove === d.id ? null : d.id); }}>
                 <X size={12} />
               </button>
             )}

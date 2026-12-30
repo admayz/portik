@@ -1152,7 +1152,7 @@ pub async fn has_battery() -> Result<bool, String> {
 
 #[tauri::command]
 pub async fn get_wifi_status() -> Result<WifiStatus, String> {
-    tauri::async_runtime::spawn_blocking(|| WifiStatus { enabled: crate::system::wifi_enabled(), connected: crate::system::wifi_connected() })
+    tauri::async_runtime::spawn_blocking(|| WifiStatus { enabled: crate::system::wifi_enabled(), connected: crate::system::wifi_connected(), name: None })
         .await
         .map_err(|e| e.to_string())
 }

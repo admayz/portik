@@ -4,13 +4,15 @@ import { listen } from "@tauri-apps/api/event";
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { useWeather } from "../hooks/useWeather";
-import { useT } from "../i18n";
+import { percent, useT } from "../i18n";
+import { isLinux } from "../platform";
 import { DesktopDots, takeScreenshot } from "./DockMore";
-import { AudioOutputList, useAudioOutputs } from "./AudioOutputs";
-import { AppIcon } from "./AppIcon";
+import { iconFor } from "./AudioOutputs";
+import { ConnectionsView } from "./ConnectionsView";
+import { QuickBar, QuickButton, QuickTile, useQuickNames } from "./QuickPanel";
 import { Braces, Coffee,
-  ArrowDownToLine, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, ChevronRight, ChevronUp, EthernetPort,
-  Activity, AudioLines, Bell, Camera, ClipboardList, Droplet, LayoutGrid, Lock, MoonStar, Power, RotateCw, File, Folder, Moon, Sun, Trash, Trash2, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, FileOutput, Languages, Pipette, ShieldCheck } from "lucide-react";
+  ArrowDownToLine, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, ChevronUp, EthernetPort,
+  Activity, AudioLines, Bell, Bluetooth, Camera, ClipboardList, Droplet, LayoutGrid, Lock, MoonStar, Power, RotateCw, Settings, Sunset, File, Folder, Moon, Sun, Trash, Trash2, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, FileOutput, Languages, Pipette, ShieldCheck } from "lucide-react";
 
 type Net = "wifi" | "lan" | "off";
 type Bat = { level: number; charging: boolean } | null;
@@ -315,8 +317,9 @@ export function DownloadsPopover({ anchor, containerRef, onClose }: { anchor: DO
 
 type MonB = { id: string; label: string; internal: boolean; brightness: number; primary: boolean };
 
-/** One brightness slider per screen: the laptop panel and each external monitor are set independently. */
+/** One brightness bar per screen: the laptop panel and each external monitor are set independently. */
 function MonitorBrightness({ fallback, onFallback }: { fallback: number | null; onFallback: (n: number) => void }) {
+  const t = useT();
   const [mons, setMons] = useState<MonB[] | null>(null);
   useEffect(() => {
     invoke<MonB[]>("list_monitor_brightness").then(setMons).catch(() => setMons([]));
@@ -325,135 +328,131 @@ function MonitorBrightness({ fallback, onFallback }: { fallback: number | null; 
     return () => { un.then((f) => f()); };
   }, []);
   if (mons === null) return null;
-  // No screen could be listed (no DDC, no laptop panel): keep the old single slider.
-  if (mons.length === 0) {
-    return fallback === null ? null : (
-      <div className="ds-slider">
-        <span className="ds-ic"><Sun size={15} /></span>
-        <input type="range" min={0} max={100} value={fallback} style={{ ["--p" as any]: `${fallback}%` }} onChange={(e) => onFallback(Number(e.target.value))} />
-        <span className="ds-val">{fallback}</span>
-      </div>
-    );
-  }
+  // No screen could be listed (no DDC, no laptop panel): keep the old single bar.
+  if (mons.length === 0) return fallback === null ? null : <QuickBar icon={<Sun />} label={t("cc.brightness")} value={fallback} onChange={onFallback} />;
+  return mons.map((m) => (
+    <QuickBar
+      key={m.id}
+      icon={<Sun />}
+      label={t("cc.brightness")}
+      note={mons.length > 1 ? m.label : undefined}
+      value={m.brightness}
+      onChange={(n) => {
+        setMons((l) => l?.map((x) => (x.id === m.id ? { ...x, brightness: n } : x)) ?? l);
+        invoke("set_monitor_brightness", { id: m.id, internal: m.internal, value: n }).catch(() => { });
+      }}
+    />
+  ));
+}
+
+/** Portik's own quick panel, the same as the notch's. Windows' Quick Settings flyout is anchored to the (hidden) taskbar and misbehaves, so it is not used. */
+export function StatusPopover({ status, focus, anchor, containerRef, onClose }: {
+  status: ReturnType<typeof useDockStatus>; focus: { on: boolean; toggle: () => void };
+  anchor: DOMRect; containerRef: RefObject<HTMLDivElement | null>; onClose: () => void;
+}) {
+  const t = useT();
+  const { vol, net, bat, brightness } = status;
+  const [view, setView] = useState<"main" | "wifi" | "bluetooth" | "audio">("main");
+  const [wifi, setWifi] = useState<{ enabled: boolean; connected: boolean; name: string | null } | null>(null);
+  const [bluetooth, setBluetooth] = useState(true);
+  const [nightLight, setNightLight] = useState(false);
+  const [saver, setSaver] = useState(false);
+  const names = useQuickNames(view === "main", bluetooth);
+  const readWifi = () => { invoke<typeof wifi>("get_wifi_status").then(setWifi).catch(() => { }); };
+  useEffect(() => {
+    if (view !== "main") return;
+    readWifi();
+    invoke<boolean>("get_bluetooth_state").then(setBluetooth).catch(() => { });
+    const id = setInterval(readWifi, 5000);
+    return () => clearInterval(id);
+  }, [view]);
+  useEffect(() => {
+    if (!isLinux) invoke<boolean>("get_night_light").then(setNightLight).catch(() => { });
+    invoke<boolean>("get_battery_saver_state").then(setSaver).catch(() => { });
+  }, []);
+
+  const lan = net === "lan" && !wifi?.connected;
+  const v = vol && !vol.is_muted ? Math.round(vol.volume * 100) : 0;
+  const VolIcon = volIcon(vol);
+  const BatIcon = batIcon(bat);
+  const OutIcon = iconFor(names.output);
+  const flip = (command: string, to: boolean, set: (on: boolean) => void, arg: string) => {
+    set(to);
+    invoke(command, { [arg]: to }).catch(() => set(!to));
+  };
   return (
-    <>
-      {mons.map((m) => (
-        <div key={m.id} className="ds-slider ds-mon">
-          <span className="ds-ic"><Sun size={15} /></span>
-          <div className="ds-mon-body">
-            {mons.length > 1 && <em title={m.label}>{m.label}</em>}
-            <input
-              type="range" min={0} max={100} value={m.brightness}
-              style={{ ["--p" as any]: `${m.brightness}%` }}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                setMons((l) => l?.map((x) => (x.id === m.id ? { ...x, brightness: n } : x)) ?? l);
-                invoke("set_monitor_brightness", { id: m.id, internal: m.internal, value: n }).catch(() => { });
+    <DockPop anchor={anchor} containerRef={containerRef} onClose={onClose} className="ds-quick" sticky={view !== "main"}>
+      {view !== "main" ? (
+        <ConnectionsView
+          kind={view}
+          onBack={() => setView("main")}
+          onBluetoothOn={() => setBluetooth(true)}
+          tip={(title) => ({ title })}
+          onOpenWindowsSettings={() => { invoke(view === "wifi" ? "open_wifi_settings" : view === "audio" ? "open_sound_settings" : "open_bluetooth_settings").catch(() => { }); }}
+        />
+      ) : (
+        <>
+          <div className="qp-tiles">
+            <QuickTile
+              icon={lan ? <EthernetPort /> : wifi?.enabled ? <Wifi /> : <WifiOff />}
+              label={t(lan ? "cc.ethernet" : "cc.wifi")}
+              status={lan ? t("connections.connected") : wifi === null ? "…" : !wifi.enabled ? t("common.off") : wifi.connected ? wifi.name || t("connections.connected") : t("cc.notConnected")}
+              on={lan || !!wifi?.enabled}
+              onClick={() => {
+                if (lan) return void invoke("open_ethernet_settings").catch(() => { });
+                const enabled = !wifi?.enabled;
+                setWifi({ enabled, connected: false, name: null });
+                // The radio and the network take a moment to settle.
+                invoke("set_wifi_state", { enabled }).catch(() => { }).finally(() => setTimeout(readWifi, 800));
               }}
+              more={lan ? undefined : { label: t("cc.networks"), open: () => setView("wifi") }}
+            />
+            <QuickTile
+              icon={<Bluetooth />}
+              label={t("cc.bluetooth")}
+              status={!bluetooth ? t("common.off") : names.device || t("common.on")}
+              on={bluetooth}
+              onClick={() => flip("set_bluetooth_state", !bluetooth, setBluetooth, "enabled")}
+              more={{ label: t("cc.devices"), open: () => setView("bluetooth") }}
+            />
+            <QuickTile
+              icon={<OutIcon />}
+              label={t("cc.layout.volume")}
+              status={names.output || t("cc.outputDevice")}
+              on={v > 0}
+              style={{ gridColumn: "1 / -1" }}
+              onClick={() => setView("audio")}
+              more={{ label: t("cc.outputDevice"), open: () => setView("audio") }}
             />
           </div>
-          <span className="ds-val">{m.brightness}</span>
-        </div>
-      ))}
-    </>
-  );
-}
-
-type MixSession = { pid: number; name: string; volume: number; is_muted: boolean; process_path: string | null };
-
-/** One slider per app that is making sound, like Windows' volume mixer. */
-function AppMixer() {
-  const [apps, setApps] = useState<(MixSession & { pids: number[] })[]>([]);
-  useEffect(() => {
-    // One row per app name: Discord and browsers run several audio processes.
-    const read = () => invoke<MixSession[]>("get_audio_sessions").then((list) => {
-      const byName = new Map<string, MixSession & { pids: number[] }>();
-      for (const s of list) {
-        const cur = byName.get(s.name);
-        if (cur) { cur.pids.push(s.pid); cur.volume = Math.max(cur.volume, s.volume); } else byName.set(s.name, { ...s, pids: [s.pid] });
-      }
-      setApps([...byName.values()]);
-    }).catch(() => { });
-    read();
-    const id = setInterval(read, 4000);
-    return () => clearInterval(id);
-  }, []);
-  if (!apps.length) return null;
-  return (
-    <>
-      <div className="ds-head ds-head-sub">Uygulamalar</div>
-      <div className="mx-list">
-        {apps.slice(0, 5).map((a) => {
-          const v = Math.round(a.volume * 100);
-          return (
-            <div key={a.name} className="ds-slider mx-row">
-              <AppIcon path={a.process_path} name={a.name} size={22} />
-              <span className="mx-name">{a.name}</span>
-              <input
-                type="range" min={0} max={100} value={v}
-                style={{ ["--p" as any]: `${v}%` }}
-                onChange={(e) => {
-                  const n = Number(e.target.value);
-                  setApps((l) => l.map((x) => (x.name === a.name ? { ...x, volume: n / 100 } : x)));
-                  a.pids.forEach((pid) => invoke("set_app_volume", { pid, volume: n / 100 }).catch(() => { }));
-                }}
-              />
-              <span className="ds-val">{v}</span>
-            </div>
-          );
-        })}
-      </div>
-    </>
-  );
-}
-
-/** Portik's own quick panel. Windows' Quick Settings flyout is anchored to the (hidden) taskbar and misbehaves, so it is not used. */
-export function StatusPopover({ status, anchor, containerRef, onClose }: {
-  status: ReturnType<typeof useDockStatus>; anchor: DOMRect; containerRef: RefObject<HTMLDivElement | null>; onClose: () => void;
-}) {
-  const { vol, net, bat, brightness } = status;
-  const audio = useAudioOutputs();
-  const v = vol ? Math.round(vol.volume * 100) : 0;
-  const VolIcon = volIcon(vol);
-  const NetIcon = netIcon(net);
-  const BatIcon = batIcon(bat);
-  return (
-    <DockPop anchor={anchor} containerRef={containerRef} onClose={onClose}>
-      <button className="ds-row" onClick={() => invoke("open_wifi_settings").catch(() => { })}>
-        <span className="ds-ic"><NetIcon size={15} /></span>
-        <span className="ds-txt"><b>{net === "lan" ? "Ethernet" : "Wi-Fi"}</b><i>{net === "off" ? "Bağlı değil" : "Bağlı"}</i></span>
-        <ChevronRight size={14} className="ds-more" />
-      </button>
-      <div className="ds-slider">
-        <button className="ds-ic" onClick={() => invoke("toggle_mute").catch(() => { })}><VolIcon size={15} /></button>
-        <input
-          type="range" min={0} max={100} value={v}
-          style={{ ["--p" as any]: `${v}%` }}
-          onChange={(e) => {
-            const n = Number(e.target.value);
-            status.setVol({ volume: n / 100, is_muted: false });
-            invoke("set_volume", { volume: n / 100 }).catch(() => { });
-          }}
-        />
-        <span className="ds-val">{v}</span>
-      </div>
-      <MonitorBrightness fallback={brightness} onFallback={(n) => { status.setBrightness(n); invoke("set_brightness", { brightness: n }).catch(() => { }); }} />
-      <AppMixer />
-      {audio.devices.length > 1 && (
-        <>
-          <div className="ds-head ds-head-sub">Ses çıkışı</div>
-          <AudioOutputList devices={audio.devices} onPick={audio.pick} />
+          <div className="qp-bars">
+            <MonitorBrightness fallback={brightness} onFallback={(n) => { status.setBrightness(n); invoke("set_brightness", { brightness: n }).catch(() => { }); }} />
+            <QuickBar
+              icon={<VolIcon />}
+              label={t("cc.volume")}
+              value={v}
+              onChange={(n) => {
+                status.setVol({ volume: n / 100, is_muted: n === 0 });
+                invoke("set_volume", { volume: n / 100 }).catch(() => { });
+              }}
+              onIcon={() => { invoke("toggle_mute").catch(() => { }); }}
+            />
+          </div>
+          <div className="qp-buttons">
+            <QuickButton icon={<Moon />} label={t("cc.dnd")} on={focus.on} onClick={focus.toggle} />
+            {!isLinux && <QuickButton icon={<Sunset />} label={t("cc.layout.night-light")} on={nightLight} onClick={() => flip("set_night_light", !nightLight, setNightLight, "on")} />}
+            <QuickButton icon={<BatteryCharging />} label={t("cc.batterySaver")} on={saver} onClick={() => { invoke("open_battery_saver_settings").catch(() => { }); }} />
+            <QuickButton icon={<Bell />} label={t("cc.notifications")} onClick={() => { invoke("open_notification_center").catch(() => { }); }} />
+            <QuickButton icon={<Settings />} label={t("cc.settings")} onClick={() => { invoke("open_settings_window").catch(() => { }); }} />
+            <QuickButton icon={<RotateCw />} label={t("general.restart")} onClick={() => { invoke("restart_portik").catch(() => { }); }} />
+          </div>
+          {bat && <div className="ds-foot"><span><BatIcon size={15} /> {percent(bat.level)}{bat.charging ? ` · ${t("battery.charging")}` : ""}</span></div>}
         </>
       )}
-      <div className="ds-foot">
-        {bat ? <span><BatIcon size={15} /> %{bat.level}{bat.charging ? " · şarj oluyor" : ""}</span> : <span />}
-        <button className="ds-link" onClick={() => invoke("open_sound_settings").catch(() => { })}>Ses ayarları</button>
-      </div>
     </DockPop>
   );
 }
 
-/** Left end of the wide dock: current weather (opens the forecast) and virtual desktop dots. */
 export function DockWeather({ open, rainSoon, onOpen, powerOpen, onPower }: { open: boolean; rainSoon: boolean; onOpen: (anchor: DOMRect) => void; powerOpen: boolean; onPower: (anchor: DOMRect) => void }) {
   const t = useT();
   const { temperature, weatherCondition, weatherIcon: Icon, cityName, tempUnit } = useWeather(true);

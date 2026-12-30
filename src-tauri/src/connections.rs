@@ -71,7 +71,7 @@ impl Drop for Wlan {
     }
 }
 
-fn ssid_to_string(ssid: &DOT11_SSID) -> String {
+pub(crate) fn ssid_to_string(ssid: &DOT11_SSID) -> String {
     let len = (ssid.uSSIDLength as usize).min(ssid.ucSSID.len());
     String::from_utf8_lossy(&ssid.ucSSID[..len]).into_owned()
 }
