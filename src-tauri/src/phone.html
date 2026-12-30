@@ -172,6 +172,10 @@
   .sheet .row b, .sheet .row i { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } #cards .row i { -webkit-line-clamp: 4; }
   .row b { display: block; font-weight: 600; } .row i { display: block; font-style: normal; font-size: 14px; color: var(--soft); }
   .row .num { font-variant-numeric: tabular-nums; }
+  .sheet h3 { margin: 10px 0 8px; font-size: 14px; font-weight: 600; color: var(--soft); }
+  #rooms .tiles { display: grid; gap: 12px; }
+  .row.speaks b::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-inline-end: 8px; border-radius: 50%; background: var(--ram); }
+  .row .open { flex: 1; min-width: 0; padding: 4px 0; text-align: start; font-weight: 400; overflow-wrap: anywhere; } #messages .open i { -webkit-line-clamp: 4; }
   .sheet .arches { grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .arches svg { width: 100%; } .arches .hole { fill: var(--press); }
   .arches b { display: block; margin-top: 8px; font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -222,6 +226,9 @@
   /* What needs a look, on every page */
   #call { position: fixed; z-index: 2; bottom: calc(env(safe-area-inset-bottom) * .5 + 40px); left: 50%; transform: translateX(-50%); max-width: min(92dvw, 460px); padding: 12px 22px; border-radius: 26px; background: var(--ink); color: var(--bg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 6px 24px rgb(0 0 0 / .25); }
 
+  /* The keys are down there. */
+  #call.up { bottom: auto; top: calc(env(safe-area-inset-top) + 14px); }
+
   /* The clock for the night: little light, and never long in one place */
   #dark { position: fixed; z-index: 3; inset: 0; display: grid; place-content: center; justify-items: center; background: #000; color: #8d7a58; cursor: pointer; }
   #dark b { font-size: min(27dvw, 52dvh); line-height: 1; font-weight: 600; letter-spacing: -.055em; font-variant-numeric: tabular-nums; } #dark span { font-size: 18px; opacity: .8; }
@@ -251,6 +258,8 @@
 <section id="day" class="plain sheet" data-l="day" data-own hidden><div><section><h2 data-t="agenda"></h2><div id="agenda"></div></section><section><h2 data-t="todos"></h2><form class="line-in" id="todo"><input maxlength="300" autocomplete="off"><button data-t="add"></button></form><div id="todos"></div></section><section><h2 data-t="timer"></h2><div id="minutes" class="tiles small"></div><div id="timers"></div></section><section><h2 data-t="stopwatch"></h2><div class="clock" id="watch">0:00</div><div class="pair"><button class="wide go" id="watchGo"></button><button class="wide" id="watchZero" data-t="reset"></button></div></section><section id="sky"><h2 data-t="weather"></h2><div id="hours" class="hours"></div><div id="days"></div></section></div></section>
 <section id="ai" class="plain sheet" data-l="ai" data-own hidden><div><section><h2 data-t="ai"></h2><div id="agents"></div></section><section><h2 data-t="limits"></h2><div id="limits"></div></section></div></section>
 <section id="alerts" class="plain sheet" data-l="alerts" data-own hidden><div><section><h2 data-t="alerts"></h2><div id="cards"></div><button class="wide" id="clear" data-t="clear"></button></section></div></section>
+<section id="discord" class="plain sheet" data-l="discord" data-own data-chat hidden><div><section><h2 data-t="discord"></h2><div id="voice"></div><div id="voiceKeys" class="tiles"></div><div id="people"></div></section><section><h2 data-t="rooms"></h2><div id="rooms"></div></section></div></section>
+<section id="slack" class="plain sheet" data-l="slack" data-own data-chat hidden><div><section><h2 data-t="slack"></h2><div id="messages"></div></section></div></section>
 <section id="pad" class="plain" data-l="pad" data-own hidden><div><div id="area"><p></p></div><div id="words" class="line-in"><input autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter"></div><div id="keys"></div></div></section>
 <section id="files" class="plain" data-l="files"><div>
 <h2 data-t="toPc"></h2>
@@ -279,6 +288,7 @@
 <script nonce="{{nonce}}">
 const $ = (id) => document.getElementById(id), T = JSON.parse($("texts").textContent), LANG = document.documentElement.lang || "en";
 const every = (what, run) => document.querySelectorAll(what).forEach(run);
+T.discord = "Discord"; T.slack = "Slack";
 every("[data-t]", (e) => (e.textContent = T[e.dataset.t]));
 every("[data-l]", (e) => e.setAttribute("aria-label", T[e.dataset.l]));
 $("text").placeholder = T.write;
@@ -299,7 +309,7 @@ const ask = (path, options = {}) => fetch(path, { ...options, headers: { "X-Key"
 function show(id) {
   for (const x of ["wait", "over", "in"]) $(x).hidden = x !== id;
 }
-function over() { clearTimeout(timer); forget(); token = null; kept = false; if (location.hash) history.replaceState(null, "", "/"); show("over"); }
+function over() { clearTimeout(timer); awake?.release().catch(() => { }); awake = null; forget(); token = null; kept = false; if (location.hash) history.replaceState(null, "", "/"); show("over"); }
 
 /* Pages */
 const ALL = [...$("pages").children];
@@ -308,10 +318,13 @@ const keepHere = (name, value) => { try { localStorage.setItem("portik-" + name,
 /** Pages the owner switched off. The clock and the settings always stay. */
 let without = keptHere("without") ?? [];
 let pages = [], dots = [];
+/** Discord and Slack have a page once they are set up at the computer. */
+let chats = keptHere("chats") ?? [];
+const set = (page) => !("chat" in page.dataset) || chats.includes(page.id);
 /** Shows the pages this phone may see; a phone on a visit only gets those of its visit. */
 function lay() {
   const here = pages[at]?.id;
-  for (const page of ALL) page.hidden = kept ? without.includes(page.id) : "own" in page.dataset;
+  for (const page of ALL) page.hidden = kept ? without.includes(page.id) || !set(page) : "own" in page.dataset;
   pages = ALL.filter((page) => !page.hidden);
   dots = pages.map((page) => {
     const dot = document.createElement("button");
@@ -467,6 +480,7 @@ const ICONS = {
   lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   sleep: "M5 5h7l-7 8h7M14 12h5l-5 7h5",
   restart: "M19 12a7 7 0 1 1-2.5-5.4M17 3v4h-4",
+  leave: "M14 4.5H5v15h9M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5",
   shutdown: "M12 4v8M7 6.5a7.5 7.5 0 1 0 10 0",
 };
 const was = {};
@@ -534,6 +548,7 @@ function arch(name, values, value, below) {
   return add(box, svg, el("b", value == null ? "–" : percent(value)), el("span", name.toUpperCase()), el("span", below || "\u00a0"));
 }
 
+const CHAT = { off: "discordOff", offline: "offline", login: "chatLogin" };
 let mixed = 0;
 const draw = {
   computer(c) {
@@ -666,6 +681,28 @@ const draw = {
     $("clear").hidden = !news.length;
     put("cards", news, (all) => all.length ? all.map((n) => row([n.app, n.title].filter(Boolean).join(" · "), n.body, el("small", timeOf(n.at)))) : [none("noAlerts")]);
   },
+  discord(d) {
+    const ok = d.state === "ok";
+    $("rooms").parentElement.hidden = !ok || !d.rooms.length;
+    put("voice", [d.state, d.channel], () => [!ok ? none(CHAT[d.state] ?? "connecting") : !d.channel ? none("noVoice") : row(d.channel.name || T.call, d.channel.server)]);
+    put("voiceKeys", ok && [d.mute, d.deaf, !!d.channel], () => !ok ? [] : [
+      tile(d.mute ? T.micOff : T.micOn, ICONS.mic, () => runAnd({ do: "discord-mute", on: !d.mute }), !d.mute),
+      tile(d.deaf ? T.hearOff : T.hearOn, d.deaf ? ICONS.muted : ICONS.volume, () => runAnd({ do: "discord-deaf", on: !d.deaf }), !d.deaf),
+      ...(d.channel ? [tile(T.leave, ICONS.leave, () => runAnd({ do: "discord-leave" }))] : []),
+    ]);
+    put("people", ok && d.people, () => !ok ? [] : d.people.map((p) => {
+      const line = row(p.name, "", ...(p.deaf ? [icon(ICONS.muted)] : p.mute ? [el("small", T.micOff)] : []));
+      line.classList.toggle("speaks", !!p.speaks);
+      return line;
+    }));
+    put("rooms", ok && [d.rooms, d.channel?.id], () => !ok ? [] : d.rooms.flatMap(({ server, channels }) => [el("h3", server), add(el("div", "", "tiles small"), ...channels.map((c) => tile(c.name, "", () => runAnd({ do: "discord-join", id: c.id }), c.id === d.channel?.id)))]));
+  },
+  slack(s) {
+    put("messages", [s.state, s.items], () => s.state !== "ok" ? [none(s.state === "wait" ? "connecting" : CHAT[s.state] ?? "connecting")] : !s.items.length ? [none("noUnread")] : s.items.map((m) => {
+      const b = button("", () => run({ do: "slack-open", id: m.id }), "open");
+      return add(el("div", "", "row"), add(b, el("b", [m.who, m.place].filter(Boolean).join(" · ")), el("i", m.text)), el("small", dayOf(m.at) === T.today ? timeOf(m.at) : dayOf(m.at)));
+    }));
+  },
   pad({ on }) {
     $("words").hidden = $("keys").hidden = !on;
     padOn = on;
@@ -783,9 +820,11 @@ $("keys").append(...[["⌫", "back"], ["⏎", "enter"], ["Esc", "escape"], ["Tab
 
 /* What needs a look, on whichever page */
 let told = null, calling = 0;
-function calls({ ask: waits, news: card }) {
+function calls({ ask: waits, news: card, chats: now = [] }) {
+  if (now.join() !== chats.join()) { chats = now; keepHere("chats", chats); lay(); options(); }
   const box = $("call"), fresh = told !== null && card && card.id > told;
   told = card?.id ?? 0;
+  box.classList.toggle("up", pages[at]?.id === "pad");
   if (waits && pages.some((page) => page.id === "ai")) {
     if (box.dataset.ask !== String(waits.id)) { navigator.vibrate?.(60); box.dataset.ask = waits.id; }
     clearTimeout(calling);
@@ -808,7 +847,7 @@ function calls({ ask: waits, news: card }) {
 
 /* Which pages show, and the clock for the night */
 function options() {
-  $("choose").replaceChildren(...ALL.filter((page) => !["window", "options"].includes(page.id)).map((page) => {
+  $("choose").replaceChildren(...ALL.filter((page) => !["window", "options"].includes(page.id) && set(page)).map((page) => {
     const b = button(T[page.dataset.l], () => {
       without = without.includes(page.id) ? without.filter((id) => id !== page.id) : [...without, page.id];
       keepHere("without", without);

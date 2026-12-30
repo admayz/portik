@@ -288,7 +288,7 @@ mod tests {
     }
 
     /// A made-up Discord: one server with one voice channel, and Deniz speaking in it.
-    async fn discord(mut io: tokio::io::DuplexStream, log: &Mutex<Vec<String>>) {
+    async fn discord(mut io: tokio::io::DuplexStream, log: std::sync::Arc<Mutex<Vec<String>>>) {
         let (_, hello) = read(&mut io).await.unwrap();
         assert_eq!(hello["client_id"], "42");
         // The greeting arrives in two pieces, with a sign of life that wants an answer in front.
@@ -323,15 +323,13 @@ mod tests {
     #[test]
     fn a_channel_is_joined_and_shows_who_speaks() {
         let (here, there) = tokio::io::duplex(64);
-        let log = Mutex::new(Vec::new());
+        let log = std::sync::Arc::new(Mutex::new(Vec::new()));
         let shown = Mutex::new(Vec::<Value>::new());
         wait(async {
-            let mine = async {
-                let mut line = Line::open(here, "42").await.unwrap();
-                let press = Mutex::new(VecDeque::from([json!({ "do": "discord-join", "id": "t1" }), json!({ "do": "discord-join", "id": "c1" })]));
-                stay(&mut line, || shown.lock().unwrap().len() < 2, || std::mem::take(&mut *press.lock().unwrap()), |v| shown.lock().unwrap().push(v)).await.unwrap();
-            };
-            tokio::join!(mine, discord(there, &log));
+            tokio::spawn(discord(there, log.clone()));
+            let mut line = Line::open(here, "42").await.unwrap();
+            let press = Mutex::new(VecDeque::from([json!({ "do": "discord-join", "id": "t1" }), json!({ "do": "discord-join", "id": "c1" })]));
+            stay(&mut line, || shown.lock().unwrap().len() < 2, || std::mem::take(&mut *press.lock().unwrap()), |v| shown.lock().unwrap().push(v)).await.unwrap();
         });
         let shown = shown.into_inner().unwrap();
         assert!(shown[0]["channel"].is_null() && shown[0]["mute"] == true);

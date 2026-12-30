@@ -29,7 +29,8 @@ const PAGE_TEXTS = ["compare", "over", "toPc", "pick", "sendText", "write", "fro
   "controls", "night", "focus", "awake", "showDesktop", "windows", "desktops", "newDesktop", "power", "lock", "sleep", "restart", "shutdown", "holdIt",
   "day", "agenda", "noEvents", "allDay", "todos", "newTodo", "add", "remove", "timer", "minutes", "break", "work", "stopwatch", "start", "pause", "reset", "weather", "rain",
   "ai", "noAgents", "asks", "allow", "deny", "limits", "noLimits", "hours5", "days7", "resets",
-  "alerts", "noAlerts", "clear", "pad", "padHint", "padOff", "typeHere", "paste", "undo", "options", "pages", "nightClock", "nightAuto"];
+  "alerts", "noAlerts", "clear", "pad", "padHint", "padOff", "typeHere", "paste", "undo", "options", "pages", "nightClock", "nightAuto",
+  "rooms", "noVoice", "call", "hearOn", "hearOff", "leave", "noUnread", "connecting", "discordOff", "offline", "chatLogin"];
 const AGENT_TEXTS = ["working", "tool", "needs_input", "done", "error"];
 
 /** The open phone page, or null. */
@@ -150,6 +151,8 @@ export function PhoneView({ state, shelf, onBack, tip }: Props) {
 
   useEffect(() => {
     if (live.current.open && !state) onBack();
+    // The network is back: the page opened without this view's help.
+    if (state) setError(null);
     // Connected, or the code went away because nobody scanned it.
     if (phone?.allowed || (live.current.code && !state?.qr && !phone)) setAdding(false);
     live.current = { open: !!state, allowed: !!phone?.allowed, code: !!state?.qr };

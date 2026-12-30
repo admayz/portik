@@ -512,6 +512,7 @@
   "tabs.tools": "Narzędzia",
   "tabs.guide": "Przewodnik",
   "tabs.ask": "Pytaj i tłumacz",
+  "tabs.phone": "Panel telefonu",
   "tabs.shortcuts": "Skróty",
   "tabs.general": "Ogólne",
   "tabs.appearance": "Wygląd",
@@ -935,5 +936,16 @@
   "phone.page.options": "Ustawienia",
   "phone.page.pages": "Widoczne strony",
   "phone.page.nightClock": "Zegar nocny",
-  "phone.page.nightAuto": "Otwieraj samoczynnie między 23 a 7, gdy nikt nie dotyka telefonu"
+  "phone.page.nightAuto": "Otwieraj samoczynnie między 23 a 7, gdy nikt nie dotyka telefonu",
+  "phone.page.rooms": "Kanały głosowe",
+  "phone.page.noVoice": "Nie jesteś na kanale głosowym",
+  "phone.page.call": "Rozmowa",
+  "phone.page.hearOn": "Dźwięk włączony",
+  "phone.page.hearOff": "Dźwięk wyłączony",
+  "phone.page.leave": "Opuść",
+  "phone.page.noUnread": "Brak nieprzeczytanych wiadomości",
+  "phone.page.connecting": "Łączenie…",
+  "phone.page.discordOff": "Discord nie jest otwarty na komputerze",
+  "phone.page.offline": "Brak połączenia z internetem",
+  "phone.page.chatLogin": "Zgoda wygasła. Połącz ponownie na komputerze w Ustawienia › Panel telefonu"
 }

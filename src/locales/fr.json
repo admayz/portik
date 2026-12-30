@@ -512,6 +512,7 @@
   "tabs.tools": "Outils",
   "tabs.guide": "Guide",
   "tabs.ask": "Demander et traduire",
+  "tabs.phone": "Panneau du téléphone",
   "tabs.shortcuts": "Raccourcis",
   "tabs.general": "Général",
   "tabs.appearance": "Apparence",
@@ -935,5 +936,16 @@
   "phone.page.options": "Réglages",
   "phone.page.pages": "Pages affichées",
   "phone.page.nightClock": "Horloge de nuit",
-  "phone.page.nightAuto": "S'ouvre seule entre 23 h et 7 h si personne ne touche le téléphone"
+  "phone.page.nightAuto": "S'ouvre seule entre 23 h et 7 h si personne ne touche le téléphone",
+  "phone.page.rooms": "Salons vocaux",
+  "phone.page.noVoice": "Vous n'êtes dans aucun salon vocal",
+  "phone.page.call": "Appel",
+  "phone.page.hearOn": "Son activé",
+  "phone.page.hearOff": "Son coupé",
+  "phone.page.leave": "Quitter",
+  "phone.page.noUnread": "Aucun message non lu",
+  "phone.page.connecting": "Connexion…",
+  "phone.page.discordOff": "Discord n'est pas ouvert sur l'ordinateur",
+  "phone.page.offline": "Internet est inaccessible",
+  "phone.page.chatLogin": "L'autorisation a expiré. Reconnectez-vous sur l'ordinateur dans Paramètres › Panneau du téléphone"
 }

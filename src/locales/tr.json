@@ -462,6 +462,7 @@
   "tabs.tools": "Araçlar",
   "tabs.guide": "Rehber",
   "tabs.ask": "Sor ve çeviri",
+  "tabs.phone": "Telefon paneli",
   "tabs.shortcuts": "Kısayollar",
   "tabs.general": "Genel",
   "tabs.appearance": "Görünüm",
@@ -950,5 +951,16 @@
   "phone.page.options": "Ayarlar",
   "phone.page.pages": "Görünen sayfalar",
   "phone.page.nightClock": "Gece saati",
-  "phone.page.nightAuto": "23.00 ile 07.00 arasında dokunulmayınca kendiliğinden aç"
+  "phone.page.nightAuto": "23.00 ile 07.00 arasında dokunulmayınca kendiliğinden aç",
+  "phone.page.rooms": "Ses kanalları",
+  "phone.page.noVoice": "Bir ses kanalında değilsin",
+  "phone.page.call": "Görüşme",
+  "phone.page.hearOn": "Ses açık",
+  "phone.page.hearOff": "Ses kapalı",
+  "phone.page.leave": "Ayrıl",
+  "phone.page.noUnread": "Okunmamış mesaj yok",
+  "phone.page.connecting": "Bağlanıyor…",
+  "phone.page.discordOff": "Discord bilgisayarda açık değil",
+  "phone.page.offline": "İnternete ulaşılamıyor",
+  "phone.page.chatLogin": "İzin bitti. Bilgisayarda Ayarlar › Telefon paneli'nden yeniden bağla"
 }

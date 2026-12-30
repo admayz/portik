@@ -512,6 +512,7 @@
   "tabs.tools": "Herramientas",
   "tabs.guide": "Guía",
   "tabs.ask": "Preguntar y traducir",
+  "tabs.phone": "Panel del teléfono",
   "tabs.shortcuts": "Atajos",
   "tabs.general": "General",
   "tabs.appearance": "Apariencia",
@@ -935,5 +936,16 @@
   "phone.page.options": "Ajustes",
   "phone.page.pages": "Páginas visibles",
   "phone.page.nightClock": "Reloj nocturno",
-  "phone.page.nightAuto": "Abrir solo entre las 23 y las 7 si nadie toca el teléfono"
+  "phone.page.nightAuto": "Abrir solo entre las 23 y las 7 si nadie toca el teléfono",
+  "phone.page.rooms": "Canales de voz",
+  "phone.page.noVoice": "No estás en ningún canal de voz",
+  "phone.page.call": "Llamada",
+  "phone.page.hearOn": "Sonido activado",
+  "phone.page.hearOff": "Sonido desactivado",
+  "phone.page.leave": "Salir",
+  "phone.page.noUnread": "No hay mensajes sin leer",
+  "phone.page.connecting": "Conectando…",
+  "phone.page.discordOff": "Discord no está abierto en el ordenador",
+  "phone.page.offline": "No hay conexión a internet",
+  "phone.page.chatLogin": "El permiso ha caducado. Vuelve a conectar en el ordenador en Ajustes › Panel del teléfono"
 }

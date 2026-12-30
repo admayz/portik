@@ -512,6 +512,7 @@
   "tabs.tools": "Tools",
   "tabs.guide": "Guide",
   "tabs.ask": "Ask & translate",
+  "tabs.phone": "Phone panel",
   "tabs.shortcuts": "Shortcuts",
   "tabs.general": "General",
   "tabs.appearance": "Appearance",
@@ -950,5 +951,16 @@
   "phone.page.options": "Settings",
   "phone.page.pages": "Pages shown",
   "phone.page.nightClock": "Night clock",
-  "phone.page.nightAuto": "Open by itself between 11 pm and 7 am when nobody touches the phone"
+  "phone.page.nightAuto": "Open by itself between 11 pm and 7 am when nobody touches the phone",
+  "phone.page.rooms": "Voice channels",
+  "phone.page.noVoice": "You are not in a voice channel",
+  "phone.page.call": "Call",
+  "phone.page.hearOn": "Sound on",
+  "phone.page.hearOff": "Sound off",
+  "phone.page.leave": "Leave",
+  "phone.page.noUnread": "No unread messages",
+  "phone.page.connecting": "Connecting…",
+  "phone.page.discordOff": "Discord is not open on the computer",
+  "phone.page.offline": "The internet can't be reached",
+  "phone.page.chatLogin": "Permission has ended. Connect again at the computer in Settings › Phone panel"
 }

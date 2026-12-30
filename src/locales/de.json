@@ -512,6 +512,7 @@
   "tabs.tools": "Werkzeuge",
   "tabs.guide": "Anleitung",
   "tabs.ask": "Fragen & Übersetzen",
+  "tabs.phone": "Telefon-Panel",
   "tabs.shortcuts": "Tastenkürzel",
   "tabs.general": "Allgemein",
   "tabs.appearance": "Darstellung",
@@ -935,5 +936,16 @@
   "phone.page.options": "Einstellungen",
   "phone.page.pages": "Sichtbare Seiten",
   "phone.page.nightClock": "Nachtuhr",
-  "phone.page.nightAuto": "Zwischen 23 und 7 Uhr von selbst öffnen, wenn niemand das Telefon berührt"
+  "phone.page.nightAuto": "Zwischen 23 und 7 Uhr von selbst öffnen, wenn niemand das Telefon berührt",
+  "phone.page.rooms": "Sprachkanäle",
+  "phone.page.noVoice": "Du bist in keinem Sprachkanal",
+  "phone.page.call": "Anruf",
+  "phone.page.hearOn": "Ton an",
+  "phone.page.hearOff": "Ton aus",
+  "phone.page.leave": "Verlassen",
+  "phone.page.noUnread": "Keine ungelesenen Nachrichten",
+  "phone.page.connecting": "Verbinden…",
+  "phone.page.discordOff": "Discord ist am Computer nicht geöffnet",
+  "phone.page.offline": "Das Internet ist nicht erreichbar",
+  "phone.page.chatLogin": "Die Erlaubnis ist abgelaufen. Verbinde am Computer unter Einstellungen › Telefon-Panel neu"
 }

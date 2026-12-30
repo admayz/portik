@@ -46,6 +46,7 @@ export const TAB_KEYS: Record<string, string> = {
   tools: "tabs.tools",
   guide: "tabs.guide",
   ask: "tabs.ask",
+  phone: "tabs.phone",
   shortcuts: "tabs.shortcuts",
   general: "tabs.general",
   appearance: "tabs.appearance",
@@ -60,6 +61,7 @@ export const TAB_ENTRIES: SearchEntry[] = Object.keys(TAB_KEYS).map((tab) => ({ 
 
 export const KEYWORDS: Record<string, string> = {
   "tabs.guide": "help manual documentation features how to what is yardım kılavuz nasıl özellikler",
+  "tabs.phone": "discord slack desk panel masa paneli telefon voice ses kanalı",
   "general.launchAtLogin": "startup boot autostart start with windows run on startup login",
   "general.ramSaver": "memory ram performance lag cpu slow",
   "general.ramUltra": "memory ram gpu performance lag",

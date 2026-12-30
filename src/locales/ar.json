@@ -512,6 +512,7 @@
   "tabs.tools": "الأدوات",
   "tabs.guide": "الدليل",
   "tabs.ask": "اسأل وترجم",
+  "tabs.phone": "لوحة الهاتف",
   "tabs.shortcuts": "الاختصارات",
   "tabs.general": "عام",
   "tabs.appearance": "المظهر",
@@ -935,5 +936,16 @@
   "phone.page.options": "الإعدادات",
   "phone.page.pages": "الصفحات الظاهرة",
   "phone.page.nightClock": "ساعة الليل",
-  "phone.page.nightAuto": "تُفتح تلقائيًا بين 23 و7 إذا لم يلمس أحد الهاتف"
+  "phone.page.nightAuto": "تُفتح تلقائيًا بين 23 و7 إذا لم يلمس أحد الهاتف",
+  "phone.page.rooms": "القنوات الصوتية",
+  "phone.page.noVoice": "لست في قناة صوتية",
+  "phone.page.call": "مكالمة",
+  "phone.page.hearOn": "الصوت مفعّل",
+  "phone.page.hearOff": "الصوت مكتوم",
+  "phone.page.leave": "مغادرة",
+  "phone.page.noUnread": "لا توجد رسائل غير مقروءة",
+  "phone.page.connecting": "جارٍ الاتصال…",
+  "phone.page.discordOff": "تطبيق Discord غير مفتوح على الكمبيوتر",
+  "phone.page.offline": "تعذّر الوصول إلى الإنترنت",
+  "phone.page.chatLogin": "انتهى الإذن. أعد الربط على الكمبيوتر من الإعدادات › لوحة الهاتف"
 }

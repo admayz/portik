@@ -529,6 +529,33 @@ Debrid hesapları ve gelişmiş ayarlar (MDM penceresi) ~ Debrid accounts and ad
 Otomatik VirusTotal ~ Automatic VirusTotal
 Kendi API anahtarın. Biten dosyanın yalnızca kodu sorulur (resim, ses, video hariç) ~ Your own API key. Only a finished file's hash is sent (not images, audio or video)
 Anahtarı sil ~ Delete key
+Masadaki telefona Discord ve Slack ekle ~ Add Discord and Slack to the phone on your desk
+Telefonda bulunduğun ses kanalını ve konuşanları görürsün; mikrofonu ve sesi kapatır, kanala girer, kanaldan çıkarsın. ~ The phone shows the voice channel you are in and who speaks; mute the microphone or the sound, join a channel or leave it.
+Telefonda okunmamış mesajları ve senden bahsedilenleri görürsün. Mesaja dokununca bilgisayardaki Slack'te açılır. ~ The phone shows unread direct messages and mentions of you. Tap one to open it in Slack on the computer.
+Discord'un geliştirici sayfasını aç, giriş yap, “New Application”a bas ve ad olarak Portik yaz ~ Open Discord's developer page, sign in, press “New Application” and name it Portik
+Soldaki OAuth2 sayfasında “Add Redirect”e bas, şu adresi yaz ve kaydet: ~ On the OAuth2 page on the left press “Add Redirect”, enter this address and save:
+Aynı sayfadaki Client ID'yi kopyala. “Reset Secret”a bas ve çıkan Client Secret'ı da kopyala ~ Copy the Client ID on the same page. Press “Reset Secret” and copy the Client Secret it shows too
+İkisini buraya yapıştır ve “Bağla”ya bas. Discord'un masaüstü uygulaması açık olmalı; orada çıkan pencerede izin ver ~ Paste both here and press “Connect”. Discord's desktop app has to be open; allow it in the window that comes up there
+Slack'te uygulama oluşturma sayfasını aç. İzinler hazır gelir: çalışma alanını seç, “Next”, sonra “Create” de ~ Open Slack's page for a new app. The permissions are filled in: choose your workspace, then “Next” and “Create”
+“Install App” sayfasında uygulamayı çalışma alanına kur ve izin ver ~ Install the app to your workspace on its “Install App” page and allow it
+Çıkan “User OAuth Token”ı kopyala (xoxp- ile başlar) ve buraya yapıştır ~ Copy the “User OAuth Token” it shows (it starts with xoxp-) and paste it here
+Discord'da açılan pencerede izin ver. ~ Allow it in the window that opened in Discord.
+Anahtar bu bilgisayarda Windows'un kasasında durur, telefona gitmez. ~ The secret stays in the Windows vault on this computer and never goes to the phone.
+Bu anahtar Slack'te gördüğün her mesajı okuyabilir, hiçbir şey yazamaz. Bu bilgisayarda Windows'un kasasında durur, telefona gitmez. Bazı iş yerlerinde uygulamayı bir yöneticinin onaylaması gerekir. ~ This token can read every message you see in Slack and can write nothing. It stays in the Windows vault on this computer and never goes to the phone. Some workplaces need an admin to approve the app.
+Buradakiler, masa paneli yaptığın telefonda birer sayfa olur. Telefonu bağlamak için çentikteki Denetim Merkezi'nde telefon düğmesine bas ve bağlanınca “Masa paneli yap” de. ~ Each of these becomes a page on the phone that is your desk panel. To connect the phone, press the phone button in the notch's Control Center, then “Make it the desk panel”.
+Alanlardan biri boş ya da içinde geçersiz bir karakter var ~ One of the fields is empty or has a character that isn't allowed
+Slack anahtarı xoxp- ile başlamalı (User OAuth Token) ~ The Slack token has to start with xoxp- (User OAuth Token)
+Slack bu anahtarı kabul etmedi ~ Slack did not accept this token
+Slack şu anda çok meşgul, biraz sonra yeniden dene ~ Slack is very busy right now, try again in a while
+Slack'e ulaşılamadı: {} ~ Slack can't be reached: {}
+Client ID yalnız rakamlardan oluşur ~ A Client ID has only digits
+Discord kapandı ya da cevap vermedi. Yeniden dene ~ Discord closed or did not answer. Try again
+Discord'un masaüstü uygulaması açık değil. Aç, giriş yap ve yeniden dene ~ Discord's desktop app is not open. Open it, sign in and try again
+Discord bu Client ID'yi tanımadı ~ Discord does not know this Client ID
+Discord uygulamasında yönlendirme adresi yok. OAuth2 sayfasında Redirects bölümüne http://127.0.0.1 ekle ve kaydet ~ The Discord application has no redirect address. Add http://127.0.0.1 under Redirects on its OAuth2 page and save
+Discord'da izin verilmedi. Yeniden dene ve açılan pencerede izin ver ~ It was not allowed in Discord. Try again and allow it in the window that opens
+Discord, Client Secret'ı ya da yönlendirme adresini kabul etmedi. İlk yönlendirme adresi http://127.0.0.1 olmalı ~ Discord did not accept the Client Secret or the redirect address. The first redirect has to be http://127.0.0.1
+Discord'a ulaşılamadı: {} ~ Discord can't be reached: {}
 API anahtarı ~ API key
 Kaydet ~ Save
 Dakika ~ Minute
