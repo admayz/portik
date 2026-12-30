@@ -6,7 +6,7 @@ use tauri::{AppHandle, Emitter};
 use windows::Win32::Media::Audio::{eCapture, eCommunications, eConsole, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator, IMMDevice, MMDeviceEnumerator, DEVICE_STATE_ACTIVE};
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED};
 
-/// One switch at a time.
+/// One press at a time, from reading the state to setting it.
 static LOCK: Mutex<()> = Mutex::new(());
 
 /// The microphones Portik muted itself, one id a line. In a file, so that they are still known after a restart.
@@ -72,6 +72,11 @@ pub fn muted() -> Option<bool> {
 /// Mutes or unmutes; true when every device took it.
 pub fn set(mute: bool) -> bool {
     let _one = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    switch(mute)
+}
+
+/// `set` for a caller that already holds the lock.
+fn switch(mute: bool) -> bool {
     let file = ours_file();
     let mut ours: Vec<String> = file.as_ref().and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default().lines().map(String::from).collect();
     let done = with_microphones(|devices, controls| {
@@ -88,11 +93,15 @@ pub fn set(mute: bool) -> bool {
     done
 }
 
-/// Flips the switch and tells the notch what it is now (null: no microphone, or Windows refused).
+/// Flips the switch and tells the notch what it is now, also when Windows refused (null: no microphone).
 pub fn toggle(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
-        let now = muted().and_then(|m| set(!m).then_some(!m));
+        let now = {
+            let _one = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(m) = muted() { switch(!m); }
+            muted()
+        };
         let _ = app.emit("mic-muted", now);
     });
 }
