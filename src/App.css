@@ -3628,13 +3628,18 @@ img {
 .privacy-marks {
     position: absolute;
     top: 12px;
-    left: calc(50% + 28px); /* beside the clock: the corners hold art and battery */
-    display: flex;
+    display: flex; /* beside the clock (PrivacyMarks sets left): the corners hold art and battery */
     align-items: center;
     gap: 4px;
     height: 11px;
     z-index: 5;
 }
+
+/* A second clock or a date right of the time makes room for them. */
+.portik:has(.privacy-marks > *) .time-center > :is(.time-secondary, .time-date.right) { margin-left: 24px; }
+.portik:has(.privacy-marks > :nth-child(2)) .time-center > :is(.time-secondary, .time-date.right) { margin-left: 36px; }
+.portik:has(.privacy-marks > :nth-child(3)) .time-center > :is(.time-secondary, .time-date.right) { margin-left: 47px; }
+.portik:has(.privacy-marks > :nth-child(4)) .time-center > :is(.time-secondary, .time-date.right) { margin-left: 62px; }
 
 .privacy-dot {
     width: 7px;
