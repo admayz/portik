@@ -2314,10 +2314,8 @@ static TOP_EDGE_PENDING: AtomicBool = AtomicBool::new(false);
 fn top_edge_armed(app_handle: &AppHandle, label: &str, in_band: bool, now: i64) -> bool {
     let enter = crate::state::notch_edge_enter_ms();
     let armed = crate::state::notch_edge_armed();
-    // A fixed notch is always visible, so no gate. Its mode is looked up only at the edge: that lists the
-    // screens on the main thread, too much for every movement of the mouse.
-    let fixed = || crate::monitors::resolve_mode_for_label(app_handle, crate::types::WindowKind::Notch, label) == "fixed";
-    if !in_band || fixed() {
+    // A fixed notch is always visible, so no gate.
+    if !in_band || notch_is_fixed(app_handle, label) {
         crate::state::set_i64(enter, label, 0);
         crate::state::set_flag(armed, label, false);
         return false;
@@ -2543,7 +2541,22 @@ fn in_show_desktop_corner(x: i32, y: i32) -> bool {
 /// Smart and Peek notches stay hidden while a fullscreen window covers their monitor.
 fn notch_suppressed(app_handle: &AppHandle, label: &str) -> bool {
     crate::state::get_flag(crate::state::notch_fullscreen(), label)
-        && crate::monitors::resolve_mode_for_label(app_handle, crate::types::WindowKind::Notch, label) != "fixed"
+        && !notch_is_fixed(app_handle, label)
+}
+
+/// Asked on mouse movements, so the answer is kept for a second: the lookup lists the screens on the main thread.
+fn notch_is_fixed(app_handle: &AppHandle, label: &str) -> bool {
+    static KNOWN: Mutex<Option<std::collections::HashMap<String, (bool, Instant)>>> = Mutex::new(None);
+    let known = KNOWN.lock().ok().and_then(|map| map.as_ref()?.get(label).copied());
+    if let Some((fixed, _)) = known.filter(|(_, at)| at.elapsed() < Duration::from_secs(1)) {
+        return fixed;
+    }
+    // Looked up without holding the lock: the main thread may be waiting for it.
+    let fixed = crate::monitors::resolve_mode_for_label(app_handle, crate::types::WindowKind::Notch, label) == "fixed";
+    if let Ok(mut map) = KNOWN.lock() {
+        map.get_or_insert_with(Default::default).insert(label.to_string(), (fixed, Instant::now()));
+    }
+    fixed
 }
 
 fn dock_edge_hover_allowed(fullscreen_on_dock: bool, at_bottom_edge: bool, dock_hovered: bool) -> bool {

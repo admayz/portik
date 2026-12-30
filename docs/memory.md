@@ -182,7 +182,7 @@ This is the single biggest CPU change in the app: the host went from 0.041 to
 
 Tauri's window getters (`is_visible`, `scale_factor`, `hwnd`, the monitor list) ask the main thread and wait for
 its answer. The mouse worker did that several times per movement, and listed every screen to look up the notch's
-mode. `src-tauri/src/own_windows.rs` asks Windows directly, and the mode is looked up only at the top edge.
+mode. `src-tauri/src/own_windows.rs` asks Windows directly, and looks the mode up at most once a second, over a full-screen game too.
 
 The notch and the dock also waited 6 seconds at every start for the splash window, which is no longer there.
 
