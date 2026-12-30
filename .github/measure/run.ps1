@@ -34,22 +34,22 @@ Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017
 [Windows.Forms.Cursor]::Position = New-Object Drawing.Point 500, 350
 
 "--- first launch"
-Start-Process $exePath; Start-Sleep 45; Shot 'first-run'
+Start-Process $exePath; Start-Sleep 25; Shot 'first-run'
 [void](Stop-Portik); Start-Sleep 5
 "--- second launch"
 $t = Get-Date
 Start-Process $exePath
 foreach ($s in 5, 10, 20) { Start-Sleep -Seconds ([math]::Max(0, $s - ((Get-Date) - $t).TotalSeconds)); $m = Get-PortikProcessTree; "after $s s: {0:N0} MB memory, {1:N0} MB commit, $($m.Count) processes" -f ($m.PrivateWS/1MB), ($m.PrivateBytes/1MB) }
-Start-Sleep 60; Shot 'idle'
-Measure-Now 'idle' 90
-$j = Move-Mouse 75; Start-Sleep 5
-Measure-Now 'mouse-moving' 60
+Start-Sleep 20; Shot 'idle'
+Measure-Now 'idle' 60
+$j = Move-Mouse 55; Start-Sleep 5
+Measure-Now 'mouse-moving' 40
 $j | Wait-Job | Remove-Job -Force
 Start-Process $exePath; Start-Sleep 12; Shot 'settings-open'
 Measure-Now 'settings-open' 20
 Add-Type -AssemblyName Microsoft.VisualBasic
-[Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 3; [Windows.Forms.SendKeys]::SendWait('%{F4}'); Start-Sleep 30; Shot 'settings-closed'
-Measure-Now 'settings-closed' 30
+[Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 3; [Windows.Forms.SendKeys]::SendWait('%{F4}'); Start-Sleep 10; Shot 'settings-closed'
+Measure-Now 'settings-closed' 20
 Copy-Item "$log\*.log", "$log\logs\*.log", "$log\settings.json" $out -ErrorAction SilentlyContinue
 Get-ChildItem -Recurse $log, "$env:LOCALAPPDATA\com.admayz.portik" -Filter 'portik*.log' -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName $out; "== $($_.FullName)"; Get-Content $_.FullName | Select-Object -First 80 }
 [void](Stop-Portik)

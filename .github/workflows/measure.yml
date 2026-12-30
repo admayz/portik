@@ -15,7 +15,7 @@ jobs:
       matrix:
         include:
           - { name: main, ref: main }
-          - { name: pr58, ref: claude/project-thread-h28f7h }
+          - { name: after, ref: claude/project-thread-28iox1 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { path: tools }
