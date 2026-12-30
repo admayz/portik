@@ -25,7 +25,7 @@ jobs:
           $dir = "$env:USERPROFILE\Documents\Portik deneme"
           New-Item -ItemType Directory -Force $dir | Out-Null
           Set-Content "$dir\Ogrenci raporu ığüşöç.txt" "x"
-          Set-Content "$dir\Adem's 100% [son]_hali.txt" "x"
+          Set-Content -LiteralPath "$dir\Adem's 100% [son]_hali.txt" "x"
       - name: Find them
         shell: pwsh
         working-directory: src-tauri
