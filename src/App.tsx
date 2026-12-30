@@ -2745,9 +2745,11 @@ function App() {
                             <button className="music-calendar-btn" onClick={cycleNotchMode} {...tip(t("music.nextPanel"))} aria-label={t("music.nextPanel")}>
                               <ChevronRight size={16} strokeWidth={1.75} />
                             </button>
-                            <div className="header-visualizer">
-                              <Visualizer isPlaying={isPlaying && !isHidden} bars={5} height={18} />
-                            </div>
+                            {!lite.hides("bars") && (
+                              <div className="header-visualizer">
+                                <Visualizer isPlaying={isPlaying && !isHidden} bars={5} height={18} />
+                              </div>
+                            )}
                           </div>
                         </div>
 

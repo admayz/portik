@@ -552,6 +552,8 @@ unsafe extern "system" fn focus_event_proc(
         }
     }
 
+    if !previews_wanted() { return; }
+
     // Keep the focused window's thumbnail warm so a later minimized one has a cached image.
     std::thread::spawn(move || {
         use windows::Win32::UI::WindowsAndMessaging::{GetWindowTextW, IsIconic, IsWindow};
@@ -588,6 +590,13 @@ unsafe extern "system" fn focus_event_proc(
     });
 }
 
+/// Pictures of windows are only ever shown by the dock's previews.
+fn previews_wanted() -> bool {
+    WINDOW_CHANGE_APP_HANDLE.get().is_none_or(|app| {
+        crate::utils::get_setting_str(app, "portik-dock-preview-enabled").as_deref() != Some("false") && !crate::lite::hides(app, "previews")
+    })
+}
+
 static THUMB_CAPTURE_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 
 struct ThumbnailCaptureGuard;
@@ -612,7 +621,7 @@ unsafe extern "system" fn thumbnail_capture_proc(
 
     // Only restore matters. On minimize start the window is mid-animation and
     // PrintWindow can grab a black frame over a good thumbnail.
-    if event != windows::Win32::UI::WindowsAndMessaging::EVENT_SYSTEM_MINIMIZEEND { return; }
+    if event != windows::Win32::UI::WindowsAndMessaging::EVENT_SYSTEM_MINIMIZEEND || !previews_wanted() { return; }
 
     use windows::Win32::UI::WindowsAndMessaging::{IsWindow, GetWindowLongW, GWL_EXSTYLE, WS_EX_TOOLWINDOW};
 

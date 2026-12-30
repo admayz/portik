@@ -10,6 +10,6 @@ ok(liteHides("bars", store({ [LITE_KEY]: "true" })), "bars go by default");
 ok(!liteHides("widgets", store({ [LITE_KEY]: "true" })), "widgets stay by default");
 ok(!liteHides("bars", store({ [LITE_KEY]: "true", [LITE_OFF_KEY]: "[]" })), "an empty list is a choice");
 ok(parseLiteOff('["widgets","nope"]').join() === "widgets", "unknown names are dropped");
-ok(parseLiteOff(["meters"]).join() === "meters", "settings.json may hold a list");
+ok(parseLiteOff(null).length === 3, "nothing saved yet");
 ok(parseLiteOff("broken").length === 3, "a broken value falls back");
 console.log("lite ok");

@@ -3,7 +3,7 @@ import { MotionGlobalConfig } from "framer-motion";
 import { listen } from "@tauri-apps/api/event";
 import { applyBackdrop, enableBackdrop, usesBackdrop } from "./backdrop";
 import { moveToNewLook } from "./defaultLook";
-import { LITE_KEY, isLite } from "./lite";
+import { LITE_KEY, LITE_OFF_KEY, isLite } from "./lite";
 import "./winter.css";
 import "./lite.css";
 
@@ -441,7 +441,7 @@ export function initTheme(options: { backdrop?: boolean; night?: boolean } = {})
     const brightnessVal = settings['portik-theme-brightness'] ? parseFloat(String(settings['portik-theme-brightness'])) : syncBrightness;
 
     let styleOrAccentChanged = false;
-    for (const key of ['portik-theme-winter', 'portik-winter-snow', 'portik-theme-accent', 'portik-theme-accent-color', 'portik-theme-style', 'portik-glass-wallpaper', 'portik-legacy-mode', LITE_KEY]) {
+    for (const key of ['portik-theme-winter', 'portik-winter-snow', 'portik-theme-accent', 'portik-theme-accent-color', 'portik-theme-style', 'portik-glass-wallpaper', 'portik-legacy-mode', LITE_KEY, LITE_OFF_KEY]) {
       const val = settings[key];
       if (val !== undefined && val !== null && String(val) !== localStorage.getItem(key)) {
         localStorage.setItem(key, String(val));

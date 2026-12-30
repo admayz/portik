@@ -13,9 +13,9 @@ const DEFAULT_OFF: LiteChoice[] = ["bars", "meters", "previews"];
 
 export const METER_WIDGETS = ["cpu", "ram", "disk", "net", "ping"];
 
-export function parseLiteOff(value: unknown): LiteChoice[] {
+export function parseLiteOff(value: string | null): LiteChoice[] {
   try {
-    const parsed = typeof value === "string" ? JSON.parse(value) : value;
+    const parsed = JSON.parse(value ?? "null");
     return Array.isArray(parsed) ? LITE_CHOICES.filter((c) => parsed.includes(c)) : DEFAULT_OFF;
   } catch {
     return DEFAULT_OFF;

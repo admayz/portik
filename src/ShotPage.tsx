@@ -11,6 +11,8 @@ import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Copy, Download, Droplets, FolderOpen, GripVertical, Highlighter, Languages, Link2, MessageCircle, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, QrCode, ScanText, Square, SquareDashedMousePointer, Type, Undo2, Video, X } from "lucide-react";
 import { shrink } from "./picture";
+import { isLite } from "./lite";
+import "./lite.css";
 import "./ShotPage.css";
 
 type Tool = "move" | "pen" | "line" | "arrow" | "rect" | "mark" | "text" | "step" | "blur";
@@ -157,6 +159,8 @@ function Shot() {
     base.current.height = h;
     base.current.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(bytes, 8), w, h), 0, 0);
     reset();
+    // This window does not take the theme, so it reads the switch each time it is opened.
+    document.documentElement.classList.toggle("lite", isLite());
     setMode(await invoke<Mode>("shot_mode"));
     setFrame((f) => f + 1);
     // A hidden window draws no frames, so this cannot wait for requestAnimationFrame.
