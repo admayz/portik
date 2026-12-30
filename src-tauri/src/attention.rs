@@ -125,6 +125,7 @@ fn seen(raw: isize) {
 }
 
 fn closed(raw: isize) {
+    crate::taskbar_progress::closed(raw);
     if let Some(counts) = COUNTS.get() {
         if let Ok(mut counts) = counts.lock() {
             counts.remove(&raw);

@@ -290,6 +290,17 @@ function sessionForApp(app: AppInfo, sessions: AppMediaSession[]): AppMediaSessi
 // Window titles of an item, joined; unread counts live in them.
 const windowTitles = (app: AppInfo) => app.all_hwnds?.map(([, title]) => title).join("\n") ?? "";
 
+type TaskProgress = { hwnd: number; percent: number; state: "normal" | "paused" | "error" };
+
+// How far an app's windows say they are (copying, downloading), as Windows shows it on its taskbar button.
+function progressOf(app: AppInfo, all: TaskProgress[]) {
+  if (!all.length) return undefined;
+  const windows = app.all_hwnds?.map(([hwnd]) => hwnd) ?? (app.hwnd ? [app.hwnd] : []);
+  const mine = all.filter((p) => windows.includes(p.hwnd));
+  // With several at work, trouble first, then the one with the longest way to go.
+  return mine.find((p) => p.state === "error") ?? mine.sort((a, b) => a.percent - b.percent)[0];
+}
+
 // Shown on apps that want attention, with the unread count when the app gives one.
 function AttentionBadge({ count }: { count: number }) {
   return (
@@ -591,6 +602,7 @@ const Dock = memo(function Dock() {
   const [hideDelay, setHideDelay] = useState(() => Number(localStorage.getItem("portik-dock-hide-delay")) || 100);
   const [dockAttentionEnabled, setDockAttentionEnabled] = useState(() => localStorage.getItem("portik-dock-attention-enabled") !== "false");
   const [attentionWindows, setAttentionWindows] = useState<Set<number>>(() => new Set());
+  const [taskProgress, setTaskProgress] = useState<TaskProgress[]>([]);
   const [dockSearchEnabled, setDockSearchEnabled] = useState(() => localStorage.getItem("portik-dock-search-enabled") !== "false");
   const [dockCalendarEnabled, setDockCalendarEnabled] = useState(() => localStorage.getItem("portik-dock-calendar-enabled") !== "false");
   const [legacyMode, setLegacyMode] = useState(() => localStorage.getItem("portik-legacy-mode") === "true");
@@ -1010,8 +1022,12 @@ const Dock = memo(function Dock() {
       setAttentionWindows(new Set(event.payload));
     });
 
+    invoke<TaskProgress[]>('get_app_progress').then(setTaskProgress).catch(() => {});
+    const unlistenProgress = listen<TaskProgress[]>("app-progress", (event) => setTaskProgress(event.payload));
+
     return () => {
       clearInterval(interval);
+      unlistenProgress.then(f => f());
       unlistenAttention.then(f => f());
       unlistenWindowChange.then(f => f());
       unlistenSettingsReset.then(f => f());
@@ -1609,9 +1625,11 @@ const Dock = memo(function Dock() {
     const toasts = dockAttentionEnabled && !legacyMode ? toastBadges.count(app) : 0;
     const win = app.is_running && dockAttentionEnabled && !legacyMode ? appAttention(app, attentionWindows) : { flashing: false, count: 0 };
     const count = Math.max(win.count, toasts);
+    const work = app.is_running ? progressOf(app, taskProgress) : undefined;
     return (
       <>
         {p !== null && <MediaRing p={p} />}
+        {work && <i className={`dock-progress ${work.state}`} title={`%${work.percent}`}><b style={{ width: `${work.percent}%` }} /></i>}
         {(win.flashing || count > 0) && <AttentionBadge count={count} />}
         {wheelVol.flash?.key === itemKey(app) && <VolumeFlash v={wheelVol.flash.v} />}
       </>

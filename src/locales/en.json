@@ -1017,6 +1017,8 @@
   "phone.page.offline": "The internet can't be reached",
   "phone.page.chatLogin": "Permission has ended. Connect again at the computer in Settings › Phone panel",
   "alerts.events": "Calendar",
+  "toast.copyCode": "Copy code {code}",
+  "toast.codeCopied": "Code copied",
   "alerts.join": "Join",
   "alerts.taskCount": "{n} tasks",
   "notch.eventAlerts": "Event and task alerts",

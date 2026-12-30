@@ -962,6 +962,8 @@
   "phone.page.offline": "No hay conexión a internet",
   "phone.page.chatLogin": "El permiso ha caducado. Vuelve a conectar en el ordenador en Ajustes › Panel del teléfono",
   "alerts.events": "Calendario",
+  "toast.copyCode": "Copiar el código {code}",
+  "toast.codeCopied": "Código copiado",
   "alerts.join": "Unirse",
   "alerts.taskCount": "{n} tareas",
   "notch.eventAlerts": "Avisos de eventos y tareas",

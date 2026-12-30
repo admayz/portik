@@ -962,6 +962,8 @@
   "phone.page.offline": "Internet est inaccessible",
   "phone.page.chatLogin": "L'autorisation a expiré. Reconnectez-vous sur l'ordinateur dans Paramètres › Panneau du téléphone",
   "alerts.events": "Calendrier",
+  "toast.copyCode": "Copier le code {code}",
+  "toast.codeCopied": "Code copié",
   "alerts.join": "Rejoindre",
   "alerts.taskCount": "{n} tâches",
   "notch.eventAlerts": "Alertes d'événements et de tâches",

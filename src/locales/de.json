@@ -962,6 +962,8 @@
   "phone.page.offline": "Das Internet ist nicht erreichbar",
   "phone.page.chatLogin": "Die Erlaubnis ist abgelaufen. Verbinde am Computer unter Einstellungen › Telefon-Panel neu",
   "alerts.events": "Kalender",
+  "toast.copyCode": "Code {code} kopieren",
+  "toast.codeCopied": "Code kopiert",
   "alerts.join": "Beitreten",
   "alerts.taskCount": "{n} Aufgaben",
   "notch.eventAlerts": "Termin- und Aufgabenhinweise",
