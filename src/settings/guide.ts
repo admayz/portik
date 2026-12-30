@@ -189,7 +189,7 @@ export const GUIDE: GuideTopic[] = [
   {
     id: "search",
     name: ["Hızlı arama", "Quick search"],
-    about: ["Uygulama, hesap, birim, kur, zamanlayıcı", "Apps, sums, units, currency, timers"],
+    about: ["Uygulama, dosya, hesap, birim, kur, zamanlayıcı", "Apps, files, sums, units, currency, timers"],
     keys: ["portik-search-hotkey"],
     items: [
       item("Kullanımı", "Using it",
@@ -198,6 +198,9 @@ export const GUIDE: GuideTopic[] = [
       item("Uygulamalar", "Apps",
         "Adın bir parçası ya da baş harfleri yeter. Çok kullandıkların önce gelir. Portik'in kendi araçları ve araç kutusundakiler de adıyla açılır.",
         "Part of the name or its initials is enough. The ones you use most come first. Portik's own tools and the toolbox open by name too."),
+      item("Dosyalar", "Files",
+        "Adından en az 3 harf yaz. `Enter` açar, `Ctrl+Enter` klasöründe gösterir. Windows'un kendi arama dizinine sorulur, Portik diski taramaz: yalnız Windows'un dizine aldığı yerler bulunur.",
+        "Type at least 3 letters of the name. `Enter` opens it, `Ctrl+Enter` shows it in its folder. Windows' own search index answers, so Portik never scans the disk: only places Windows indexes are found."),
       item("Hesap", "Sums",
         "`12*(3+1)`, `200*18%`, `2^10`. `Enter` sonucu kopyalar.",
         "`12*(3+1)`, `200*18%`, `2^10`. `Enter` copies the result."),
@@ -584,6 +587,9 @@ export const GUIDE: GuideTopic[] = [
     name: ["Genel ve performans", "General and performance"],
     about: ["Başlangıç, oyun modu, bellek ve yedek", "Startup, game mode, memory and backup"],
     items: [
+      item("Hafif mod (varsayılan kapalı)", "Lite mode (off by default)",
+        "Ayarlar › Genel: zayıf bilgisayarlar için. Saydamlık, bulanıklık, animasyonlar ve ışıltılar kapanır. Müzik çubukları, çentikteki sistem ölçerleri, dock pencere önizlemeleri ve masaüstü widget'ları için ayrıca seçim yaparsın (widget'lar, sen işaretlemedikçe açık kalır). Kendi ayarlarının üstüne yazılmaz; modu kapatınca hepsi geri gelir.",
+        "Settings › General: for weak computers. Transparency, blur, animations and glows are turned off. You also choose about the music bars, the system meters in the notch, the dock window previews and the desktop widgets (widgets stay unless you tick them). Your own settings are not written over; turning the mode off brings everything back."),
       item("Oyun modu (varsayılan kapalı)", "Game mode (off by default)",
         "Tam ekran bir uygulama öndeyken çentik ve dock gizlenir, klavye ve fare dinleme durur.",
         "While a full-screen app is in front, the notch and dock are hidden and listening to the keyboard and mouse stops."),

@@ -170,6 +170,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/img/search-dark-en.webp" /><img src="site/img/search-en.webp" width="560" alt="Quick search" /></picture>
 
 - **Apps:** part of the name or its initials is enough, and the ones you use most come first. Portik's tools, and the toolbox's Compare, Ports, File lock and Window layouts, open by name too.
+- **Files and folders:** type at least 3 letters of the name. `Enter` opens it, `Ctrl` + `Enter` shows it in its folder. Windows' own search index answers, so Portik never scans the disk: only places Windows indexes are found (your user folder by default; for other drives, **Settings › Privacy & security › Searching Windows**).
 - **Sums:** `12*(3+1)`, `200*18%`, `2^10`. `Enter` copies the result.
 - **Units:** `10 km mi`, `100 c f`, `5 gb mb`. Length (mm, cm, m, km, mi, ft, in), weight (g, kg, ton, lb, oz), volume (ml, l, gal), data (kb, mb, gb, tb), speed (km/h, mph), temperature (c, f, k).
 - **Currency:** `100 usd`, `50 eur gbp`, `1000 try`. USD, EUR, TRY, GBP, JPY, CHF, RUB. Without a target it converts to lira, and lira to dollars. Rates are kept for 6 hours.
@@ -385,6 +386,7 @@ Turn it on in **Settings › Notch › AI agents**. Portik adds its hooks to `~/
 - **Theme:** Portik's day and night colours (default), dark, light, following Windows, your own colour or adapting to the accent; 9 presets; accent colour, opacity, saturation, brightness; syncing the Windows accent; a winter theme with snow.
 - **Scale:** 80% to 130%; rounded top screen corners.
 - **Language:** English, Turkish, German, Spanish, French, Polish, Chinese, Arabic. Screens added in Portik, such as the clipboard, downloads and toolbox, are in Turkish or English only.
+- **Lite mode** (off by default): for weak computers it turns off transparency, blur, animations and glows; you also choose about the music bars, system meters, dock previews and desktop widgets. Turning it off brings your own settings back as they were.
 - **Game mode** (off by default): while a full-screen app is in front, the notch and dock are hidden and listening to the keyboard and mouse stops.
 - **Game boost** (off by default): while a full-screen game is in front it gets the processor before other programs and Windows notifications are silenced; both go back when you leave the game. Notifications that arrive during the game may not show up later either. The game's files and memory are not touched. In games with an anti-cheat (EasyAntiCheat, BattlEye, Vanguard, FACEIT) only the notifications are silenced. The gain depends on the computer; on a strong one you may not see a difference.
 - **Memory saver:** hands back unused memory. The maximum option saves about 140 MB more by not using the graphics card and needs a restart.

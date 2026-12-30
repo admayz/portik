@@ -135,8 +135,19 @@ fn open(app: &AppHandle, w: &Widget) {
 }
 
 pub fn start(app: &AppHandle) {
+    apply_lite(app);
+}
+
+/// Opens the saved widgets, or closes their windows while Lite Mode hides them. The saved list is not touched.
+pub fn apply_lite(app: &AppHandle) {
+    use tauri::Manager;
+    let hidden = crate::lite::hides(app, "widgets");
     for w in load(app) {
-        open(app, &w);
+        match app.get_webview_window(&format!("widget-{}", w.id)) {
+            Some(win) if hidden => drop(win.destroy()),
+            None if !hidden => open(app, &w),
+            _ => {}
+        }
     }
 }
 

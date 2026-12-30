@@ -1,15 +1,15 @@
 import { uiLocale } from "./i18n";
 import "./uiEnglish";
-/** Quick search (Alt+Space): apps, sums, conversions, clipboard entries, Portik's own tools and the web. */
+/** Quick search (Alt+Space): apps, files, sums, conversions, clipboard entries, Portik's own tools and the web. */
 import { isLinux } from './platform';
 import { StrictMode, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Boundary } from "./components/Boundary";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Effect, EffectState } from "@tauri-apps/api/window";
+import { windowAcrylic } from "./windowAcrylic";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Activity, AlarmClock, Braces, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Bluetooth, Globe, Languages, Link2, Pipette, Sun, Sunset, Volume2, Wifi, QrCode, Search, TextQuote, Trash2, Video, Download, FileOutput } from "lucide-react";
+import { Activity, AlarmClock, Braces, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Bluetooth, Globe, Languages, Link2, Pipette, Sun, Sunset, Volume2, Wifi, QrCode, Search, TextQuote, Trash2, Video, Download, FileOutput, File, FileArchive, FileImage, FileMusic, FileText, FileVideo, Folder } from "lucide-react";
 import { AppIcon } from "./components/AppIcon";
 import { initTheme } from "./theme";
 import { readArray } from "./stored";
@@ -24,9 +24,22 @@ const appWindow = getCurrentWebviewWindow();
 
 type App = { name: string; path: string; args?: string };
 type Snippet = { name: string; text: string };
+type FoundFile = { path: string; name: string; folder: boolean };
+const KINDS: [RegExp, typeof File][] = [
+  [/\.(png|jpe?g|gif|webp|bmp|svg|heic|tiff?)$/i, FileImage],
+  [/\.(mp4|mkv|mov|avi|webm|wmv)$/i, FileVideo],
+  [/\.(mp3|wav|flac|m4a|ogg|aac|wma)$/i, FileMusic],
+  [/\.(zip|rar|7z|tar|gz|iso)$/i, FileArchive],
+  [/\.(txt|md|pdf|docx?|xlsx?|pptx?|odt|ods|odp|rtf|csv)$/i, FileText],
+];
+const fileIcon = (f: FoundFile) => {
+  const Icon = f.folder ? Folder : KINDS.find(([ext]) => ext.test(f.name))?.[1] ?? File;
+  return <Icon size={18} />;
+};
 const SNIPPETS = "portik-snippets";
 const snippets = () => readArray<Snippet>(SNIPPETS);
-type Result = { key: string; title: string; hint: string; icon: ReactNode; run: () => unknown }; // a run that gives "stay" keeps the window open
+// a run that gives "stay" keeps the window open; `other` is what Ctrl+Enter does instead
+type Result = { key: string; title: string; hint: string; icon: ReactNode; run: () => unknown; other?: () => unknown };
 
 const hide = () => invoke("popup_hide").catch(() => { });
 const fold = (s: string) => s.toLocaleLowerCase("tr-TR").replace(/ı/g, "i");
@@ -83,6 +96,7 @@ function QuickSearch() {
   const [ready, setReady] = useState<Snippet[]>(snippets);
   const [sure, setSure] = useState(false); // the first Enter on deleting a share only asks
   const [copied, setCopied] = useState(""); // what "+name" would save
+  const [files, setFiles] = useState<{ q: string; found: FoundFile[] }>({ q: "", found: [] });
   const [sounds, setSounds] = useState<{ pid: number; name: string }[]>([]); // programs with sound, for "spotify 20"
   const input = useRef<HTMLInputElement>(null);
   const q = fold(query.trim());
@@ -121,6 +135,17 @@ function QuickSearch() {
     invoke<{ items: { id: number; kind: string; text: string }[] }>("clip_list", { query: query.trim(), filter: "" }).then((l) => live && setClips(l.items.slice(0, 4))).catch(() => { });
     return () => { live = false; };
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Asked of Windows' own search index once typing pauses; links and "+name", "-name", "qr …" are not file names.
+  useEffect(() => {
+    const text = query.trim();
+    if (text.length < 3 || /^([+-]|qr\s|https?:)/i.test(text)) return;
+    let live = true;
+    const wait = setTimeout(() => {
+      invoke<FoundFile[]>("file_search", { query: text }).then((found) => live && setFiles({ q: text, found })).catch(() => { });
+    }, 180);
+    return () => { live = false; clearTimeout(wait); };
+  }, [query]);
 
   const wantsSounds = /\S\s+%?\d{1,3}%?$/.test(query.trim());
   useEffect(() => {
@@ -191,6 +216,11 @@ function QuickSearch() {
     for (const a of found.slice(0, 6)) out.push({ key: `app:${a.path}:${a.args ?? ""}`, title: a.name, hint: "Uygulama", icon: <AppIcon path={a.path} name={a.name} size={24} />, run: () => invoke("open_app", { appName: a.path, args: a.args ?? null }) });
 
     for (const [name, words, icon, run] of TOOLS) if (q && score(`${name} ${words}`, q) !== null) out.push({ key: name, title: name, hint: "Portik", icon, run });
+    // Names that begin with what was typed first; Windows already sent the newest first.
+    if (files.q === query.trim()) for (const file of [...files.found].sort((a, b) => (score(a.name, q) ?? 4) - (score(b.name, q) ?? 4)).slice(0, 6)) {
+      const parent = file.path.split("\\").slice(-2, -1)[0] ?? "";
+      out.push({ key: `file:${file.path}`, title: file.name, hint: `${file.folder ? "Klasör" : "Dosya"} · ${parent}`, icon: fileIcon(file), run: () => invoke("file_open", { path: file.path, reveal: false }), other: () => invoke("file_open", { path: file.path, reveal: true }) });
+    }
     for (const c of clips) out.push({ key: `clip:${c.id}`, title: c.kind === "image" ? "Resim" : c.text.replace(/\s+/g, " ").slice(0, 90), hint: "Panodan yapıştır", icon: <ClipboardList size={18} />, run: () => invoke("clip_paste", { id: c.id, plain: false }) });
 
     // Waiting timers: at the bottom of an empty search, or when asked for by name.
@@ -206,17 +236,17 @@ function QuickSearch() {
       out.push({ key: "web", title: query.trim(), hint: "Google'da ara", icon: <Search size={18} />, run: () => openUrl(`https://www.google.com/search?q=${encodeURIComponent(query.trim())}`) });
     }
     return out;
-  }, [query, q, apps, used, clips, money, shareBase, timers, ready, copied, sure, sounds]);
+  }, [query, q, apps, used, clips, files, money, shareBase, timers, ready, copied, sure, sounds]);
 
-  const run = async (r: Result | undefined) => {
+  const run = async (r: Result | undefined, other = false) => {
     if (!r) return;
-    try { if ((await r.run()) === "stay") return; } catch (e) { console.error(e); }
+    try { if ((await (other && r.other ? r.other : r.run)()) === "stay") return; } catch (e) { console.error(e); }
     hide();
   };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") setAt((at + 1) % Math.max(1, results.length));
     else if (e.key === "ArrowUp") setAt((at + results.length - 1) % Math.max(1, results.length));
-    else if (e.key === "Enter") run(results[at]);
+    else if (e.key === "Enter") run(results[at], e.ctrlKey);
     else if (e.key === "Escape") hide();
     else return;
     e.preventDefault();
@@ -226,11 +256,11 @@ function QuickSearch() {
     <div className="cw qs" onKeyDown={onKey}>
       <div className="qs-head">
         <span className="ui-tile" style={{ ["--tool" as string]: "#5b8cff" }}><Search size={18} /></span>
-        <input ref={input} autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Uygulama, hesap, “100 dolar”, “10 km mil”…" spellCheck={false} />
+        <input ref={input} autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Uygulama, dosya, hesap, “100 dolar”…" spellCheck={false} />
       </div>
       <div className="qs-list">
         {results.map((r, i) => (
-          <button key={r.key} className={i === at ? "at" : ""} ref={i === at ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined} onMouseMove={() => i !== at && setAt(i)} onClick={() => run(r)}>
+          <button key={r.key} className={i === at ? "at" : ""} ref={i === at ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined} onMouseMove={() => i !== at && setAt(i)} title={r.other ? "Ctrl + Enter: klasörde göster" : undefined} onClick={(e) => run(r, e.ctrlKey)}>
             <span className="qs-ic">{r.icon}</span><b>{r.title}</b><em>{r.hint}</em>
           </button>
         ))}
@@ -242,7 +272,7 @@ function QuickSearch() {
 function Root() {
   useEffect(() => initTheme(), []);
   useEffect(() => {
-    appWindow.setEffects({ effects: [Effect.Acrylic], state: EffectState.Active, color: [10, 10, 15, 20] }).catch(() => { })
+    windowAcrylic(appWindow).catch(() => { })
       .finally(() => { requestAnimationFrame(() => requestAnimationFrame(() => invoke("on_demand_window_ready").catch(() => { }))); });
   }, []);
   return <QuickSearch />;

@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { Boundary } from "./components/Boundary";
 import { FileTile } from "./components/FileTile";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Effect, EffectState } from "@tauri-apps/api/window";
+import { windowAcrylic } from "./windowAcrylic";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ChevronDown, ChevronUp, Download, ExternalLink, FileUp, Film, Lock, ScanSearch, Folder, Music, Pause, Play, Plug, Plus, SlidersHorizontal, X } from "lucide-react";
@@ -906,7 +906,7 @@ function Downloads() {
 function Root() {
   useEffect(() => initTheme(), []);
   useEffect(() => {
-    appWindow.setEffects({ effects: [Effect.Acrylic], state: EffectState.Active, color: [10, 10, 15, 20] }).catch(() => { })
+    windowAcrylic(appWindow).catch(() => { })
       .finally(() => { requestAnimationFrame(() => requestAnimationFrame(() => invoke("on_demand_window_ready").catch(() => { }))); });
     const prevent = (e: MouseEvent) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); };
     document.addEventListener("contextmenu", prevent);

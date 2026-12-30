@@ -5,7 +5,7 @@ import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Boundary } from "./components/Boundary";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Effect, EffectState } from "@tauri-apps/api/window";
+import { windowAcrylic } from "./windowAcrylic";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { ClipboardList, Check, File, Folder, Globe, MoreHorizontal, Pause, Pin, Play, Trash2, X } from "lucide-react";
@@ -210,7 +210,7 @@ function Clipboard() {
 function Root() {
   useEffect(() => initTheme(), []);
   useEffect(() => {
-    appWindow.setEffects({ effects: [Effect.Acrylic], state: EffectState.Active, color: [10, 10, 15, 20] }).catch(() => { })
+    windowAcrylic(appWindow).catch(() => { })
       .finally(() => { requestAnimationFrame(() => requestAnimationFrame(() => invoke("on_demand_window_ready").catch(() => { }))); });
     const prevent = (e: MouseEvent) => e.preventDefault();
     document.addEventListener("contextmenu", prevent);

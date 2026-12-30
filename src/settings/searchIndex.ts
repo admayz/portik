@@ -12,7 +12,7 @@ const group = (tab: SettingsTab, keys: string[]): SearchEntry[] => keys.map((key
 export const SEARCH_ENTRIES: SearchEntry[] = [
   ...group("general", [
     "general.launchAtLogin", "general.updateIndicator", "general.language", "general.weekStart", "general.time24h",
-    "general.legacyMode", "general.ramSaver", "general.ramUltra", "general.gameMode", "general.gameBoost", "general.lowBattery", "general.restart", "general.quit",
+    "general.legacyMode", "general.lite", "general.ramSaver", "general.ramUltra", "general.gameMode", "general.gameBoost", "general.lowBattery", "general.restart", "general.quit",
   ]),
   ...group("appearance", [
     "appearance.winter", "appearance.snow", "appearance.style", "appearance.mode", "appearance.presets", "appearance.accent", "appearance.accentColor",
@@ -64,6 +64,7 @@ export const KEYWORDS: Record<string, string> = {
   "tabs.guide": "help manual documentation features how to what is yardım kılavuz nasıl özellikler",
   "tabs.phone": "discord slack desk panel masa paneli telefon voice ses kanalı",
   "general.launchAtLogin": "startup boot autostart start with windows run on startup login",
+  "general.lite": "hafif light weak slow low-end performance animation transparency blur eski yavaş zayıf",
   "general.ramSaver": "memory ram performance lag cpu slow",
   "general.ramUltra": "memory ram gpu performance lag",
   "general.lowBattery": "power charge percent warning",

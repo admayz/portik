@@ -170,6 +170,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/img/search-dark-tr.webp" /><img src="site/img/search-tr.webp" width="560" alt="Hızlı arama" /></picture>
 
 - **Uygulama:** adın bir parçası ya da baş harfleri yeter, çok kullandıklarınız önce gelir. Portik'in araçları ve araç kutusundan Metin karşılaştır, Portlar, Dosya kilidi, Pencere düzeni de adıyla açılır.
+- **Dosya ve klasör:** adından en az 3 harf yazın. `Enter` açar, `Ctrl` + `Enter` klasöründe gösterir. Windows'un kendi arama dizinine sorulur, Portik diski taramaz: yalnız Windows'un dizine aldığı yerler bulunur (varsayılan olarak kullanıcı klasörünüz; başka sürücüler için **Ayarlar › Gizlilik ve güvenlik › Windows'ta arama**).
 - **Hesap:** `12*(3+1)`, `200*18%`, `2^10`. `Enter` sonucu kopyalar.
 - **Birim:** `10 km mil`, `100 c f`, `5 gb mb`. Uzunluk (mm, cm, m, km, mil, ft, in), ağırlık (g, kg, ton, lb, oz), hacim (ml, l, gal), veri (kb, mb, gb, tb), hız (km/h, mph), sıcaklık (c, f, k).
 - **Kur:** `100 dolar`, `50 euro usd`, `1000 tl`. Dolar, euro, lira, sterlin, yen, frank, ruble. Hedef yazılmazsa liraya, lira ise dolara çevrilir. Kurlar 6 saat saklanır.
@@ -385,6 +386,7 @@ Açmak için **Ayarlar › Çentik › Yapay zeka ajanları**. Portik kancaları
 - **Tema:** Portik'in gündüz ve gece renkleri (varsayılan), koyu, açık, Windows'a uyan, kendi renginiz ya da vurguya uyan; 9 hazır tema; vurgu rengi, opaklık, doygunluk, parlaklık; Windows vurgu rengine eşleme; kar yağan kış teması.
 - **Ölçek:** %80 ile %130 arası; ekranın üst köşelerini yuvarlatma.
 - **Dil:** Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, Lehçe, Çince, Arapça. Pano, indirmeler, araç kutusu gibi Portik'e eklenen ekranlar Türkçe dışında İngilizce görünür.
+- **Hafif mod** (varsayılan kapalı): zayıf bilgisayarlar için saydamlığı, bulanıklığı, animasyonları ve ışıltıları kapatır; müzik çubukları, sistem ölçerleri, dock önizlemeleri ve masaüstü widget'ları için ayrıca seçim yapılır. Kapatınca kendi ayarlarınız aynen geri gelir.
 - **Oyun modu** (varsayılan kapalı): tam ekran bir uygulama öndeyken çentik ve dock gizlenir, klavye ve fare dinleme durur.
 - **Oyunu hızlandır** (varsayılan kapalı): tam ekran bir oyun öndeyken ona diğer programlardan önce işlemci verilir ve Windows bildirimleri susturulur; oyundan çıkınca ikisi de geri alınır. Oyun sırasında gelen bildirimler sonradan da görünmeyebilir. Oyunun dosyalarına ve belleğine dokunulmaz. Hile koruması (EasyAntiCheat, BattlEye, Vanguard, FACEIT) olan oyunlarda yalnız bildirimler susar. Kazanç bilgisayara göre değişir; güçlü bir bilgisayarda fark görmeyebilirsiniz.
 - **Bellek tasarrufu:** kullanılmayan belleği geri verir. Maksimum seçeneği ekran kartını kullanmayarak yaklaşık 140 MB daha kazandırır, yeniden başlatma ister.

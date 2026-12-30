@@ -3346,6 +3346,15 @@ fn apply_side_effects(app: &AppHandle, keys: &[&str], settings: &HashMap<String,
         }
     }
 
+    if keys.contains(&"portik-lite") || keys.contains(&"portik-lite-off") {
+        let app = app.clone();
+        // Building a window inside a command handler can deadlock on Windows.
+        tauri::async_runtime::spawn(async move {
+            crate::widgets::apply_lite(&app);
+            crate::on_demand_windows::apply_lite(&app);
+        });
+    }
+
     if keys.contains(&"portik-agent-api") {
         let on = settings.get("portik-agent-api").is_some_and(|v| v.as_str() == Some("true") || v.as_bool() == Some(true));
         std::thread::spawn(move || crate::agent_api::set_hooks(on));

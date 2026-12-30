@@ -9,6 +9,7 @@ import './surfaces.css';
 import { SurfaceShape } from "./components/SurfaceShape";
 import { initTheme } from './theme';
 import { useSettingsSync } from './hooks/useSettingsSync';
+import { useLite } from './useLite';
 import { useT } from './i18n';
 import { PlayIcon, PauseIcon, SkipBackIcon, SkipForwardIcon } from './icons';
 import { setVisibleInterval } from "./hooks/visibleInterval";
@@ -583,7 +584,9 @@ const Dock = memo(function Dock() {
     if (raw === "auto-hide") return "smart";
     return raw;
   });
-  const [dockPreviewEnabled, setDockPreviewEnabled] = useState(() => localStorage.getItem("portik-dock-preview-enabled") !== "false");
+  const lite = useLite();
+  const [previewsChosen, setDockPreviewEnabled] = useState(() => localStorage.getItem("portik-dock-preview-enabled") !== "false");
+  const dockPreviewEnabled = previewsChosen && !lite.hides('previews');
   const [previewDelay, setPreviewDelay] = useState(() => { const v = localStorage.getItem("portik-dock-preview-delay"); return v === null ? 300 : Number(v) || 0; });
   const [hideDelay, setHideDelay] = useState(() => Number(localStorage.getItem("portik-dock-hide-delay")) || 100);
   const [dockAttentionEnabled, setDockAttentionEnabled] = useState(() => localStorage.getItem("portik-dock-attention-enabled") !== "false");
@@ -1748,7 +1751,7 @@ const Dock = memo(function Dock() {
 
     if (hoveredApp && !isDragging && !contextMenu) {
       const app = dockItemsRef.current.find(a => itemKey(a) === hoveredApp);
-      if (app && app.is_running) {
+      if (app && app.is_running && dockPreviewEnabled) {
         const hwndsToCapture = app.all_hwnds || (app.hwnd ? [[app.hwnd, app.name]] : []);
         const pixelScale = (window.devicePixelRatio || 1) * (scale || 1);
 
@@ -1803,7 +1806,7 @@ const Dock = memo(function Dock() {
     return () => {
       if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
     };
-  }, [hoveredApp, isDragging, hoveredPreviewSig, contextMenu, previewDelay]);
+  }, [hoveredApp, isDragging, hoveredPreviewSig, contextMenu, previewDelay, dockPreviewEnabled]);
 
   const dockItemsRef = useRef(dockItems);
   dockItemsRef.current = dockItems;
