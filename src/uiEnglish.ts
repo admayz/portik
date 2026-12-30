@@ -355,7 +355,7 @@ Oturum (5 saat) ~ Session (5 hours)
 Haftalık ~ Weekly
 Haftalık · Opus ~ Weekly · Opus
 Haftalık · Sonnet ~ Weekly · Sonnet
-Beyaz çizgi, kullanımı pencereye eşit yaymak istersen kalan yüzdenin olması gereken yeri gösterir. Çubuğun sağındaki süre, yenilenmeye kalan süredir. ~ The white line shows where the remaining share should be if you spread use evenly. The time beside the bar is what is left until it resets.
+Çubuktaki ince çizgi, kullanımı pencereye eşit yaymak istersen kalan yüzdenin olması gereken yeri gösterir. Çubuğun sağındaki süre, yenilenmeye kalan süredir. ~ The thin line on the bar shows where the remaining share should be if you spread use evenly. The time beside the bar is what is left until it resets.
 7 gün ~ 7 days
 30 gün ~ 30 days
 90 gün ~ 90 days
@@ -373,6 +373,29 @@ Saat ~ Clock
 Gün ~ Day
 Bu aralıkta kayıt yok ~ No records in this range
 Claude kullanımı ~ Claude usage
+Yapay zeka kullanımı ~ AI usage
+Yapay zeka ~ AI
+Ayarlar › Sor ve çeviri'den bir yapay zeka ekle ~ Add an AI in Settings › Ask & translate
+Bakiye ~ Balance
+Bugün harcanan ~ Spent today
+Bu ay harcanan ~ Spent this month
+Portik'ten, 24 sa: {} token · {} istek ~ Through Portik, 24 h: {} tokens · {} requests
+Portik'ten, 24 sa ~ Through Portik, 24 h
+İstek, 24 sa ~ Requests, 24 h
+{} istek ~ {} requests
+Hepsi ~ All
+Sağlayıcının sayfası ~ The service's page
+Claude Code dışındaki sağlayıcılarda yalnız Portik'ten sorduğun ve çevirdiğin sayılır. ~ For services other than Claude Code only what you ask and translate in Portik is counted.
+Karakter ~ Characters
+Ücretsiz modeller, bugün ~ Free models, today
+Günlük istek ~ Daily requests
+Anahtar sınırı ~ Key limit
+Başka bir hizmet ~ Another service
+Bu bilgisayarda çalışır, sınırı yok ~ Runs on this computer, no limit
+OpenCode kendi anahtarlarını kullanır ~ OpenCode uses its own keys
+Kalan kullanımı anahtara bildirmiyor ~ Does not tell the key how much is left
+Günlük sınır, Portik'ten bir istek geçince görünür ~ The daily limit shows after a request from Portik
+Henüz bilgi yok ~ Nothing yet
 Tümü ~ All
 Yazı ~ Text
 Resim ~ Image
@@ -529,6 +552,33 @@ Debrid hesapları ve gelişmiş ayarlar (MDM penceresi) ~ Debrid accounts and ad
 Otomatik VirusTotal ~ Automatic VirusTotal
 Kendi API anahtarın. Biten dosyanın yalnızca kodu sorulur (resim, ses, video hariç) ~ Your own API key. Only a finished file's hash is sent (not images, audio or video)
 Anahtarı sil ~ Delete key
+Masadaki telefona Discord ve Slack ekle ~ Add Discord and Slack to the phone on your desk
+Telefonda bulunduğun ses kanalını ve konuşanları görürsün; mikrofonu ve sesi kapatır, kanala girer, kanaldan çıkarsın. ~ The phone shows the voice channel you are in and who speaks; mute the microphone or the sound, join a channel or leave it.
+Telefonda okunmamış mesajları ve senden bahsedilenleri görürsün. Mesaja dokununca bilgisayardaki Slack'te açılır. ~ The phone shows unread direct messages and mentions of you. Tap one to open it in Slack on the computer.
+Discord'un geliştirici sayfasını aç, giriş yap, “New Application”a bas ve ad olarak Portik yaz ~ Open Discord's developer page, sign in, press “New Application” and name it Portik
+Soldaki OAuth2 sayfasında “Add Redirect”e bas, şu adresi yaz ve kaydet: ~ On the OAuth2 page on the left press “Add Redirect”, enter this address and save:
+Aynı sayfadaki Client ID'yi kopyala. “Reset Secret”a bas ve çıkan Client Secret'ı da kopyala ~ Copy the Client ID on the same page. Press “Reset Secret” and copy the Client Secret it shows too
+İkisini buraya yapıştır ve “Bağla”ya bas. Discord'un masaüstü uygulaması açık olmalı; orada çıkan pencerede izin ver ~ Paste both here and press “Connect”. Discord's desktop app has to be open; allow it in the window that comes up there
+Slack'te uygulama oluşturma sayfasını aç. İzinler hazır gelir: çalışma alanını seç, “Next”, sonra “Create” de ~ Open Slack's page for a new app. The permissions are filled in: choose your workspace, then “Next” and “Create”
+“Install App” sayfasında uygulamayı çalışma alanına kur ve izin ver ~ Install the app to your workspace on its “Install App” page and allow it
+Çıkan “User OAuth Token”ı kopyala (xoxp- ile başlar) ve buraya yapıştır ~ Copy the “User OAuth Token” it shows (it starts with xoxp-) and paste it here
+Discord'da açılan pencerede izin ver. ~ Allow it in the window that opened in Discord.
+Anahtar bu bilgisayarda Windows'un kasasında durur, telefona gitmez. ~ The secret stays in the Windows vault on this computer and never goes to the phone.
+Bu anahtar Slack'te gördüğün her mesajı okuyabilir, hiçbir şey yazamaz. Bu bilgisayarda Windows'un kasasında durur, telefona gitmez. Bazı iş yerlerinde uygulamayı bir yöneticinin onaylaması gerekir. ~ This token can read every message you see in Slack and can write nothing. It stays in the Windows vault on this computer and never goes to the phone. Some workplaces need an admin to approve the app.
+Buradakiler, masa paneli yaptığın telefonda birer sayfa olur. Telefonu bağlamak için çentikteki Denetim Merkezi'nde telefon düğmesine bas ve bağlanınca “Masa paneli yap” de. ~ Each of these becomes a page on the phone that is your desk panel. To connect the phone, press the phone button in the notch's Control Center, then “Make it the desk panel”.
+Alanlardan biri boş ya da içinde geçersiz bir karakter var ~ One of the fields is empty or has a character that isn't allowed
+Slack anahtarı xoxp- ile başlamalı (User OAuth Token) ~ The Slack token has to start with xoxp- (User OAuth Token)
+Slack bu anahtarı kabul etmedi ~ Slack did not accept this token
+Slack şu anda çok meşgul, biraz sonra yeniden dene ~ Slack is very busy right now, try again in a while
+Slack'e ulaşılamadı: {} ~ Slack can't be reached: {}
+Client ID yalnız rakamlardan oluşur ~ A Client ID has only digits
+Discord kapandı ya da cevap vermedi. Yeniden dene ~ Discord closed or did not answer. Try again
+Discord'un masaüstü uygulaması açık değil. Aç, giriş yap ve yeniden dene ~ Discord's desktop app is not open. Open it, sign in and try again
+Discord bu Client ID'yi tanımadı ~ Discord does not know this Client ID
+Discord uygulamasında yönlendirme adresi yok. OAuth2 sayfasında Redirects bölümüne http://127.0.0.1 ekle ve kaydet ~ The Discord application has no redirect address. Add http://127.0.0.1 under Redirects on its OAuth2 page and save
+Discord'da izin verilmedi. Yeniden dene ve açılan pencerede izin ver ~ It was not allowed in Discord. Try again and allow it in the window that opens
+Discord, Client Secret'ı ya da yönlendirme adresini kabul etmedi. İlk yönlendirme adresi http://127.0.0.1 olmalı ~ Discord did not accept the Client Secret or the redirect address. The first redirect has to be http://127.0.0.1
+Discord'a ulaşılamadı: {} ~ Discord can't be reached: {}
 API anahtarı ~ API key
 Kaydet ~ Save
 Dakika ~ Minute
@@ -912,6 +962,8 @@ Piyasa ~ Markets
 Sessiz ~ Muted
 Ajanda ~ Agenda
 Bildirimler ~ Notifications
+{} simge ~ {} icons
+Windows listesi ~ Windows list
 Konteynerler ~ Containers
 Medya ~ Media
 Kripto, dolar, euro ~ Crypto, dollar, euro
@@ -1079,6 +1131,52 @@ Cloudflare'e ulaşılamadı: {} ~ Could not reach Cloudflare: {}
 Cloudflare anahtarı kabul etmedi: tam kopyalandığını denetle ~ Cloudflare did not accept the token: check that all of it was copied
 Anahtarın izinleri eksik: 3. adımdaki düğmeyle yenisini oluştur ~ The token lacks permissions: make a new one with the button in step 3
 Anahtar üretilemedi ~ Could not make a key
+Dönüştürücü ~ Converter
+Resim, PDF, video, ses, belge ~ Pictures, PDF, video, sound, documents
+Ne dönüştürelim? ~ What shall we convert?
+Resim, PDF, video, ses ya da belge. Dosyaları buraya bırak ya da seç. ~ A picture, PDF, video, sound or document. Drop files here or choose them.
+Her şey bu bilgisayarda yapılır, asıl dosya değişmez. ~ Everything is done on this computer, and the original stays as it is.
+Dosya ekle ~ Add files
+Resimler ~ Pictures
+Videolar ~ Videos
+Sesler ~ Sound
+Belgeler ~ Documents
+Tablolar ~ Spreadsheets
+Sunumlar ~ Presentations
+Yazılar ~ Text
+Diğer dosyalar ~ Other files
+Tam boyut ~ Full size
+Orta boy ~ Medium
+Küçük boy ~ Small
+Biçim ~ Format
+Hepsini tek PDF yap ~ Put them all in one PDF
+En çok ilk 60 saniye alınır ~ At most the first 60 seconds are used
+Yalnız ilk sayfa yazılır ~ Only the first sheet is written
+Her sayfa ayrı resim olur; birden çok sayfa kendi klasörüne girer ~ Every page becomes a picture; several pages go into a folder of their own
+Yazılar aktarılır, sayfa düzeni biraz değişebilir ~ The text is carried over, the page layout may change a little
+Listeden çıkar ~ Remove from the list
+Dosya artık yerinde değil ~ The file is no longer there
+Durduruldu ~ Stopped
+Bu dosya türü dönüştürülemiyor ~ This kind of file can't be converted
+Bu dosya o biçime dönüştürülemiyor ~ This file can't become that format
+Video ve ses aracı bulunamadı, Portik'i yeniden kur ~ The video and sound tool is missing, install Portik again
+Video ve ses aracı açılamadı ~ The video and sound tool could not be unpacked
+Bunun için Word ya da LibreOffice kurulu olmalı ~ This needs Word or LibreOffice installed
+Bunun için Excel ya da LibreOffice kurulu olmalı ~ This needs Excel or LibreOffice installed
+Bunun için PowerPoint ya da LibreOffice kurulu olmalı ~ This needs PowerPoint or LibreOffice installed
+Bunun için Microsoft Edge kurulu olmalı ~ This needs Microsoft Edge installed
+Bu dönüştürme için gereken program bulunamadı ~ The program this conversion needs was not found
+Çok uzun sürdü, durduruldu ~ It took too long and was stopped
+Sonuç boş çıktı ~ The result came out empty
+Dosya okunamadı ~ The file could not be read
+Dosya yolu okunamadı ~ The file's path could not be read
+Bu dosyada ses yok ~ This file has no sound
+Bu dosyada görüntü yok ~ This file has no picture
+Windows bu dosyayı açamıyor ~ Windows can't open this file
+PDF açılamadı; bozuk ya da parolalı olabilir ~ The PDF could not be opened; it may be damaged or have a password
+LibreOffice bu dosyayı açamadı ~ LibreOffice could not open this file
+Microsoft Edge PDF'i yazamadı ~ Microsoft Edge could not write the PDF
+{}: Windows bu resmi açamıyor. Microsoft Store'dan HEIF, HEVC ya da AV1 uzantısı gerekebilir ~ {}: Windows can't open this picture. It may need the HEIF, HEVC or AV1 extension from the Microsoft Store
 `;
 
 const exact = new Map<string, string>();

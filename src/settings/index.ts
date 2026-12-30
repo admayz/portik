@@ -14,3 +14,4 @@ export type { WidgetConfig, SettingsTab, SettingRowProps } from "./types";
 export { ToolsTab, ShortcutsTab } from "./ToolsTab";
 export { GuideTab } from "./GuideTab";
 export { AskModel } from "./AskModel";
+export { PhoneTab } from "./PhoneTab";

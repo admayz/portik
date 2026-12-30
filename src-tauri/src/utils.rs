@@ -178,15 +178,13 @@ pub fn set_taskbar_visibility(visible: bool, always_on_top: bool) {
     }
 
     unsafe {
-        use windows::Win32::UI::WindowsAndMessaging::{FindWindowA, ShowWindow, SW_HIDE, SW_SHOW, GetWindowRect};
+        use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE, SW_SHOW, GetWindowRect};
         use windows::Win32::UI::Shell::{SHAppBarMessage, APPBARDATA, ABM_SETSTATE, ABM_GETSTATE};
 
         // Startup retries and display handlers can try to hide the taskbar after shutdown restored it.
         if !visible && crate::state::SHUTTING_DOWN.load(std::sync::atomic::Ordering::Relaxed) {
             return;
         }
-
-        let tray_class = windows::core::PCSTR(c"Shell_TrayWnd".as_ptr() as *const u8);
 
         // Save original taskbar state before modifying
         if ORIGINAL_TASKBAR_STATE.load(std::sync::atomic::Ordering::Relaxed) == -1 {
@@ -233,7 +231,7 @@ pub fn set_taskbar_visibility(visible: bool, always_on_top: bool) {
         SHAppBarMessage(ABM_SETSTATE, &mut abd);
 
         // 2. Control visibility of the primary taskbar
-        if let Ok(tray_hwnd) = FindWindowA(tray_class, windows::core::PCSTR::null()) {
+        if let Some(tray_hwnd) = crate::tray_host::explorer_taskbar() {
             use windows::Win32::UI::WindowsAndMessaging::{IsWindowVisible, GetWindowLongA, SetWindowLongA, GWL_EXSTYLE, WS_EX_LAYERED, WS_EX_TRANSPARENT, SetLayeredWindowAttributes, LWA_ALPHA};
             if visible {
                 // Revert any lingering WS_EX_LAYERED / WS_EX_TRANSPARENT left by
@@ -272,6 +270,7 @@ pub fn set_taskbar_visibility(visible: bool, always_on_top: bool) {
                 let _ = ShowWindow(tray_hwnd, SW_HIDE);
                 // Move it far off-screen to prevent any "thin line" artifacts or flashes
                 park_below_monitor(tray_hwnd, true);
+                crate::tray_host::start();
             }
         }
 
@@ -405,6 +404,16 @@ pub unsafe fn icon_from_parsing_name(name: &str) -> Option<String> {
 }
 
 pub unsafe fn icon_to_base64(hicon: HICON) -> Option<String> {
+    let png_bytes = icon_to_png(hicon)?;
+    Some(png_data_url(&normalize_icon_padding(&png_bytes).unwrap_or(png_bytes)))
+}
+
+pub fn png_data_url(png: &[u8]) -> String {
+    format!("data:image/png;base64,{}", general_purpose::STANDARD.encode(png))
+}
+
+/// The icon as it is; icon_to_base64 also evens out its margins for the dock.
+pub unsafe fn icon_to_png(hicon: HICON) -> Option<Vec<u8>> {
     let factory: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER).ok()?;
     let bitmap = factory.CreateBitmapFromHICON(hicon).ok()?;
     
@@ -437,10 +446,7 @@ pub unsafe fn icon_to_base64(hicon: HICON) -> Option<String> {
 
     let _ = windows::Win32::System::Memory::GlobalUnlock(hglobal);
 
-    let normalized = normalize_icon_padding(&png_bytes).unwrap_or(png_bytes);
-    let base64_str = general_purpose::STANDARD.encode(&normalized);
-
-    Some(format!("data:image/png;base64,{}", base64_str))
+    Some(png_bytes)
 }
 
 // Drops a near-black plate behind an icon (Figma, Zen).

@@ -321,7 +321,7 @@ const WIDGET_GROUPS: { title: string; items: { kind: string; name: string; desc:
   ] },
   { title: "Yapay zeka ve piyasa", items: [
     { kind: "agent", name: "Yapay zeka ajanı", desc: "Ne yaptığı, süresi", Icon: Bot },
-    { kind: "claude", name: "Claude kullanımı", desc: "Limitler ve token", Icon: Gauge },
+    { kind: "claude", name: "Yapay zeka kullanımı", desc: "Limitler ve token", Icon: Gauge },
     { kind: "markets", name: "Piyasa", desc: "Kripto, dolar, euro", Icon: TrendingUp },
   ] },
 ];

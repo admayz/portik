@@ -160,6 +160,8 @@ Secrets are **not** in `settings.json`. The CalDAV app password lives in Windows
 | `calendar_links.json` | The names and provider of your calendar links (not the links themselves). |
 | `calendar_cache.json` | Synced events, so the calendar works offline. Nothing is sent to any third-party service. |
 
+Settings › About › **Move to Another Computer** can put these secrets, the AI keys and `share.json` into its `.portik` file, only when that file gets a password (AES-256-GCM, key from PBKDF2-SHA256 with 600,000 rounds). An import first keeps the current state in `before-transfer.bin`, encrypted for the Windows account, for **Undo the Last Import**.
+
 Removing a link or disconnecting the account deletes its stored secret and cached events. If a CalDAV server rejects the login, automatic syncing of that account pauses until you reconnect, so a wrong password can't trigger a lockout. Events from 35 days back to 95 days ahead are synced.
 
 ### Music Appearance

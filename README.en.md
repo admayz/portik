@@ -19,7 +19,7 @@
 ## Contents
 
 - [Shortcuts](#shortcuts) · [Notch](#notch) · [Notch alerts](#notch-alerts) · [Dock](#dock) · [Quick search](#quick-search) · [Clipboard history](#clipboard-history)
-- [Screenshot and recording](#screenshot) · [File sharing](#file-sharing) · [Downloads](#downloads) · [Translation](#translation) · [Ask](#ask) · [Toolbox](#toolbox)
+- [Screenshot and recording](#screenshot) · [File sharing](#file-sharing) · [Downloads](#downloads) · [Translation](#translation) · [Ask](#ask) · [Converter](#converter) · [Toolbox](#toolbox)
 - [Calendar](#calendar-and-time) · [System assistant](#system-assistant) · [Widgets](#widgets) · [Song recognition](#song-recognition) · [AI agents](#ai-agents)
 - [Look and settings](#look-and-settings) · [Install](#install-from-source) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting)
 
@@ -78,13 +78,14 @@ Other pages: **Summary**, **Shelf** and **Notifications**; all described below.
 - **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, night light, battery saver, phone, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices: their battery shows, a click connects headphones or a speaker, **Disconnect** lets go. Mice, keyboards and the like connect by themselves, and not every device reports its battery. Clicking the **Volume** label opens the output device and a slider per app.
 - **Send to phone:** the phone button in the Control Center opens a QR code. Scan it with the phone's camera and, if both screens show the same number, allow it on the computer; files and text then go both ways. The phone needs no app, but both must be on the same network. Files that arrive go to Downloads, text to the clipboard. Nothing is uploaded to the internet, and the transfer is encrypted. Your computer makes the certificate itself, so the phone warns once the first time.
 - **Phone remote:** swipe on the same page for the clock and music, the computer's load (CPU, GPU, RAM), the apps pinned to the dock and the slide buttons; songs, volume and brightness are controlled there. The slide buttons send Page Up, Page Down and Esc to the window in front.
+- **The desk panel's pages:** the computer's last half hour, network speed, ping, drives and busiest programs; the volume of each app, the sound output and the microphone; night light, do not disturb, desktops, window layouts and power; agenda, to-dos, timers, stopwatch and weather; answering AI sessions from the phone and the Claude limits; notifications; a trackpad and keyboard (once **Mouse and keyboard** is on at the computer). You choose on the phone which pages show, and there is a dimmed clock for the night. Once connected in **Settings › Phone panel**, Discord (voice channel, who speaks, microphone, joining and leaving) and Slack (unread messages) get pages too.
 - **Desk panel:** **Make it the desk panel** remembers the connected phone, which then comes back by itself whenever the computer is on. The clock, weather, next event and music stay in view, and another phone can still connect beside it, without seeing the calendar. If the computer's address on the network changes, scan the code again.
 - **Right-click menu:** right click the notch for settings, the calendar, the notch mode, restart and quit.
 - **Summary:** time, weather, battery, the next event within 48 hours and a **quick note** you can type straight away.
 - **System:** CPU, graphics card, RAM and network with small graphs. NVIDIA cards also show temperature and video memory.
 - **Music:** play, skip, seek; pick one of several sources; open the player's window. Click the cover to switch between the large and small layout. The page comes up when music starts and goes back when it stops. Lyrics follow the song line by line, with a Turkish translation if you like.
 - **Calendar, timer, stopwatch:** a month view with events, preset or typed durations, Pomodoro, a stopwatch with laps. A progress line runs along the bottom of the notch while time counts.
-- **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting. **Convert** turns the pictures on it into PDF (all in one file), JPG, PNG, WebP or ICO, smaller if you like; the result is saved next to the picture and put on the shelf, and the original stays as it is.
+- **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting. **Convert** turns the pictures on it into PDF (all in one file), JPG, PNG, WebP or ICO, smaller if you like; the result is saved next to the picture and put on the shelf, and the original stays as it is. With other kinds of files on it, all of them open in the [Converter](#converter).
 - **Notifications and Apps:** the last 20 notifications, and the apps pinned to the dock.
 - **While closed:** the time, the playing song and the readings you choose (weather, air quality, battery, Bluetooth battery, CPU, RAM, disk, network, ping, keyboard language); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
 - **Adjustable:** page order and which pages show, the Control Center's layout, opening on hover or click, left or right offset, edge delay, wheel direction, which monitors it is on.
@@ -132,7 +133,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 - **Power button:** lock, sleep, shut down, restart; the last two wait for a second click.
 - **Status panel:** network, brightness per monitor, volume per app, output device, battery.
 - **Notifications:** the last 30 and how many you have not seen. Gone when Portik closes.
-- **Tools panel:** focus mode, **keep awake** (the computer does not sleep), widgets, song recognition, system assistant, clipboard history, screenshot, colour picker, translate from screen, toolbox, downloads, bin (right click empties it).
+- **Tools panel:** focus mode, **keep awake** (the computer does not sleep), widgets, song recognition, system assistant, clipboard history, screenshot, colour picker, translate from screen, toolbox, converter, downloads, bin (right click empties it).
 
 **Optional buttons and looks**
 
@@ -245,6 +246,20 @@ You choose who translates in **Settings › Ask & translate**: the AI under [Ask
 - It cannot see or change your files. OpenCode too runs read only ("plan" mode), in an empty folder.
 - With OpenCode chosen and [Argus](https://github.com/Ray-lea/Argus) installed (and AI access enabled there) questions like "why is my PC slow" are answered from live process and history data.
 
+## Converter
+
+**Dock › Tools › Converter**, **Settings › Tools**, or "convert" in quick search. Drop files and pick a format; the result is saved next to the original, which stays as it is. Nothing is uploaded.
+
+| File | What it can become |
+| --- | --- |
+| Picture (PNG, JPG, WebP, BMP, GIF, ICO, TIFF, HEIC, AVIF) | PDF (all in one file if you like), JPG, PNG, WebP, ICO, GIF, BMP, TIFF; smaller if you like |
+| PDF | JPG or PNG page by page; DOCX with Word installed |
+| Video (MP4, MOV, MKV, WebM, FLV, TS, 3GP) | MP4, MKV, WebM, MOV, GIF (up to 60 seconds) or only its sound |
+| Sound (MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AC3) | MP3, M4A, WAV, FLAC, Opus |
+| Old Windows files (AVI, WMV, WMA) | MP4, MP3, M4A, WAV |
+| Text, Markdown, HTML | PDF; text and Markdown also HTML |
+| Word, Excel, PowerPoint, OpenDocument, RTF, CSV | PDF and one another (DOCX, ODT, RTF, TXT; XLSX, ODS, CSV; PPTX, ODP). Needs Microsoft Office or LibreOffice |
+
 ## Toolbox
 
 **Settings › Tools › Toolbox** or the dock's tools panel. 17 tools with a search box; everything runs on your computer. With JSON, a JWT or a timestamp on the clipboard it opens on that tool.
@@ -324,9 +339,9 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 - **System:** System (click it to open the assistant), Processes, Docker, Game summary (FPS, stutter and temperature of games longer than 2 minutes; FPS needs you to be in the Windows "Performance Log Users" group)
 - **Media:** Music, Identify song, Audio (level and output device)
 - **Productivity:** Note, To-do, Timer (5, 10, 25 minutes)
-- **AI and markets:** AI agent, Claude usage, Markets (Bitcoin, Ethereum, dollar and euro in lira)
+- **AI and markets:** AI agent, AI usage, Markets (Bitcoin, Ethereum, dollar and euro in lira)
 
-**Claude usage window:** opens when you click its widget. Shows how full your limits are and whether they will last at this pace, and tokens for the last 24 hours, 7, 30 or 90 days by model and day.
+**AI usage:** the widget lists Claude Code and every service you added a key for; the list scrolls. A click opens a window with limits, balance, and tokens for the last 24 hours, 7, 30 or 90 days by service, model and day. OpenRouter, DeepSeek, Kimi, DeepL and Groq tell how much is left; for the others only the tokens that went through Portik are counted.
 
 ### Song recognition
 
@@ -351,7 +366,8 @@ Turn it on in **Settings › Notch › AI agents**. Portik adds its hooks to `~/
 - **Game boost** (off by default): while a full-screen game is in front it gets the processor before other programs and Windows notifications are silenced; both go back when you leave the game. Notifications that arrive during the game may not show up later either. The game's files and memory are not touched. In games with an anti-cheat (EasyAntiCheat, BattlEye, Vanguard, FACEIT) only the notifications are silenced. The gain depends on the computer; on a strong one you may not see a difference.
 - **Memory saver:** hands back unused memory. The maximum option saves about 140 MB more by not using the graphics card and needs a restart.
 - **General:** launch at login, 24-hour time, first day of the week, low battery limit, Legacy Mode for the old look.
-- **Backup:** export / import settings and snippets, reset, uninstall.
+- **Moving to another computer, and backup:** settings, dock, icons, widgets, notes, the Portik calendar and snippets in one file. If you want, AI keys, calendar accounts and the sharing server go in too; the file is then encrypted with your password (AES-256). A backup is made before importing and one click undoes it. Clipboard history is not moved.
+- **Reset and uninstall:** Settings › About.
 - **Help:** settings search (`Ctrl` + `F`), the **Guide**, a tour you can replay, diagnostics and logs.
 
 <img src="docs/screenshots/en-guide.png" width="700" alt="Settings › Guide" />

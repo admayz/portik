@@ -33,9 +33,10 @@ export function parseForecast(j: any, now = new Date()): Forecast {
 }
 
 /** Forecast refreshed every 30 minutes; the dock chip shows a drop when rain is close. */
-export function useForecast() {
+export function useForecast(enabled = true) {
   const [f, setF] = useState<Forecast | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     const load = async () => {
       const loc = await resolveLocation();
       if (!loc) return;
@@ -60,7 +61,7 @@ export function useForecast() {
       window.removeEventListener("online", again);
       un.forEach((u) => u.then((f) => f()));
     };
-  }, []);
+  }, [enabled]);
   return f;
 }
 

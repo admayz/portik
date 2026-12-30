@@ -16,6 +16,7 @@ import { appAttention } from "./attention";
 import { SongPanel } from "./components/SongPanel";
 import { DockPop, DockStatus, DockWeather, DownloadsPopover, PowerPopover, StatusPopover, ToolsPopover, useDockStatus } from "./components/DockStatus";
 import { NotificationsPopover, WidgetsPopover, FolderIcon, FolderPopover, WeatherPopover, useFocus, useFolders, useForecast, useToastLog, type FolderApp } from "./components/DockMore";
+import { TrayPopover, openWindowsTray, trayReady } from "./components/TrayPopover";
 import { CalendarPopover } from "./components/DockCalendar";
 import { MediaRing, VolumeFlash, useMediaProgress, useToastBadges, useWheelVolume } from "./components/DockIconExtras";
 
@@ -632,7 +633,7 @@ const Dock = memo(function Dock() {
   const mediaProgress = useMediaProgress();
   const wheelVol = useWheelVolume();
   const [launching, setLaunching] = useState<string | null>(null);
-  type PopKind = "status" | "downloads" | "weather" | "folder" | "notes" | "widgets" | "calendar" | "tools" | "power" | "song";
+  type PopKind = "status" | "downloads" | "weather" | "folder" | "notes" | "widgets" | "calendar" | "tools" | "power" | "song" | "tray";
   const [statusAnchor, setStatusAnchor] = useState<{ kind: PopKind; rect: DOMRect; id?: string } | null>(null);
   const popupOpen = showAddPopup || !!renameApp || !!statusAnchor;
   const displayName = (app: AppInfo) =>
@@ -1178,6 +1179,23 @@ const Dock = memo(function Dock() {
     if (statusAnchor?.kind === kind && statusAnchor.id === id) closePopup();
     else setStatusAnchor({ kind, rect, id });
   };
+  const openTray = (rect: DOMRect, e: React.MouseEvent, id?: string) => {
+    const at = { x: e.clientX, y: e.clientY };
+    // Portik has the icons only while it hides the taskbar; otherwise Windows' own list opens.
+    trayReady().then((ready) => (ready ? togglePop("tray", rect, id) : openWindowsTray(rect, at)));
+  };
+  const openTrayRef = useRef(() => { });
+  openTrayRef.current = () => {
+    const r = document.querySelector(".ds-tray")?.getBoundingClientRect();
+    if (!r) return;
+    // The dock comes back up when a panel opens, so the panel goes where the button will be.
+    const at = new DOMRect(r.x, r.y - (isHidden ? 100 + floatGap : 0), r.width, r.height);
+    trayReady().then((ready) => { if (ready) togglePop("tray", at); });
+  };
+  useEffect(() => {
+    const un = getCurrentWebviewWindow().listen("dock-open-tray", () => openTrayRef.current());
+    return () => { un.then((f) => f()); };
+  }, []);
   const iconOf = (app: AppInfo) =>
     iconsRef.current[app.path] || Object.entries(iconsRef.current).find(([k]) => k.startsWith(app.path + '-'))?.[1] || app.icon;
   const addToFolder = (app: AppInfo, folderId: string | null) => {
@@ -2046,10 +2064,7 @@ const Dock = memo(function Dock() {
 
               {!legacyMode && dockTray && renderShortcut(
                 'tray', t('dockmenu.hiddenIcons'), 0.21,
-                (rect, e) => invoke('open_tray_from_button', {
-                  dx: (rect.left + rect.width / 2 - e.clientX) * window.devicePixelRatio,
-                  dy: (rect.top - e.clientY) * window.devicePixelRatio,
-                }).catch((err) => console.error('Failed to open tray:', err)),
+                (rect, e) => openTray(rect, e, "icon"),
                 <ChevronUpIcon />
               )}
 
@@ -2339,6 +2354,8 @@ const Dock = memo(function Dock() {
                 status={dockStatus}
                 open={statusAnchor?.kind === "status"}
                 onToggle={(rect) => togglePop("status", rect)}
+                trayOpen={statusAnchor?.kind === "tray" && !statusAnchor.id}
+                onTray={openTray}
                 focus={focus}
                 toolsOpen={statusAnchor?.kind === "tools" || statusAnchor?.kind === "widgets" || statusAnchor?.kind === "downloads" || statusAnchor?.kind === "song"}
                 onTools={(rect) => togglePop("tools", rect)}
@@ -2463,6 +2480,7 @@ const Dock = memo(function Dock() {
           : statusAnchor.kind === "song" ? <DockPop key="song" anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} className="ds-song" sticky><b>Şarkı tanı</b><SongPanel /></DockPop>
           : statusAnchor.kind === "power" ? <PowerPopover key="power" anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
           : statusAnchor.kind === "calendar" ? <CalendarPopover key="calendar" anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
+          : statusAnchor.kind === "tray" ? <TrayPopover key="tray" anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} side={statusAnchor.id ? "center" : "right"} />
           : statusAnchor.kind === "notes" ? <NotificationsPopover key="notes" toasts={toastLog} anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
           : (() => {
             const f = folders.folders.find((x) => x.id === statusAnchor.id);

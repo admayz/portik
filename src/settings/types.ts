@@ -17,7 +17,7 @@ export interface MonitorInfo {
 
 export type MonitorMode = "primary" | "all" | "specific";
 
-export type SettingsTab = "tools" | "guide" | "ask" | "shortcuts" | "general" | "appearance" | "notch" | "dock" | "overlays" | "about" | "diagnostics" | "calendar-sync" | "whats-new";
+export type SettingsTab = "tools" | "guide" | "ask" | "phone" | "shortcuts" | "general" | "appearance" | "notch" | "dock" | "overlays" | "about" | "diagnostics" | "calendar-sync" | "whats-new";
 
 export interface SettingRowProps {
   icon: ComponentType<SVGProps<SVGSVGElement> & { size?: number; strokeWidth?: number }>;

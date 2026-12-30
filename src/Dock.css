@@ -2411,3 +2411,22 @@ body {
 .ds-vpn {
   display: inline-flex;
 }
+
+/* ── Hidden tray icons ── */
+.ds-pop.ds-traypop { width: 300px; padding: 12px; gap: 6px; }
+.tr-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.tr-item {
+  display: grid; place-items: center; height: 44px; padding: 0; border: 0; border-radius: var(--ui-r-s);
+  background: transparent; color: inherit; font: inherit; cursor: pointer; transition: background 0.12s, scale 0.12s;
+}
+.tr-item img { width: 20px; height: 20px; object-fit: contain; pointer-events: none; }
+.tr-item:is(:hover, :focus-visible) { background: var(--k-press, var(--ui-hover)); outline: none; }
+.tr-item:active { scale: 0.92; }
+.tr-foot {
+  display: flex; align-items: center; gap: 10px; min-height: 20px; margin-top: 2px; padding: 8px 6px 0;
+  border-top: 1px solid var(--k-line, var(--ui-line)); font-size: var(--ui-t1);
+}
+.tr-foot span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--k-soft, var(--portik-text-muted)); }
+.tr-foot .ds-link { flex: none; }
+/* Many programs send a white icon, meant for a dark taskbar. */
+.light-mode .tr-item img { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.45)); }

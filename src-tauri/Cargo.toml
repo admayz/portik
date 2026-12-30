@@ -30,7 +30,7 @@ chfft = "0.3"
 byteorder = "1"
 crc32fast = "1"
 tauri-plugin-autostart = "2.5.1"
-tokio = { version = "1", features = ["time", "sync"] }
+tokio = { version = "1", features = ["time", "sync", "net", "io-util"] }
 image = "0.25"
 tauri-plugin-drag = "2.1.1"
 tauri-plugin-dialog = "2"
@@ -44,6 +44,7 @@ rqrr = { version = "0.11", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 windows-core = "0.61"
+windows-future = "0.2"
 windows = { version = "0.61", features = [
   "Win32_UI_Input",
   "Win32_UI_Input_KeyboardAndMouse",
@@ -118,15 +119,22 @@ windows = { version = "0.61", features = [
   "UI_Notifications_Management",
   "Win32_System_Performance",
   "Win32_System_DataExchange",
-  "Media_Ocr"
+  "Media_Ocr",
+  "Media_Transcoding",
+  "Media_MediaProperties",
+  "Data_Pdf",
+  "Storage"
 ] }
 # Without its zip support: the update is a plain .exe, and that library had security alerts.
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
 rustfft = "6"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 window-vibrancy = "0.7.1"
 wmi = "0.14"
 webview2-com = "0.38"
 keyring = { version = "3", features = ["windows-native"] }
+# Encrypts the file that moves Portik to another computer; the updater already brings it.
+ring = "0.17"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 # The phone page (src/phone_server.rs)
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

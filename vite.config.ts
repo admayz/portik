@@ -50,6 +50,7 @@ export default defineConfig(async () => ({
         devtools: "devtools.html",
         shot: "shot.html",
         downloads: "downloads.html",
+        converter: "converter.html",
       },
     },
   },

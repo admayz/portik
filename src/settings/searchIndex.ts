@@ -1,4 +1,5 @@
 import type { SettingsTab } from "./types";
+import { isLinux } from "../platform";
 
 export interface SearchEntry {
   key: string;
@@ -35,7 +36,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     "overlays.volume", "overlays.brightness",
   ]),
   ...group("about", [
-    "about.autoUpdate", "about.prerelease", "about.update.check", "about.whatsNew", "about.tour", "about.export", "about.import", "about.reset", "about.uninstall",
+    "about.autoUpdate", "about.prerelease", "about.update.check", "about.whatsNew", "about.tour", ...(isLinux ? ["about.export", "about.import"] : ["transfer.save", "transfer.open"]), "about.reset", "about.uninstall",
   ]),
   ...group("diagnostics", [
     "about.diagnostics.copy", "about.logs", "about.hitbox", "about.icons",
@@ -46,6 +47,7 @@ export const TAB_KEYS: Record<string, string> = {
   tools: "tabs.tools",
   guide: "tabs.guide",
   ask: "tabs.ask",
+  phone: "tabs.phone",
   shortcuts: "tabs.shortcuts",
   general: "tabs.general",
   appearance: "tabs.appearance",
@@ -60,6 +62,7 @@ export const TAB_ENTRIES: SearchEntry[] = Object.keys(TAB_KEYS).map((tab) => ({ 
 
 export const KEYWORDS: Record<string, string> = {
   "tabs.guide": "help manual documentation features how to what is yardım kılavuz nasıl özellikler",
+  "tabs.phone": "discord slack desk panel masa paneli telefon voice ses kanalı",
   "general.launchAtLogin": "startup boot autostart start with windows run on startup login",
   "general.ramSaver": "memory ram performance lag cpu slow",
   "general.ramUltra": "memory ram gpu performance lag",
@@ -92,6 +95,8 @@ export const KEYWORDS: Record<string, string> = {
   "about.uninstall": "remove delete",
   "about.export": "backup save file",
   "about.import": "restore load file backup",
+  "transfer.save": "backup export save file another computer yedek dışa aktar bilgisayar taşı",
+  "transfer.open": "restore import load file backup yedek içe aktar geri yükle",
   "about.autoUpdate": "upgrade version",
   "about.update.check": "upgrade version",
   "about.whatsNew": "changelog release notes",

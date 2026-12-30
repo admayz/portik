@@ -47,6 +47,11 @@ function Get-PortikProcessTree {
   $seen = New-Object System.Collections.Generic.HashSet[int]
   foreach ($r in $roots) { [void]$queue.Enqueue([int]$r.Id); [void]$seen.Add([int]$r.Id) }
 
+  # When Portik runs as administrator, Windows starts its WebView2 processes under another parent.
+  foreach ($p in $all) {
+    if ($p.CommandLine -match "--webview-exe-name=$ProcessName\.exe" -and $seen.Add([int]$p.ProcessId)) { $queue.Enqueue([int]$p.ProcessId) }
+  }
+
   $pids = New-Object System.Collections.Generic.List[int]
   while ($queue.Count -gt 0) {
     $cur = $queue.Dequeue()

@@ -16,6 +16,10 @@ use std::time::{Duration, Instant};
 
 const HEAD_MAX: usize = 16 * 1024;
 const HEAD_TIME: Duration = Duration::from_secs(5);
+/// How long a connection may wait for its next request.
+const STAY_TIME: Duration = Duration::from_secs(20);
+/// A panel that asked for news this recently is still there.
+const HERE_TIME: Duration = Duration::from_secs(30);
 const TEXT_MAX: u64 = 64 * 1024;
 const FILE_MAX: u64 = 4 * 1024 * 1024 * 1024;
 const LIST_MAX: usize = 100;
@@ -43,6 +47,10 @@ pub struct Hooks {
     pub playing: Box<dyn Fn(bool) -> serde_json::Value + Send + Sync>,
     /// Does what a button of the remote says; false when there is no such thing.
     pub act: Box<dyn Fn(&str, u32) -> bool + Send + Sync>,
+    /// What one of the kept panel's further pages shows; none when there is no such page.
+    pub part: Box<dyn Fn(&str) -> Option<serde_json::Value> + Send + Sync>,
+    /// Does what the kept panel's further pages ask for; false when it can't.
+    pub run: Box<dyn Fn(&serde_json::Value) -> bool + Send + Sync>,
 }
 
 #[derive(serde::Serialize, Clone)]
@@ -76,6 +84,8 @@ struct State {
     sent: Vec<Item>,
     got: Vec<Item>,
     seen: Instant,
+    /// When the kept panel last asked for something.
+    panel_seen: Option<Instant>,
     open: HashMap<IpAddr, usize>,
 }
 
@@ -188,9 +198,14 @@ struct Request {
 }
 
 fn read_head(stream: &mut Wire) -> Option<Request> {
-    let (start, mut buf, mut chunk) = (Instant::now(), Vec::new(), [0u8; 4096]);
+    let (mut start, mut buf, mut chunk) = (None, Vec::new(), [0u8; 4096]);
     let end = loop {
         let n = stream.read(&mut chunk).ok().filter(|n| *n > 0)?;
+        // The time counts from the first byte: before it, the connection only waits for something to do.
+        let start = *start.get_or_insert_with(|| {
+            let _ = stream.sock.set_read_timeout(Some(HEAD_TIME));
+            Instant::now()
+        });
         buf.extend_from_slice(&chunk[..n]);
         if let Some(at) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
             break at;
@@ -208,19 +223,26 @@ fn read_head(stream: &mut Wire) -> Option<Request> {
     Some(Request { method, path: path.into(), query: query.into(), headers, rest: buf[end + 4..].to_vec() })
 }
 
-fn reply(stream: &mut Wire, status: &str, kind: &str, extra: &str, body: &[u8]) {
+/// The answers below tell whether the connection may bring another request. It stays open only for the small ones the
+/// panel sends all the time: a finger on the trackpad makes many, and a new greeting for each would let it lag.
+fn reply_and(stream: &mut Wire, status: &str, kind: &str, extra: &str, body: &[u8], stay: bool) -> bool {
     let head = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\n{extra}Connection: close\r\n\r\n",
-        body.len()
+        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\n{extra}Connection: {}\r\n\r\n",
+        body.len(),
+        if stay { "keep-alive" } else { "close" }
     );
-    let _ = stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(body)).and_then(|_| stream.flush());
+    stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(body)).and_then(|_| stream.flush()).is_ok() && stay
 }
 
-fn json(stream: &mut Wire, value: serde_json::Value) {
-    reply(stream, "200 OK", "application/json", "", value.to_string().as_bytes());
+fn reply(stream: &mut Wire, status: &str, kind: &str, extra: &str, body: &[u8]) -> bool {
+    reply_and(stream, status, kind, extra, body, false)
 }
 
-fn refuse(stream: &mut Wire, status: &str) {
+fn json(stream: &mut Wire, value: serde_json::Value, stay: bool) -> bool {
+    reply_and(stream, "200 OK", "application/json", "", value.to_string().as_bytes(), stay)
+}
+
+fn refuse(stream: &mut Wire, status: &str) -> bool {
     reply(stream, status, "text/plain", "", b"");
     // Closing with unread data resets the connection, and the phone would never see the answer.
     stream.conn.send_close_notify();
@@ -229,6 +251,7 @@ fn refuse(stream: &mut Wire, status: &str) {
     let _ = raw.shutdown(std::net::Shutdown::Write);
     let _ = raw.set_read_timeout(Some(Duration::from_millis(500)));
     let _ = io::copy(&mut Read::by_ref(raw).take(1024 * 1024), &mut io::sink());
+    false
 }
 
 impl Server {
@@ -238,7 +261,7 @@ impl Server {
         let listener = TcpListener::bind((ip, port)).or_else(|_| TcpListener::bind((ip, 0)))?;
         listener.set_nonblocking(true)?;
         let panel = panel.map(|(name, token)| Phone { name, code: String::new(), allowed: true, token, ip: ip.into(), asked: Instant::now() });
-        let state = State { key: String::new(), phone: None, panel, sent: Vec::new(), got: Vec::new(), seen: Instant::now(), open: HashMap::new() };
+        let state = State { key: String::new(), phone: None, panel, sent: Vec::new(), got: Vec::new(), seen: Instant::now(), panel_seen: None, open: HashMap::new() };
         let server = Arc::new(Server { address: listener.local_addr()?, tls, page: Mutex::new(page), hooks, state: Mutex::new(state), closed: AtomicBool::new(false) });
         let own = server.clone();
         std::thread::spawn(move || own.listen(listener));
@@ -354,8 +377,15 @@ impl Server {
         kept
     }
 
+    /// True while the kept panel is in touch.
+    pub fn panel_here(&self) -> bool {
+        self.state().panel_seen.is_some_and(|t| t.elapsed() < HERE_TIME)
+    }
+
     pub fn forget_panel(&self) {
-        self.state().panel = None;
+        let mut s = self.state();
+        (s.panel, s.panel_seen) = (None, None);
+        drop(s);
         (self.hooks.changed)();
     }
 
@@ -455,13 +485,16 @@ impl Server {
         let _ = stream.set_read_timeout(Some(HEAD_TIME));
         let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
         let Some(mut stream) = self.greet(stream) else { return };
-        self.serve(&mut stream, ip);
+        while self.serve(&mut stream, ip) && !self.is_closed() {
+            let _ = stream.sock.set_read_timeout(Some(STAY_TIME));
+        }
         stream.conn.send_close_notify();
         let _ = stream.flush();
     }
 
-    fn serve(&self, stream: &mut Wire, ip: IpAddr) {
-        let Some(mut req) = read_head(stream) else { return };
+    /// Answers one request; true when the connection may bring another.
+    fn serve(&self, stream: &mut Wire, ip: IpAddr) -> bool {
+        let Some(mut req) = read_head(stream).filter(|_| !self.is_closed()) else { return false };
         let _ = stream.sock.set_read_timeout(Some(Duration::from_secs(30)));
         let header = |name: &str| req.headers.get(name).map(String::as_str).unwrap_or("");
 
@@ -471,6 +504,7 @@ impl Server {
         if header("host") != here || !(origin.is_empty() || origin == format!("https://{here}")) {
             return refuse(stream, "403 Forbidden");
         }
+        let stay = !header("connection").eq_ignore_ascii_case("close");
         let length = header("content-length").parse::<u64>().unwrap_or(0);
         let token = header("x-key").to_string();
         let rest = std::mem::take(&mut req.rest);
@@ -486,7 +520,7 @@ impl Server {
         }
         if route == ("POST", "/hello") {
             return match self.hello(&token, ip, header("user-agent")) {
-                Some((token, code)) => json(stream, serde_json::json!({ "token": token, "code": code })),
+                Some((token, code)) => json(stream, serde_json::json!({ "token": token, "code": code }), false),
                 None => refuse(stream, "403 Forbidden"),
             };
         }
@@ -510,15 +544,17 @@ impl Server {
             };
         }
         let Some(phone) = phone.filter(|p| same(&p.token, &token)) else { return refuse(stream, "403 Forbidden") };
-        if !kept {
+        if kept {
+            self.state().panel_seen = Some(Instant::now());
+        } else {
             self.state().seen = Instant::now();
         }
         if route == ("GET", "/state") {
             if !phone.allowed {
-                return json(stream, serde_json::json!({ "code": phone.code }));
+                return json(stream, serde_json::json!({ "code": phone.code }), stay);
             }
             let sent: Vec<_> = self.state().sent.iter().map(|i| serde_json::json!({ "id": i.id, "name": i.name, "size": i.size, "file": i.path.is_some() })).collect();
-            return json(stream, serde_json::json!({ "sent": sent, "kept": kept, "now": (self.hooks.playing)(kept) }));
+            return json(stream, serde_json::json!({ "sent": sent, "kept": kept, "now": (self.hooks.playing)(kept) }), stay);
         }
         if !phone.allowed {
             return refuse(stream, "403 Forbidden");
@@ -526,6 +562,13 @@ impl Server {
         if let (true, Some(name)) = (req.method == "GET", req.path.strip_prefix("/picture/")) {
             return match (self.hooks.picture)(name) {
                 Some(picture) => reply(stream, "200 OK", "text/plain", "", picture.as_bytes()),
+                None => refuse(stream, "404 Not Found"),
+            };
+        }
+        if let (true, Some(name)) = (req.method == "GET", req.path.strip_prefix("/part/")) {
+            // The further pages are for the owner's own panel, not for a phone on a visit.
+            return match kept.then(|| (self.hooks.part)(name)).flatten() {
+                Some(part) => json(stream, part, stay),
                 None => refuse(stream, "404 Not Found"),
             };
         }
@@ -538,14 +581,14 @@ impl Server {
             ("POST", "/text") => {
                 let mut text = Vec::new();
                 if body.read_to_end(&mut text).is_err() || (text.len() as u64) < length {
-                    return;
+                    return false;
                 }
                 let text = String::from_utf8_lossy(&text).trim().to_string();
                 if !text.is_empty() {
                     (self.hooks.text)(&text);
                     self.received(text, length, None);
                 }
-                json(stream, serde_json::json!({}));
+                json(stream, serde_json::json!({}), false)
             }
             ("POST", "/file") => {
                 let name = safe_name(&percent_decode(req.query.strip_prefix("name=").unwrap_or("")));
@@ -554,19 +597,29 @@ impl Server {
                         (self.hooks.saved)(&path);
                         let name = path.file_name().map_or(name, |n| n.to_string_lossy().into_owned());
                         self.received(name, length, Some(path));
-                        json(stream, serde_json::json!({}));
+                        json(stream, serde_json::json!({}), false)
                     }
                     Err(_) => refuse(stream, "507 Insufficient Storage"),
                 }
             }
             ("POST", "/do") => {
                 let mut text = String::new();
-                if body.take(64).read_to_string(&mut text).is_err() {
-                    return;
+                if body.read_to_string(&mut text).is_err() {
+                    return false;
                 }
                 let (what, value) = text.split_once(' ').unwrap_or((&text, "0"));
                 match value.parse::<u32>() {
-                    Ok(value) if (self.hooks.act)(what, value.min(100)) => json(stream, serde_json::json!({})),
+                    Ok(value) if (self.hooks.act)(what, value.min(100)) => json(stream, serde_json::json!({}), stay),
+                    _ => refuse(stream, "400 Bad Request"),
+                }
+            }
+            ("POST", "/run") if kept => {
+                let mut text = Vec::new();
+                if body.read_to_end(&mut text).is_err() || (text.len() as u64) < length {
+                    return false;
+                }
+                match serde_json::from_slice(&text) {
+                    Ok(what) if (self.hooks.run)(&what) => json(stream, serde_json::json!({}), stay),
                     _ => refuse(stream, "400 Bad Request"),
                 }
             }
@@ -592,10 +645,10 @@ impl Server {
         Some((token, code))
     }
 
-    fn give(&self, stream: &mut Wire, id: &str) {
+    fn give(&self, stream: &mut Wire, id: &str) -> bool {
         let item = self.state().sent.iter().find(|i| i.id == id).cloned();
         let Some((mut file, item)) = item.and_then(|i| Some((File::open(i.path.as_ref()?).ok()?, i))) else { return refuse(stream, "404 Not Found") };
-        let Ok(size) = file.metadata().map(|m| m.len()) else { return };
+        let Ok(size) = file.metadata().map(|m| m.len()) else { return false };
         let head = format!(
             "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {size}\r\nContent-Disposition: attachment; filename*=UTF-8''{}\r\nX-Content-Type-Options: nosniff\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
             percent_encode(&item.name)
@@ -603,6 +656,7 @@ impl Server {
         if stream.write_all(head.as_bytes()).is_ok() {
             let _ = self.pour(&mut Read::by_ref(&mut file).take(size), stream).and_then(|_| stream.flush());
         }
+        false
     }
 
     fn save(&self, body: &mut impl Read, length: u64, name: &str) -> io::Result<PathBuf> {
@@ -653,7 +707,7 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("portik-phone-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
-        let hooks = Hooks { random, folder: folder.clone(), changed: Box::new(|| {}), text: Box::new(|_| {}), saved: Box::new(|_| {}), picture: Box::new(|name| (name == "art").then(|| "data:image/png;base64,AA==".into())), playing: Box::new(|kept| serde_json::json!({ "volume": 40, "mine": kept })), act: Box::new(|what, value| what == "volume" && value <= 100) };
+        let hooks = Hooks { random, folder: folder.clone(), changed: Box::new(|| {}), text: Box::new(|_| {}), saved: Box::new(|_| {}), picture: Box::new(|name| (name == "art").then(|| "data:image/png;base64,AA==".into())), playing: Box::new(|kept| serde_json::json!({ "volume": 40, "mine": kept })), act: Box::new(|what, value| what == "volume" && value <= 100), part: Box::new(|name| (name == "sound").then(|| serde_json::json!({ "mic": true }))), run: Box::new(|what| what["do"] == "lock") };
         let (cert, key) = certificate(2026).unwrap();
         let s = Server::open(Ipv4Addr::LOCALHOST, 0, (&cert, &key), None, "<script nonce=\"{{nonce}}\"></script>".into(), hooks).unwrap();
         s.door(true);
@@ -692,7 +746,7 @@ mod tests {
     fn ask(s: &Server, line: &str, headers: &str, body: &[u8]) -> (u16, Vec<u8>) {
         let mut c = call(s);
         let host = if headers.contains("Host:") { String::new() } else { format!("Host: {}\r\n", s.address) };
-        c.write_all(format!("{line} HTTP/1.1\r\n{host}{headers}Content-Length: {}\r\n\r\n", body.len()).as_bytes()).unwrap();
+        c.write_all(format!("{line} HTTP/1.1\r\n{host}{headers}Connection: close\r\nContent-Length: {}\r\n\r\n", body.len()).as_bytes()).unwrap();
         let _ = c.write_all(body);
         let mut all = Vec::new();
         let _ = c.read_to_end(&mut all);
@@ -810,6 +864,14 @@ mod tests {
         let visitor = enter(&s);
         s.answer(true);
         assert_eq!((&state(&visitor)["kept"], &state(&visitor)["now"]["mine"]), (&false.into(), &false.into()));
+        assert!(s.panel_here());
+        // The further pages and what they do are for the panel alone.
+        assert_eq!(ask(&s, "GET /part/sound", &panel, b""), (200, b"{\"mic\":true}".to_vec()));
+        assert_eq!(ask(&s, "GET /part/other", &panel, b"").0, 404);
+        assert_eq!(ask(&s, "GET /part/sound", &visitor, b"").0, 404);
+        assert_eq!(ask(&s, "POST /run", &panel, br#"{"do":"lock"}"#).0, 200);
+        assert_eq!(ask(&s, "POST /run", &panel, b"lock").0, 400);
+        assert_eq!(ask(&s, "POST /run", &visitor, br#"{"do":"lock"}"#).0, 404);
         s.disconnect();
         assert_eq!(ask(&s, "GET /state", &visitor, b"").0, 403);
         assert_eq!(state(&panel)["kept"], true);
@@ -818,6 +880,32 @@ mod tests {
 
         s.forget_panel();
         assert_eq!(ask(&s, "GET /state", &panel, b"").0, 403);
+        s.close();
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn one_connection_carries_many_small_requests() {
+        let (s, folder) = server("many");
+        let key = enter(&s);
+        s.answer(true);
+        s.keep().unwrap();
+        let mut c = call(&s);
+        let mut run = |body: &str| {
+            c.write_all(format!("POST /run HTTP/1.1\r\nHost: {}\r\n{key}Content-Length: {}\r\n\r\n{body}", s.address, body.len()).as_bytes()).unwrap();
+            let (mut got, mut one) = (Vec::new(), [0u8; 1]);
+            while !got.ends_with(b"\r\n\r\n{}") {
+                if c.read(&mut one).unwrap_or(0) == 0 {
+                    return false;
+                }
+                got.push(one[0]);
+            }
+            true
+        };
+        assert!(run(r#"{"do":"lock"}"#) && run(r#"{"do":"lock"}"#));
+        // An open connection is no way around being sent away, or around the page being closed.
+        s.forget_panel();
+        assert!(!run(r#"{"do":"lock"}"#));
         s.close();
         let _ = std::fs::remove_dir_all(folder);
     }

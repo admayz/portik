@@ -1,6 +1,8 @@
 import { emit } from "@tauri-apps/api/event";
 import { Compass, Download, FlaskConical, RefreshCw, FileDown, Upload, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { SettingRow } from "./SettingRow";
+import { Transfer } from "./Transfer";
+import { isLinux } from "../platform";
 import { useT } from "../i18n";
 
 interface AboutTabProps {
@@ -175,8 +177,12 @@ export function AboutTab({
       </div>
       <div className="setting-group">
         <SettingRow icon={Compass} label={t("about.tour")} desc={t("about.tour.desc")} action onClick={() => emit("start-tour")} />
-        <SettingRow icon={FileDown} label={getExportLabel()} desc={t("about.export.desc")} action onClick={handleExportSettings} />
-        <SettingRow icon={Upload} label={getImportLabel()} desc={t("about.import.desc")} action onClick={handleImportSettings} />
+        {isLinux ? (
+          <>
+            <SettingRow icon={FileDown} label={getExportLabel()} desc={t("about.export.desc")} action onClick={handleExportSettings} />
+            <SettingRow icon={Upload} label={getImportLabel()} desc={t("about.import.desc")} action onClick={handleImportSettings} />
+          </>
+        ) : <Transfer />}
         <SettingRow
           icon={RotateCcw}
           label={getResetLabel()}
