@@ -93,6 +93,7 @@ function page(lang: Lang, files: string[], title: string, body: string, home: bo
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-site-verification" content="cw6QoBCbew06LXaWsFJgs78DpWtXgq1I4uXWnVTjSzg">
 <title>${esc(title)}</title>
 <meta name="description" content="${t("description")}">
 <link rel="canonical" href="${url(files[lang])}">
