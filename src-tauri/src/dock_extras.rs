@@ -2,7 +2,7 @@ use serde::Serialize;
 use std::path::PathBuf;
 use windows::core::PCWSTR;
 use windows::Win32::UI::Shell::{
-    SHEmptyRecycleBinW, SHFileOperationW, SHGetKnownFolderPath, SHQueryRecycleBinW, FOLDERID_Downloads, FOF_ALLOWUNDO,
+    SHEmptyRecycleBinW, SHERB_NOCONFIRMATION, SHFileOperationW, SHGetKnownFolderPath, SHQueryRecycleBinW, FOLDERID_Downloads, FOF_ALLOWUNDO,
     FOF_NOCONFIRMATION, FOF_SILENT, FOF_WANTNUKEWARNING, FO_DELETE, KF_FLAG_DEFAULT, SHFILEOPSTRUCTW, SHQUERYRBINFO,
 };
 
@@ -85,11 +85,12 @@ pub fn recycle_bin_count() -> i64 {
     unsafe { SHQueryRecycleBinW(PCWSTR::null(), &mut info) }.map(|_| info.i64NumItems).unwrap_or(0)
 }
 
-/// Empties the bin. Windows shows its own "permanently delete?" confirmation.
+/// Empties the bin. Windows shows its own "permanently delete?" confirmation, unless Portik already `asked`.
 #[tauri::command]
-pub fn empty_recycle_bin() {
-    std::thread::spawn(|| unsafe {
-        let _ = SHEmptyRecycleBinW(None, PCWSTR::null(), 0);
+pub fn empty_recycle_bin(asked: Option<bool>) {
+    let flags = if asked == Some(true) { SHERB_NOCONFIRMATION } else { 0 };
+    std::thread::spawn(move || unsafe {
+        let _ = SHEmptyRecycleBinW(None, PCWSTR::null(), flags);
     });
 }
 

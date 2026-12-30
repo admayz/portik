@@ -155,7 +155,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 - **Güç düğmesi:** kilitle, uyku, kapat, yeniden başlat; son ikisi ikinci tıkı bekler.
 - **Durum paneli:** ağ (VPN bağlıyken yanında bir kalkan görünür), her monitör için parlaklık, uygulama başına ses, çıkış cihazı seçimi, pil.
 - **Bildirimler:** son 30 bildirim ve görülmeyenlerin sayısı. Portik kapanınca silinir.
-- **Araçlar paneli:** odak modu, **uyanık tut** (bilgisayar uykuya geçmez), widget'lar, şarkı tanı, sistem asistanı, pano geçmişi, ekran görüntüsü, renk seçici, ekrandan çeviri, araç kutusu, dönüştürücü, indirilenler, çöp kutusu (sağ tık boşaltır).
+- **Araçlar paneli:** odak modu, **uyanık tut** (bilgisayar uykuya geçmez), widget'lar, şarkı tanı, sistem asistanı, pano geçmişi, ekran görüntüsü, renk seçici, ekrandan çeviri, araç kutusu, dönüştürücü, indirilenler, çöp kutusu (iki kez sağ tık boşaltır).
 
 **Ayarlardan eklenen düğmeler ve görünüm**
 

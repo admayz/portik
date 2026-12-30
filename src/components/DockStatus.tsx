@@ -136,7 +136,20 @@ export function ToolsPopover({ anchor, containerRef, onClose, focus, onPick }: {
   const trash = useTrash();
   const [awake, setAwake] = useState(false);
   useEffect(() => { invoke<boolean>("keep_awake", { on: null }).then(setAwake).catch(() => { }); }, []);
-  const rows: { key: string; label: string; sub?: string; Icon: typeof Moon; on?: boolean; run: () => void; ctx?: () => void; toggle?: boolean }[] = [
+  // Emptying can't be undone: the first right click asks on the row, a second one within 4 seconds does it.
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const t = setTimeout(() => setSure(false), 4000);
+    return () => clearTimeout(t);
+  }, [sure]);
+  const emptyTrash = () => {
+    if (!trash.full) return;
+    if (!sure) { setSure(true); trash.refresh(); return; }
+    setSure(false);
+    invoke("empty_recycle_bin", { asked: true }).then(() => setTimeout(trash.refresh, 4000)).catch(() => { });
+  };
+  const rows: { key: string; label: string; sub?: string; danger?: boolean; Icon: typeof Moon; on?: boolean; run: () => void; ctx?: () => void; toggle?: boolean }[] = [
     { key: "focus", label: "Odak modu", sub: "Bildirimleri sustur", Icon: Moon, on: focus.on, run: focus.toggle, toggle: true },
     { key: "awake", label: "Uyanık tut", sub: "Bilgisayar uykuya geçmesin", Icon: Coffee, on: awake, run: () => { invoke<boolean>("keep_awake", { on: !awake }).then(setAwake).catch(() => { }); }, toggle: true },
     { key: "widgets", label: "Widget'lar", sub: "Masaüstüne ekle", Icon: LayoutGrid, run: () => onPick("widgets") },
@@ -150,15 +163,16 @@ export function ToolsPopover({ anchor, containerRef, onClose, focus, onPick }: {
     { key: "convert", label: "Dönüştürücü", sub: "Resim, PDF, video, ses, belge", Icon: FileOutput, run: () => { invoke("converter_open").catch(() => { }); onClose(); } },
     { key: "dl", label: "İndirilenler", sub: "Son dosyalar", Icon: ArrowDownToLine, run: () => onPick("downloads") },
     {
-      key: "trash", label: "Çöp kutusu", sub: trash.full ? "Dolu · sağ tık boşaltır" : "Boş", Icon: trash.full ? Trash2 : Trash,
+      key: "trash", label: "Çöp kutusu", Icon: trash.full ? Trash2 : Trash, danger: sure && trash.full,
+      sub: !trash.full ? "Boş" : sure ? `${trash.count} öğe silinecek · tekrar sağ tıkla` : "Dolu · sağ tık boşaltır",
       run: () => { invoke("open_app", { appName: "shell:RecycleBinFolder", args: null }).catch(() => { }); onClose(); },
-      ctx: () => { if (trash.full) invoke("empty_recycle_bin").then(() => setTimeout(trash.refresh, 4000)).catch(() => { }); },
+      ctx: emptyTrash,
     },
   ];
   return (
     <DockPop anchor={anchor} containerRef={containerRef} onClose={onClose} className="ds-tools">
-      {rows.map(({ key, label, sub, Icon, on, run, ctx, toggle }) => (
-        <button key={key} className="tl-row" onClick={run} onContextMenu={(e) => { e.preventDefault(); ctx?.(); }}>
+      {rows.map(({ key, label, sub, danger, Icon, on, run, ctx, toggle }) => (
+        <button key={key} className={`tl-row${danger ? " sure" : ""}`} onClick={run} onContextMenu={(e) => { e.preventDefault(); ctx?.(); }}>
           <span className="tl-ic"><Icon size={18} strokeWidth={2} fill={key === "focus" && on ? "currentColor" : "none"} /></span>
           <span className="tl-tx"><b>{label}</b><em>{sub}</em></span>
           {toggle && <span className={`tl-sw${on ? " on" : ""}`}><i /></span>}
@@ -208,7 +222,7 @@ function useTrash() {
     const id = setInterval(refresh, 30000);
     return () => clearInterval(id);
   }, []);
-  return { full: count > 0, refresh };
+  return { full: count > 0, count, refresh };
 }
 
 /** Files dropped on the Recycle Bin target go to the bin (undoable). One listener, in the bar. */
