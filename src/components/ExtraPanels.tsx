@@ -1,4 +1,5 @@
-import { uiLocale } from "../i18n";
+import { uiLocale, useT } from "../i18n";
+import { findLoginCode } from "../loginCode";
 import { ToastIcon } from "./AppIcon";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -44,6 +45,23 @@ export function openToast(t: { aumid?: string; url?: string; path?: string }) {
   else if (t.aumid) invoke("open_app", { appName: "shell:AppsFolder\\" + t.aumid, args: null }).catch(() => { });
 }
 
+/** The sign-in code of another program's notification, if it holds one. */
+export const codeOf = (t: { aumid?: string; title: string; body: string }) => (t.aumid ? findLoginCode(t.title, t.body) : null);
+
+// Marked as a secret, so neither Portik's clipboard history nor Windows' keeps it.
+export function CopyCode({ code, onDone }: { code: string; onDone?: () => void }) {
+  const t = useT();
+  const [done, setDone] = useState(false);
+  return (
+    <div className="toast-actions">
+      <button onClick={(e) => {
+        e.stopPropagation();
+        invoke<boolean>("copy_secret", { text: code }).then((ok) => { if (ok) { setDone(true); onDone?.(); } }).catch(() => { });
+      }}>{done ? t("toast.codeCopied") : t("toast.copyCode", { code })}</button>
+    </div>
+  );
+}
+
 const timeAgo = (at: number) => {
   const m = Math.floor((Date.now() - at) / 60000);
   if (m < 1) return "şimdi";
@@ -72,6 +90,7 @@ export function NotificationsPanel({ items, onClear }: { items: ToastItem[]; onC
                 <span className="xp-meta">{n.app} · {timeAgo(n.at)}</span>
                 {n.title && <b>{n.title}</b>}
                 {n.body && <span className="xp-body">{n.body}</span>}
+                {codeOf(n) && <CopyCode code={codeOf(n)!} />}
               </div>
             </div>
           ))}

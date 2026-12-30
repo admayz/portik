@@ -1008,6 +1008,8 @@
   "phone.page.offline": "İnternete ulaşılamıyor",
   "phone.page.chatLogin": "İzin bitti. Bilgisayarda Ayarlar › Telefon paneli'nden yeniden bağla",
   "alerts.events": "Takvim",
+  "toast.copyCode": "{code} kodunu kopyala",
+  "toast.codeCopied": "Kod kopyalandı",
   "alerts.join": "Katıl",
   "alerts.taskCount": "{n} görev",
   "notch.eventAlerts": "Etkinlik ve görev uyarıları",

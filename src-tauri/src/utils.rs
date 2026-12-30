@@ -149,6 +149,7 @@ pub fn restore_taskbar_after_crash() {
     if let Some(state) = saved {
         ORIGINAL_TASKBAR_STATE.store(state, std::sync::atomic::Ordering::Relaxed);
     }
+    crate::taskbar_progress::return_tasks();
     set_taskbar_visibility(true, true);
 }
 
