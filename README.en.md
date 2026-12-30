@@ -155,7 +155,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 - **Power button:** lock, sleep, shut down, restart; the last two wait for a second click.
 - **Status panel:** network (with a shield beside it while a VPN is connected), brightness per monitor, volume per app, output device, battery.
 - **Notifications:** the last 30 and how many you have not seen. Gone when Portik closes.
-- **Tools panel:** focus mode, **keep awake** (the computer does not sleep), widgets, song recognition, system assistant, clipboard history, screenshot, colour picker, translate from screen, toolbox, converter, downloads, bin (right click empties it).
+- **Tools panel:** focus mode, **keep awake** (the computer does not sleep), widgets, song recognition, system assistant, clipboard history, screenshot, colour picker, translate from screen, toolbox, converter, downloads, bin (two right clicks empty it).
 
 **Optional buttons and looks**
 

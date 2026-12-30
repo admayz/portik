@@ -682,7 +682,7 @@ fn refused(window: &str, command: &str) -> bool {
         && matches!(
             command,
             "phone_start" | "phone_words" | "phone_desk" | "phone_keep" | "phone_forget" | "phone_input" | "phone_stop" | "phone_answer" | "phone_send_files" | "phone_send_text" | "phone_take_back" |
-            "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "tray_click" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
+            "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "tray_click" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "empty_recycle_bin" | "reset_settings" | "import_settings"
                 | "ai_connect" | "ai_forget" | "chat_connect" | "chat_forget" | "cloudflare_setup"
                 | "shelf_convert" | "converter_run" | "converter_reveal" | "converter_open" | "converter_take" | "converter_look" | "converter_cancel"
         )
