@@ -67,7 +67,7 @@ function Zone({ zone, parts, onRemove }: { zone: DockZone; parts: DockPart[]; on
       <div className="widget-config-chips">
         <SortableContext items={parts} strategy={rectSortingStrategy}>
           {parts.length > 0
-            ? parts.map((id) => <PlacedChip key={id} id={id} onRemove={id === "apps" || id === "drives" ? undefined : () => onRemove(id)} />)
+            ? parts.map((id) => <PlacedChip key={id} id={id} onRemove={id === "apps" ? undefined : () => onRemove(id)} />)
             : <span className="widget-config-empty">{t("widgets.drop")}</span>}
         </SortableContext>
       </div>
