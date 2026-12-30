@@ -997,6 +997,8 @@
   "phone.page.offline": "تعذّر الوصول إلى الإنترنت",
   "phone.page.chatLogin": "انتهى الإذن. أعد الربط على الكمبيوتر من الإعدادات › لوحة الهاتف",
   "alerts.events": "التقويم",
+  "toast.copyCode": "انسخ الرمز {code}",
+  "toast.codeCopied": "تم نسخ الرمز",
   "alerts.join": "انضمام",
   "alerts.taskCount": "{n} مهام",
   "notch.eventAlerts": "تنبيهات الأحداث والمهام",

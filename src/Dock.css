@@ -1310,6 +1310,30 @@ body {
   70% { translate: 0 -2px; }
 }
 
+/* How far the app says it is, along the foot of its icon, as on the Windows taskbar. */
+.dock-progress {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 1px;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(10, 10, 16, 0.6);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+
+.dock-progress b {
+  display: block;
+  height: 100%;
+  background: var(--portik-highlight, var(--portik-accent, #8cc7d8));
+  transition: width 0.3s ease;
+}
+
+.dock-progress.paused b { background: #ffd60a; }
+.dock-progress.error b { background: #ff453a; }
+
 .dock-media-ring {
   position: absolute;
   inset: -3px;

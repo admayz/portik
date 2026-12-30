@@ -99,6 +99,8 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 | Şarkı değişti, kulaklık ya da hoparlör takıldı | **Varsayılan kapalı:** Ayarlar › Çentik › Parça bildirimi ve Cihaz uyarıları |
 | Kick ve Twitch yayını başladı | Yalnız `settings.json` içinde kanal yazarsanız: [`portik-streams`](SETTINGS.md) |
 
+**Doğrulama kodu:** bir bildirimde giriş ya da onay kodu varsa kartta ve Bildirimler sayfasında **kopyala** düğmesi çıkar. Kod pano geçmişine yazılmaz; saklanmaz ve hiçbir yere gönderilmez.
+
 **Odak modu** (dock'un araçlar paneli ya da çentikteki Rahatsız Etmeyin) açıkken kart çıkmaz; bildirimler yalnız listede birikir.
 
 ## Telefon
@@ -148,6 +150,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 - **Sağ tık:** uygulamanın kendi listesi (son dosya ve projeler, görevler); sabitle, kaldır, yeniden adlandır, simgeyi değiştir, dock'tan gizle. Sıralamak için sürükleyin. İstenirse Windows görev çubuğunun sabitlenenleri izlenir.
 - **Klasörler:** uygulamaya sağ tıklayıp yeni ya da var olan bir klasöre taşıyın. Klasör tıkla açılır, adı değişir; sağ tık uygulamayı çıkarır.
 - **Rozet:** yeni mesajı olan uygulamada nokta ya da okunmamış sayısı.
+- **İlerleme çubuğu:** kopyalayan ya da indiren uygulamanın simgesinin altında ne kadar kaldığı görünür (duraklayınca sarı, hata olunca kırmızı). Yalnız Portik görev çubuğunu gizlerken çalışır.
 - **Dosya sürükleme:** simgenin üstünde tutunca uygulama öne gelir; sürüklerken beliren çöp kutusuna bırakınca Geri Dönüşüm Kutusu'na gider.
 
 **Durum ve paneller**
@@ -494,5 +497,6 @@ Portik, [Nectar](https://github.com/sonder-studio/Nectar)'ın (1.14.0) değişti
 
 - [Nectar](https://github.com/sonder-studio/Nectar): kua8 ve katkıda bulunanlar
 - [Bloom](https://github.com/SehajveerSingh2005/bloom): Sehajveer Singh, ilk fikir ve kod
+- [Smooth](https://github.com/fursonek/smooth): görev çubuğu ilerleme bildirimlerini okuma yöntemi (GPL-3.0)
 - [SongRec](https://github.com/marin-m/SongRec): şarkı tanıma algoritması (GPL-3.0)
 - [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager): indirme motoru (GPL-3.0); değiştirilmeden dağıtılır, sürümü ve kaynağı `mdm/SOURCE.txt` içinde

@@ -13,6 +13,7 @@ use crate::commands::*;
 unsafe extern "system" fn ctrl_handler(ctrl_type: u32) -> BOOL {
     if ctrl_type == CTRL_C_EVENT || ctrl_type == CTRL_BREAK_EVENT || ctrl_type == CTRL_CLOSE_EVENT {
         crate::diagnostics::clean_exit(&format!("console control event {ctrl_type}"));
+        crate::taskbar_progress::return_tasks();
         set_taskbar_visibility(true, true);
         NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
 
@@ -154,6 +155,7 @@ fn main() {
             open_tray_from_button,
             crate::tray_host::tray_list,
             crate::tray_host::tray_click,
+            crate::taskbar_progress::get_app_progress,
             show_desktop,
             open_wifi_settings,
             open_sound_settings,
@@ -452,6 +454,8 @@ fn main() {
             hotkeys::start(app.handle().clone());
             init_taskbar_marker(app.handle());
             crate::tray_promoted::restore();
+            // An earlier run that died may have left Explorer naming its list of tasks.
+            crate::taskbar_progress::return_tasks();
             // Crash-recovery: if a previous session was force-killed while the native
             // taskbar was hidden, restore it now. Runs before the frontend re-hides it
             // (init_dock fires after a delay), so the flag must be removed first.
@@ -540,6 +544,7 @@ fn main() {
             diagnostics::watch_main_thread(app.handle().clone());
             setup_display_change_monitor(app.handle().clone());
             setup_window_change_hook(app.handle().clone());
+            crate::taskbar_progress::init(app.handle().clone());
             attention::start(app.handle().clone());
             taskbar_pins::watch(app.handle().clone());
             devices::watch(app.handle().clone());
@@ -652,6 +657,7 @@ fn main() {
     app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
             crate::diagnostics::clean_exit("event loop ended");
+            crate::taskbar_progress::return_tasks();
             set_taskbar_visibility(true, true);
             NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
             crate::game_boost::restore(app);
