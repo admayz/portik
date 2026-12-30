@@ -7,12 +7,17 @@ import { Widget } from './Widget'
 import './Widget.css'
 import { invoke } from '@tauri-apps/api/core'
 import { contrastText, DEFAULT_ACCENT_COLOR } from './theme'
+import { MotionGlobalConfig } from 'framer-motion'
+import { isLite } from './lite'
+import './lite.css'
 
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // Widgets keep their own dark cards; the theme gives them its accent, and Portik's own colours also change the card.
 async function paint() {
   const root = document.documentElement;
+  root.classList.toggle('lite', isLite());
+  MotionGlobalConfig.skipAnimations = isLite();
   root.classList.toggle('coast', localStorage.getItem('portik-theme-mode') === 'coast');
   const mode = localStorage.getItem('portik-theme-accent');
   const accent = localStorage.getItem('portik-legacy-mode') === 'true' ? null

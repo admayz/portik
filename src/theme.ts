@@ -1,8 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
+import { MotionGlobalConfig } from "framer-motion";
 import { listen } from "@tauri-apps/api/event";
 import { applyBackdrop, enableBackdrop, usesBackdrop } from "./backdrop";
 import { moveToNewLook } from "./defaultLook";
+import { LITE_KEY, isLite } from "./lite";
 import "./winter.css";
+import "./lite.css";
 
 // Convert a hex color string to rgba with a specified alpha
 function hexToRgba(hex: string, alpha: number): string {
@@ -248,11 +251,16 @@ export async function applyTheme(
   // Legacy Mode keeps the classic look: no glass or Material You, and monochrome highlights.
   const legacy = localStorage.getItem("portik-legacy-mode") === "true";
   const winter = !legacy && localStorage.getItem("portik-theme-winter") === "true";
-  const style = legacy || winter ? "solid" : localStorage.getItem("portik-theme-style") || "solid";
+  const lite = isLite();
+  let style = legacy || winter ? "solid" : localStorage.getItem("portik-theme-style") || "solid";
+  // Lite Mode: the two glass styles become solid ones. Material You keeps its colours, which have no glass in them.
+  if (lite && (style === "frosted" || style === "liquid")) style = "solid";
+  root.classList.toggle("lite", lite);
+  MotionGlobalConfig.skipAnimations = lite;
   root.classList.toggle("winter", winter);
   root.classList.toggle("coast", coast && !winter);
   root.classList.toggle("in-window", !alwaysNight);
-  root.classList.toggle("winter-snow", winter && localStorage.getItem("portik-winter-snow") !== "false");
+  root.classList.toggle("winter-snow", !lite && winter && localStorage.getItem("portik-winter-snow") !== "false");
   root.classList.remove(...THEME_STYLES.map((s) => `style-${s}`));
   root.classList.add(`style-${(THEME_STYLES as readonly string[]).includes(style) ? style : "solid"}`);
 
@@ -271,8 +279,8 @@ export async function applyTheme(
     brightness = cachedBrightness !== null ? parseFloat(cachedBrightness) : 0.15;
   }
 
-  const op = opacity;
-  const opExpanded = Math.min(1.0, opacity + 0.12);
+  const op = lite ? 1 : opacity;
+  const opExpanded = Math.min(1.0, op + 0.12);
   // Large panels (calendar, command center) need a denser fill than the pill to stay readable on glass.
   const opPanel = Math.max(opExpanded, 0.82);
   let surface = '#000000';
@@ -433,7 +441,7 @@ export function initTheme(options: { backdrop?: boolean; night?: boolean } = {})
     const brightnessVal = settings['portik-theme-brightness'] ? parseFloat(String(settings['portik-theme-brightness'])) : syncBrightness;
 
     let styleOrAccentChanged = false;
-    for (const key of ['portik-theme-winter', 'portik-winter-snow', 'portik-theme-accent', 'portik-theme-accent-color', 'portik-theme-style', 'portik-glass-wallpaper', 'portik-legacy-mode']) {
+    for (const key of ['portik-theme-winter', 'portik-winter-snow', 'portik-theme-accent', 'portik-theme-accent-color', 'portik-theme-style', 'portik-glass-wallpaper', 'portik-legacy-mode', LITE_KEY]) {
       const val = settings[key];
       if (val !== undefined && val !== null && String(val) !== localStorage.getItem(key)) {
         localStorage.setItem(key, String(val));
@@ -482,6 +490,7 @@ export function initTheme(options: { backdrop?: boolean; night?: boolean } = {})
     'portik-glass-wallpaper',
     'portik-legacy-mode',
     'portik-scale',
+    LITE_KEY,
   ];
 
   // Listen to setting changes broadcasted from settings window

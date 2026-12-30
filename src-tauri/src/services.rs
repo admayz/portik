@@ -704,7 +704,7 @@ fn microphone_blocked() -> bool {
 fn visualizer_enabled(app: &AppHandle) -> bool {
     let setting = crate::utils::get_setting_str(app, "portik-media-visualizer-enabled")
         .or_else(|| crate::utils::get_setting_str(app, "portik-visualizer-enabled"));
-    setting.as_deref() != Some("false")
+    setting.as_deref() != Some("false") && !crate::lite::hides(app, "bars")
 }
 
 /// Something is playing and at least one notch is on screen to draw it.
