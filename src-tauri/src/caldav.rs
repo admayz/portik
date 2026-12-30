@@ -86,14 +86,14 @@ pub fn stored_credentials(account: &Account) -> Option<Creds> {
     Some(Creds { url: account.url.clone(), username: account.username.clone(), password })
 }
 
-/// Every account with its password, for a transfer file. One that has lost its password is left out.
+/// Every account with its password, for a transfer file. The password is empty when it is lost.
 pub fn with_passwords(app: &AppHandle) -> Result<Vec<(Account, String)>, String> {
     accounts_readable(app)?;
     let mut all = Vec::new();
     for account in list_accounts(app) {
         match entry(account.key_name())?.get_password() {
             Ok(password) => all.push((account, password)),
-            Err(keyring::Error::NoEntry) => {}
+            Err(keyring::Error::NoEntry) => all.push((account, String::new())),
             Err(e) => return Err(e.to_string()),
         }
     }
@@ -108,6 +108,9 @@ pub fn restore(app: &AppHandle, here: Vec<Account>, incoming: &[(Account, String
         accounts.retain(|a| incoming.iter().any(|(b, _)| a.id == b.id && same(a, b)));
     }
     for (i, (account, password)) in incoming.iter().enumerate() {
+        if password.is_empty() && !only {
+            continue;
+        }
         let account = match accounts.iter().find(|a| same(a, account)) {
             Some(known) => known.clone(),
             None => {
@@ -119,7 +122,12 @@ pub fn restore(app: &AppHandle, here: Vec<Account>, incoming: &[(Account, String
                 account
             }
         };
-        entry(account.key_name())?.set_password(password).map_err(|e| e.to_string())?;
+        let entry = entry(account.key_name())?;
+        if password.is_empty() {
+            let _ = entry.delete_credential();
+        } else {
+            entry.set_password(password).map_err(|e| e.to_string())?;
+        }
     }
     save_accounts(app, &accounts)?;
     for gone in here.iter().filter(|a| !accounts.iter().any(|b| b.key_name() == a.key_name())) {

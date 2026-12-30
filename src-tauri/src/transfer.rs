@@ -151,6 +151,15 @@ async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T, String> + 
     tauri::async_runtime::spawn_blocking(work).await.map_err(|e| e.to_string())?
 }
 
+/// Opens in front of Settings, never behind it.
+fn dialog(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder<tauri::Wry> {
+    let dialog = app.dialog().file();
+    match app.get_webview_window("settings") {
+        Some(settings) => dialog.set_parent(&settings),
+        None => dialog,
+    }
+}
+
 /// Writes the file where the user says. `store` is the page's localStorage. False when the dialog was closed.
 #[tauri::command]
 pub async fn transfer_save(app: AppHandle, store: Store, secrets: bool, password: String) -> Result<bool, String> {
@@ -159,8 +168,13 @@ pub async fn transfer_save(app: AppHandle, store: Store, secrets: bool, password
     }
     blocking(move || {
         let name = format!("Portik {}.portik", chrono::Local::now().format("%Y-%m-%d"));
-        let Some(path) = app.dialog().file().set_file_name(name).add_filter("Portik", &["portik"]).blocking_save_file() else { return Ok(false) };
-        let text = file::seal(&collect(&app, store, secrets)?, &password)?;
+        let Some(path) = dialog(&app).set_file_name(name).add_filter("Portik", &["portik"]).blocking_save_file() else { return Ok(false) };
+        let mut bundle = collect(&app, store, secrets)?;
+        if let Some(secrets) = &mut bundle.secrets {
+            secrets.accounts.retain(|(_, password)| !password.is_empty());
+            secrets.links.retain(|(_, url)| !url.is_empty());
+        }
+        let text = file::seal(&bundle, &password)?;
         if text.len() as u64 > MAX_BYTES {
             return Err("too-big".into());
         }
@@ -200,7 +214,7 @@ pub enum Pick {
 pub async fn transfer_pick(app: AppHandle) -> Result<Pick, String> {
     blocking(move || {
         hold(None);
-        let Some(path) = app.dialog().file().add_filter("Portik", &["portik", "json"]).blocking_pick_file() else { return Ok(Pick::Closed) };
+        let Some(path) = dialog(&app).add_filter("Portik", &["portik", "json"]).blocking_pick_file() else { return Ok(Pick::Closed) };
         let path = path.into_path().map_err(|e| e.to_string())?;
         if std::fs::metadata(&path).map_err(|e| e.to_string())?.len() > MAX_BYTES {
             return Err("too-big".into());
@@ -247,12 +261,17 @@ fn put(app: &AppHandle, bundle: &Bundle, only: bool) -> Result<(), String> {
 pub async fn transfer_apply(app: AppHandle, store: Store) -> Result<Store, String> {
     blocking(move || {
         let here = collect(&app, store, true)?;
-        let Some(Picked::Ready(new)) = PICKED.lock().unwrap_or_else(|e| e.into_inner()).take() else { return Err("damaged".into()) };
+        // Kept until it is in, so a failed try can be repeated.
+        let new = match PICKED.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            Some(Picked::Ready(bundle)) => bundle.as_ref().clone(),
+            _ => return Err("damaged".into()),
+        };
         // No way back, no import.
         let backup = serde_json::to_vec(&here).map_err(|e| e.to_string())?;
         write_whole(&data_dir(&app)?.join(BACKUP), &crate::clip_store::crypt(&backup, true).ok_or("backup")?)?;
-        let all = file::merge(*new, &here);
+        let all = file::merge(new, &here);
         put(&app, &all, false).map_err(|e| format!("half: {e}"))?;
+        hold(None);
         Ok(all.store)
     })
     .await
