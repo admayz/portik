@@ -1,5 +1,47 @@
 [
   {
+    "version": "1.0.5",
+    "date": "2026-12-30",
+    "tr": {
+      "added": [
+        "Portik'in içi artık web sitesi ve Portik Setup ile aynı görünüyor: aynı yazı tipi, renkler ve kemerli simgeler. Pencereler Windows'un açık ya da koyu temasına uyar. Kendi rengini seçtiysen rengin değişmez; yeni renklere Ayarlar › Görünüm › Tema Modu'ndan geçebilirsin.",
+        "Telefonu masa paneline çevir: saat, hava, sıradaki etkinlik, müzik, CPU, GPU, RAM ve dock'taki uygulamalar telefonda; telefon hatırlanır ve kendiliğinden bağlanır.",
+        "Masa panelinde yeni sayfalar: bilgisayar, uygulama sesleri, kontroller, gün, yapay zekâ, bildirimler, dokunmatik yüzey ve klavye, gece saati.",
+        "Masa paneline Discord (ses kanalı, konuşanlar, mikrofon) ve Slack (okunmamış mesajlar) sayfaları eklendi; bir kez Ayarlar › Telefon paneli'nden bağlanır.",
+        "Telefon bağlantısı artık şifreli.",
+        "Dönüştürücü penceresi: resim, PDF, video, ses ve belgeleri istediğin biçime çevirir. Dock'un araçlar menüsünden, Ayarlar › Araçlar'dan ya da hızlı aramadan açılır; hiçbir şey internete yüklenmez.",
+        "Kullanım widget'ı artık yalnız Claude değil, eklediğin bütün yapay zeka sağlayıcılarını gösteriyor; liste kaydırılıyor ve açılan pencere sağlayıcıya göre token, limit ve bakiye gösteriyor.",
+        "Portik'i tek dosyayla başka bilgisayara taşı: ayarlar, dock, simgeler, widget'lar, notlar ve takvim; istersen anahtarlar ve hesaplar da parolayla kilitlenerek. Ayarlar › Hakkında'da; içe aktarmadan önce yedek alınır ve geri alınabilir.",
+        "Dock'taki gizli simgeler listesi artık Portik'in kendi tasarımında ve beklemeden açılıyor; sol ve sağ tık simgede eskisi gibi çalışır.",
+        "Sistem asistanının sekmeleri artık Ayarlar'daki gibi solda."
+      ],
+      "fixed": [
+        "Portik artık yaklaşık 6 saniye daha erken açılıyor.",
+        "Fare hareket ederken Portik işlemciyi çok daha az uyandırıyor.",
+        "Dock'taki VPN kalkanı yalnız VPN gerçekten bağlıyken görünür."
+      ]
+    },
+    "en": {
+      "added": [
+        "The inside of Portik now looks like the website and Portik Setup: the same typeface, colours and arched icons. Windows follow the light or dark theme of Windows. If you picked your own colour it stays; you can switch to the new colours in Settings › Appearance › Theme Mode.",
+        "Turn your phone into a desk panel: clock, weather, next event, music, CPU, GPU, RAM and your dock apps on the phone, which is remembered and connects by itself.",
+        "New desk panel pages: computer, app volumes, controls, day, AI, notifications, trackpad and keyboard, night clock.",
+        "The desk panel got pages for Discord (voice channel, who speaks, microphone) and Slack (unread messages), connected once in Settings › Phone panel.",
+        "The phone connection is now encrypted.",
+        "A converter window turns pictures, PDF, video, sound and documents into the format you want. Open it from the dock's tools menu, Settings › Tools or quick search; nothing is uploaded.",
+        "The usage widget now shows every AI service you added, not only Claude; the list scrolls, and its window shows tokens, limits and balance by service.",
+        "Move Portik to another computer with one file: settings, dock, icons, widgets, notes and calendar, and if you want keys and accounts, locked with a password. In Settings › About; a backup is made before importing, so you can undo it.",
+        "The dock's hidden icons list now has Portik's own look and opens without a wait; left and right clicks on an icon work as before.",
+        "The system assistant's tabs are now on the left, like in Settings."
+      ],
+      "fixed": [
+        "Portik now starts about 6 seconds sooner.",
+        "Portik wakes the processor far less while the mouse moves.",
+        "The VPN shield in the dock shows only while a VPN is really connected."
+      ]
+    }
+  },
+  {
     "version": "1.0.4",
     "date": "2026-12-29",
     "tr": {
