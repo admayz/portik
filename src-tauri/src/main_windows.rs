@@ -13,6 +13,7 @@ use crate::commands::*;
 unsafe extern "system" fn ctrl_handler(ctrl_type: u32) -> BOOL {
     if ctrl_type == CTRL_C_EVENT || ctrl_type == CTRL_BREAK_EVENT || ctrl_type == CTRL_CLOSE_EVENT {
         crate::diagnostics::clean_exit(&format!("console control event {ctrl_type}"));
+        crate::taskbar_progress::return_tasks();
         set_taskbar_visibility(true, true);
         NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
 
@@ -116,6 +117,8 @@ fn main() {
             crate::phone::phone_keep,
             crate::phone::phone_forget,
             crate::phone::phone_input,
+            crate::phone_deck::deck_load,
+            crate::phone_deck::deck_save,
             crate::phone_chat::chat_status,
             crate::phone_chat::chat_connect,
             crate::phone_chat::chat_forget,
@@ -154,6 +157,7 @@ fn main() {
             open_tray_from_button,
             crate::tray_host::tray_list,
             crate::tray_host::tray_click,
+            crate::taskbar_progress::get_app_progress,
             show_desktop,
             open_wifi_settings,
             open_sound_settings,
@@ -455,6 +459,8 @@ fn main() {
             hotkeys::start(app.handle().clone());
             init_taskbar_marker(app.handle());
             crate::tray_promoted::restore();
+            // An earlier run that died may have left Explorer naming its list of tasks.
+            crate::taskbar_progress::return_tasks();
             // Crash-recovery: if a previous session was force-killed while the native
             // taskbar was hidden, restore it now. Runs before the frontend re-hides it
             // (init_dock fires after a delay), so the flag must be removed first.
@@ -543,6 +549,7 @@ fn main() {
             diagnostics::watch_main_thread(app.handle().clone());
             setup_display_change_monitor(app.handle().clone());
             setup_window_change_hook(app.handle().clone());
+            crate::taskbar_progress::init(app.handle().clone());
             attention::start(app.handle().clone());
             taskbar_pins::watch(app.handle().clone());
             devices::watch(app.handle().clone());
@@ -655,6 +662,7 @@ fn main() {
     app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
             crate::diagnostics::clean_exit("event loop ended");
+            crate::taskbar_progress::return_tasks();
             set_taskbar_visibility(true, true);
             NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
             crate::game_boost::restore(app);
@@ -686,7 +694,7 @@ fn refused(window: &str, command: &str) -> bool {
     shows_only
         && matches!(
             command,
-            "phone_start" | "phone_words" | "phone_desk" | "phone_keep" | "phone_forget" | "phone_input" | "phone_stop" | "phone_answer" | "phone_send_files" | "phone_send_text" | "phone_take_back" |
+            "phone_start" | "phone_words" | "phone_desk" | "phone_keep" | "phone_forget" | "phone_input" | "deck_save" | "phone_stop" | "phone_answer" | "phone_send_files" | "phone_send_text" | "phone_take_back" |
             "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "tray_click" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "empty_recycle_bin" | "reset_settings" | "import_settings"
                 | "ai_connect" | "ai_forget" | "chat_connect" | "chat_forget" | "cloudflare_setup"
                 | "shelf_convert" | "converter_run" | "converter_reveal" | "converter_open" | "converter_take" | "converter_look" | "converter_cancel" | "engine_install" | "engine_cancel"

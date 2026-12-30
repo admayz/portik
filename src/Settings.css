@@ -2096,6 +2096,42 @@ input:checked + .slider:before {
 .ai-accounts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--ui-t2); }
 .ai-accounts button { margin-left: 0; }
 .ask-page .ai-error { color: #f87171; opacity: 1; user-select: text; }
+/* Keys of the phone's deck */
+.pd h3 { margin: 4px 0 0; font-size: var(--ui-t2); font-weight: 600; }
+.pd-pages, .pd-foot, .pd-path, .pd-icon, .pd-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pd-foot > span { flex: 1; }
+.pd-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px var(--k-line); color: inherit; font: inherit; font-size: var(--ui-t2); cursor: pointer; }
+.pd-pill:hover { background: var(--k-press); }
+.pd-pill[aria-selected="true"] { background: var(--k-main); color: var(--k-on); box-shadow: none; font-weight: 600; }
+.pd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.pd-key { box-sizing: border-box; min-width: 0; aspect-ratio: 1; padding: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 18px; background: transparent; box-shadow: inset 0 0 0 1px var(--k-line); color: inherit; font: inherit; cursor: pointer; }
+.pd-key:not([style*="background"]):hover { background: var(--k-press); }
+.pd-key.on { outline: 2px solid var(--k-main); outline-offset: 2px; }
+.pd-key img { width: 42%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; }
+.pd-key b { font-size: 26px; line-height: 1.1; }
+.pd-key span { max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--ui-t1, 11px); font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.pd-add { box-shadow: none; border: 1.5px dashed var(--k-line); color: var(--k-soft); }
+.pd-edit { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--k-fill); }
+.pd-top { display: flex; align-items: flex-start; gap: 14px; }
+.pd-top > .pd-key { flex: none; width: 92px; cursor: default; }
+.pd-looks { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pd :is(.pd-looks, .pd-line, .pd-step) :is(input:not([type="range"]), textarea) { box-sizing: border-box; min-width: 0; width: 100%; min-height: 34px; padding: 6px 12px; border: 1px solid var(--k-field); border-radius: 12px; outline: none; background: transparent; color: inherit; font: inherit; font-size: var(--ui-t2); resize: vertical; }
+.pd :is(.pd-looks, .pd-line, .pd-step) :is(input, textarea):focus { border-color: var(--k-main); }
+.pd .pd-looks .pd-icon input:not([type="range"]) { width: 90px; }
+.pd .pk-btn { justify-content: space-between; min-height: 34px; border: 1px solid var(--k-field); border-radius: 12px; background: transparent; font-size: var(--ui-t2); }
+.pd-colors button { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1px var(--k-field); cursor: pointer; }
+.pd-colors button[aria-checked="true"] { outline: 2px solid var(--k-main); outline-offset: 2px; }
+.pd-step { display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--k-line); }
+.pd-line { display: flex; align-items: center; gap: 8px; }
+.pd-line > input { flex: 1; }
+.pd-line > .pd-pill { flex: none; }
+.pd-line > i { flex: none; width: 18px; font-style: normal; font-size: var(--ui-t2); font-weight: 600; color: var(--k-soft); }
+.pd-small { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--k-soft); cursor: pointer; }
+.pd-small:hover { background: var(--k-press); }
+.pd-path code { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-t2); }
+.pd-range { display: flex; align-items: center; gap: 12px; }
+.pd-range input { flex: 1; min-width: 0; accent-color: var(--k-main); }
+.pd-range span { min-width: 4ch; font-variant-numeric: tabular-nums; }
 /* The whole sidebar fits the window without scrolling. */
 .settings-sidebar .sidebar-tab { padding-top: 5px; padding-bottom: 5px; min-height: 0; }
 .settings-sidebar .sidebar-group { margin-top: 8px; margin-bottom: 1px; }

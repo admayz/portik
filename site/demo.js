@@ -148,6 +148,7 @@
       port_list: [[3000, "node.exe", true], [5173, "node.exe", true], [5432, "postgres.exe", false], [8080, "java.exe", true]].map(([port, name, open], i) => ({ port, pid: 4100 + i * 212, name, open })),
       layout_list: [[l("Kod", "Code"), 3], [l("Toplantı", "Meeting"), 2]],
       input_stats: { enabled: true, history: Object.fromEntries(Object.keys(usage).map((key, d) => [key, { ...Object.fromEntries([57, 30, 18, 23, 49, 19, 38, 31, 32, 20, 22, 24, 50, 21, 37, 14, 28, 42, 29, 46, 47, 48, 25, 34, 33, 35, 36, 44, 45, 51, 52, 53, 15, 56, 16, 17, 2, 3, 4, 5].map((k, i) => [k, Math.round((2400 / (i / 3 + 1)) * (0.6 + ((d * 5 + i * 3) % 8) / 10))])), left: 2900 - d * 70, right: 310 + d * 9, middle: 60, wheel: 5200 - d * 90, back: 44, forward: 6 }])) },
+      get_app_progress: [],
       get_drives: [{ letter: "C", label: "Windows", removable: false }, { letter: "D", label: l("Veri", "Data"), removable: false }],
       get_monitors: [{ id: "m1", label: l("Ekran 1", "Display 1"), x: 0, y: 0, width: 2560, height: 1440, is_primary: true }],
       get_running_processes: apps.map((a, i) => ({ pid: 900 + i * 44, name: a.executable, exe_path: a.path, memory_kb: MEM[a.id] * 1024 })),

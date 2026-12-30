@@ -78,7 +78,7 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 - **Raf:** en çok 10 dosya ya da yazı. Çentiğe sürükleyip bırakın, sonra istediğiniz programa sürükleyin. Çift tık dosyayı açar, yazıya tık kopyalar. Yeni ekran görüntüleri kendiliğinden eklenir. Yeniden başlatınca kalması ayardan açılır. **Dönüştür** raftaki resimleri PDF (hepsi tek dosyada), JPG, PNG, WebP ya da ICO yapar, istenirse küçültür; sonuç resmin yanına kaydedilip rafa eklenir, asıl resim değişmez. Başka tür dosyalar varsa hepsi [Dönüştürücü](#dönüştürücü)'de açılır.
 - **Bildirimler, Uygulamalar ve Pano:** son 20 bildirim, dock'a sabitlenen uygulamalar ve son kopyaladıklarınız. Pano sayfasında bir kayda tıklamak onu yeniden kopyalar; yanındaki düğmeler çevirir ya da Sor'a ekler.
 - **Kapalı çentikte:** saat, çalan şarkı ve seçtiğiniz göstergeler (hava, hava kalitesi, pil, Bluetooth pili, CPU, RAM, disk, ağ, ping, klavye dili); istenirse tarih ve ikinci bir saat dilimi. Hızlı aramada kurulan zamanlayıcı ikinci satırda geri sayar.
-- **Ayarlanabilenler:** sayfaların sırası ve hangilerinin görüneceği, Denetim Merkezi'nin düzeni, üstüne gelince mi tıklayınca mı açılacağı, sola ya da sağa kaydırma, kenar gecikmesi, tekerleğin yönü, hangi monitörlerde duracağı.
+- **Ayarlanabilenler:** sayfaların sırası ve hangilerinin görüneceği (Sor ve Çeviri dahil), Denetim Merkezi'nin düzeni, üstüne gelince mi tıklayınca mı açılacağı, sola ya da sağa kaydırma, kenar gecikmesi, tekerleğin yönü, hangi monitörlerde duracağı.
 - **Mod:** *Sabit* hep görünür, *Akıllı* üstüne pencere gelince gizlenir, *Göz Atma* yalnız imleç ekran kenarına gelince çıkar. Dock'ta da aynıdır.
 
 ### Çentik uyarıları
@@ -99,6 +99,8 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 | Şarkı değişti, kulaklık ya da hoparlör takıldı | **Varsayılan kapalı:** Ayarlar › Çentik › Parça bildirimi ve Cihaz uyarıları |
 | Kick ve Twitch yayını başladı | Yalnız `settings.json` içinde kanal yazarsanız: [`portik-streams`](SETTINGS.md) |
 
+**Doğrulama kodu:** bir bildirimde giriş ya da onay kodu varsa kartta ve Bildirimler sayfasında **kopyala** düğmesi çıkar. Kod pano geçmişine yazılmaz; saklanmaz ve hiçbir yere gönderilmez.
+
 **Odak modu** (dock'un araçlar paneli ya da çentikteki Rahatsız Etmeyin) açıkken kart çıkmaz; bildirimler yalnız listede birikir.
 
 ## Telefon
@@ -115,6 +117,7 @@ Telefonunuz masada duran bir panel, kumanda ve dosya aktarma aracı olur. Telefo
 
 | Sayfa | İçinde |
 | --- | --- |
+| Tuş takımı | Sizin tuşlarınız: uygulama, dosya ya da site açar, tuşlara basar, sesi ve müziği yönetir; bir tuş birkaç işi sırayla yapabilir |
 | Bilgisayar | Son yarım saat, ağ hızı, ping, diskler, en çok kaynak kullananlar |
 | Ses | Her uygulamanın sesi, ses çıkışı, mikrofon |
 | Kontroller | Gece ışığı, rahatsız etme, masaüstleri, pencere düzenleri, güç |
@@ -125,7 +128,7 @@ Telefonunuz masada duran bir panel, kumanda ve dosya aktarma aracı olur. Telefo
 | Discord | Ses kanalı, konuşanlar, mikrofon, kanala girip çıkma |
 | Slack | Okunmamış mesajlar |
 
-Hangi sayfaların görüneceği telefondan seçilir; gece için karartılmış bir saat vardır. Discord ve Slack, **Ayarlar › Telefon paneli**'nden bir kez bağlanınca eklenir.
+Hangi sayfaların hangi sırayla görüneceği telefondan seçilir; gece için karartılmış bir saat vardır. Tuş takımı **Ayarlar › Telefon paneli**'nde hazırlanınca, Discord ve Slack oradan bir kez bağlanınca eklenir.
 
 ## Dock
 
@@ -148,6 +151,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 - **Sağ tık:** uygulamanın kendi listesi (son dosya ve projeler, görevler); sabitle, kaldır, yeniden adlandır, simgeyi değiştir, dock'tan gizle. Sıralamak için sürükleyin. İstenirse Windows görev çubuğunun sabitlenenleri izlenir.
 - **Klasörler:** uygulamaya sağ tıklayıp yeni ya da var olan bir klasöre taşıyın. Klasör tıkla açılır, adı değişir; sağ tık uygulamayı çıkarır.
 - **Rozet:** yeni mesajı olan uygulamada nokta ya da okunmamış sayısı.
+- **İlerleme çubuğu:** kopyalayan ya da indiren uygulamanın simgesinin altında ne kadar kaldığı görünür (duraklayınca sarı, hata olunca kırmızı). Yalnız Portik görev çubuğunu gizlerken çalışır.
 - **Dosya sürükleme:** simgenin üstünde tutunca uygulama öne gelir; sürüklerken beliren çöp kutusuna bırakınca Geri Dönüşüm Kutusu'na gider.
 
 **Durum ve paneller**
@@ -161,6 +165,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 **Ayarlardan eklenen düğmeler ve görünüm**
 
 - Arama (Windows Arama, PowerToys, Raycast ya da başka bir başlatıcı), takvim, gizli simgeler (tepsideki programlar Portik'in kendi listesinde açılır, sol ve sağ tık simgede çalışır), görev görünümü, Geri Dönüşüm Kutusu, sürücüler, masaüstünü göster çubuğu. Başlat'a sağ tık `Win` + `X` menüsünü açar, simgesi değiştirilebilir.
+- **Düzen:** dock'un her parçası (güç düğmesi, hava, masaüstleri, Başlat, uygulamalar, saat…) sola, ortaya ya da sağa sürüklenir, istenmeyen kaldırılır. Uygulama simgeleri tek tıkla sola alınır. Genişlik üç türlüdür: normal, geniş ya da ekranın altını baştan başa kaplayan tek parça çubuk.
 - Yalnız simge, dock'un alt kenara uzaklığı, pencere büyütülünce tam genişlik, üç çalışma göstergesi, gizlenme ve önizleme gecikmesi, dock için yer ayırma.
 - Sabit, Akıllı ya da Göz Atma modu; her monitörde ayrı dock ve istenirse yalnız o ekranın açık uygulamaları ve kendi sabitlenenleri; Chrome, Edge ve Brave profillerine ayrı simge.
 
@@ -493,5 +498,6 @@ Portik, [Nectar](https://github.com/sonder-studio/Nectar)'ın (1.14.0) değişti
 
 - [Nectar](https://github.com/sonder-studio/Nectar): kua8 ve katkıda bulunanlar
 - [Bloom](https://github.com/SehajveerSingh2005/bloom): Sehajveer Singh, ilk fikir ve kod
+- [Smooth](https://github.com/fursonek/smooth): görev çubuğu ilerleme bildirimlerini okuma yöntemi (GPL-3.0)
 - [SongRec](https://github.com/marin-m/SongRec): şarkı tanıma algoritması (GPL-3.0)
 - [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager): indirme motoru (GPL-3.0); isteyince kendi GitHub sayfasından değiştirilmeden iner

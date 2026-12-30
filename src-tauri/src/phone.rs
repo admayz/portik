@@ -124,7 +124,7 @@ fn picture(name: &str) -> Option<String> {
 }
 
 /// `kept` is the owner's own panel; the calendar is not for a phone that only came to swap files.
-fn playing(kept: bool) -> serde_json::Value {
+fn playing(app: &AppHandle, kept: bool) -> serde_json::Value {
     let media = crate::commands::get_media_info().filter(|m| m.has_media);
     let (cpu, gpu, ram) = load_now();
     let (mut desk, apps) = DESK.lock().ok().and_then(|d| {
@@ -135,7 +135,13 @@ fn playing(kept: bool) -> serde_json::Value {
     if let (false, Some(d)) = (kept, desk.as_object_mut()) {
         d.remove("events");
     }
+    // Where the song is now, counted here: the phone's clock may say something else.
+    let time = media.as_ref().filter(|m| m.duration_ms > 0).map(|m| {
+        let since = if m.is_playing && m.position_updated_at > 0 { (crate::services::now_ms() - m.position_updated_at as i64).max(0) } else { 0 };
+        serde_json::json!({ "at": (m.position_ms + since).clamp(0, m.duration_ms), "of": m.duration_ms, "seek": m.seek_enabled })
+    });
     serde_json::json!({
+        "time": time,
         "title": media.as_ref().map(|m| &m.title),
         "artist": media.as_ref().map(|m| &m.artist),
         "playing": media.as_ref().is_some_and(|m| m.is_playing),
@@ -147,7 +153,7 @@ fn playing(kept: bool) -> serde_json::Value {
         "ram": ram,
         "desk": desk,
         "apps": apps,
-        "calls": kept.then(crate::phone_desk::calls),
+        "calls": kept.then(|| crate::phone_desk::calls(app)),
     })
 }
 
@@ -166,6 +172,7 @@ fn act(app: &AppHandle, what: &str, value: u32) -> bool {
         "next" => crate::commands::media_next(),
         "previous" => crate::commands::media_previous(),
         "volume" => crate::commands::set_volume(value as f32 / 100.0),
+        "seek" => crate::commands::media_seek(value.into()),
         "mute" => crate::commands::toggle_mute(),
         "brightness" => crate::commands::set_brightness(app.clone(), value),
         // Page Up and Page Down turn pages in PowerPoint, Google Slides and PDF readers alike.
@@ -214,7 +221,7 @@ fn open(app: &AppHandle) -> Result<Arc<Server>, String> {
         (saved.certificate, saved.key) = crate::phone_server::certificate(year).ok_or("no-certificate")?;
         saved.year = year;
     }
-    let (news, copied, screen, pages, desk) = (app.clone(), app.clone(), app.clone(), app.clone(), app.clone());
+    let (news, copied, screen, pages, desk, here) = (app.clone(), app.clone(), app.clone(), app.clone(), app.clone(), app.clone());
     let hooks = Hooks {
         random: crate::agent_api::random_token,
         folder,
@@ -229,7 +236,7 @@ fn open(app: &AppHandle) -> Result<Arc<Server>, String> {
         }),
         saved: Box::new(mark),
         picture: Box::new(picture),
-        playing: Box::new(playing),
+        playing: Box::new(move |kept| playing(&here, kept)),
         act: Box::new(move |what, value| act(&screen, what, value)),
         part: Box::new(move |name| crate::phone_desk::part(&pages, name, || DESK.lock().ok().and_then(|d| d.as_ref().map(|d| d.day.clone())).unwrap_or_default())),
         run: Box::new(move |what| crate::phone_desk::run(&desk, what)),

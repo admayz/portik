@@ -78,7 +78,7 @@ There are eleven pages: Control Center, Music, Summary, System, Calendar, Shelf,
 - **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting. **Convert** turns the pictures on it into PDF (all in one file), JPG, PNG, WebP or ICO, smaller if you like; the result is saved next to the picture and put on the shelf, and the original stays as it is. With other kinds of files on it, all of them open in the [Converter](#converter).
 - **Notifications, Apps and Clipboard:** the last 20 notifications, the apps pinned to the dock and what you copied last. A click on an item of the Clipboard page copies it again; the buttons beside it translate it or add it to Ask.
 - **While closed:** the time, the playing song and the readings you choose (weather, air quality, battery, Bluetooth battery, CPU, RAM, disk, network, ping, keyboard language); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
-- **Adjustable:** page order and which pages show, the Control Center's layout, opening on hover or click, left or right offset, edge delay, wheel direction, which monitors it is on.
+- **Adjustable:** page order and which pages show (Ask and Translate included), the Control Center's layout, opening on hover or click, left or right offset, edge delay, wheel direction, which monitors it is on.
 - **Mode:** *Fixed* is always visible, *Smart* hides when a window covers it, *Peek* only appears when the pointer reaches the screen edge. The dock has the same modes.
 
 ### Notch alerts
@@ -99,6 +99,8 @@ Cards and indicators the notch shows on its own:
 | Track changed, headphones or speakers connected | **Off by default:** Settings › Notch › Track pop-up and Device alerts |
 | A Kick or Twitch stream started | Only for channels you write into `settings.json`: [`portik-streams`](SETTINGS.md) |
 
+**Verification codes:** when a notification holds a sign-in or confirmation code, the card and the Notifications page get a **copy** button. The code stays out of clipboard history, and is not stored or sent anywhere.
+
 While **focus mode** (the dock's tools panel, or Do Not Disturb in the notch) is on, no cards come up and notifications only collect in the list.
 
 ## Phone
@@ -115,6 +117,7 @@ Your phone becomes a panel on the desk, a remote control and a way to move files
 
 | Page | What is on it |
 | --- | --- |
+| Key deck | Your own keys: open an app, file or site, press keys, control sound and music; one key can do several things in turn |
 | Computer | The last half hour, network speed, ping, drives, busiest programs |
 | Sound | The volume of each app, the sound output, the microphone |
 | Controls | Night light, do not disturb, desktops, window layouts, power |
@@ -125,7 +128,7 @@ Your phone becomes a panel on the desk, a remote control and a way to move files
 | Discord | Voice channel, who speaks, microphone, joining and leaving |
 | Slack | Unread messages |
 
-You choose on the phone which pages show, and there is a dimmed clock for the night. Discord and Slack appear once connected in **Settings › Phone panel**.
+You choose on the phone which pages show and in which order, and there is a dimmed clock for the night. The key deck appears once you set up a key in **Settings › Phone panel**, Discord and Slack once connected there.
 
 ## Dock
 
@@ -148,6 +151,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 - **Right click:** the app's own list (recent files and projects, tasks); pin, unpin, rename, change the icon, hide from the dock. Drag to reorder. It can follow the Windows taskbar's pins.
 - **Folders:** right click an app to move it to a new or existing folder. A click opens the folder, it can be renamed, and a right click takes an app out.
 - **Badge:** a dot or the unread count on apps with new messages.
+- **Progress bar:** the icon of an app that is copying or downloading shows how far it is (yellow when paused, red on an error). Only while Portik hides the taskbar.
 - **Dragging files:** hold one over an icon and that app comes forward; drop it on the bin that appears to send it to the Recycle Bin.
 
 **Status and panels**
@@ -161,6 +165,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 **Optional buttons and looks**
 
 - Search (Windows Search, PowerToys, Raycast or another launcher), calendar, hidden icons (the programs in the tray open in Portik's own list, and left and right clicks work on them), task view, Recycle Bin, drives, a show desktop bar. A right click on Start opens the `Win` + `X` menu, and its icon can be changed.
+- **Layout:** drag every part of the dock (power button, weather, desktops, Start, apps, clock…) to the left, the middle or the right, and take out what you don't want. One click moves the app icons to the left. Three widths: usual, wide, or one flat bar across the whole bottom of the screen.
 - Icon only, the gap below the dock, full width while a window is maximised, three running marks, hide and preview delays, reserving space for the dock.
 - Fixed, Smart or Peek mode; a dock per monitor, optionally with only that screen's running apps and its own pins; separate icons for Chrome, Edge and Brave profiles.
 
@@ -493,5 +498,6 @@ Portik is a modified version of [Nectar](https://github.com/sonder-studio/Nectar
 
 - [Nectar](https://github.com/sonder-studio/Nectar) by kua8 and contributors
 - [Bloom](https://github.com/SehajveerSingh2005/bloom) by Sehajveer Singh, the original idea and code
+- [Smooth](https://github.com/fursonek/smooth): how taskbar progress messages are read (GPL-3.0)
 - [SongRec](https://github.com/marin-m/SongRec) for the song recognition algorithm (GPL-3.0)
 - [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager), the download engine (GPL-3.0); fetched unchanged from its own GitHub page when you ask for it

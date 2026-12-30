@@ -300,6 +300,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam
         WM_COPYDATA => on_copy_data(wparam, lparam),
         WM_TIMER if wparam.0 == RAISE_TIMER => {
             raise(hwnd);
+            crate::taskbar_progress::stand_in();
             LRESULT(0)
         }
         WM_TIMER if wparam.0 == RAISE_SOON_TIMER => {
@@ -361,6 +362,9 @@ unsafe fn run() -> windows::core::Result<()> {
         let _ = ChangeWindowMessageFilterEx(host, msg, MSGFLT_ALLOW, None);
     }
     raise(host);
+    if let Err(e) = crate::taskbar_progress::start(host) {
+        crate::diagnostics::log(&format!("taskbar progress: not running, {e}"));
+    }
     SetTimer(Some(host), RAISE_TIMER, 1000, None);
     SetTimer(Some(host), ANNOUNCE_TIMER, 1500, None);
     HOST.store(host.0 as isize, Ordering::SeqCst);
