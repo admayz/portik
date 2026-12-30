@@ -5,6 +5,7 @@ const say = (tr, en) => (lang === "tr" ? tr : en);
 document.querySelector(".theme").addEventListener("click", () => {
   const next = root.dataset.theme === "dark" ? "light" : "dark";
   root.dataset.theme = next;
+  others(null, { dark: next === "dark" });
   try { localStorage.setItem("theme", next); } catch { /* then only for this page */ }
 });
 const menu = document.querySelector(".menu");
@@ -25,7 +26,7 @@ function frame(into, page, w, h, options, on) {
   const el = document.createElement("iframe");
   // Long values, such as a picture, come with `world`: an address has little room.
   const known = () => encodeURIComponent(JSON.stringify(Object.fromEntries(Object.entries(settings).filter(([, v]) => v.length < 2000))));
-  el.src = `demo/${page}.html?${new URLSearchParams({ lang, small: small ? 1 : 0, ...options })}#${known()}`;
+  el.src = `demo/${page}.html?${new URLSearchParams({ lang, small: small ? 1 : 0, dark: root.dataset.theme === "dark" ? 1 : 0, ...options })}#${known()}`;
   el.title = "Portik";
   el.style.width = `${w}px`;
   el.style.height = `${h}px`;
@@ -114,7 +115,7 @@ const notice = (what) => {
 };
 let looks = () => {}, modes = () => {}, tellNotch = () => {}, room = () => {}, hear = () => {}, seen = false; // what the first screen does with a window's words, and whether it is in view
 
-const SIZE = { search: [640, 420], clipboard: [420, 560], downloads: [820, 560], calendar: [980, 600], devtools: [900, 580], assistant: [900, 580], settings: [820, 580], "claude-usage": [760, 560] };
+const SIZE = { search: [640, 420], clipboard: [420, 560], downloads: [820, 560], calendar: [980, 600], devtools: [900, 580], assistant: [900, 580], settings: [820, 580], "claude-usage": [760, 560], converter: [620, 640] };
 
 /** The screenshot tool covers the whole screen, as on a real one. */
 const size = (page) => page === "shot" ? (small ? [1000, 620] : [1120, 640]) : small && page !== "search" && page !== "clipboard" ? [700, 620] : SIZE[page];
@@ -188,7 +189,7 @@ function place(box, W, height, on, changed) {
     if (m.record) record();
     on(m);
   };
-  return { wins, open, close, said, page: () => win };
+  return { wins, open, close, said, page: () => win, wide: (w) => { W = w; } };
 }
 /** What windows further down the page say to the notch is out of sight there: it shows at the foot of the page too. */
 const afar = (m) => {
@@ -200,14 +201,13 @@ const afar = (m) => {
 const screen = document.querySelector("[data-screen]");
 if (screen) {
   // It is drawn 1460 wide (480 on a phone) and scaled; as tall as its box asks. A large window gets more room, not a larger Portik.
-  const W = small ? 480 : Math.max(1460, Math.round(screen.clientWidth / 0.9));
+  const wide = () => (small ? 480 : Math.max(1460, Math.round(screen.clientWidth / 0.9)));
+  let W = wide();
   let H = small ? 680 : 790;
   const glass = document.createElement("div");
   glass.className = "glass";
   glass.style.width = `${W}px`;
-  new ResizeObserver(() => { H = Math.round(screen.clientHeight * W / screen.clientWidth); glass.style.height = `${H}px`; }).observe(screen);
   screen.append(glass);
-  fit(screen, glass, W);
   let notch, dock;
   tellNotch = (event) => tell(notch, { emit: event });
   // A large notch would cover the headline and the bar when open: then it waits closed, until the pointer is on it.
@@ -219,6 +219,18 @@ if (screen) {
   glass.append(desk.wins);
   // The desktop's widgets: each is a window of its own, moved and resized as on a real one.
   const widgets = new Map();
+  new ResizeObserver(() => {
+    const more = wide() - W;
+    W += more;
+    H = Math.round(screen.clientHeight * W / screen.clientWidth);
+    glass.style.height = `${H}px`;
+    glass.style.transform = `scale(${screen.clientWidth / W})`;
+    if (!more) return;
+    glass.style.width = `${W}px`;
+    if (notch) notch.style.width = `${W}px`;
+    desk.wide(W);
+    for (const w of widgets.values()) w.put(w.x + w.w / 2 > (W - more) / 2 ? w.x + more : w.x, w.y); // those on the right stay at the right
+  }).observe(screen);
   let page = 0, top = 1;
   const put = (w, x, y) => {
     if (x === undefined) { // the first free spot, or on top of the others
@@ -240,6 +252,7 @@ if (screen) {
     };
     el.classList.add("f-widget");
     w.el = el;
+    w.put = at;
     widgets.set(w.id, w);
     at(x, y);
   };
@@ -385,7 +398,7 @@ const soon = (el, go) => new IntersectionObserver(([e], o) => { if (e.isIntersec
 const board = document.querySelector("[data-board]");
 if (board) {
   const W = small ? 480 : 1120, H = small ? 480 : 760, glass = document.createElement("div");
-  const tabs = [...document.querySelectorAll("[data-tool]")], pic = board.querySelector("img"), abouts = [...document.querySelectorAll("[data-about]")];
+  const tabs = [...document.querySelectorAll("[data-tool]")], pics = board.querySelectorAll("img"), abouts = [...document.querySelectorAll("[data-about]")];
   const again = board.querySelector(".again");
   let now = "search";
   const desk = place(board, W, () => H, afar, (page) => {
@@ -404,7 +417,7 @@ if (board) {
   /** `text` is typed into the window once it is there. */
   const open = (page, mode, text, more) => {
     started = true;
-    desk.open(page, mode, (el) => { pic.remove(); if (text !== undefined) tell(el, { type: text }); }, more);
+    desk.open(page, mode, (el) => { for (const pic of pics) pic.remove(); if (text !== undefined) tell(el, { type: text }); }, more);
   };
   there = open;
   let started = false;
@@ -430,13 +443,18 @@ const model = document.querySelector("[data-model]");
 if (model) {
   const panel = document.querySelector("[data-look]"), size = panel.querySelector("input"), reset = panel.querySelector(".reset");
   const colours = [...panel.querySelectorAll("[data-theme-of]")], values = [...panel.querySelectorAll("[data-set]")], flips = [...panel.querySelectorAll("[data-flip]")];
-  const theme = (b) => { const [color, saturation, brightness, accent] = b.dataset.themeOf.split(","); return { mode: "custom", color, saturation, brightness, accent: "custom", "accent-color": accent }; };
+  const theme = (b) => {
+    if (b.dataset.themeOf === "coast") return { mode: "coast", accent: "mono" };
+    const [color, saturation, brightness, accent] = b.dataset.themeOf.split(",");
+    return { mode: "custom", color, saturation, brightness, accent: "custom", "accent-color": accent };
+  };
   /** What Portik starts with. */
-  const first = { "portik-scale": "1" };
+  const first = { "portik-scale": "1" }, coast = colours[0].dataset.themeOf === "coast", opaque = coast ? "0.96" : "0.9";
+  if (coast) for (const [k, v] of Object.entries(theme(colours[1]))) first[`portik-theme-${k}`] = v;
   for (const [k, v] of Object.entries(theme(colours[0]))) first[`portik-theme-${k}`] = v;
   for (const b of values) if (b.ariaPressed === "true") first[b.dataset.set] = b.dataset.value;
   for (const b of flips) first[b.dataset.flip] = b.ariaPressed;
-  first["portik-theme-opacity"] = "0.9";
+  first["portik-theme-opacity"] = opaque;
   const now = (k) => settings[k] ?? first[k];
   const set = (some) => {
     for (const [k, v] of Object.entries(some)) {
@@ -461,7 +479,7 @@ if (model) {
   };
   for (const b of colours) b.addEventListener("click", () => set(Object.fromEntries(Object.entries(theme(b)).map(([k, v]) => [`portik-theme-${k}`, v]))));
   // Each style comes with the opacity it was drawn for, as in Portik.
-  for (const b of values) b.addEventListener("click", () => set({ [b.dataset.set]: b.dataset.value, ...(b.dataset.set === "portik-theme-style" ? { "portik-theme-opacity": b.dataset.value === "solid" ? "0.8" : "0.9" } : {}) }));
+  for (const b of values) b.addEventListener("click", () => set({ [b.dataset.set]: b.dataset.value, ...(b.dataset.set === "portik-theme-style" ? { "portik-theme-opacity": b.dataset.value === "solid" ? "0.8" : opaque } : {}) }));
   for (const b of flips) b.addEventListener("click", () => set({ [b.dataset.flip]: String(b.ariaPressed !== "true") }));
   size.addEventListener("input", () => set({ "portik-scale": String(size.value / 100) }));
   reset.addEventListener("click", () => { set(first); colours[0].focus({ preventScroll: true }); });

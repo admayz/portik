@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GuideTopic } from "../src/settings/guide";
 import { scene } from "./scene";
-import { ASK, BUTTONS, COMPARE, DESK, DOCK, FAQ, GAPS, KEYBOARD, KEYS, NEEDS, PAGES, SOON, SOON_IN, STYLES, T, THEMES, TOOLS, TOPICS } from "./texts";
+import { ASK, BUTTONS, COMPARE, DESK, DOCK, FAQ, GAPS, KEYBOARD, KEYS, NEEDS, PAGES, PHONE, STYLES, T, THEMES, TOOLS as ALL_TOOLS, TOPICS } from "./texts";
 
 const REPO = "admayz/portik", GITHUB = `https://github.com/${REPO}`, SITE = "https://admayz.github.io/portik/";
 const HERE = import.meta.dir, OUT = join(HERE, "dist");
@@ -33,7 +33,13 @@ const asset = (match: RegExp) => {
 };
 const setup = asset(/^Portik-Setup-.*\.exe$/), portable = asset(/portable.*\.zip$/), sums = asset(/^SHA256SUMS/);
 
-const atRelease = (path: string) => execFileSync("git", ["show", `${release.tag_name}:${path}`], { cwd: join(HERE, ".."), encoding: "utf8" });
+/** What the site shows: the released version. SITE_REF=origin/main looks at what comes next, on your own computer. */
+const REF = process.env.SITE_REF || release.tag_name;
+const git = (...args: string[]) => execFileSync("git", args, { cwd: join(HERE, ".."), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+const atRelease = (path: string) => git("show", `${REF}:${path}`);
+/** Whether that version has a feature: whether it has the file the feature came with. */
+const has = (path?: string) => { if (!path) return true; try { git("cat-file", "-e", `${REF}:${path}`); return true; } catch { return false; } };
+const TOOLS = ALL_TOOLS.filter(([, , , , , since]) => has(since));
 const changes = (JSON.parse(atRelease("src/changelog.json")) as Change[]).filter((c) => !c.prerelease);
 const temp = mkdtempSync(join(tmpdir(), "portik-site-"));
 writeFileSync(join(temp, "guide.ts"), atRelease("src/settings/guide.ts"));
@@ -54,6 +60,11 @@ function size(path: string): [number, number] {
 }
 /** Drawn at twice the size, so half of it is its natural width on the page. */
 function img(name: string, lang: Lang, alt: string, more = 'loading="lazy"') {
+  // Portik's windows are light by day and dark by night, as the page is. A picture that is not shown doesn't load.
+  if (existsSync(join(HERE, `img/${name}-dark-tr.webp`))) return one(`${name}-dark`, lang, alt, `class="night" loading="lazy"`) + one(name, lang, alt, `class="day" ${more || 'loading="lazy"'}`);
+  return one(name, lang, alt, more);
+}
+function one(name: string, lang: Lang, alt: string, more: string) {
   const file = `${name}-${lang ? "en" : "tr"}.webp`, [w, h] = size(join(HERE, "img", file));
   return `<img src="img/${file}" width="${Math.round(w / 2)}" height="${Math.round(h / 2)}" alt="${esc(alt)}" ${more}>`;
 }
@@ -133,15 +144,13 @@ function notes(c: Change, lang: Lang, most = Infinity) {
 }
 const day = (d: string, lang: Lang) => new Date(`${d}T12:00`).toLocaleDateString(lang ? "en-GB" : "tr-TR", { day: "numeric", month: "long", year: "numeric" });
 
-/** What is on its way. The phone is drawn here, because no released version has it. */
-function soon(lang: Lang) {
+/** The phone as a panel on the desk. */
+function phone(lang: Lang) {
   const t = (k: keyof typeof T) => esc(T[k][lang]);
-  return `<section class="next-up" id="soon">
-<div class="tile"><h2>${t("soon")}</h2><p>${t("soonText")}</p>
-<dl>${SOON.map(([d, n, x]) => `<div>${icon(d)}<dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl></div>
-<div class="cover">${scene("soon")}<div class="phone" aria-hidden="true"><i></i><b>Far Shore</b><small>Sea Line</small>
-<p>${icon("M18 6l-8 6 8 6zM7 6v12")}${icon("M9 6v12M15 6v12")}${icon("M6 6l8 6-8 6zM17 6v12")}</p><s></s><s></s></div>
-<div><h3>${t("phone")}</h3><p>${t("phoneText")}</p></div></div>
+  return `<section class="by-phone" id="phone">
+<div class="cover">${scene("phone")}<div class="phone">${img("phone", lang, T.phoneAlt[lang])}</div></div>
+<div class="tile"><h2>${t("phone")}</h2><p>${t("phoneText")}</p>
+<dl>${PHONE.filter(([, , , since]) => has(since)).map(([d, n, x]) => `<div>${icon(d)}<dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl></div>
 </section>
 `;
 }
@@ -185,17 +194,18 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 <div class="desk" data-desk>${DESK.map(([kind, x, y, w, h, phone]) => img(`widget-${kind}`, lang, "", `loading="lazy" data-kind="${kind}" data-at="${[x, y, w, h]}" data-phone="${phone}" style="left:${(x / 7.86).toFixed(2)}%;top:${(y / 5.52).toFixed(2)}%;width:${(w / 7.86).toFixed(2)}%"`)).join("")}</div></div>
 </section>
 
+${has("src/look.css") ? phone(lang) : ""}
 <section class="design" id="design">
 <div class="head"><h2>${t("design")}</h2><p>${t("designText")}</p></div>
 <div class="tile" data-look>
-<fieldset><legend>${t("colour")}<output>${esc(THEMES[0][0][lang])}</output></legend><div class="swatches">${THEMES.map(([n, color, s, b, accent], i) => `<button type="button" data-theme-of="${[color, s, b, accent]}" aria-pressed="${i === 0}" aria-label="${esc(n[lang])}" title="${esc(n[lang])}" style="--back:hsl(from ${color} h ${s * 100} ${b * 100});--dot:${accent}"></button>`).join("")}</div></fieldset>
+<fieldset><legend>${t("colour")}<output>${has("src/look.css") ? "Portik" : esc(THEMES[0][0][lang])}</output></legend><div class="swatches">${has("src/look.css") ? `<button type="button" data-theme-of="coast" aria-pressed="true" aria-label="Portik" title="Portik" style="--back:#0f1120;--dot:#8cc7d8"></button>` : ""}${THEMES.map(([n, color, s, b, accent], i) => `<button type="button" data-theme-of="${[color, s, b, accent]}" aria-pressed="${i === 0 && !has("src/look.css")}" aria-label="${esc(n[lang])}" title="${esc(n[lang])}" style="--back:hsl(from ${color} h ${s * 100} ${b * 100});--dot:${accent}"></button>`).join("")}</div></fieldset>
 ${([["surface", "portik-theme-style", STYLES, "material"], ["gap", "portik-dock-float-gap", GAPS, "16"]] as const).map(([name, setting, values, first]) => `<fieldset><legend>${t(name)}</legend><div class="pair">${values.map(([v, n]) => `<button type="button" data-set="${setting}" data-value="${v}" aria-pressed="${v === first}">${esc(n[lang])}</button>`).join("")}</div></fieldset>`).join("\n")}
 <label>${t("size")}<output>${lang ? "100%" : "%100"}</output><input type="range" min="80" max="130" step="10" value="100"></label>
 <fieldset><legend>${t("buttons")}</legend><div class="chips">${BUTTONS.map(([setting, on, n]) => `<button type="button" data-flip="${setting}" aria-pressed="${on}">${icon("M5 12.5l4.5 4.5L19 7.5")}${esc(n[lang])}</button>`).join("")}</div></fieldset>
 <button type="button" class="reset" disabled>${t("reset")}</button>
 </div>
 <div class="board" data-model>${scene("model")}</div>
-<p class="aside">${t("designNote")}</p>
+<p class="aside">${t("designNote")}${has("src/look.css") ? ` ${t("designLook")}` : ""}</p>
 </section>
 
 <section class="compare" id="compare">
@@ -234,10 +244,9 @@ ${([["surface", "portik-theme-style", STYLES, "material"], ["gap", "portik-dock-
 <a class="more" href="${RELEASES[lang]}">${t("whole")}${icon("M5 12h14M13 6l6 6-6 6")}</a></div>
 </section>
 
-${last.version.localeCompare(SOON_IN, "en", { numeric: true }) < 0 ? soon(lang) : ""}
 <section class="faq" id="faq">
 <div class="head"><h2>${t("faq")}</h2><p>${t("faqText")}</p><a class="more" href="${GITHUB}/issues">${t("faqAsk")}${icon("M8 16l8-8M9 8h7v7")}</a></div>
-<div>${FAQ.map(([q, a]) => `<details name="faq"><summary>${esc(q[lang])}</summary><p>${esc(a[lang])}</p></details>`).join("\n")}</div>
+<div>${FAQ.filter(([, , since, until]) => has(since) && !(until && has(until))).map(([q, a]) => `<details name="faq"><summary>${esc(q[lang])}</summary><p>${esc(a[lang])}</p></details>`).join("\n")}</div>
 </section>
 </main>`, true);
 }
@@ -283,14 +292,14 @@ ${notes(c, lang)}${next ? `<a class="next" href="#v${esc(next.version)}"><span>$
 }
 
 /** Builds the pages of the published version that the site shows live. Kept in site/.demo, so the next build here is quick. */
-const LIVE = ["index", "dock", "widget", "search", "clipboard", "downloads", "calendar", "devtools", "assistant", "shot", "settings", "claude-usage"];
+const LIVE = ["index", "dock", "widget", "search", "clipboard", "downloads", "calendar", "devtools", "assistant", "shot", "settings", "claude-usage", ...(has("converter.html") ? ["converter"] : [])];
 function demo(): string {
-  const kept = join(HERE, ".demo", release.tag_name);
+  const kept = join(HERE, ".demo", git("rev-parse", `${REF}^{commit}`).trim());
   if (LIVE.every((f) => existsSync(join(kept, `${f}.html`)))) return kept;
   const root = join(HERE, ".."), tree = mkdtempSync(join(tmpdir(), "portik-demo-")), out = join(tree, "out");
   const run = (cmd: string, args: string[], cwd: string) => execFileSync(cmd, args, { cwd, stdio: "inherit" });
   try {
-    run("git", ["worktree", "add", "--detach", "--force", tree, release.tag_name], root);
+    run("git", ["worktree", "add", "--detach", "--force", tree, REF], root);
     run("bun", ["install", "--frozen-lockfile", "--ignore-scripts"], tree);
     run("bun", ["x", "vite", "build", "--base", "./", "--outDir", out, "--logLevel", "error"], tree);
     const assets = join(out, "assets");
@@ -355,4 +364,4 @@ writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 ${[HOME, ALL, RELEASES].flatMap((two) => two.map((f) => `<url><loc>${at(f)}</loc>${two.map((o, i) => `<xhtml:link rel="alternate" hreflang="${i ? "en" : "tr"}" href="${at(o)}"/>`).join("")}<xhtml:link rel="alternate" hreflang="x-default" href="${at(two[1])}"/></url>`)).join("\n")}
 </urlset>
 `);
-console.log(`site/dist is ready, for ${release.tag_name}`);
+console.log(`site/dist is ready, for ${REF}`);

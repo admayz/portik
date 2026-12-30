@@ -6,7 +6,7 @@
  *
  * The data is in site/demo.js, which the website also uses for the windows that can be clicked there.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { build, preview } from "vite";
 
@@ -30,7 +30,8 @@ const openNotch = (page, index) => async () => {
   await page.waitForTimeout(900);
 };
 const notch = (index) => ({ url: "index.html", label: "main", w: 860, h: 420, act: (page) => openNotch(page, index)(), trim: true });
-const popup = (url, w, h, act, more = {}) => ({ url, label: url.replace(".html", ""), w, h, act, back: "#1b2126", ...more });
+/** A window: by day and, as `<name>-dark`, by night. */
+const popup = (url, w, h, act, more = {}) => ({ url, label: url.replace(".html", ""), w, h, act, night: true, ...more });
 const type = (tr, en) => async (page, l) => { await page.keyboard.type(l(tr, en)); await page.waitForTimeout(600); };
 
 const json = async (page) => {
@@ -58,7 +59,36 @@ async function markUp(page) {
   await page.mouse.move(560, 620);
 }
 
+/** The phone's page (src-tauri/src/phone.html), with the answers phone_server.rs would give it. */
+async function phonePage(page, l, language) {
+  const ask = (cmd, args) => page.evaluate(([cmd, args]) => window.__TAURI_INTERNALS__.invoke(cmd, args), [cmd, args]);
+  const song = await ask("get_media_info"), pinned = (await ask("load_pinned_apps")).slice(0, 8);
+  const pictures = { art: song.artwork[0], ...Object.fromEntries(pinned.map((a, i) => [`app/${i}`, a.icon])) };
+  const state = {
+    sent: [], kept: true, phone: "1",
+    now: {
+      title: song.title, artist: song.artist, playing: true, art: "a", volume: 60, brightness: 80, cpu: 23, gpu: 18, ram: 54, apps: pinned.map((a, i) => ({ name: a.name, icon: `i${i}` })), calls: {},
+      desk: { hour12: false, focus: false, weather: { text: l("17° İzmir", "17° London"), sky: "cloud" }, events: [{ title: l("Diş hekimi", "Dentist"), start: NOW + 65 * 60_000, end: NOW + 125 * 60_000, allDay: false }] },
+    },
+  };
+  const words = JSON.parse(readFileSync(`src/locales/${language}.json`, "utf8")), font = (f) => readFileSync(`src/fonts/${f}.woff2`).toString("base64");
+  const texts = Object.fromEntries(Object.entries(words).filter(([k]) => /^(phone\.page|agent)\./.test(k)).map(([k, v]) => [k.replace("phone.page.", "").replace("agent.", "agent_"), v]));
+  const html = Object.entries({ lang: language, dir: "ltr", nonce: "", latin: font("latin"), latinExt: font("latin-ext"), texts: JSON.stringify(texts) }).reduce((all, [k, v]) => all.replaceAll(`{{${k}}}`, v), readFileSync("src-tauri/src/phone.html", "utf8"));
+  await page.route("http://phone.test/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/") return route.fulfill({ contentType: "text/html; charset=utf-8", body: html });
+    if (path === "/state") return route.fulfill({ json: state });
+    const picture = pictures[path.replace("/picture/", "")];
+    return picture ? route.fulfill({ body: picture }) : route.fulfill({ status: 404 });
+  });
+  await page.addInitScript(() => { try { localStorage.setItem("portik", "sample"); } catch { /* not that page */ } });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("http://phone.test/");
+  await page.waitForTimeout(1500);
+}
+
 const SHOTS = {
+  phone: { url: "dock.html", label: "dock", w: 844, h: 390, act: phonePage, back: "#0f1120" },
   dock: { url: "dock.html", label: "dock", w: 1720, h: 130, trim: true },
   "notch-control": notch(0), "notch-summary": notch(2), "notch-system": notch(3), "notch-music": notch(1), "notch-calendar": notch(4),
   "notch-translate": { ...notch(10), act: async (page, l) => {
@@ -107,8 +137,9 @@ const convert = (png, trim) => tool.evaluate(async ({ png, trim }) => {
 }, { png: png.toString("base64"), trim });
 
 let failed = 0;
-async function shoot(name, language) {
-  const shot = SHOTS[name];
+async function shoot(name, language, dark) {
+  const shot = { ...SHOTS[name] };
+  if (shot.night) shot.back = dark ? "#0f1120" : "#ffffff";
   const l = (tr, en) => (language === "tr" ? tr : en);
   const context = await browser.newContext({
     viewport: { width: shot.w, height: shot.h }, deviceScaleFactor: 2, locale: l("tr-TR", "en-GB"), timezoneId: "Europe/Istanbul",
@@ -119,25 +150,26 @@ async function shoot(name, language) {
   page.on("pageerror", (e) => errors.push(String(e.stack)));
   if (process.env.ASKED) page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 400)));
   await page.clock.install({ time: NOW });
-  await page.addInitScript((shot) => { window.__shot = shot; }, { lang: language, now: NOW, label: shot.label, store: shot.store ?? {} });
+  await page.addInitScript((shot) => { window.__shot = shot; }, { lang: language, now: NOW, label: shot.label, store: shot.store ?? {}, dark: dark || !shot.night ? "1" : "0" });
   await page.addInitScript({ path: "site/demo.js" });
   await page.goto(`${origin}/${shot.url}`);
   await page.addStyleTag({ content: FONT + "[data-tooltip]::after { display: none !important; } .lyr-cur { opacity: 1 !important; transform: none !important; }" + (shot.back ? `html { background: ${shot.back} !important; }` : "") });
   await page.waitForTimeout(300);
   await page.evaluate(() => window.__emit("splash-done"));
   await page.waitForTimeout(1700);
-  await shot.act?.(page, l);
-  await page.evaluate(() => window.__emit("audio-visualization", { frequencies: [0.45, 0.85, 0.6, 1, 0.5] }));
+  await shot.act?.(page, l, language);
+  await page.evaluate(() => window.__emit?.("audio-visualization", { frequencies: [0.45, 0.85, 0.6, 1, 0.5] }));
   await page.waitForTimeout(250);
-  const asked = await page.evaluate(() => Object.keys(window.__asked));
+  const asked = await page.evaluate(() => Object.keys(window.__asked ?? {}));
   if (process.env.ASKED) console.log(`${name}: no answer for ${asked.join(" ")}`);
   if (errors.length) { failed++; console.error(`${name}-${language}\n  ${errors.join("\n  ")}`); }
   const { data, size } = await convert(await page.screenshot({ omitBackground: true }), shot.trim);
-  writeFileSync(`${OUT}/${name}-${language}.webp`, Buffer.from(data, "base64"));
-  console.log(`${name}-${language} ${size.join("x")} ${Math.round((data.length * 0.75) / 1024)} KB`);
+  const file = `${name}${dark ? "-dark" : ""}-${language}`;
+  writeFileSync(`${OUT}/${file}.webp`, Buffer.from(data, "base64"));
+  console.log(`${file} ${size.join("x")} ${Math.round((data.length * 0.75) / 1024)} KB`);
   await context.close();
 }
-const jobs = Object.keys(SHOTS).filter((name) => !only.length || only.includes(name)).flatMap((name) => ["tr", "en"].map((language) => [name, language]));
+const jobs = Object.keys(SHOTS).filter((name) => !only.length || only.includes(name)).flatMap((name) => ["tr", "en"].flatMap((language) => (SHOTS[name].night ? [false, true] : [false]).map((dark) => [name, language, dark])));
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let job; (job = jobs.shift()); ) await shoot(...job).catch((e) => { failed++; console.error(`${job.join("-")}: ${e.message}`); });
 }));
