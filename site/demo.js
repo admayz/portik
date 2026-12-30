@@ -159,7 +159,7 @@
       ask_models: ["openrouter/deepseek/deepseek-v4.1-flash"], search_shortcut: "Alt+Space", get_autostart: true, get_hitbox_logging: false, agent_sound_custom: [], wifi_needs_sign_in: false, check_for_updates: { available: false },
       get_diagnostics: "Portik (sample)",
       vpn_connected: false, get_night_light: false, phone_state: null, chat_status: { discord: null, slack: null }, transfer_undo_time: null,
-      tray_list: [["chat", l("Sohbet: 2 yeni mesaj", "Chat: 2 new messages")], ["music", "Far Shore"], ["mail", l("Posta", "Mail")], ["photos", l("Fotoğraf yedeği güncel", "Photos are backed up")], ["notes", l("Notlar", "Notes")]].map(([app, name], i) => ({ id: i + 1, name, icon: ICONS[app] })),
+      tray_list: [["chat", l("Sohbet: 2 yeni mesaj", "Chat: 2 new messages")], ["music", "Far Shore"], ["mail", l("Posta", "Mail")], ["photos", l("Fotoğraf yedeği güncel", "Photos are backed up")], ["notes", l("Notlar", "Notes")]].map(([app, name], i) => ({ id: i + 1, name, icon: ICONS[app], reachable: true })),
       usage_services: [["claude-code", 11200000, 640], ["openrouter", 1840000, 212], ["deepl", 0, 38]].map(([id, tokens, requests]) => ({ id, tokens, requests })),
     };
   }

@@ -586,6 +586,7 @@ if (phone) soon(phone, () => {
     if (m.ready) for (const pic of phone.querySelectorAll("img")) pic.remove();
     if (m.phonePage) { bar.hidden = false; bar.querySelector("output").value = m.phonePage; back.disabled = m.first; next.disabled = m.last; }
     if (m.cursor) point(m.cursor, m.click);
+    if (m.scroll) scrollBy(0, m.scroll);
     if (m.card) notice(m.card);
     if (m.open) far(m);
     afar(m);

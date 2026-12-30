@@ -85,6 +85,7 @@
   /** What is typed shows as one message once the typing stops. */
   let typed = "", pause = 0;
   const write = (text) => { typed += text; clearTimeout(pause); pause = setTimeout(() => { if (typed.trim()) card(l("Bilgisayarda yazıldı", "Typed on the computer"), typed); typed = ""; }, 1200); };
+  const KEYS = { escape: "Esc", tab: "Tab", left: "←", up: "↑", down: "↓", right: "→", win: "Win", switch: "Alt+Tab", copy: "Ctrl+C", paste: "Ctrl+V", undo: "Ctrl+Z" };
   const RUN = {
     power: (w) => ask("power_action", { kind: w.id }), night: (w) => { night = w.on; return ask("set_night_light", { on: w.on }); }, awake: (w) => ask("keep_awake", { on: w.on }),
     focus: () => { focus = !focus; return ask("save_setting", { key: "portik-focus", value: focus ? "1" : "0" }); },
@@ -97,8 +98,8 @@
     answer: (w) => { agents = agents.map((a) => (a.ask?.id === w.n ? { ...a, ask: undefined, state: w.on ? "tool" : "done", detail: w.on ? "Bash · npm run build" : "", at: Date.now() } : a)); }, "clear-news": () => { alerts = []; },
     "discord-mute": (w) => { discord.mute = w.on; }, "discord-deaf": (w) => { discord.deaf = w.on; }, "discord-leave": () => join(null), "discord-join": (w) => join(w.id),
     "slack-open": (w) => { const m = slack.items.find((x) => x.id === w.id); card(m.who, l("Kurulu Portik bu mesajı bilgisayardaki Slack'te açar.", "The installed Portik opens this message in Slack on the computer.")); },
-    move: (w) => say({ cursor: [w.x, w.y] }), scroll: (w) => say({ cursor: [0, 0] }), click: () => say({ cursor: [0, 0], click: true }), right: () => say({ cursor: [0, 0] }), hold: () => say({ cursor: [0, 0] }),
-    type: (w) => write(w.text), key: (w) => { if (w.id === "back") typed = typed.slice(0, -1); else if (w.id === "enter") write("\n"); },
+    move: (w) => say({ cursor: [w.x, w.y] }), scroll: (w) => say({ cursor: [0, 0], scroll: -w.y }), click: () => say({ cursor: [0, 0], click: true }), right: () => { say({ cursor: [0, 0] }); card(l("Sağ tık", "Right click"), l("Kurulu Portik farenin olduğu yere sağ tıklar.", "The installed Portik right-clicks where the pointer is.")); }, hold: () => say({ cursor: [0, 0] }),
+    type: (w) => write(w.text), key: (w) => { if (w.id === "back") typed = typed.slice(0, -1); else if (w.id === "enter") write("\n"); else card(KEYS[w.id], l("Kurulu Portik bu tuşa bilgisayarda basar.", "The installed Portik presses this key on the computer.")); },
   };
   const DO = {
     play: () => ask("media_play_pause"), next: () => ask("media_next"), previous: () => ask("media_previous"), mute: () => ask("toggle_mute"),
