@@ -2301,6 +2301,8 @@ body {
   background: transparent; color: var(--k-text); font: inherit; text-align: left; cursor: pointer;
 }
 .tl-row:hover { background: var(--k-press); }
+.tl-row.sure, .tl-row.sure:hover { background: rgba(255, 69, 58, 0.22); }
+.tl-row.sure .tl-tx em { color: #ff8a82; }
 .tl-ic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--ui-r); }
 .tl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .tl-tx b { font-size: var(--ui-t3); font-weight: 600; }

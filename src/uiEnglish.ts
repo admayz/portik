@@ -859,6 +859,7 @@ Alt+Shift+T · seç, çevir ~ Alt+Shift+T · select, translate
 Son dosyalar ~ Recent files
 Çöp kutusu ~ Recycle bin
 Dolu · sağ tık boşaltır ~ Has items · right-click empties
+{} öğe silinecek · tekrar sağ tıkla ~ {} items will be deleted · right-click again
 Boş ~ Empty
 Bilgisayarı kapat ~ Shut down
 Yeniden başlat ~ Restart
