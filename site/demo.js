@@ -13,6 +13,7 @@
  *   small  1 on a phone: the song's lyrics take one line
  *   mode   what the screenshot tool is opened for
  *   quiet  1 for a window nobody asked for yet: it leaves the keyboard to the page
+ *   version  the version Portik says it is, where no script tag names it
  *   trap   1 on the page's own screen: turning the wheel there never scrolls the page
  *
  * Every button does something. What only Windows can do (its settings, turning off, opening a file) shows a card that
@@ -20,7 +21,7 @@
  * for Portik's own events. A window that opens later asks for all of it first (`hello`).
  */
 (() => {
-  const opt = { ...Object.fromEntries(new URLSearchParams(location.search)), ...window.__shot }, version = document.currentScript?.dataset.version ?? "1.0.1";
+  const opt = { ...Object.fromEntries(new URLSearchParams(location.search)), ...window.__shot }, version = opt.version ?? document.currentScript?.dataset.version ?? "1.0.1";
   // Windows' own light or dark is the page's here: Portik's windows follow it (since 1.0.5).
   let dark = opt.dark === "1";
   const scheme = Object.assign(new EventTarget(), { media: "(prefers-color-scheme: dark)" }), ofWindow = window.matchMedia.bind(window);
@@ -551,8 +552,24 @@
     share_clip: (a) => share(clipOf(a)?.text.split(/[\\\n]/).pop() || "portik.png", 0.6 * MB, a.days), share_pick: (a) => { say({ close: true }); share(l("ornek-dosya.pdf", "sample-file.pdf"), 1.8 * MB, a.days); },
     share_delete: (a) => { data.share_list = data.share_list.filter((s) => s.url !== a.link); put("share_list"); toast(l("Paylaşım", "Sharing"), l("Paylaşım silindi", "Share deleted")); }, share_image: () => { throw "no picture"; },
     // To-dos, timers and the calendar
-    todo_add: (a) => { data.todo_list.push({ id: `n${time()}`, text: a.text, done: false, due: a.due ?? null, createdAt: time() }); put("todo_list"); },
-    todo_set_done: (a) => { data.todo_list.find((x) => x.id === a.id).done = a.done; put("todo_list"); },
+    todo_add: (a) => { data.todo_list.push({ id: `n${time()}`, text: a.text, done: false, due: a.due ?? null, time: a.time ?? undefined, repeat: a.repeat ?? undefined, createdAt: time() }); put("todo_list"); },
+    todo_set_done: (a) => {
+      const x = data.todo_list.find((t) => t.id === a.id);
+      // A ticked repeating task moves to its next day, as in Portik.
+      if (a.done && x.repeat && x.due !== null) {
+        const d = new Date(x.due), step = { daily: 1, weekdays: d.getDay() === 5 ? 3 : d.getDay() === 6 ? 2 : 1, weekly: 7 }[x.repeat];
+        if (step) d.setDate(d.getDate() + step);
+        else {
+          // The last day of a shorter month rather than a jump into the next one.
+          const day = d.getDate();
+          d.setDate(1);
+          d.setMonth(d.getMonth() + (x.repeat === "monthly" ? 1 : 12));
+          d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+        }
+        x.due = d.getTime();
+      } else x.done = a.done;
+      put("todo_list");
+    },
     todo_delete: (a) => { data.todo_list = data.todo_list.filter((x) => x.id !== a.id); put("todo_list"); },
     todo_clear_done: () => { data.todo_list = data.todo_list.filter((x) => !x.done); put("todo_list"); },
     timer_add: (a) => { data.timer_list.push({ id: time(), at: a.at, label: a.label ?? "" }); put("timer_list"); if (name === "search") say({ close: true }); toast(l("Zamanlayıcı", "Timer"), a.label || l("Kuruldu", "Set"), new Date(a.at).toLocaleTimeString(tr ? "tr-TR" : "en-GB", { hour: "2-digit", minute: "2-digit" })); },

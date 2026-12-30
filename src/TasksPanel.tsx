@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Check, X } from "lucide-react";
+import { Check, Repeat, X } from "lucide-react";
 import { useTodos, type Todo } from "./hooks/useTodos";
 import { dateLocale, useT } from "./i18n";
 
@@ -15,11 +15,16 @@ function dueMs(value: string): number | null {
   return new Date(y, m - 1, d).getTime();
 }
 
+const REPEATS = ["daily", "weekdays", "weekly", "monthly", "yearly"] as const;
+const clock = (minutes: number) => new Date(2000, 0, 1, 0, minutes).toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" });
+
 export function TasksPanel() {
   const t = useT();
   const todos = useTodos();
   const [text, setText] = useState("");
   const [due, setDue] = useState("");
+  const [time, setTime] = useState("");
+  const [repeat, setRepeat] = useState("");
   const [error, setError] = useState<string | null>(null);
   const today = dayStart(Date.now());
 
@@ -30,9 +35,12 @@ export function TasksPanel() {
     if (!text.trim()) return;
     setError(null);
     try {
-      await invoke("todo_add", { text, due: dueMs(due) });
+      const [h, m] = time.split(":").map(Number);
+      await invoke("todo_add", { text, due: dueMs(due), time: time ? h * 60 + m : null, repeat: repeat || null });
       setText("");
       setDue("");
+      setTime("");
+      setRepeat("");
     } catch (e) {
       setError(String(e));
     }
@@ -56,6 +64,8 @@ export function TasksPanel() {
           {todo.due !== null && (
             <em className={overdue ? "overdue" : ""}>
               {new Date(todo.due).toLocaleDateString(dateLocale(), { month: "short", day: "numeric" })}
+              {todo.time != null && ` · ${clock(todo.time)}`}
+              {todo.repeat && <> · <Repeat size={9} /> {t(`tasks.repeat.${todo.repeat}`)}</>}
             </em>
           )}
         </span>
@@ -77,6 +87,15 @@ export function TasksPanel() {
           onKeyDown={(e) => e.key === "Enter" && add()}
         />
         <input type="date" value={due} aria-label={t("tasks.due")} onChange={(e) => setDue(e.target.value)} />
+        {due && (
+          <div className="cw-task-when">
+            <input type="time" value={time} aria-label={t("tasks.time")} onChange={(e) => setTime(e.target.value)} />
+            <select value={repeat} aria-label={t("tasks.repeat")} onChange={(e) => setRepeat(e.target.value)}>
+              <option value="">{t("tasks.repeat.none")}</option>
+              {REPEATS.map((r) => <option key={r} value={r}>{t(`tasks.repeat.${r}`)}</option>)}
+            </select>
+          </div>
+        )}
       </div>
       {error && <div className="cw-error">{error}</div>}
       <ul className="cw-task-list">

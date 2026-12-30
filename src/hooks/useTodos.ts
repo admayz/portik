@@ -8,6 +8,8 @@ export interface Todo {
   done: boolean;
   due: number | null;
   createdAt: number;
+  time?: number;
+  repeat?: "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
 }
 
 export function useTodos(): Todo[] {
