@@ -23,3 +23,5 @@
 :root:root.lite.winter .settings-container { background: rgb(10, 21, 40); }
 :root.lite.winter :is(.portik, .dock) > .edge-outline { filter: none; }
 :root.lite .update-activity-glow { box-shadow: none; }
+/* See-through widget styles are transparency too. */
+:root.lite :is(.w-style-blur, .w-style-clear, .w-style-liquid) { background: rgb(33, 33, 46); }
