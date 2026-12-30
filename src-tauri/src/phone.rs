@@ -303,6 +303,9 @@ pub fn phone_keep(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// A removed panel hasn't heard of it yet, so the page stays a moment longer.
+static LEAVING: AtomicBool = AtomicBool::new(false);
+
 /// No phone, no panel and no code on the screen.
 fn unused(view: &View) -> bool {
     view.phone.is_none() && view.panel.is_none() && view.url.is_none()
@@ -316,8 +319,10 @@ pub fn phone_forget(app: AppHandle) -> Result<(), String> {
         s.forget_panel();
         // The panel asks every few seconds: it hears that it was removed, and lets its screen sleep, before the page closes.
         let s = s.clone();
+        LEAVING.store(true, Ordering::SeqCst);
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_secs(12));
+            LEAVING.store(false, Ordering::SeqCst);
             if unused(&s.view()) {
                 s.close();
             }
@@ -363,7 +368,7 @@ pub fn phone_state() -> Option<Shown> {
 pub fn phone_stop() {
     if let Some(s) = current() {
         s.disconnect();
-        if s.view().panel.is_none() {
+        if s.view().panel.is_none() && !LEAVING.load(Ordering::SeqCst) {
             s.close();
         }
     }

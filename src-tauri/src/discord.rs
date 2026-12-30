@@ -218,6 +218,7 @@ fn voice_channels(all: &Value) -> Vec<Value> {
 
 fn people(states: &Value, speaking: &HashSet<String>) -> Vec<Value> {
     let one = |v: &Value| {
+        // The `mute` beside `voice_state` only says whether you have silenced this person for yourself.
         let (user, state) = (&v["user"], &v["voice_state"]);
         let is = |a: &str, b: &str| state[a] == true || state[b] == true;
         json!({
