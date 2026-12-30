@@ -33,7 +33,7 @@ import { NotchTour, TOUR_STEPS } from "./components/NotchTour";
 import { useStopwatch } from "./hooks/useStopwatch";
 import { duration, percent, t as translate, useT } from "./i18n";
 import { NotchShelf, useShelf } from "./components/NotchShelf";
-import { parseCcLayout, parsePanelOrder, resolveCcLayout, type CcKind } from "./panelOrder";
+import { DEFAULT_PANEL_ORDER, parseCcLayout, parseHiddenPanels, parsePanelOrder, resolveCcLayout, type CcKind, type PanelId } from "./panelOrder";
 import { NotchProgressBorder } from "./components/NotchProgressBorder";
 import { SurfaceShape } from "./components/SurfaceShape";
 import { playAgentSound } from "./agentSounds";
@@ -835,6 +835,7 @@ function App() {
   const [panelShelf, setPanelShelf] = useState(() => localStorage.getItem("portik-panel-shelf-enabled") !== "false");
   const [panelStatus, setPanelStatus] = useState(() => localStorage.getItem("portik-panel-status-enabled") !== "false");
   const [panelOrder, setPanelOrder] = useState(() => parsePanelOrder(localStorage.getItem("portik-panel-order")));
+  const [hiddenPanels, setHiddenPanels] = useState(() => parseHiddenPanels(localStorage.getItem("portik-panels-hidden")));
   const [ccLayout, setCcLayout] = useState(() => parseCcLayout(localStorage.getItem("portik-cc-layout")));
   const ccResolved = resolveCcLayout(ccLayout);
   const ccStyle = (kind: CcKind, id: string) => {
@@ -1107,6 +1108,7 @@ function App() {
       "portik-panel-shelf-enabled": (v) => setPanelShelf(v !== false && v !== "false"),
       "portik-panel-status-enabled": (v) => setPanelStatus(v !== false && v !== "false"),
       "portik-panel-order": (v) => setPanelOrder(parsePanelOrder(v === null ? null : String(v))),
+      "portik-panels-hidden": (v) => setHiddenPanels(parseHiddenPanels(v)),
       "portik-cc-layout": (v) => setCcLayout(parseCcLayout(v === null ? null : String(v))),
       "portik-media-visualizer-enabled": setSettingsVisualizerEnabled,
       "portik-visualizer-enabled": setSettingsVisualizerEnabled,
@@ -1345,15 +1347,20 @@ function App() {
   // Music shifts position based on playing state:
   // Playing: command-center → music → status → calendar (active, near command-center)
   // Paused:  command-center → status → music → calendar (secondary, after status)
+  const openPanel = portikMode === 'ask' ? askTab : portikMode;
+  const showPanel = (m: PanelId) => {
+    if (m === 'ask' || m === 'translate') { setAskTab(m); setPortikMode('ask'); return; }
+    manualMusicRef.current = m === 'music';
+    setPortikMode(m);
+  };
+  const keylessPanels = () => availableNotchModes().filter((m): m is Exclude<PanelId, 'ask' | 'translate'> => m !== 'ask' && m !== 'translate');
   const availableNotchModes = () => {
     const musicBeforeStatus = isPlaying && mediaInfo.has_media && settingsMusicModeEnabled;
-    const modes: ('command-center' | 'status' | 'system' | 'music' | 'lyrics' | 'calendar' | 'shelf' | 'notifications' | 'apps' | 'clipboard')[] = panelOrder
-      ? [...panelOrder]
-      : musicBeforeStatus
-        ? ['command-center', 'music', 'status', 'system', 'calendar', 'shelf', 'notifications', 'apps', 'clipboard']
-        : ['command-center', 'status', 'system', 'music', 'calendar', 'shelf', 'notifications', 'apps', 'clipboard'];
+    const modes: PanelId[] = panelOrder
+      ?? (musicBeforeStatus ? ['command-center', 'music', ...DEFAULT_PANEL_ORDER.filter(m => m !== 'command-center' && m !== 'music')] : [...DEFAULT_PANEL_ORDER]);
     const noStatusWidgets = !panelStatus;
     return modes.filter(m => {
+      if (hiddenPanels.includes(m) && m !== openPanel) return false; // Ask and Translate still open with their keys
       if (m === 'status' && noStatusWidgets && portikMode !== 'status') return false;
       if (m === 'music' && (!settingsMusicModeEnabled || !mediaInfo.has_media)) return false;
       if (m === 'calendar' && !productivityEnabled) return false;
@@ -1401,16 +1408,10 @@ function App() {
 
     const availableModes = availableNotchModes();
 
-    if (portikMode === 'agent') { if (availableModes[0]) setPortikMode(availableModes[0]); return; }
-    // Ask and Translate are the last two stops, after the panels.
-    const stops: string[] = [...availableModes, 'ask', 'translate'];
-    const currentIndex = stops.indexOf(portikMode === 'ask' ? askTab : portikMode);
+    if (portikMode === 'agent') { if (availableModes[0]) showPanel(availableModes[0]); return; }
+    const currentIndex = availableModes.indexOf(openPanel as PanelId);
     if (currentIndex === -1) return;
-
-    const nextMode = stops[(currentIndex + direction + stops.length) % stops.length];
-    if (nextMode === 'ask' || nextMode === 'translate') { setAskTab(nextMode); setPortikMode('ask'); return; }
-    manualMusicRef.current = nextMode === 'music';
-    setPortikMode(nextMode as typeof portikMode);
+    showPanel(availableModes[(currentIndex + direction + availableModes.length) % availableModes.length]);
     tourSignal('panel');
   };
 
@@ -2136,14 +2137,11 @@ function App() {
       resetTimer();
       return;
     }
-    if (portikMode === 'agent') { const first = availableNotchModes()[0]; if (first) setPortikMode(first); return; }
-    const modes: string[] = [...availableNotchModes(), 'ask', 'translate'];
-    const index = modes.indexOf(portikMode === 'ask' ? askTab : portikMode);
+    if (portikMode === 'agent') { const first = availableNotchModes()[0]; if (first) showPanel(first); return; }
+    const modes = availableNotchModes();
+    const index = modes.indexOf(openPanel as PanelId);
     if (index === -1 || modes.length < 2) return;
-    const next = modes[(index + 1) % modes.length];
-    if (next === 'ask' || next === 'translate') { setAskTab(next); setPortikMode('ask'); return; }
-    manualMusicRef.current = next === 'music';
-    setPortikMode(next as typeof portikMode);
+    showPanel(modes[(index + 1) % modes.length]);
   };
 
   const conditionLabel = (condition: string) => {
@@ -2315,7 +2313,9 @@ function App() {
       const remembered = settingsRememberMode ? rememberedModeRef.current : null;
       if (agentNeedsYou) setPortikMode('agent');
       else if (remembered && availableNotchModes().includes(remembered)) setPortikMode(remembered);
-      else setPortikMode(mediaInfo.has_media && isPlaying ? 'music' : 'status');
+      else if (mediaInfo.has_media && isPlaying) setPortikMode('music');
+      // With the summary taken out, the first page opens. Not Ask or Translate: they take the keyboard.
+      else setPortikMode((panelStatus ? undefined : keylessPanels().find(m => m !== 'status')) ?? 'status');
     }
   };
 
@@ -2364,7 +2364,7 @@ function App() {
     if (!isHovered) {
       expandNotch();
     } else {
-      const modes = availableNotchModes();
+      const modes = keylessPanels();
       const next = modes[(modes.indexOf(portikMode as typeof modes[number]) + 1) % modes.length];
       if (next) {
         manualMusicRef.current = next === 'music';
@@ -3334,14 +3334,10 @@ function App() {
 
               {showTabs && (
                 <PanelTabs
-                  modes={[...availableNotchModes(), 'ask', 'translate']}
-                  current={portikMode === 'ask' ? askTab : portikMode}
+                  modes={availableNotchModes()}
+                  current={openPanel}
                   badge={unseenToasts ? 'notifications' : undefined}
-                  onSelect={(m) => {
-                    if (m === 'ask' || m === 'translate') { setAskTab(m); setPortikMode('ask'); return; }
-                    manualMusicRef.current = m === 'music';
-                    setPortikMode(m as typeof portikMode);
-                  }}
+                  onSelect={(m) => showPanel(m as PanelId)}
                 />
               )}
 

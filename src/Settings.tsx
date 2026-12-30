@@ -295,6 +295,8 @@ function SettingsApp() {
               panelOrder={settings.panelOrder}
               reorderPanels={settings.reorderPanels}
               resetPanelOrder={settings.resetPanelOrder}
+              hiddenPanels={settings.hiddenPanels}
+              toggleHiddenPanel={settings.toggleHiddenPanel}
               ccLayout={settings.ccLayout}
               changeCcLayout={settings.changeCcLayout}
               resetCcLayout={settings.resetCcLayout}

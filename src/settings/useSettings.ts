@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { dockGap, fillDefaultLook } from "../defaultLook";
-import { parseCcLayout, parsePanelOrder, type CcLayout, type PanelId } from "../panelOrder";
+import { parseCcLayout, parseHiddenPanels, parsePanelOrder, type CcLayout, type PanelId } from "../panelOrder";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, emit } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
@@ -172,6 +172,7 @@ export function useSettings() {
   const [panelControlCenter, setPanelControlCenter] = useState(
     () => localStorage.getItem("portik-panel-control-center-enabled") !== "false"
   );
+  const [hiddenPanels, setHiddenPanels] = useState<PanelId[]>(() => parseHiddenPanels(localStorage.getItem("portik-panels-hidden")));
   const [panelOrder, setPanelOrder] = useState<PanelId[] | null>(
     () => parsePanelOrder(localStorage.getItem("portik-panel-order"))
   );
@@ -344,6 +345,7 @@ export function useSettings() {
       apply(getVal("portik-panel-shelf-enabled"), setPanelShelf, (v) => v !== "false");
       apply(getVal("portik-panel-status-enabled"), setPanelStatus, (v) => v !== "false");
       apply(getVal("portik-panel-order"), setPanelOrder, (v) => parsePanelOrder(v));
+      apply(getVal("portik-panels-hidden"), setHiddenPanels, parseHiddenPanels);
       apply(getVal("portik-cc-layout"), setCcLayout, (v) => parseCcLayout(v));
       apply(getVal("portik-dock-recycle-enabled"), setDockRecycle, readBool);
       apply(getVal("portik-week-start"), setWeekStart, (v) => v ?? "auto");
@@ -458,6 +460,7 @@ export function useSettings() {
     "portik-panel-control-center-enabled": (v) => setPanelControlCenter(v !== false && v !== "false"),
     "portik-panel-shelf-enabled": (v) => setPanelShelf(v !== false && v !== "false"),
     "portik-panel-status-enabled": (v) => setPanelStatus(v !== false && v !== "false"),
+    "portik-panels-hidden": (v) => setHiddenPanels(parseHiddenPanels(v)),
     "portik-panel-order": (v) => setPanelOrder(parsePanelOrder(v === null ? null : String(v))),
     "portik-cc-layout": (v) => setCcLayout(parseCcLayout(v === null ? null : String(v))),
     "portik-dock-recycle-enabled": setDockRecycle,
@@ -906,14 +909,18 @@ export function useSettings() {
 
   const resetCcLayout = () => {
     setCcLayout({});
-    localStorage.removeItem("portik-cc-layout");
-    invoke("save_setting", { key: "portik-cc-layout", value: null }).catch(() => {});
+    saveSetting("portik-cc-layout", "{}");
   };
 
   const resetPanelOrder = () => {
     setPanelOrder(null);
-    localStorage.removeItem("portik-panel-order");
-    invoke("save_setting", { key: "portik-panel-order", value: null }).catch(() => {});
+    saveSetting("portik-panel-order", ""); // empty is the usual order; a removed setting would not reach the open notch
+  };
+
+  const toggleHiddenPanel = (id: PanelId) => {
+    const next = hiddenPanels.includes(id) ? hiddenPanels.filter((x) => x !== id) : [...hiddenPanels, id];
+    setHiddenPanels(next);
+    saveSetting("portik-panels-hidden", JSON.stringify(next));
   };
 
   const togglePanelStatus = () => {
@@ -1467,6 +1474,8 @@ export function useSettings() {
     panelOrder,
     reorderPanels,
     resetPanelOrder,
+    hiddenPanels,
+    toggleHiddenPanel,
     ccLayout,
     changeCcLayout,
     resetCcLayout,

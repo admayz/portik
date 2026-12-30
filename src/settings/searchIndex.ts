@@ -29,7 +29,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   ...group("dock", [
     "dock.enable", "dock.behavior", "dock.previews", "dock.previewDelay", "dock.hideDelay", "dock.reserveSpace", "dock.followTaskbar", "dock.splitProfiles", "dock.perMonitorApps", "dock.attention", "dock.console",
     "dock.search", "dock.searchWith", "dock.searchShortcut", "dock.calendar", "dock.tray", "dock.taskView", "dock.showDesktop",
-    "dock.recycleBin", "dock.iconOnly", "dock.indicator", "dock.winNumber", "dock.adaptive", "dock.float", "dock.mixed", "dock.startIcon",
+    "dock.recycleBin", "dock.iconOnly", "dock.indicator", "dock.winNumber", "dock.adaptive", "dock.width", "dock.appsAt", "dock.layout", "dock.float", "dock.mixed", "dock.startIcon",
     "dock.hidden.title", "dock.menu.title",
   ]),
   ...group("overlays", [
@@ -77,6 +77,9 @@ export const KEYWORDS: Record<string, string> = {
   "appearance.winter": "snow christmas holiday season frost theme",
   "appearance.style": "glass blur frosted liquid material theme",
   "appearance.scale": "size zoom bigger smaller font text",
+  "dock.width": "full stretch taskbar whole tam boydan boya bütün",
+  "dock.appsAt": "align left center centre hizala sola ortala",
+  "dock.layout": "order arrange hide remove weather power clock sırala gizle kaldır hava güç kapat saat",
   "dock.enable": "taskbar bar windows",
   "dock.menu.title": "context menu right click options quit restart task manager clear cache",
   "dock.indicator": "dots bar line tab running underline marker",
