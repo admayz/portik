@@ -311,6 +311,7 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, onBluetoo
               {n.known && !n.connected && (
                 <button
                   className="cv-icon-btn"
+                  aria-label={t("connections.forget")}
                   {...tip(t("connections.forget"))}
                   onClick={(e) => { e.stopPropagation(); void run(n.ssid, () => invoke("wifi_forget", { ssid: n.ssid }), "…"); }}
                 >
@@ -370,7 +371,7 @@ export function ConnectionsView({ kind, onBack, onOpenWindowsSettings, onBluetoo
               </button>
             )}
             {!busy && (
-              <button className="cv-icon-btn" {...tip(t("connections.removeDevice"))} onClick={(e) => { e.stopPropagation(); setConfirmRemove(confirmRemove === d.id ? null : d.id); }}>
+              <button className="cv-icon-btn" aria-label={t("connections.removeDevice")} {...tip(t("connections.removeDevice"))} onClick={(e) => { e.stopPropagation(); setConfirmRemove(confirmRemove === d.id ? null : d.id); }}>
                 <X size={12} />
               </button>
             )}

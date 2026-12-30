@@ -373,6 +373,7 @@ export function StatusPopover({ status, focus, anchor, containerRef, onClose }: 
           kind={view}
           onBack={() => setView("main")}
           onBluetoothOn={() => setBluetooth(true)}
+          tip={(title) => ({ title })}
           onOpenWindowsSettings={() => { invoke(view === "wifi" ? "open_wifi_settings" : view === "audio" ? "open_sound_settings" : "open_bluetooth_settings").catch(() => { }); }}
         />
       ) : (
