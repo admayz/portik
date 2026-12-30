@@ -91,7 +91,6 @@ body { font-family: var(--ui-font); color: #fff; user-select: none; }
 .agent-dot.done { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
 .agent-dot.error { background: #ff5f5f; box-shadow: 0 0 8px #ff5f5f; }
 
-.w-usage { display: flex; flex-direction: column; height: 100%; gap: 8px; justify-content: center; }
 .w-ulabel { font-size: var(--ui-t1); font-weight: 700; letter-spacing: 0.14em; color: #d97757; }
 .w-urow { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; font-size: var(--ui-t2); }
 .w-urow span { opacity: 0.65; }
@@ -162,9 +161,10 @@ body { font-family: var(--ui-font); color: #fff; user-select: none; }
 
 .w-pn { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
-.w-usage { gap: 9px; justify-content: flex-start; }
-.w-uhead { display: flex; align-items: center; justify-content: space-between; }
-.w-uhead em { font-style: normal; font-size: var(--ui-t1); font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(217, 119, 87, 0.2); color: #e9a287; }
+.w-usage { display: flex; flex-direction: column; height: 100%; gap: 9px; }
+.w-ulist { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.w-ulist section { display: flex; flex-direction: column; flex: none; gap: 7px; }
+.w-ulist h4 { margin: 0; font-size: var(--ui-t2); font-weight: 600; }
 .w-lim { display: flex; flex-direction: column; gap: 4px; }
 .w-lhead { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--ui-t2); }
 .w-lhead span { opacity: 0.7; }
@@ -173,7 +173,6 @@ body { font-family: var(--ui-font); color: #fff; user-select: none; }
 .w-lbar u { display: block; height: 100%; border-radius: 3px; transition: width 0.5s ease; }
 .w-lim em { font-style: normal; font-size: var(--ui-t1); opacity: var(--ui-dim); }
 .w-lerr { font-size: var(--ui-t2); color: #ff9f0a; line-height: 1.35; }
-.w-usage .w-unote { margin-top: auto; }
 
 /* Music widget: the shared MusicCard fills the card and keeps its buttons and seek bar clickable */
 .w-music-card { padding: 16px 18px; }

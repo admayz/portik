@@ -324,9 +324,9 @@ Masaüstünde duran 16 küçük pencere. **Dock › Araçlar › Widget'lar**'da
 - **Sistem:** Sistem (tıklayınca asistan açılır), İşlemler, Docker, Oyun özeti (2 dakikadan uzun oyunların FPS, takılma ve sıcaklığı; FPS için Windows'ta "Performans Günlüğü Kullanıcıları" grubunda olmanız gerekir)
 - **Medya:** Müzik, Şarkı tanı, Ses (seviye ve çıkış cihazı)
 - **Üretkenlik:** Not, Yapılacaklar, Zamanlayıcı (5, 10, 25 dakika)
-- **Yapay zeka ve piyasa:** Yapay zeka ajanı, Claude kullanımı, Piyasa (Bitcoin, Ethereum, dolar, euro)
+- **Yapay zeka ve piyasa:** Yapay zeka ajanı, Yapay zeka kullanımı, Piyasa (Bitcoin, Ethereum, dolar, euro)
 
-**Claude kullanımı penceresi:** widget'ına tıklayınca açılır. Limitlerin ne kadarının dolduğunu ve bu hızla yetip yetmeyeceğini; son 24 saat, 7, 30 ya da 90 günün token'larını modele ve güne göre gösterir.
+**Yapay zeka kullanımı:** widget, Claude Code'u ve anahtarını eklediğiniz her sağlayıcıyı alt alta gösterir; liste kaydırılır. Tıklayınca açılan pencere limitleri, bakiyeyi ve son 24 saat, 7, 30 ya da 90 günün token'larını sağlayıcıya, modele ve güne göre gösterir. OpenRouter, DeepSeek, Kimi, DeepL ve Groq kalan kullanımı bildirir; diğerlerinde yalnız Portik'ten geçen token'lar sayılır.
 
 ### Şarkı tanıma
 

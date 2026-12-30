@@ -21,7 +21,7 @@ pub struct Usage {
 }
 
 /// "2026-12-06T14:03:11.123Z" -> unix ms (UTC). Only the format Claude Code writes.
-fn iso_ms(ts: &str) -> Option<i64> {
+pub fn iso_ms(ts: &str) -> Option<i64> {
     let b = ts.as_bytes();
     if b.len() < 19 {
         return None;
@@ -39,23 +39,30 @@ fn iso_ms(ts: &str) -> Option<i64> {
     Some(((days * 86400 + h * 3600 + mi * 60 + s) * 1000) + frac)
 }
 
-/// One assistant message with its token counts, as found in a Claude Code transcript.
+/// One assistant message with its token counts, as found in a Claude Code transcript, or ai_usage.rs' sum of several.
 #[derive(Clone)]
-struct Msg {
-    id: String,
-    ts: i64,
-    model: String,
-    input: u64,
-    cache_write: u64,
-    output: u64,
-    cache_read: u64,
-    session: u64, // hash of the transcript file name
+pub struct Msg {
+    pub id: String,
+    pub ts: i64,
+    pub model: String,
+    pub input: u64,
+    pub cache_write: u64,
+    pub output: u64,
+    pub cache_read: u64,
+    pub session: Option<u64>, // hash of the transcript file name
+    pub count: u32,           // the messages it stands for: ai_usage.rs keeps sums
+    pub source: String,       // the service it went to
 }
 
 type Parsed = (SystemTime, u64, Vec<Msg>); // file modified time, length, its messages
 
 /// Per-file results, so a refresh only re-reads transcripts that changed since the last one.
 static FILES: std::sync::Mutex<Option<HashMap<std::path::PathBuf, Parsed>>> = std::sync::Mutex::new(None);
+
+/// Claude Code's folder.
+pub fn home() -> Option<std::path::PathBuf> {
+    std::env::var_os("USERPROFILE").map(|p| std::path::PathBuf::from(p).join(".claude"))
+}
 
 fn session_id(path: &std::path::Path) -> u64 {
     use std::hash::{Hash, Hasher};
@@ -73,17 +80,17 @@ fn parse_file(text: &str, session: u64) -> Vec<Msg> {
             let u = &v["message"]["usage"];
             let g = |k: &str| u[k].as_u64().unwrap_or(0);
             let model = v["message"]["model"].as_str().unwrap_or("").to_string();
-            Some(Msg { id: id.to_string(), ts, model, input: g("input_tokens"), cache_write: g("cache_creation_input_tokens"), output: g("output_tokens"), cache_read: g("cache_read_input_tokens"), session })
+            Some(Msg { id: id.to_string(), ts, model, input: g("input_tokens"), cache_write: g("cache_creation_input_tokens"), output: g("output_tokens"), cache_read: g("cache_read_input_tokens"), session: Some(session), count: 1, source: "claude-code".into() })
         })
         .collect()
 }
 
 /// Every message from transcripts modified after `cutoff`, one per message id (resumed sessions repeat earlier ones).
-fn collect(cutoff: SystemTime) -> HashMap<String, Msg> {
+pub fn collect(cutoff: SystemTime) -> HashMap<String, Msg> {
     let mut seen: HashMap<String, Msg> = HashMap::new();
     let Ok(mut guard) = FILES.lock() else { return seen };
     let cache = guard.get_or_insert_with(HashMap::new);
-    let Some(root) = std::env::var_os("USERPROFILE").map(|p| std::path::PathBuf::from(p).join(".claude").join("projects")) else { return seen };
+    let Some(root) = home().map(|h| h.join("projects")) else { return seen };
     let Ok(dirs) = std::fs::read_dir(root) else { return seen };
     for dir in dirs.flatten() {
         let Ok(files) = std::fs::read_dir(dir.path()) else { continue };
@@ -149,17 +156,26 @@ pub struct ModelRow {
     messages: u32,
 }
 
+/// One service's share of the tokens.
+#[derive(Serialize, Default, Clone)]
+pub struct Source {
+    id: String,
+    tokens: u64,
+}
+
 #[derive(Serialize, Default)]
 pub struct Stats {
     buckets: Vec<Bucket>,
     models: Vec<ModelRow>,
+    sources: Vec<Source>,
+    messages: u32,
     sessions: u32,
     hourly: bool,
 }
 
 /// Groups messages from the last `days` days: hourly for one day, per calendar day otherwise (empty days included
 /// so the chart axis has no gaps), plus totals per model and the number of distinct sessions.
-fn bucket(msgs: impl Iterator<Item = Msg>, now: chrono::DateTime<chrono::Local>, days: u32) -> Stats {
+pub fn bucket(msgs: impl Iterator<Item = Msg>, now: chrono::DateTime<chrono::Local>, days: u32) -> Stats {
     use chrono::{Duration as D, Timelike};
     let hourly = days <= 1;
     let (start, step, count, fmt): (chrono::DateTime<chrono::Local>, D, usize, &str) = if hourly {
@@ -172,6 +188,7 @@ fn bucket(msgs: impl Iterator<Item = Msg>, now: chrono::DateTime<chrono::Local>,
     let mut out = Stats { hourly, buckets: (0..count).map(|i| Bucket { label: (start + step * i as i32).format(fmt).to_string(), ..Default::default() }).collect(), ..Default::default() };
     let (from, to) = (start.timestamp_millis(), (start + step * count as i32).timestamp_millis());
     let mut models: HashMap<String, ModelRow> = HashMap::new();
+    let mut sources: HashMap<String, u64> = HashMap::new();
     let mut sessions = std::collections::HashSet::new();
     for m in msgs {
         if m.ts < from || m.ts >= to || (m.input + m.cache_write + m.cache_read + m.output) == 0 {
@@ -189,25 +206,18 @@ fn bucket(msgs: impl Iterator<Item = Msg>, now: chrono::DateTime<chrono::Local>,
         r.cache_write += m.cache_write;
         r.cache_read += m.cache_read;
         r.output += m.output;
-        r.messages += 1;
-        sessions.insert(m.session);
+        r.messages += m.count;
+        out.messages += m.count;
+        *sources.entry(m.source).or_default() += m.input + m.cache_write + m.cache_read + m.output;
+        sessions.extend(m.session);
     }
     out.sessions = sessions.len() as u32;
     let mut rows: Vec<ModelRow> = models.into_values().collect();
     rows.sort_by_key(|r| std::cmp::Reverse(r.input + r.cache_write + r.cache_read + r.output));
     out.models = rows;
+    out.sources = sources.into_iter().map(|(id, tokens)| Source { id, tokens }).collect();
+    out.sources.sort_by_key(|s| std::cmp::Reverse(s.tokens));
     out
-}
-
-#[tauri::command]
-pub async fn claude_stats(days: u32) -> Stats {
-    let days = days.clamp(1, 120);
-    tauri::async_runtime::spawn_blocking(move || {
-        let cutoff = SystemTime::now() - Duration::from_secs((days as u64 + 1) * 86_400);
-        bucket(collect(cutoff).into_values(), chrono::Local::now(), days)
-    })
-    .await
-    .unwrap_or_default()
 }
 
 #[tauri::command]
@@ -263,7 +273,7 @@ fn parse_limits(body: &str) -> Limits {
 
 /// (access token, plan name) from Claude Code's login file. Err carries a message safe to show.
 fn login(now_ms: i64) -> Result<(String, Option<String>), String> {
-    let path = std::env::var_os("USERPROFILE").map(|p| std::path::PathBuf::from(p).join(".claude").join(".credentials.json")).ok_or("Kullanıcı klasörü bulunamadı")?;
+    let path = home().map(|h| h.join(".credentials.json")).ok_or("Kullanıcı klasörü bulunamadı")?;
     let text = std::fs::read_to_string(path).map_err(|_| "Claude Code girişi bulunamadı (Claude Code ile bir kez giriş yap)".to_string())?;
     let v: serde_json::Value = serde_json::from_str(&text).map_err(|_| "Giriş dosyası okunamadı".to_string())?;
     let o = &v["claudeAiOauth"];
@@ -346,7 +356,7 @@ mod tests {
     }
 
     fn msg(id: &str, ts: i64, model: &str, input: u64, out: u64, session: u64) -> super::Msg {
-        super::Msg { id: id.into(), ts, model: model.into(), input, cache_write: 0, output: out, cache_read: 100, session }
+        super::Msg { id: id.into(), ts, model: model.into(), input, cache_write: 0, output: out, cache_read: 100, session: Some(session), count: 1, source: "claude-code".into() }
     }
 
     #[test]
@@ -360,7 +370,8 @@ mod tests {
         assert!(!s.hourly);
         assert_eq!(s.buckets.iter().map(|b| b.input).sum::<u64>(), 30); // the 40-day-old message is out of range
         assert_eq!(s.buckets.last().unwrap().output, 5);
-        assert_eq!(s.sessions, 2);
+        assert_eq!((s.sessions, s.messages), (2, 2));
+        assert_eq!((s.sources.len(), s.sources[0].tokens), (1, 242));
         assert_eq!(s.models.len(), 2);
         assert_eq!(s.models[0].name, "sonnet"); // largest total first (20+7+100 vs 10+5+100)
     }

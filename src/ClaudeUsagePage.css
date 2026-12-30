@@ -1,4 +1,4 @@
-/* Claude usage window. The frame (.cw, titlebar) comes from Calendar.css. */
+/* AI usage window. The frame (.cw, titlebar) comes from Calendar.css. */
 .cu * { scrollbar-width: none; }
 .cu *::-webkit-scrollbar { display: none; }
 
@@ -23,6 +23,24 @@
 .cu-refresh { margin-left: auto; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--ui-r-s); background: transparent; color: inherit; opacity: 0.6; cursor: pointer; }
 .cu-refresh:hover { opacity: 1; background: var(--k-press); }
 
+/* one block per service */
+.cu-service { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.cu-card { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border: 1px solid var(--cw-line); border-radius: var(--ui-r); }
+.cu-figures { display: flex; flex-wrap: wrap; gap: 12px 36px; }
+.cu-figures span { display: block; font-size: var(--ui-t1); opacity: var(--ui-dim); }
+.cu-figures b { font-size: var(--ui-t6); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cu-meter { display: flex; flex-direction: column; gap: 5px; font-size: var(--ui-t3); }
+.cu-meter > div:first-child { display: flex; justify-content: space-between; gap: 12px; }
+.cu-meter b { font-variant-numeric: tabular-nums; }
+.cu-meter em { font-style: normal; font-size: var(--ui-t1); opacity: var(--ui-dim); }
+.cu-mbar { height: 8px; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.1); }
+.cu-mbar i { display: block; height: 100%; border-radius: 999px; background: #d97757; }
+.cu-why { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--ui-t2); }
+.cu-why span { opacity: var(--ui-dim); }
+.cu-why button { display: inline-flex; align-items: center; gap: 5px; flex: none; margin-left: auto; padding: 5px 12px; border: 1px solid var(--cw-line); border-radius: 999px; background: transparent; color: inherit; font-size: var(--ui-t2); cursor: pointer; }
+.cu-who { display: flex; flex-wrap: wrap; gap: 6px; }
+.cu-who button { padding: 5px 12px; border: 1px solid var(--cw-line); border-radius: 999px; background: transparent; color: inherit; font-size: var(--ui-t2); cursor: pointer; }
+
 /* limit rows */
 .cu-limit { display: grid; grid-template-columns: 210px 1fr; gap: 24px; align-items: center; padding: 18px 20px; border: 1px solid var(--cw-line); border-radius: var(--ui-r); background: var(--k-fill); }
 .cu-lleft { display: flex; flex-direction: column; gap: 4px; }
@@ -45,7 +63,7 @@
 .cu-top { display: grid; grid-template-columns: 300px 1fr; gap: 28px; }
 .cu-big > b { display: block; font-size: 46px; font-weight: 700; line-height: 1.05; }
 .cu-big > span { display: block; font-size: var(--ui-t2); opacity: var(--ui-dim); margin-bottom: 14px; }
-.cu-src { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 8px; align-items: center; font-size: var(--ui-t3); }
+.cu-src { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; font-size: var(--ui-t3); }
 .cu-src i { width: 8px; height: 8px; border-radius: 50%; background: #d97757; }
 .cu-src em { font-style: normal; opacity: var(--ui-dim); font-size: var(--ui-t1); }
 .cu-src b { font-size: var(--ui-t4); }

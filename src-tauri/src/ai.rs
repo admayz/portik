@@ -208,7 +208,7 @@ fn custom_url(text: &str) -> Result<String, String> {
 }
 
 /// Never follows a redirect: the key goes to the service's own address and nowhere else.
-fn client() -> reqwest::Client {
+pub fn client() -> reqwest::Client {
     reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap_or_default()
 }
 
@@ -218,7 +218,7 @@ pub fn post(access: &Access, path: &str, body: &Value) -> reqwest::RequestBuilde
 
 /// What went wrong, with whether the request itself was refused as malformed.
 pub struct Refused {
-    status: u16,
+    pub status: u16,
     text: String,
 }
 
@@ -247,12 +247,16 @@ pub async fn send(access: &Access, request: reqwest::RequestBuilder, seconds: u6
     };
     let answer = request.timeout(Duration::from_secs(seconds)).send().await.map_err(failed)?;
     let mut status = answer.status().as_u16();
+    let headers = if access.id == "groq" { answer.headers().clone() } else { Default::default() };
     let mut body: Value = serde_json::from_str(&answer.text().await.map_err(failed)?).unwrap_or(Value::Null);
     if let Some(code) = body["base_resp"]["status_code"].as_u64().filter(|c| *c != 0) {
         (status, body) = minimax(code, &body);
     }
     if access.id == "deepl" && status == 403 {
         status = 401;
+    }
+    if let Some(model) = body["model"].as_str().filter(|_| access.id == "groq") {
+        crate::ai_usage::hear_groq(&headers, model);
     }
     // OpenRouter can report a failure inside a 200.
     if (200..300).contains(&status) && body["error"].is_null() {
@@ -473,6 +477,7 @@ pub async fn chat(access: &Access, model: &str, system: &str, turns: &[Turn], qu
         let blind = matches!(r.status, 400 | 404 | 415 | 422) && turns.iter().any(|t| !t.pictures.is_empty());
         if blind { maybe_blind(&r.text) } else { r.text }
     })?;
+    crate::ai_usage::count(access.id, model, &answer);
     read_answer(access.id, &answer)
 }
 

@@ -16,6 +16,7 @@ import { agentStep, clock, type AgentActivity } from "./components/AgentStatus";
 import { useT } from "./i18n";
 import { useWeather } from "./hooks/useWeather";
 import { readArray } from "./stored";
+import { CLAUDE_CODE, METER, money, reading, serviceName, silence, tokens, until, useAiUsage, type Account, type Lim, type Limits, type Service, type Usage } from "./aiUsage";
 
 const params = new URLSearchParams(location.search);
 const kind = params.get("kind") ?? "clock";
@@ -383,58 +384,78 @@ function Agent() {
   );
 }
 
-type Usage = { last_5h: Win; last_24h: Win; per_hour_5h: number };
-type Win = { input: number; output: number; cache_read: number; messages: number };
-type Lim = { used_pct: number; resets_at_ms: number | null };
-type Limits = { five_hour: Lim | null; seven_day: Lim | null; seven_day_opus: Lim | null; seven_day_sonnet: Lim | null; plan: string | null; error: string | null };
-const tok = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
-
-/** "2 sa 14 dk", "3 g 4 sa": time left until a reset. */
-function until(ms: number, now: number) {
-  const m = Math.max(0, Math.round((ms - now) / 60000));
-  if (m >= 1440) return `${Math.floor(m / 1440)} g ${Math.floor((m % 1440) / 60)} sa`;
-  if (m >= 60) return `${Math.floor(m / 60)} sa ${m % 60} dk`;
-  return `${m} dk`;
-}
-
 const barColor = (p: number) => (p >= 90 ? "#ff453a" : p >= 75 ? "#ff9f0a" : "var(--k-accent)");
 
-function LimitRow({ label, lim, now, weekly }: { label: string; lim: Lim; now: number; weekly?: boolean }) {
-  const pct = Math.min(100, Math.max(0, lim.used_pct));
+function Bar({ label, figure, pct, note }: { label: string; figure: string; pct: number | null; note?: string }) {
   return (
     <div className="w-lim">
-      <div className="w-lhead"><span>{label}</span><b>{percent(Math.round(pct))}</b></div>
-      <div className="w-lbar"><u style={{ width: `${pct}%`, background: barColor(pct) }} /></div>
-      {lim.resets_at_ms && (
-        <em>
-          {`${until(lim.resets_at_ms, now)} sonra yenilenir`}
-          {weekly && ` · ${new Date(lim.resets_at_ms).toLocaleString(uiLocale(), { weekday: "short", hour: "2-digit", minute: "2-digit" })}`}
-        </em>
-      )}
+      <div className="w-lhead"><span>{label}</span><b>{figure}</b></div>
+      {pct !== null && <div className="w-lbar"><u style={{ width: `${pct}%`, background: barColor(pct) }} /></div>}
+      {note && <em>{note}</em>}
     </div>
   );
 }
 
-function ClaudeUsage() {
-  const [u, setU] = useState<Usage | null>(null);
-  const [l, setL] = useState<Limits | null>(null);
+function ClaudeCode({ limits, local, now }: { limits: Limits | null; local: Usage | null; now: number }) {
+  const row = (label: string, lim: Lim | null | undefined, weekly?: boolean) => {
+    if (!lim) return null;
+    const pct = Math.min(100, Math.max(0, lim.used_pct));
+    let note: string | undefined;
+    if (lim.resets_at_ms) {
+      note = `${until(lim.resets_at_ms, now)} sonra yenilenir`;
+      if (weekly) note += ` · ${new Date(lim.resets_at_ms).toLocaleString(uiLocale(), { weekday: "short", hour: "2-digit", minute: "2-digit" })}`;
+    }
+    return <Bar label={label} figure={percent(Math.round(pct))} pct={pct} note={note} />;
+  };
+  return (
+    <>
+      {limits === null && <span className="w-tempty">Okunuyor…</span>}
+      {limits?.error && <span className="w-lerr">{limits.error}</span>}
+      {row("5 saatlik", limits?.five_hour)}
+      {row("Haftalık", limits?.seven_day, true)}
+      {row("Haftalık · Opus", limits?.seven_day_opus, true)}
+      {row("Haftalık · Sonnet", limits?.seven_day_sonnet, true)}
+      {local && <span className="w-unote">{`Bu bilgisayarda: 5 sa ${tokens(local.last_5h.input + local.last_5h.output)} · 24 sa ${tokens(local.last_24h.input + local.last_24h.output)} token`}</span>}
+    </>
+  );
+}
+
+function ServiceUsage({ service, account, now }: { service: Service; account?: Account; now: number }) {
+  const why = silence(service.id, account);
+  return (
+    <>
+      {account === undefined && <span className="w-tempty">Okunuyor…</span>}
+      {account?.error && <span className="w-lerr">{account.error}</span>}
+      {account?.balance.map((b) => <Bar key={b.currency} label="Bakiye" figure={money(b.amount, b.currency)} pct={null} />)}
+      {account?.spent_month != null && <Bar label="Bu ay harcanan" figure={money(account.spent_month, "USD")} pct={null} />}
+      {account?.meters.map((m) => {
+        const { pct, text } = reading(m);
+        return <Bar key={m.kind + m.model} label={m.model ?? METER[m.kind]} figure={text} pct={pct} note={m.resets_at_ms ? `${until(m.resets_at_ms, now)} sonra yenilenir` : undefined} />;
+      })}
+      {why && <span className="w-unote">{why}</span>}
+      {service.requests > 0 && <span className="w-unote">{`Portik'ten, 24 sa: ${tokens(service.tokens)} token · ${service.requests} istek`}</span>}
+    </>
+  );
+}
+
+/** Every AI service the user added, one under the other; the list scrolls. */
+function AiUsage() {
+  const { services, accounts, limits, local, load } = useAiUsage();
   const now = useNow(30_000).getTime();
-  useLive(() => {
-    invoke<Usage>("claude_usage").then(setU).catch(() => { });
-    invoke<Limits>("claude_limits").then(setL).catch(() => { });
-  }, 60_000);
+  useLive(load, 60_000);
   return (
     <div className="w-usage" onClick={() => invoke("open_claude_usage_window").catch(() => { })} title="Ayrıntılar">
-      <Head title="Claude" right={l?.plan} />
-      {l === null && <span className="w-tempty">Okunuyor…</span>}
-      {l?.error && <span className="w-lerr">{l.error}</span>}
-      {l?.five_hour && <LimitRow label="5 saatlik" lim={l.five_hour} now={now} />}
-      {l?.seven_day && <LimitRow label="Haftalık" lim={l.seven_day} now={now} weekly />}
-      {l?.seven_day_opus && <LimitRow label="Haftalık · Opus" lim={l.seven_day_opus} now={now} weekly />}
-      {l?.seven_day_sonnet && <LimitRow label="Haftalık · Sonnet" lim={l.seven_day_sonnet} now={now} weekly />}
-      <span className="w-unote">
-        {u ? `Bu bilgisayarda: 5 sa ${tok(u.last_5h.input + u.last_5h.output)} · 24 sa ${tok(u.last_24h.input + u.last_24h.output)} token` : ""}
-      </span>
+      <Head title="Yapay zeka" right={limits?.plan} />
+      <div className="w-ulist">
+        {services === null && <span className="w-tempty">Okunuyor…</span>}
+        {services?.length === 0 && <span className="w-unote">Ayarlar › Sor ve çeviri'den bir yapay zeka ekle</span>}
+        {services?.map((s) => (
+          <section key={s.id}>
+            <h4>{serviceName(s.id)}</h4>
+            {s.id === CLAUDE_CODE ? <ClaudeCode limits={limits} local={local} now={now} /> : <ServiceUsage service={s} account={accounts[s.id]} now={now} />}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
@@ -598,7 +619,7 @@ function Shazam() {
 
 const BODY: Record<string, (p: { size: number; width: number }) => React.JSX.Element> = {
   clock: Clock, weather: Weather, system: System, calendar: Calendar, music: Music, note: Note, timer: Timer, todo: Todo,
-  agent: Agent, claude: ClaudeUsage, markets: Markets, processes: Processes, docker: Docker, audio: Audio, game: Game, shazam: Shazam,
+  agent: Agent, claude: AiUsage, markets: Markets, processes: Processes, docker: Docker, audio: Audio, game: Game, shazam: Shazam,
 };
 /** Default card size per kind (matches the Rust side); the content of fixed-layout kinds scales from these. */
 const BASE: Record<string, [number, number]> = {

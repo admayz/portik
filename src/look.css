@@ -102,7 +102,7 @@ html :is(button, input, select, textarea) { font-family: inherit; }
 
 /* ── Cards, rows and keys ── */
 :root:root {
-  :is(.tool-tile, .guide-topic, .key-card, .ai-card, .cu-limit, .as-event, .as-chart, .as-crow, .sh-row, .cb-item) { border: 1px solid var(--k-line); border-radius: 16px; background: transparent; box-shadow: none; }
+  :is(.tool-tile, .guide-topic, .key-card, .ai-card, .cu-limit, .cu-card, .as-event, .as-chart, .as-crow, .sh-row, .cb-item) { border: 1px solid var(--k-line); border-radius: 16px; background: transparent; box-shadow: none; }
   .settings-content .setting-section > .setting-group, .settings-content .setting-group { border-radius: 16px; background: transparent; }
   .guide-head { border-radius: 16px; }
   :is(.tool-tile, .guide-head:not(:disabled)):is(:hover, :focus-visible) { background: var(--k-fill); }
@@ -172,6 +172,12 @@ html :is(button, input, select, textarea) { font-family: inherit; }
   .cu-reset { color: var(--k-text); background: var(--k-bg, var(--portik-bg-panel)); }
   .cu-spark { color: var(--k-accent); }
   .cu-provider em { color: var(--k-accent); background: var(--k-press); }
+  .cu-mbar { background: var(--k-press); }
+  .cu-mbar i, .cu-src i { background: var(--k-accent); }
+  .cu-line { stroke: var(--k-accent); }
+  .cu-area { fill: color-mix(in srgb, var(--k-accent) 16%, transparent); }
+  .cu-table td i { background: var(--k-accent); }
+  .cu-who button.on { border-color: transparent; color: var(--k-on); background: var(--k-main); }
   .cu-lleft b { font-weight: 600; letter-spacing: -0.03em; em { letter-spacing: 0; } }
   .cw-cell.selected::before, .cw-cell.selected.today::before { border-color: var(--k-main); background: var(--k-press); box-shadow: inset 0 0 0 1px var(--k-main); }
   .dl-found label.on .dl-tick { background: var(--k-main); &::after { border-color: var(--k-on); } }
