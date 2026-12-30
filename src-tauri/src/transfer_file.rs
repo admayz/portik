@@ -137,7 +137,7 @@ pub fn travels(name: &str) -> bool {
     let icon = name.strip_prefix("custom_icons/").and_then(|n| n.strip_suffix(".png"))
         .is_some_and(|n| !n.is_empty() && n != "." && n != ".." && !n.chars().any(|c| c.is_control() || r#":\/*?"<>|"#.contains(c)));
     icon || is_pins(name) || sound_state(name).is_some()
-        || [CALENDAR, LAYOUTS, ICON_LIST, PINS_SYNCED, "mdm/prefs.json", "mdm/limits.json"].contains(&name)
+        || [CALENDAR, LAYOUTS, ICON_LIST, PINS_SYNCED, "mdm/prefs.json", "mdm/limits.json", "mdm/queue.json"].contains(&name)
 }
 
 /// Leaves out what may not travel and JSON that can't be read.
@@ -478,7 +478,7 @@ mod tests {
 
     #[test]
     fn only_known_files_travel() {
-        for ok in ["pinned_apps.json", "pinned_apps.__._DISPLAY1.json", "portik_pins.json", "local_calendar.json", "custom_icons/C__a b.exe.png", "sounds/done.mp3", "mdm/prefs.json"] {
+        for ok in ["pinned_apps.json", "pinned_apps.__._DISPLAY1.json", "portik_pins.json", "local_calendar.json", "custom_icons/C__a b.exe.png", "sounds/done.mp3", "mdm/prefs.json", "mdm/queue.json"] {
             assert!(travels(ok), "{ok}");
         }
         for bad in ["settings.json", "agent.json", "../pinned_apps.json", "pinned_apps./../x.json", "custom_icons/../../a.png", r"custom_icons/..\a.png", "custom_icons/a:b.png", "custom_icons/...png", "sounds/evil.mp3", "sounds/done.exe", "mdm/portik-secret", "share.json"] {

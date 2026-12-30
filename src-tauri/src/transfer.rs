@@ -30,9 +30,9 @@ fn home() -> String {
     std::env::var("USERPROFILE").unwrap_or_default()
 }
 
-/// Everything in the folder that travels (transfer_file.rs has the list).
-fn read_files(dir: &Path) -> Result<Files, String> {
-    let mut files = Files::new();
+/// The names in the folder that travel (transfer_file.rs has the list).
+fn names_in(dir: &Path) -> Result<Vec<String>, String> {
+    let mut names = Vec::new();
     for part in ["", "custom_icons/", "sounds/", "mdm/"] {
         let entries = match std::fs::read_dir(dir.join(part)) {
             Ok(entries) => entries,
@@ -42,15 +42,31 @@ fn read_files(dir: &Path) -> Result<Files, String> {
         for entry in entries.flatten() {
             let name = format!("{part}{}", entry.file_name().to_string_lossy());
             if file::travels(&name) && entry.path().is_file() {
-                files.insert(name, STANDARD.encode(std::fs::read(entry.path()).map_err(|e| e.to_string())?));
+                names.push(name);
             }
         }
+    }
+    Ok(names)
+}
+
+fn read_files(dir: &Path) -> Result<Files, String> {
+    let mut files = Files::new();
+    for name in names_in(dir)? {
+        let bytes = std::fs::read(dir.join(&name)).map_err(|e| e.to_string())?;
+        files.insert(name, STANDARD.encode(bytes));
     }
     Ok(file::sound_files(files))
 }
 
 /// Makes the folder hold exactly these of the files that travel.
 fn write_files(dir: &Path, files: &Files) -> Result<(), String> {
+    // The backup leaves damaged files out, so they are set aside like everywhere else in Portik, not deleted.
+    for path in names_in(dir)?.iter().filter(|name| name.ends_with(".json")).map(|name| dir.join(name)) {
+        let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+        if serde_json::from_slice::<serde_json::Value>(&bytes).is_err() {
+            std::fs::rename(&path, path.with_extension("broken.json")).map_err(|e| e.to_string())?;
+        }
+    }
     for (name, data) in files.iter().filter(|(name, _)| file::travels(name)) {
         let path = dir.join(name);
         if let Some(parent) = path.parent() {
@@ -58,7 +74,7 @@ fn write_files(dir: &Path, files: &Files) -> Result<(), String> {
         }
         write_whole(&path, &STANDARD.decode(data).map_err(|_| "damaged")?)?;
     }
-    for name in read_files(dir)?.keys().filter(|name| !files.contains_key(*name)) {
+    for name in names_in(dir)?.iter().filter(|name| !files.contains_key(*name)) {
         std::fs::remove_file(dir.join(name)).map_err(|e| e.to_string())?;
     }
     Ok(())
@@ -281,6 +297,8 @@ mod tests {
         write_files(&dir, &new).unwrap();
         assert_eq!(std::fs::read_to_string(dir.join("pinned_apps.json")).unwrap(), "[1]");
         assert!(dir.join("custom_icons/a.exe.png").exists() && !dir.join("pinned_apps.DISPLAY1.json").exists());
+        assert!(!dir.join("local_calendar.json").exists());
+        assert_eq!(std::fs::read_to_string(dir.join("local_calendar.broken.json")).unwrap(), "{broken");
         assert!(dir.join("settings.json").exists() && dir.join("agent.json").exists() && !dir.parent().unwrap().join("evil.json").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
