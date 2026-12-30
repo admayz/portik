@@ -222,18 +222,18 @@ fn show(app: &AppHandle, kind: &str, title: &str, body: &str, link: Option<&str>
 }
 
 fn ring(app: &AppHandle, due: &[&Alert]) {
+    // Events first: the notch shows the cards one after another, and a meeting should not wait.
+    for a in due.iter().filter(|a| !a.task) {
+        show(app, "alerts.events", &a.title, &a.body, a.link.as_deref());
+    }
     let tasks: Vec<&&Alert> = due.iter().filter(|a| a.task).collect();
-    // Several tasks at the same moment share one card: each would otherwise cover the one before.
+    // Several tasks at the same moment share one card.
     if let [one] = tasks[..] {
         show(app, "tasks.title", &one.title, &one.body, one.link.as_deref());
     } else if !tasks.is_empty() {
         let title = crate::i18n::tr(app, "alerts.taskCount").replace("{n}", &tasks.len().to_string());
         let body = tasks.iter().map(|a| a.title.as_str()).collect::<Vec<_>>().join(", ");
         show(app, "tasks.title", &title, &body, None);
-    }
-    // Events last, so a meeting is the card that stays on screen.
-    for a in due.iter().filter(|a| !a.task) {
-        show(app, "alerts.events", &a.title, &a.body, a.link.as_deref());
     }
     #[cfg(windows)]
     unsafe {

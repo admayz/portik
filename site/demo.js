@@ -526,7 +526,14 @@
       // A ticked repeating task moves to its next day, as in Portik.
       if (a.done && x.repeat && x.due !== null) {
         const d = new Date(x.due), step = { daily: 1, weekdays: d.getDay() === 5 ? 3 : d.getDay() === 6 ? 2 : 1, weekly: 7 }[x.repeat];
-        if (step) d.setDate(d.getDate() + step); else d.setMonth(d.getMonth() + (x.repeat === "monthly" ? 1 : 12));
+        if (step) d.setDate(d.getDate() + step);
+        else {
+          // The last day of a shorter month rather than a jump into the next one.
+          const day = d.getDate();
+          d.setDate(1);
+          d.setMonth(d.getMonth() + (x.repeat === "monthly" ? 1 : 12));
+          d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+        }
         x.due = d.getTime();
       } else x.done = a.done;
       put("todo_list");
