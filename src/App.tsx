@@ -1281,6 +1281,7 @@ function App() {
     hour12: !timeFormat24h,
     weather: settingsWeatherEnabled && temperature !== null ? { temp: `${temperature}°`, condition: weatherCondition, city: cityName ?? "" } : null,
     events: caldav.events,
+    focus,
   });
 
   // Window height is now kept constant to prevent rendering layout lag and sharp corners

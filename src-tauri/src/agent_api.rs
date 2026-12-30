@@ -121,6 +121,11 @@ fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
     haystack.windows(needle.len()).position(|w| w == needle)
 }
 
+/// Whether a question still waits for its answer.
+pub fn waits(id: u64) -> bool {
+    PENDING.lock().is_ok_and(|map| map.as_ref().is_some_and(|m| m.contains_key(&id)))
+}
+
 pub fn answer(id: u64, allow: bool, choices: Vec<usize>) {
     let sender = PENDING.lock().ok().and_then(|mut map| map.as_mut().and_then(|m| m.remove(&id)));
     if let Some(sender) = sender {

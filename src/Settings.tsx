@@ -7,7 +7,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Effect, EffectState } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Settings, Palette, PanelTop, Monitor, Layers, Info, Bug, LayoutGrid, MessageCircle, Keyboard, BookOpen } from "lucide-react";
+import { Settings, Palette, PanelTop, Monitor, Layers, Info, Bug, LayoutGrid, MessageCircle, MonitorSmartphone, Keyboard, BookOpen } from "lucide-react";
 import { WindowControls } from "./components/WindowControls";
 import {
   useSettings,
@@ -15,6 +15,7 @@ import {
   ShortcutsTab,
   GuideTab,
   AskModel,
+  PhoneTab,
   GeneralTab,
   AppearanceTab,
   NotchTab,
@@ -42,6 +43,7 @@ const TABS: { id: SettingsTab; labelKey: string; icon: typeof Settings; color: s
   { id: "tools", labelKey: "tabs.tools", icon: LayoutGrid, color: "#5b8cff", desc: "İndirme, ekran, çeviri ve diğer araçlar", group: "Portik" },
   { id: "guide", labelKey: "tabs.guide", icon: BookOpen, color: "#fb923c", desc: "Portik'in yapabildiği her şey, ayrıntısıyla" },
   { id: "ask", labelKey: "tabs.ask", icon: MessageCircle, color: "#818cf8", desc: "Yapay zekanı seç, anahtarını gir, paylaşımı kur" },
+  { id: "phone", labelKey: "tabs.phone", icon: MonitorSmartphone, color: "#f97316", desc: "Masadaki telefona Discord ve Slack ekle" },
   { id: "shortcuts", labelKey: "tabs.shortcuts", icon: Keyboard, color: "#2dd4bf", desc: "Tıkla, yeni tuşlara bas" },
   { id: "general", labelKey: "tabs.general", icon: Settings, color: "#94a3b8", desc: "Başlangıç, dil, saat ve bellek", group: "Uygulama" },
   { id: "appearance", labelKey: "tabs.appearance", icon: Palette, color: "#f472b6", desc: "Tema, renk, saydamlık ve ölçek" },
@@ -173,6 +175,7 @@ function SettingsApp() {
           {!query.trim() && activeTab === "tools" && <ToolsTab />}
           {!query.trim() && activeTab === "guide" && <GuideTab />}
           {!query.trim() && activeTab === "ask" && <AskModel />}
+          {!query.trim() && activeTab === "phone" && <PhoneTab />}
           {!query.trim() && activeTab === "shortcuts" && <ShortcutsTab />}
           {!query.trim() && activeTab === "general" && (
             <GeneralTab

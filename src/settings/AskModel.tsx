@@ -54,7 +54,7 @@ const CF_TOKEN = `https://dash.cloudflare.com/profile/api-tokens?permissionGroup
 const why = (e: unknown) => String(e).replace(" Ayarlar › Sor ve çeviri", "");
 const save = (key: string, value: string) => invoke("save_setting", { key, value });
 
-function Out({ to, children }: { to: string; children: ReactNode }) {
+export function Out({ to, children }: { to: string; children: ReactNode }) {
   return <button type="button" className="ai-out" onClick={() => openUrl(to).catch(console.error)}>{children}<ExternalLink size={13} /></button>;
 }
 
