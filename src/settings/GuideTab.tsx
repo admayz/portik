@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   Activity, AppWindow, Bot, BellRing, BookOpen, CalendarDays, Camera, ChevronDown, ClipboardList, Download, Gauge, Languages, Link2, MessageCircle,
-  Monitor, Music, Palette, PanelTop, Search, ShieldCheck, Wrench,
+  Monitor, Music, Palette, PanelTop, Search, ShieldCheck, FileOutput, Wrench,
 } from "lucide-react";
 import { uiLanguage, useT } from "../i18n";
 import { english } from "../uiEnglish";
@@ -20,6 +20,7 @@ const LOOK: Record<string, [icon: typeof Search, color: string]> = {
   downloads: [Download, "#5b8cff"],
   translate: [Languages, "#fbbf24"],
   ask: [MessageCircle, "#818cf8"],
+  converter: [FileOutput, "#34d399"],
   toolbox: [Wrench, "#94a3b8"],
   calendar: [CalendarDays, "#f87171"],
   assistant: [Activity, "#22d3ee"],

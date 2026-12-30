@@ -1102,6 +1102,52 @@ Cloudflare'e ulaşılamadı: {} ~ Could not reach Cloudflare: {}
 Cloudflare anahtarı kabul etmedi: tam kopyalandığını denetle ~ Cloudflare did not accept the token: check that all of it was copied
 Anahtarın izinleri eksik: 3. adımdaki düğmeyle yenisini oluştur ~ The token lacks permissions: make a new one with the button in step 3
 Anahtar üretilemedi ~ Could not make a key
+Dönüştürücü ~ Converter
+Resim, PDF, video, ses, belge ~ Pictures, PDF, video, sound, documents
+Ne dönüştürelim? ~ What shall we convert?
+Resim, PDF, video, ses ya da belge. Dosyaları buraya bırak ya da seç. ~ A picture, PDF, video, sound or document. Drop files here or choose them.
+Her şey bu bilgisayarda yapılır, asıl dosya değişmez. ~ Everything is done on this computer, and the original stays as it is.
+Dosya ekle ~ Add files
+Resimler ~ Pictures
+Videolar ~ Videos
+Sesler ~ Sound
+Belgeler ~ Documents
+Tablolar ~ Spreadsheets
+Sunumlar ~ Presentations
+Yazılar ~ Text
+Diğer dosyalar ~ Other files
+Tam boyut ~ Full size
+Orta boy ~ Medium
+Küçük boy ~ Small
+Biçim ~ Format
+Hepsini tek PDF yap ~ Put them all in one PDF
+En çok ilk 60 saniye alınır ~ At most the first 60 seconds are used
+Yalnız ilk sayfa yazılır ~ Only the first sheet is written
+Her sayfa ayrı resim olur; birden çok sayfa kendi klasörüne girer ~ Every page becomes a picture; several pages go into a folder of their own
+Yazılar aktarılır, sayfa düzeni biraz değişebilir ~ The text is carried over, the page layout may change a little
+Listeden çıkar ~ Remove from the list
+Dosya artık yerinde değil ~ The file is no longer there
+Durduruldu ~ Stopped
+Bu dosya türü dönüştürülemiyor ~ This kind of file can't be converted
+Bu dosya o biçime dönüştürülemiyor ~ This file can't become that format
+Video ve ses aracı bulunamadı, Portik'i yeniden kur ~ The video and sound tool is missing, install Portik again
+Video ve ses aracı açılamadı ~ The video and sound tool could not be unpacked
+Bunun için Word ya da LibreOffice kurulu olmalı ~ This needs Word or LibreOffice installed
+Bunun için Excel ya da LibreOffice kurulu olmalı ~ This needs Excel or LibreOffice installed
+Bunun için PowerPoint ya da LibreOffice kurulu olmalı ~ This needs PowerPoint or LibreOffice installed
+Bunun için Microsoft Edge kurulu olmalı ~ This needs Microsoft Edge installed
+Bu dönüştürme için gereken program bulunamadı ~ The program this conversion needs was not found
+Çok uzun sürdü, durduruldu ~ It took too long and was stopped
+Sonuç boş çıktı ~ The result came out empty
+Dosya okunamadı ~ The file could not be read
+Dosya yolu okunamadı ~ The file's path could not be read
+Bu dosyada ses yok ~ This file has no sound
+Bu dosyada görüntü yok ~ This file has no picture
+Windows bu dosyayı açamıyor ~ Windows can't open this file
+PDF açılamadı; bozuk ya da parolalı olabilir ~ The PDF could not be opened; it may be damaged or have a password
+LibreOffice bu dosyayı açamadı ~ LibreOffice could not open this file
+Microsoft Edge PDF'i yazamadı ~ Microsoft Edge could not write the PDF
+{}: Windows bu resmi açamıyor. Microsoft Store'dan HEIF, HEVC ya da AV1 uzantısı gerekebilir ~ {}: Windows can't open this picture. It may need the HEIF, HEVC or AV1 extension from the Microsoft Store
 `;
 
 const exact = new Map<string, string>();

@@ -19,7 +19,7 @@
 ## Contents
 
 - [Shortcuts](#shortcuts) · [Notch](#notch) · [Notch alerts](#notch-alerts) · [Dock](#dock) · [Quick search](#quick-search) · [Clipboard history](#clipboard-history)
-- [Screenshot and recording](#screenshot) · [File sharing](#file-sharing) · [Downloads](#downloads) · [Translation](#translation) · [Ask](#ask) · [Toolbox](#toolbox)
+- [Screenshot and recording](#screenshot) · [File sharing](#file-sharing) · [Downloads](#downloads) · [Translation](#translation) · [Ask](#ask) · [Converter](#converter) · [Toolbox](#toolbox)
 - [Calendar](#calendar-and-time) · [System assistant](#system-assistant) · [Widgets](#widgets) · [Song recognition](#song-recognition) · [AI agents](#ai-agents)
 - [Look and settings](#look-and-settings) · [Install](#install-from-source) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting)
 
@@ -84,7 +84,7 @@ Other pages: **Summary**, **Shelf** and **Notifications**; all described below.
 - **System:** CPU, graphics card, RAM and network with small graphs. NVIDIA cards also show temperature and video memory.
 - **Music:** play, skip, seek; pick one of several sources; open the player's window. Click the cover to switch between the large and small layout. The page comes up when music starts and goes back when it stops. Lyrics follow the song line by line, with a Turkish translation if you like.
 - **Calendar, timer, stopwatch:** a month view with events, preset or typed durations, Pomodoro, a stopwatch with laps. A progress line runs along the bottom of the notch while time counts.
-- **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting. **Convert** turns the pictures on it into PDF (all in one file), JPG, PNG, WebP or ICO, smaller if you like; the result is saved next to the picture and put on the shelf, and the original stays as it is.
+- **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting. **Convert** turns the pictures on it into PDF (all in one file), JPG, PNG, WebP or ICO, smaller if you like; the result is saved next to the picture and put on the shelf, and the original stays as it is. With other kinds of files on it, all of them open in the [Converter](#converter).
 - **Notifications and Apps:** the last 20 notifications, and the apps pinned to the dock.
 - **While closed:** the time, the playing song and the readings you choose (weather, air quality, battery, Bluetooth battery, CPU, RAM, disk, network, ping, keyboard language); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
 - **Adjustable:** page order and which pages show, the Control Center's layout, opening on hover or click, left or right offset, edge delay, wheel direction, which monitors it is on.
@@ -132,7 +132,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 - **Power button:** lock, sleep, shut down, restart; the last two wait for a second click.
 - **Status panel:** network, brightness per monitor, volume per app, output device, battery.
 - **Notifications:** the last 30 and how many you have not seen. Gone when Portik closes.
-- **Tools panel:** focus mode, **keep awake** (the computer does not sleep), widgets, song recognition, system assistant, clipboard history, screenshot, colour picker, translate from screen, toolbox, downloads, bin (right click empties it).
+- **Tools panel:** focus mode, **keep awake** (the computer does not sleep), widgets, song recognition, system assistant, clipboard history, screenshot, colour picker, translate from screen, toolbox, converter, downloads, bin (right click empties it).
 
 **Optional buttons and looks**
 
@@ -244,6 +244,20 @@ You choose who translates in **Settings › Ask & translate**: the AI under [Ask
 - The key stays in Windows' credential store and is sent only to its own service; it is not in the settings backup or the diagnostics.
 - It cannot see or change your files. OpenCode too runs read only ("plan" mode), in an empty folder.
 - With OpenCode chosen and [Argus](https://github.com/Ray-lea/Argus) installed (and AI access enabled there) questions like "why is my PC slow" are answered from live process and history data.
+
+## Converter
+
+**Dock › Tools › Converter**, **Settings › Tools**, or "convert" in quick search. Drop files and pick a format; the result is saved next to the original, which stays as it is. Nothing is uploaded.
+
+| File | What it can become |
+| --- | --- |
+| Picture (PNG, JPG, WebP, BMP, GIF, ICO, TIFF, HEIC, AVIF) | PDF (all in one file if you like), JPG, PNG, WebP, ICO, GIF, BMP, TIFF; smaller if you like |
+| PDF | JPG or PNG page by page; DOCX with Word installed |
+| Video (MP4, MOV, MKV, WebM, FLV, TS, 3GP) | MP4, MKV, WebM, MOV, GIF (up to 60 seconds) or only its sound |
+| Sound (MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AC3) | MP3, M4A, WAV, FLAC, Opus |
+| Old Windows files (AVI, WMV, WMA) | MP4, MP3, M4A, WAV |
+| Text, Markdown, HTML | PDF; text and Markdown also HTML |
+| Word, Excel, PowerPoint, OpenDocument, RTF, CSV | PDF and one another (DOCX, ODT, RTF, TXT; XLSX, ODS, CSV; PPTX, ODP). Needs Microsoft Office or LibreOffice |
 
 ## Toolbox
 

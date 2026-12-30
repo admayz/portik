@@ -10,7 +10,7 @@ import { AudioOutputList, useAudioOutputs } from "./AudioOutputs";
 import { AppIcon } from "./AppIcon";
 import { Braces, Coffee,
   ArrowDownToLine, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, ChevronRight, ChevronUp, EthernetPort,
-  Activity, AudioLines, Bell, Camera, ClipboardList, Droplet, LayoutGrid, Lock, MoonStar, Power, RotateCw, File, Folder, Moon, Sun, Trash, Trash2, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, Languages, Pipette, ShieldCheck } from "lucide-react";
+  Activity, AudioLines, Bell, Camera, ClipboardList, Droplet, LayoutGrid, Lock, MoonStar, Power, RotateCw, File, Folder, Moon, Sun, Trash, Trash2, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, FileOutput, Languages, Pipette, ShieldCheck } from "lucide-react";
 
 type Net = "wifi" | "lan" | "off";
 type Bat = { level: number; charging: boolean } | null;
@@ -154,6 +154,7 @@ export function ToolsPopover({ anchor, containerRef, onClose, focus, onPick }: {
     { key: "color", label: "Renk seçici", sub: "Alt+Shift+C", Icon: Pipette, run: () => { invoke("shot_start", { mode: "color" }).catch(() => { }); onClose(); } },
     { key: "translate", label: "Ekrandan çeviri", sub: "Alt+Shift+T · seç, çevir", Icon: Languages, run: () => { invoke("shot_start", { mode: "translate" }).catch(() => { }); onClose(); } },
     { key: "dev", label: "Araç kutusu", sub: "JSON, portlar, pencere düzeni…", Icon: Braces, run: () => { invoke("open_devtools_window").catch(() => { }); onClose(); } },
+    { key: "convert", label: "Dönüştürücü", sub: "Resim, PDF, video, ses, belge", Icon: FileOutput, run: () => { invoke("converter_open").catch(() => { }); onClose(); } },
     { key: "dl", label: "İndirilenler", sub: "Son dosyalar", Icon: ArrowDownToLine, run: () => onPick("downloads") },
     {
       key: "trash", label: "Çöp kutusu", sub: trash.full ? "Dolu · sağ tık boşaltır" : "Boş", Icon: trash.full ? Trash2 : Trash,
