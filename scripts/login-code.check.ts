@@ -8,6 +8,7 @@ const found: [string, string][] = [
   ["Your code is 123 456. Don't share it.", "123456"],
   ["1234 ile biten kartınızla 1.250,00 TL işlem için tek kullanımlık şifreniz 905512", "905512"],
   ["ONAY KODU: 2024", "2024"],
+  ["Doğrulama kodunuz 2024", "2024"],
   ["Sign in with code X7K92Q", "X7K92Q"],
   ["Sipariş 771204 için giriş kodu 7391", "7391"],
   ["【Portik】验证码 664201，5分钟内有效", "664201"],

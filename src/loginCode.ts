@@ -17,8 +17,8 @@ function somethingElse(text: string, at: number, token: string): boolean {
   if (/[$€£₺+#*/.,]$/.test(before) || /\d[ :-]$/.test(before)) return true;
   if (/^([.,:/-]\d|[ ]\d{2,}|%| ?(tl|try|usd|eur|gbp|zł|₺|€|\$)(?![\p{L}]))/iu.test(after)) return true;
   if (/(ending in|ends with|sonu|no:|numaralı)\s*$/i.test(before) || /^\s*(ile biten|numaralı|nolu)/i.test(after)) return true;
-  // "2026" is a code only when the words right before or after it say so.
-  return /^(19|20)\d\d$/.test(token) && !/(code|kod|kodu|kodunuz|şifre|şifreniz|otp)\s*(is|:|：)\s*$/i.test(before) && !/^\s*(is your|doğrulama|onay)/i.test(after);
+  // "2026" is a code only when the words right before or after it say so. "Kodunuz" (your code) needs nothing in between.
+  return /^(19|20)\d\d$/.test(token) && !/((code|kod|kodu|şifre|otp)\s*(is|:|：)|(kodunuz|şifreniz)\s*(:|：)?)\s*$/i.test(before) && !/^\s*(is your|doğrulama|onay)/i.test(after);
 }
 
 export function findLoginCode(title: string, body: string): string | null {
