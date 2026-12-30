@@ -15,6 +15,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, SW_SHOWNA, WS_EX_LAYERED, WS_EX_TRANSPARENT,
 };
 use windows::core::Interface;
+use crate::tray_host::explorer_taskbar;
 
 static AUTOMATION_LOCK: Mutex<()> = Mutex::new(());
 static FLYOUT_OPEN: AtomicBool = AtomicBool::new(false);
@@ -241,8 +242,7 @@ fn open_with_shortcut(anchor: Option<(i32, i32)>) -> bool {
     }
 
     crate::diagnostics::log(&format!("tray: Win+B focused {focused_desc}, not the hidden icons button; invoking it instead of sending Return"));
-    let invoked = find_window(c"Shell_TrayWnd")
-        .ok()
+    let invoked = explorer_taskbar()
         .and_then(|tray| unsafe { auto.ElementFromHandle(tray) }.ok())
         .and_then(|root| find_show_hidden_icons_button(&auto, &root))
         .is_some_and(|button| invoke_element(&button));
@@ -353,7 +353,7 @@ pub fn warm_up() {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
     }
     let Ok(_guard) = AUTOMATION_LOCK.try_lock() else { return };
-    let (Ok(tray), Ok(auto)) = (find_window(c"Shell_TrayWnd"), automation()) else { return };
+    let (Some(tray), Ok(auto)) = (explorer_taskbar(), automation()) else { return };
     if let Ok(root) = unsafe { auto.ElementFromHandle(tray) } {
         let _ = find_show_hidden_icons_button(&auto, &root);
     }
@@ -409,7 +409,7 @@ pub fn open_native_tray(anchor: Option<(i32, i32)>) {
         crate::diagnostics::log(&format!("tray: waited {}ms for another tray action to finish", waiting.elapsed().as_millis()));
     }
 
-    let Ok(tray) = find_window(c"Shell_TrayWnd") else {
+    let Some(tray) = explorer_taskbar() else {
         crate::diagnostics::log("tray: Shell_TrayWnd not found");
         return;
     };
@@ -502,7 +502,7 @@ pub fn open_native_tray(anchor: Option<(i32, i32)>) {
 
 fn all_taskbars() -> Vec<HWND> {
     let mut taskbars = Vec::new();
-    if let Ok(primary) = find_window(c"Shell_TrayWnd") {
+    if let Some(primary) = explorer_taskbar() {
         taskbars.push(primary);
     }
     taskbars.extend(crate::utils::secondary_taskbars());

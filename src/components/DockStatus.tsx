@@ -2,7 +2,7 @@ import { uiLocale } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { motion } from "framer-motion";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { useWeather } from "../hooks/useWeather";
 import { useT } from "../i18n";
 import { DesktopDots, takeScreenshot } from "./DockMore";
@@ -60,12 +60,14 @@ const netIcon = (n: Net) => (n === "lan" ? EthernetPort : n === "wifi" ? Wifi : 
 const batIcon = (b: Bat) => (b?.charging ? BatteryCharging : !b ? BatteryFull : b.level < 20 ? BatteryLow : b.level < 70 ? BatteryMedium : BatteryFull);
 
 /** Right end of the wide dock: hidden tray, status (opens the Portik popover), clock (opens Portik's calendar). */
-export function DockStatus({ status, open, onToggle, focus, toolsOpen, onTools, calOpen, onCalendar, notesOpen, onNotes, unseen }: {
+export function DockStatus({ status, open, onToggle, focus, toolsOpen, onTools, calOpen, onCalendar, notesOpen, onNotes, unseen, trayOpen, onTray }: {
+  trayOpen: boolean; onTray: (anchor: DOMRect, e: MouseEvent) => void;
   status: ReturnType<typeof useDockStatus>; open: boolean; onToggle: (anchor: DOMRect) => void;
   focus: { on: boolean; toggle: () => void }; toolsOpen: boolean; onTools: (anchor: DOMRect) => void;
   calOpen: boolean; onCalendar: (anchor: DOMRect) => void; notesOpen: boolean; onNotes: (anchor: DOMRect) => void; unseen: number;
 }) {
   useTrashDrop();
+  const t = useT();
   const dragging = useFileDrag();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -89,16 +91,7 @@ export function DockStatus({ status, open, onToggle, focus, toolsOpen, onTools, 
         </button>
       )}
       <span className="ds-sep" />
-      <button
-        className="ds-btn"
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          invoke("open_tray_from_button", {
-            dx: (r.left + r.width / 2 - e.clientX) * window.devicePixelRatio,
-            dy: (r.top - e.clientY) * window.devicePixelRatio,
-          }).catch(() => { });
-        }}
-      >
+      <button className={`ds-btn ds-tray${trayOpen ? " on" : ""}`} onClick={(e) => onTray(e.currentTarget.getBoundingClientRect(), e)} aria-label={t("dockmenu.hiddenIcons")}>
         <ChevronUp size={15} strokeWidth={2.2} />
       </button>
       <button className={`ds-btn ds-group${open ? " on" : ""}`} onClick={(e) => onToggle(e.currentTarget.getBoundingClientRect())}>

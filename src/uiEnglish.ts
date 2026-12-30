@@ -935,6 +935,8 @@ Piyasa ~ Markets
 Sessiz ~ Muted
 Ajanda ~ Agenda
 Bildirimler ~ Notifications
+{} simge ~ {} icons
+Windows listesi ~ Windows list
 Konteynerler ~ Containers
 Medya ~ Media
 Kripto, dolar, euro ~ Crypto, dollar, euro
