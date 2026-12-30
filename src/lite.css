@@ -19,3 +19,7 @@
 /* Without the blur behind them the windows cannot stay see-through. Portik's own colours are solid already (look.css). */
 :root:root.lite { --window-bg: rgb(20, 20, 26); --cw-bg: rgb(20, 20, 26); }
 :root:root.lite.light-mode { --window-bg: rgb(240, 240, 244); --cw-bg: rgb(246, 246, 248); }
+/* The winter theme's own see-through window and glowing outline. */
+:root:root.lite.winter .settings-container { background: rgb(10, 21, 40); }
+:root.lite.winter :is(.portik, .dock) > .edge-outline { filter: none; }
+:root.lite .update-activity-glow { box-shadow: none; }

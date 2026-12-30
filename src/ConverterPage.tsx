@@ -7,7 +7,7 @@ import { Boundary } from "./components/Boundary";
 import { FileTile } from "./components/FileTile";
 import { WindowControls } from "./components/WindowControls";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Effect, EffectState } from "@tauri-apps/api/window";
+import { windowAcrylic } from "./windowAcrylic";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open as pick } from "@tauri-apps/plugin-dialog";
@@ -188,7 +188,7 @@ function Row({ item, busy, onRemove }: { item: Item; busy: boolean; onRemove: ()
 function Root() {
   useEffect(() => initTheme(), []);
   useEffect(() => {
-    appWindow.setEffects({ effects: [Effect.Acrylic], state: EffectState.Active, color: [10, 10, 15, 20] }).catch(() => { })
+    windowAcrylic(appWindow).catch(() => { })
       .finally(() => { requestAnimationFrame(() => requestAnimationFrame(() => invoke("on_demand_window_ready").catch(() => { }))); });
     const prevent = (e: MouseEvent) => e.preventDefault();
     document.addEventListener("contextmenu", prevent);
