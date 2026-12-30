@@ -22,8 +22,8 @@
 .mc-btn:hover { background: var(--k-press); }
 .mc-btn:active { transform: scale(0.92); }
 /* White on dark, never the accent colour (Adem's wish); dark on the light themes. */
-.mc-play { width: 36px; height: 36px; padding: 0; background: var(--k-text); color: #0f1120; }
-.light-mode .mc-play { color: #fff; }
+.mc-play { width: 36px; height: 36px; padding: 0; background: var(--k-text); color: var(--mc-on, #0f1120); }
+.light-mode .mc-play { color: var(--mc-on, #fff); }
 .mc-play:hover { background: color-mix(in srgb, var(--k-text) 88%, transparent); }
 .mc-more { grid-column: 1 / -1; min-width: 0; }
 
