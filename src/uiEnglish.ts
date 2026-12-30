@@ -563,7 +563,62 @@ Debrid hesapları ve gelişmiş ayarlar (MDM penceresi) ~ Debrid accounts and ad
 Otomatik VirusTotal ~ Automatic VirusTotal
 Kendi API anahtarın. Biten dosyanın yalnızca kodu sorulur (resim, ses, video hariç) ~ Your own API key. Only a finished file's hash is sent (not images, audio or video)
 Anahtarı sil ~ Delete key
-Masadaki telefona Discord ve Slack ekle ~ Add Discord and Slack to the phone on your desk
+Masadaki telefona tuşlar, Discord ve Slack ekle ~ Add your own keys, Discord and Slack to the phone on your desk
+Tuş takımı ~ Key deck
+Telefonda Stream Deck gibi bir sayfa açılır. Tuşları burada hazırla, telefonda bas; bir tuş birkaç işi sırayla da yapabilir. Sıralarını sürükleyerek değiştir. ~ The phone gets a page like a Stream Deck. Set the keys up here and press them on the phone; one key can also do several things in turn. Drag them to change their order.
+Yeni takım ~ New deck
+{}. takım ~ Deck {}
+Takımın adı ~ Name of the deck
+Takımı sil ~ Delete deck
+Yan yana tuş sayısı ~ Keys side by side
+Telefona göre dizilsin ~ Fit to the phone
+Yan yana {} tuş ~ {} keys side by side
+Tuş ekle ~ Add key
+Yeni tuş ~ New key
+Tuşun adı ~ Name of the key
+Simge olarak emoji ~ Emoji as the icon
+Resim seç ~ Choose picture
+Kendi simgesine dön ~ Back to its own icon
+Tuşun rengi ~ Colour of the key
+Renksiz ~ No colour
+Bu dosya resim olarak açılamadı ~ This file could not be opened as a picture
+Basınca ne yapsın? ~ What should it do when pressed?
+Ne yapsın ~ What it does
+Öne al ~ Move earlier
+Adımı sil ~ Delete step
+Adım ekle ~ Add step
+Çoğalt ~ Duplicate
+Tuşu sil ~ Delete key
+Tuşlar kaydedilemedi ~ The keys could not be saved
+Klavye ~ Keyboard
+Ses ve müzik ~ Sound and music
+Sıra ~ Order
+Uygulama aç ~ Open an app
+Uygulama seç ~ Choose an app
+Dosya ya da klasör aç ~ Open a file or folder
+Site aç ~ Open a site
+Site adresi ~ Address of the site
+Tuşlara bas ~ Press keys
+Yazı yaz ~ Type text
+Bilgisayara yazılacak metin ~ Text to type on the computer
+Oynat ya da duraklat ~ Play or pause
+Sonraki şarkı ~ Next song
+Önceki şarkı ~ Previous song
+Sesi aç ~ Volume up
+Sesi kıs ~ Volume down
+Sesi bir düzeye getir ~ Set the volume
+Sesi kapat ya da aç ~ Mute or unmute
+Mikrofonu kapat ya da aç ~ Mute or unmute the microphone
+Ekran görüntüsü al ~ Take a screenshot
+Masaüstünü göster ~ Show the desktop
+Açık pencereleri göster ~ Show open windows
+Rahatsız etme ~ Do not disturb
+Bilgisayarı kilitle ~ Lock the computer
+Bilgisayarı uyut ~ Put the computer to sleep
+Bekle ~ Wait
+Gece ışığı ~ Night light
+Bilgisayar ~ Computer
+Bekleme süresi ~ How long to wait
 Telefonda bulunduğun ses kanalını ve konuşanları görürsün; mikrofonu ve sesi kapatır, kanala girer, kanaldan çıkarsın. ~ The phone shows the voice channel you are in and who speaks; mute the microphone or the sound, join a channel or leave it.
 Telefonda okunmamış mesajları ve senden bahsedilenleri görürsün. Mesaja dokununca bilgisayardaki Slack'te açılır. ~ The phone shows unread direct messages and mentions of you. Tap one to open it in Slack on the computer.
 Discord'un geliştirici sayfasını aç, giriş yap, “New Application”a bas ve ad olarak Portik yaz ~ Open Discord's developer page, sign in, press “New Application” and name it Portik

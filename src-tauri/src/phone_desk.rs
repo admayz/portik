@@ -67,10 +67,12 @@ fn agents() -> Vec<Value> {
 }
 
 /// What every page of the panel points out: an agent that waits for an answer, and the newest notification.
-pub fn calls() -> Value {
+pub fn calls(app: &AppHandle) -> Value {
     let ask = agents().into_iter().find(|a| a["ask"].is_object()).map(|a| json!({ "name": a["name"], "id": a["ask"]["id"] }));
     let news = NEWS.lock().ok().and_then(|n| n.front().cloned());
-    json!({ "ask": ask, "news": news, "chats": crate::phone_chat::ready() })
+    // Pages that only show once they are set up at the computer.
+    let own: Vec<&str> = crate::phone_deck::ready(app).then_some("deck").into_iter().chain(crate::phone_chat::ready()).collect();
+    json!({ "ask": ask, "news": news, "chats": own })
 }
 
 /// Measured in the background: an answer that never comes must not hold the page up.
@@ -181,7 +183,7 @@ pub fn part(app: &AppHandle, name: &str, day: impl FnOnce() -> Value) -> Option<
         "ai" => json!({ "agents": agents(), "limits": limits() }),
         "alerts" => json!({ "news": NEWS.lock().map(|n| n.iter().cloned().collect::<Vec<_>>()).unwrap_or_default() }),
         "pad" => json!({ "on": INPUT.load(Ordering::Relaxed) }),
-        _ => return crate::phone_chat::part(name),
+        _ => return crate::phone_deck::part(app, name).or_else(|| crate::phone_chat::part(name)),
     })
 }
 
@@ -220,6 +222,7 @@ pub fn run(app: &AppHandle, what: &Value) -> bool {
         "timer-cancel" => n.map(|n| crate::timers::timer_cancel(app.clone(), n)).is_some(),
         "answer" => n.zip(on).is_some_and(|(id, allow)| answer(app, id, allow, &what["choices"])),
         "clear-news" => NEWS.lock().map(|mut n| n.clear()).is_ok(),
+        "deck" => crate::phone_deck::press(app, &id),
         chat if chat.starts_with("discord-") || chat.starts_with("slack-") => crate::phone_chat::run(what),
         _ => INPUT.load(Ordering::Relaxed) && input(what),
     }
@@ -325,7 +328,7 @@ fn keys(name: &str) -> Option<&'static [windows::Win32::UI::Input::KeyboardAndMo
 }
 
 /// Types text letter by letter, whatever keyboard language is on.
-fn write(text: &str) {
+pub fn write(text: &str) {
     use windows::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT as EVENT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, VIRTUAL_KEY, VK_RETURN};
     let text: String = text.chars().filter(|c| *c == '\n' || !c.is_control()).take(4000).collect();
     let mut events = Vec::new();

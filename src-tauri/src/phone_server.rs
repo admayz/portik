@@ -609,7 +609,7 @@ impl Server {
                 }
                 let (what, value) = text.split_once(' ').unwrap_or((&text, "0"));
                 match value.parse::<u32>() {
-                    Ok(value) if (self.hooks.act)(what, value.min(100)) => json(stream, serde_json::json!({}), stay),
+                    Ok(value) if (self.hooks.act)(what, if what == "seek" { value } else { value.min(100) }) => json(stream, serde_json::json!({}), stay),
                     _ => refuse(stream, "400 Bad Request"),
                 }
             }
