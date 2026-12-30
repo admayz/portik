@@ -157,6 +157,8 @@ fn watch_privacy(app: AppHandle) {
     let mut told: std::collections::HashMap<(&str, String), Instant> = Default::default();
     loop {
         std::thread::sleep(Duration::from_secs(3));
+        // Also during a game: that is when a headset gets plugged back in.
+        crate::mic::reopen();
         // Asking Windows for the audio sessions is not free, and no notch shows over a full-screen game.
         if crate::state::CURRENT_FOREGROUND_FULLSCREEN.load(std::sync::atomic::Ordering::Relaxed) { continue; }
         let now = privacy_now();

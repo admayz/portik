@@ -10,6 +10,7 @@ use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFre
 static LOCK: Mutex<()> = Mutex::new(());
 
 /// The microphones Portik muted itself, one id a line. In a file, so that they are still known after a restart.
+/// "?id" is one that was unplugged when the microphones were opened again: it is opened when it comes back.
 fn ours_file() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("APPDATA")?).join("com.admayz.portik").join("muted-mics.txt"))
 }
@@ -77,20 +78,59 @@ pub fn set(mute: bool) -> bool {
 
 /// `set` for a caller that already holds the lock.
 fn switch(mute: bool) -> bool {
-    let file = ours_file();
-    let mut ours: Vec<String> = file.as_ref().and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default().lines().map(String::from).collect();
+    let mut list = load();
+    let mut ours: Vec<String> = list.iter().map(|l| l.trim_start_matches('?').to_string()).collect();
+    let mut changed = Vec::new();
     let done = with_microphones(|devices, controls| {
         for i in targets(devices, mute, &ours) {
             unsafe { controls[i].SetMute(mute, std::ptr::null()) }.ok()?;
-            if mute { ours.push(devices[i].id.clone()); }
+            changed.push(devices[i].id.clone());
         }
-        if !mute { ours.clear(); }
         Some(())
     })
     .is_some();
     // Also after a failure part of the way: what was muted by then is still ours to open.
-    if let Some(file) = file { let _ = std::fs::write(file, ours.join("\n")); }
+    if mute {
+        ours.extend(changed);
+        ours.sort();
+        ours.dedup();
+        list = ours;
+    } else {
+        list = after_opening(&ours, &changed, done);
+    }
+    save(&list);
     done
+}
+
+fn load() -> Vec<String> {
+    ours_file().and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default().lines().map(String::from).collect()
+}
+
+fn save(list: &[String]) {
+    if let Some(file) = ours_file() { let _ = std::fs::write(file, list.join("\n")); }
+}
+
+/// What is left of our list once `opened` are open. After a full success the others are not plugged in.
+fn after_opening(ours: &[String], opened: &[String], all: bool) -> Vec<String> {
+    ours.iter().filter(|id| !opened.contains(id)).map(|id| if all { format!("?{id}") } else { id.clone() }).collect()
+}
+
+/// Opens a microphone that Portik muted and that was away when the others were opened. Cheap while there is none.
+pub fn reopen() {
+    let _one = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut list = load();
+    if !list.iter().any(|l| l.starts_with('?')) { return; }
+    let before = list.len();
+    with_microphones(|devices, controls| {
+        for (device, control) in devices.iter().zip(controls) {
+            let waiting = format!("?{}", device.id);
+            if list.contains(&waiting) && unsafe { control.SetMute(false, std::ptr::null()) }.is_ok() {
+                list.retain(|l| *l != waiting);
+            }
+        }
+        Some(())
+    });
+    if list.len() != before { save(&list); }
 }
 
 /// Flips the switch and tells the notch what it is now, also when Windows refused (null: no microphone).
@@ -113,7 +153,7 @@ pub fn mic_toggle(app: AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use super::{targets, Microphone};
+    use super::{after_opening, targets, Microphone};
 
     #[test]
     fn unmuting_leaves_the_users_own_mute_alone() {
@@ -125,5 +165,12 @@ mod tests {
         // Muted by the user: only the default opens.
         assert_eq!(targets(&devices, false, &[]), vec![0]);
         assert_eq!(targets(&devices, false, &["gone".into()]), vec![0]);
+    }
+
+    #[test]
+    fn an_unplugged_microphone_is_remembered() {
+        let ours = ["headset".to_string(), "usb".to_string()];
+        assert_eq!(after_opening(&ours, &["headset".into()], true), vec!["?usb"]);
+        assert_eq!(after_opening(&ours, &["headset".into()], false), vec!["usb"]);
     }
 }

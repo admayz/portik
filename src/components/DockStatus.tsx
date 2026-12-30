@@ -429,6 +429,7 @@ export function StatusPopover({ status, focus, anchor, containerRef, onClose }: 
           onBack={() => setView("main")}
           onBluetoothOn={() => setBluetooth(true)}
           tip={(title) => ({ title })}
+          lowBattery={parseInt(localStorage.getItem("portik-low-battery-threshold") || "20")}
           onOpenWindowsSettings={() => { invoke(view === "wifi" ? "open_wifi_settings" : view === "audio" ? "open_sound_settings" : "open_bluetooth_settings").catch(() => { }); }}
         />
       ) : (
