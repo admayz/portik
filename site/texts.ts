@@ -104,6 +104,7 @@ export const T = {
   buttons: ["Dock'taki düğmeler", "Buttons on the dock"],
   reset: ["Başa döndür", "Start over"],
   designNote: ["Aynı seçenekler Portik'te Ayarlar › Görünüm ve Ayarlar › Dock bölümlerinde bulunur.", "In Portik these are in Settings › Appearance and Settings › Dock."],
+  designLook: ["Portik rengindeyken pencereler Windows'un açık ya da koyu görünümüne uyar. Bu sayfada bunu yukarıdaki güneş ve ay düğmesiyle deneyebilirsin.", "With the Portik colour, windows follow the light or dark look of Windows. On this page, try it with the sun and moon button at the top."],
 
   compare: ["Görev çubuğu ve Portik", "The taskbar and Portik"],
   compareText: ["Aynı işlerin Windows 11'de ve Portik'te nasıl yapıldığını yan yana gör.", "The same everyday things, side by side: how Windows 11 does them and how Portik does."],
@@ -118,10 +119,9 @@ export const T = {
   faqText: ["Aradığın cevap burada yoksa GitHub'da sorabilirsin.", "If your answer is not here, you can ask on GitHub."],
   faqAsk: ["Soru sor", "Ask a question"],
   menuFaq: ["Merak edilenler ve cevapları", "Common questions, answered"],
-  soon: ["Yakında", "Coming next"],
-  soonText: ["Bu özellikler hazırlanıyor. Son sürümde henüz yoklar ve yayınlanana kadar değişebilirler.", "What we are working on. None of it is in the current version yet, and it may change before it is out."],
-  phone: ["Telefonun kumanda olsun", "Your phone as a remote"],
-  phoneText: ["Çentikteki QR kodu okutarak telefonunu bağla. Dosyalarını iki yönde aktar, müziği ve sunumu telefonundan yönet.", "Scan the QR code in the notch. Files go both ways, and your phone controls music and slides."],
+  phone: ["Telefonun masanda bir panel olsun", "Your phone as a panel on the desk"],
+  phoneText: ["Çentikteki QR kodu telefonunla okut. Telefona uygulama kurman gerekmez, ikisinin aynı ağda olması yeter. Buradaki telefon çalışıyor, düğmelerine basıp deneyebilirsin.", "Scan the QR code in the notch. There is no app to install; both only need to be on the same network. The phone here works, so press its buttons."],
+  phoneAlt: ["Telefondaki panel: saat, hava, sıradaki etkinlik ve çalan şarkı", "The panel on the phone: time, weather, next event and the playing song"],
   added: ["Eklenenler", "Added"],
   fixed: ["Düzeltilenler", "Fixed"],
   older: ["Önceki sürümler", "Earlier versions"],
@@ -153,8 +153,8 @@ export const T = {
   none: ["Eşleşen özellik yok.", "No feature matches."],
 } satisfies Record<string, Pair>;
 
-/** Portik's windows to try: page, drawing of its button, name, shortcut, text. */
-export const TOOLS: [string, string, Pair, Pair | null, Pair][] = [
+/** Portik's windows to try: page, drawing of its button, name, shortcut, text, and the file it came with (see `has` in build.ts). */
+export const TOOLS: [string, string, Pair, Pair | null, Pair, string?][] = [
   ["search", "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5", ["Hızlı arama", "Quick search"], ["Alt+Boşluk", "Alt+Space"],
     ["Uygulama açar, hesap yapar, birim ve para çevirir, hatırlatıcı kurar.", "Opens apps, does sums, converts units and money, and sets reminders."]],
   ["clipboard", "M9 4h6v3H9zM9 5.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5a2 2 0 0 0-2-2h-2M9 12h6M9 16h4", ["Pano geçmişi", "Clipboard history"], ["Alt+\"", "Alt+`"],
@@ -165,6 +165,8 @@ export const TOOLS: [string, string, Pair, Pair | null, Pair][] = [
     ["Dosya, video, oynatma listesi ve torrent. Kuyruk, hız sınırı ve saatli indirme var.", "Files, videos, playlists and torrents, with a queue, speed limits and a start time."]],
   ["calendar", "M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4", ["Takvim", "Calendar"], null,
     ["Google, iCloud ve Outlook takvimlerini okur. Kendi etkinlik ve görevlerini eklersin.", "Reads your Google, iCloud and Outlook calendars. Add events and tasks of your own."]],
+  ["converter", "M4 9h13l-3-3M20 15H7l3 3", ["Dönüştürücü", "Converter"], null,
+    ["Resim, PDF, video, ses ve belgeleri istediğin biçime çevirir. Dosyaların bilgisayarından çıkmaz. Word, Excel ve PowerPoint dosyaları için Microsoft Office ya da LibreOffice gerekir.", "Turns pictures, PDF, video, sound and documents into the format you want. Your files never leave the computer. Word, Excel and PowerPoint files need Microsoft Office or LibreOffice."], "converter.html"],
   ["devtools", "M9 7l-5 5 5 5M15 7l5 5-5 5", ["Araç kutusu", "Toolbox"], null,
     ["JSON, regex, hash, şifre, metin karşılaştırma ve portlar dahil 17 araç.", "17 tools, including JSON, regex, hashes, passwords, text compare and ports."]],
   ["assistant", "M4 20V10M10 20V4M16 20v-7M21 20H3", ["Sistem asistanı", "System assistant"], null,
@@ -175,17 +177,17 @@ export const TOOLS: [string, string, Pair, Pair | null, Pair][] = [
 
 /** The notch pages to click through: picture, the icon Portik has on that page, name, one line, drawing. */
 export const PAGES: [string, string, Pair, Pair, string][] = [
-  ["notch-control", "sliders-horizontal", ["Denetim", "Control"], ["Wi-Fi, Bluetooth, ses, parlaklık ve odak modu.", "Wi-Fi, Bluetooth, volume, brightness and focus mode."], "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"],
+  ["notch-control", "sliders-horizontal", ["Denetim", "Control"], ["Wi-Fi, Bluetooth, ses, parlaklık, gece ışığı ve telefon bağlantısı.", "Wi-Fi, Bluetooth, volume, brightness, night light and your phone."], "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"],
   ["notch-summary", "house", ["Özet", "Summary"], ["Hava, pil, sıradaki etkinlik ve hızlı not.", "Weather, battery, your next event and a quick note."], "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"],
   ["notch-music", "music", ["Müzik", "Music"], ["Şarkıyla birlikte akan sözler ve Türkçe çevirisi.", "Lyrics that follow the song, with a Turkish translation if you like."], "M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"],
   ["notch-calendar", "calendar-days", ["Takvim", "Calendar"], ["Etkinlikler, zamanlayıcı ve kronometre.", "Events, a timer and a stopwatch."], "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 11h16M8 3v4M16 3v4"],
   ["notch-system", "cpu", ["Sistem", "System"], ["İşlemci, ekran kartı, bellek ve ağ.", "Processor, graphics card, memory and network."], "M7 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM10 10h4v4h-4zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"],
-  ["notch-shelf", "inbox", ["Raf", "Shelf"], ["Dosyayı çentiğe bırak, sonra istediğin programa sürükle.", "Drop a file on the notch, then drag it into any program."], "M4 13l2.5-8h11L20 13v6H4zM4 13h5l1 2.5h4l1-2.5h5"],
+  ["notch-shelf", "inbox", ["Raf", "Shelf"], ["Dosyayı çentiğe bırak, sonra istediğin programa sürükle. Resimleri burada PDF ya da JPG yapabilirsin.", "Drop a file on the notch, then drag it into any program. Pictures can become PDF or JPG on the way."], "M4 13l2.5-8h11L20 13v6H4zM4 13h5l1 2.5h4l1-2.5h5"],
   ["notch-notifications", "bell", ["Bildirimler", "Notifications"], ["Son 20 bildirim tek listede.", "Your last 20 notifications in one list."], "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"],
   ["notch-apps", "layout-grid", ["Uygulamalar", "Apps"], ["Dock'a sabitlediklerin burada da var.", "The apps you pinned to the dock are here too."], "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"],
-  ["notch-clipboard", "clipboard-list", ["Pano", "Clipboard"], ["Son kopyaladıklarını tek tıkla yapıştırır.", "What you copied last, pasted with a click."], "M9 4h6v3H9zM9 5.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5a2 2 0 0 0-2-2h-2M9 12h6M9 16h4"],
-  ["notch-ask", "message-circle", ["Sor", "Ask"], ["Bir şey sor, cevabı çentikte oku. OpenCode ile çalışır.", "Ask something and read the answer in the notch. Works with OpenCode."], "M12 4a8 8 0 0 0-6.9 12L4 20l4-1.1A8 8 0 1 0 12 4z"],
-  ["notch-translate", "languages", ["Çeviri", "Translate"], ["Yazarken çevirir. OpenCode ya da kendi sunucunla çalışır.", "Translates as you type. Works with OpenCode or your own server."], "M4 6h9M8.5 4v2M11 6c-1 4-4 7-7 8M6 9c1 2 3 4 5.5 5M12 20l4.5-10L21 20M13.5 17h6"],
+  ["notch-clipboard", "clipboard-list", ["Pano", "Clipboard"], ["Son kopyaladıkların. Tıklayınca yeniden kopyalanır, istersen çevrilir.", "What you copied last. Click to copy it again, or have it translated."], "M9 4h6v3H9zM9 5.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5a2 2 0 0 0-2-2h-2M9 12h6M9 16h4"],
+  ["notch-ask", "message-circle", ["Sor", "Ask"], ["Bir şey sor ya da resim ekle, cevabı çentikte oku. Yapay zekayı sen seçersin.", "Ask something, add a picture if you like, and read the answer in the notch. You choose the AI."], "M12 4a8 8 0 0 0-6.9 12L4 20l4-1.1A8 8 0 1 0 12 4z"],
+  ["notch-translate", "languages", ["Çeviri", "Translate"], ["Yazarken çevirir. Seçtiğin yapay zeka ya da DeepL ile çalışır.", "Translates as you type, with the AI you chose or DeepL."], "M4 6h9M8.5 4v2M11 6c-1 4-4 7-7 8M6 9c1 2 3 4 5.5 5M12 20l4.5-10L21 20M13.5 17h6"],
 ];
 
 /** What the dock does: drawing, name, one line. */
@@ -194,6 +196,7 @@ export const DOCK: [string, Pair, Pair][] = [
   ["M4 7a2 2 0 0 1 2-2h4l2 3h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", ["Klasörler", "Folders"], ["Uygulamaları tek simgede topla.", "Keep several apps under one icon."]],
   ["M4 10v4h3l5 4V6l-5 4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11", ["Uygulama başına ses", "Volume per app"], ["Simgenin üstünde Alt ile tekerleği çevir.", "Hold Alt and turn the wheel over an icon."]],
   ["M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11.5 3.3 3.3 0 0 0 7 18z", ["Hava ve masaüstleri", "Weather and desktops"], ["Tahmini aç, sanal masaüstleri arasında geç.", "Open the forecast and switch virtual desktops."]],
+  ["M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4zM12 4v7M4 11h16", ["Sağ tık menüsü", "Right-click menu"], ["Uygulamanın son dosyalarını ve kendi komutlarını aç.", "Open the app's recent files and its own commands."]],
 ];
 
 /** What to type in quick search and what it answers. */
@@ -203,6 +206,7 @@ export const ASK: [Pair, Pair][] = [
   [["12*(3+1)", "12*(3+1)"], ["48", "48"]],
   [["10 km mil", "10 km mi"], ["6,214 mil", "6.214 mi"]],
   [["qr portik", "qr portik"], ["QR kod gösterir", "shows a QR code"]],
+  [["ses 30", "volume 30"], ["sesi %30 yapar", "sets the volume to 30%"]],
 ];
 
 /** Portik's own ready-made themes (THEME_PRESETS in src/theme.ts): name, hue, saturation, brightness, accent. */
@@ -251,22 +255,21 @@ export const COMPARE: [drawing: string, what: Pair, windows: Pair, portik: Pair]
 export const NEEDS: [drawing: string, name: Pair, need: Pair, more: Pair][] = [
   ["M4 5h16v11H4zM9 20h6M12 16v4", ["İşletim sistemi", "Operating system"], ["Windows 11", "Windows 11"], ["Windows 10 desteği henüz test edilmedi.", "Windows 10 has not been tested yet."]],
   ["M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4", ["İşlemci", "Processor"], ["64 bit", "64-bit"], ["Intel veya AMD (x64)", "Intel or AMD (x64)"]],
+  ["M3 8h18v8H3zM7 16v3M12 16v3M17 16v3M7 11v2M12 11v2M17 11v2", ["Bellek", "Memory"], ["4 GB", "4 GB"], ["Önerilen en az miktar. 4 GB bellekli bir bilgisayarda henüz test edilmedi.", "The least we recommend. Not tested on a computer with 4 GB yet."]],
   ["M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9", ["Ek bileşen", "Component"], ["WebView2", "WebView2"], ["Windows 11 ile birlikte gelir.", "Included with Windows 11."]],
   ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18z", ["İnternet", "Internet"], ["İsteğe bağlı", "Optional"], ["Hava durumu ve şarkı sözleri gibi özellikler için gerekir.", "Needed for features such as weather and lyrics."]],
 ];
 
-/** What is being made for the version named here. Once that one is out the section leaves the page by itself. */
-export const SOON_IN = "1.0.3";
-export const SOON: [drawing: string, name: Pair, text: Pair][] = [
-  ["M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z", ["Yapay zekanı kendin seç", "Choose your own AI"], ["Sor ve çeviri için Gemini, ChatGPT, Claude gibi servisleri ya da bilgisayarındaki Ollama'yı kullan.", "Gemini, ChatGPT, Claude and others for Ask and translation, or Ollama on your own computer."]],
-  ["M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 16l5-5 4 4 2-2 5 5M15.5 9h.01", ["Sor'a resim ekleme", "Pictures in Ask"], ["Kopyaladığın resim ya da ekran görüntüsü hakkında soru sor.", "Ask about a picture you copied or a screenshot."]],
-  ["M4 9h13l-3-3M20 15H7l3 3", ["Rafta resim dönüştürme", "Convert pictures on the shelf"], ["Resimleri PDF, JPG, PNG, WebP ya da ICO biçimine çevir ve küçült.", "Make them PDF, JPG, PNG, WebP or ICO, and smaller if you like."]],
-  ["M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4", ["Resmî tatiller ve hava kalitesi", "Public holidays and air quality"], ["Takvimde Türkiye'nin resmî tatilleri, hava tahmininde hava kalitesi görünür.", "Turkey's holidays in the calendar, air quality beside the forecast."]],
-  ["M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5.4 1.8L15 15H9l-.6.8A3 3 0 0 1 3 14v-2a4 4 0 0 1 4-4zM8 10.5v3M6.5 12h3M16 12h.01", ["Oyunu hızlandırma", "Game boost"], ["Tam ekran oyuna öncelik verir, bildirimleri susturur.", "Gives a full-screen game priority and silences notifications."]],
+/** What the phone does as a panel on the desk: drawing, name, text, and the file it came with (see `has` in build.ts). */
+export const PHONE: [drawing: string, name: Pair, text: Pair, since?: string][] = [
+  ["M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", ["Bir bakışta", "At a glance"], ["Saat, hava, sıradaki etkinlik, çalan şarkı ve bilgisayarının yükü görünür.", "The time, the weather, your next event, the playing song and how busy the computer is."]],
+  ["M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z", ["Kumanda", "Remote control"], ["Müziği, sesi, parlaklığı ve sunumu yönetir, dock'taki uygulamaları açar.", "Runs the music, the volume, the brightness and your slides, and opens the apps on your dock."]],
+  ["M4 9h13l-3-3M20 15H7l3 3", ["Dosya aktarma", "Files both ways"], ["Fotoğraf, dosya ve yazıları iki yöne gönderirsin. İnternete bir şey yüklenmez.", "Send photos, files and text in either direction. Nothing goes through the internet."]],
+  ["M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", ["Discord ve Slack", "Discord and Slack"], ["Ses kanalındakiler ve okunmamış mesajlar birer sayfa olur.", "Your voice channel and unread messages each get a page."], "src-tauri/src/phone_chat.rs"],
 ];
 
-/** The questions people ask, for every version until its answer changes. The facts are in src/settings/guide.ts. */
-export const FAQ: [question: Pair, answer: Pair][] = [
+/** The questions people ask. The facts are in src/settings/guide.ts. `since` and `until` name the file that changed the answer (see `has` in build.ts). */
+export const FAQ: [question: Pair, answer: Pair, since?: string, until?: string][] = [
   [["Windows görev çubuğuma ne oluyor?", "What happens to my Windows taskbar?"],
     ["Dock açıkken görev çubuğu gizlenir. Portik'ten çıkınca ya da dock'u Ayarlar'dan kapatınca görev çubuğu geri gelir.", "The dock takes its place and the taskbar is hidden meanwhile. It comes back when you quit Portik or turn the dock off in Settings."]],
   [["Yalnız çentiği ya da yalnız dock'u kullanabilir miyim?", "Can I use only the notch, or only the dock?"],
@@ -278,11 +281,17 @@ export const FAQ: [question: Pair, answer: Pair][] = [
   [["İnternet olmadan çalışır mı?", "Does it work without the internet?"],
     ["Evet. Dock, pano geçmişi, ekran görüntüsü, zamanlayıcı ve araç kutusunun çoğu internetsiz çalışır. Hava durumu, şarkı sözü, döviz kuru, çeviri ve Sor için bağlantı gerekir.", "Yes. The dock, clipboard history, screenshots, timers and most of the toolbox work offline. Weather, lyrics, exchange rates, translation and Ask need a connection."]],
   [["Sor ve çeviri için ek bir şey kurmam gerekir mi?", "Do Ask and translation need anything extra?"],
-    ["Evet, ikisi de isteğe bağlıdır. Sor, bilgisayarındaki OpenCode ile cevap verir. Ekrandan ve seçili yazıdan çeviri kendi Cloudflare hesabını kullanır.", "Yes, and both are optional. Ask answers through OpenCode on your computer. Translating from the screen or from selected text uses your own Cloudflare account."]],
+    ["Bir yapay zeka seçmen gerekir. Ayarlar › Sor ve çeviri bölümü Gemini, ChatGPT ya da Claude gibi bir hizmetin anahtarını nereden alacağını adım adım gösterir. Gemini'ye ücretsiz başlayabilir ya da bilgisayarında çalışan Ollama'yı kullanabilirsin. Çeviri DeepL ile de yapılabilir.", "You choose an AI. Settings › Ask & translate shows step by step where to get a key for a service such as Gemini, ChatGPT or Claude. Gemini is free to start with, and Ollama runs on your own computer. DeepL can do the translating too."]],
+  [["Telefonuma uygulama kurmam gerekir mi?", "Do I need an app on my phone?"],
+    ["Hayır. Çentikteki QR kodu okutunca panel telefonunun tarayıcısında açılır. Bağlantının sertifikasını kendi bilgisayarın ürettiği için telefon ilk seferde bir kez uyarı gösterir. Gelişmiş'e, iPhone'da Ayrıntıları Göster'e dokunup devam edebilirsin.", "No. Scan the QR code in the notch and the panel opens in the phone's browser. Your own computer makes the certificate for the connection, so the phone warns you once, the first time. Tap Advanced, or Show Details on an iPhone, and go on."], "src-tauri/src/phone_desk.rs"],
+  [["Güncelleyince renklerim değişir mi?", "Will an update change my colours?"],
+    ["Kendi rengini seçtiysen değişmez. Seçmediysen Portik'in yeni renkleri gelir. İstediğin zaman Ayarlar › Görünüm › Tema Modu bölümünden değiştirebilirsin.", "Not if you picked your own. If you never did, you get Portik's new colours. You can change them at any time in Settings › Appearance › Theme Mode."], "src/look.css"],
   [["Hangi dilleri destekliyor?", "Which languages does it support?"],
     ["Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, Lehçe, Çince ve Arapça. Pano ve indirmeler gibi bazı pencereler yalnız Türkçe ya da İngilizce görünür.", "English, Turkish, German, Spanish, French, Polish, Chinese and Arabic. Some windows, such as the clipboard and downloads, are in English or Turkish only."]],
   [["Ayarlarımı başka bir bilgisayara taşıyabilir miyim?", "Can I move my settings to another computer?"],
-    ["Evet. Ayarlar › Hakkında bölümünden ayarlarını ve hazır metinlerini bir dosyaya aktar. Diğer bilgisayarda aynı bölümden bu dosyayı geri yükle.", "Yes. Export your settings and snippets to a file in Settings › About, then import it from the same place on the other computer."]],
+    ["Evet. Ayarlar › Hakkında bölümünden ayarlarını ve hazır metinlerini bir dosyaya aktar. Diğer bilgisayarda aynı bölümden bu dosyayı geri yükle.", "Yes. Export your settings and snippets to a file in Settings › About, then import it from the same place on the other computer."], undefined, "src-tauri/src/transfer_file.rs"],
+  [["Portik'i başka bir bilgisayara taşıyabilir miyim?", "Can I move Portik to another computer?"],
+    ["Evet. Ayarlar › Hakkında › Başka Bilgisayara Taşı bölümünde ayarların, dock'un, simgelerin, widget'ların, notların ve takvimin tek dosyaya kaydedilir. İstersen anahtarların ve hesapların da parolayla kilitlenerek eklenir. Diğer bilgisayarda aynı bölümden bu dosyayı aç.", "Yes. Settings › About › Move to Another Computer puts your settings, dock, icons, widgets, notes and calendar in one file. Keys and accounts can go in too, locked with a password. Open the file from the same place on the other computer."], "src-tauri/src/transfer_file.rs"],
   [["Portik'i nasıl kaldırırım?", "How do I uninstall Portik?"],
     ["Portik'i Ayarlar › Hakkında bölümünden ya da Windows'un uygulama listesinden kaldırabilirsin. Görev çubuğun eski haline döner.", "From Settings › About, or from the list of apps in Windows. Your taskbar goes back to how it was."]],
 ];
@@ -330,6 +339,7 @@ export const TOPICS: Record<string, [icon: string, picture?: string, tool?: stri
   downloads: ["M12 4v11M7 11l5 5 5-5M5 20h14", "downloads", "downloads"],
   translate: ["M4 6h9M8.5 4v2M11 6c-1 4-4 7-7 8M6 9c1 2 3 4 5.5 5M12 20l4.5-10L21 20M13.5 17h6", "notch-translate"],
   ask: ["M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"],
+  converter: ["M4 9h13l-3-3M20 15H7l3 3", undefined, "converter"],
   toolbox: ["M9 7l-5 5 5 5M15 7l5 5-5 5", "toolbox", "devtools"],
   calendar: ["M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4", "calendar", "calendar"],
   assistant: ["M4 20V10M10 20V4M16 20v-7M21 20H3", "assistant", "assistant"],

@@ -1008,5 +1008,21 @@
   "phone.page.connecting": "Bağlanıyor…",
   "phone.page.discordOff": "Discord bilgisayarda açık değil",
   "phone.page.offline": "İnternete ulaşılamıyor",
-  "phone.page.chatLogin": "İzin bitti. Bilgisayarda Ayarlar › Telefon paneli'nden yeniden bağla"
+  "phone.page.chatLogin": "İzin bitti. Bilgisayarda Ayarlar › Telefon paneli'nden yeniden bağla",
+  "alerts.events": "Takvim",
+  "alerts.join": "Katıl",
+  "alerts.taskCount": "{n} görev",
+  "notch.eventAlerts": "Etkinlik ve görev uyarıları",
+  "notch.eventAlerts.desc": "Etkinlikten önce çentikte bir kart çıkar, tarihli görevler saatinde (saat yoksa 09:00'da) hatırlatılır",
+  "notch.eventAlerts.off": "Kapalı",
+  "notch.eventAlerts.atStart": "Başlarken",
+  "notch.eventAlerts.before": "{n} dakika önce",
+  "tasks.time": "Saat",
+  "tasks.repeat": "Tekrar",
+  "tasks.repeat.none": "Tekrarlama",
+  "tasks.repeat.daily": "Her gün",
+  "tasks.repeat.weekdays": "Hafta içi",
+  "tasks.repeat.weekly": "Her hafta",
+  "tasks.repeat.monthly": "Her ay",
+  "tasks.repeat.yearly": "Her yıl"
 }

@@ -251,6 +251,7 @@ pub fn run() {
             crate::local_calendar::todo_set_done,
             crate::local_calendar::todo_delete,
             crate::local_calendar::todo_clear_done,
+            crate::reminders::reminders_changed,
             crate::ics::ics_add_link,
             crate::ics::ics_remove_link,
             crate::ics::ics_detect
@@ -292,6 +293,7 @@ pub fn run() {
             crate::services::start_settings_watcher(handle.clone());
             crate::media::start_watcher(handle.clone());
             crate::calendar_sync::start_background_sync(handle.clone());
+            crate::reminders::start(&handle);
             // Warm the desktop entry index so the first dock refresh is quick.
             std::thread::spawn(crate::desktop::entries);
 

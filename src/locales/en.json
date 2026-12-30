@@ -1008,5 +1008,21 @@
   "phone.page.connecting": "Connecting…",
   "phone.page.discordOff": "Discord is not open on the computer",
   "phone.page.offline": "The internet can't be reached",
-  "phone.page.chatLogin": "Permission has ended. Connect again at the computer in Settings › Phone panel"
+  "phone.page.chatLogin": "Permission has ended. Connect again at the computer in Settings › Phone panel",
+  "alerts.events": "Calendar",
+  "alerts.join": "Join",
+  "alerts.taskCount": "{n} tasks",
+  "notch.eventAlerts": "Event and task alerts",
+  "notch.eventAlerts.desc": "A card in the notch before an event; dated tasks ring at their time (09:00 without one)",
+  "notch.eventAlerts.off": "Off",
+  "notch.eventAlerts.atStart": "At the start",
+  "notch.eventAlerts.before": "{n} minutes before",
+  "tasks.time": "Time",
+  "tasks.repeat": "Repeat",
+  "tasks.repeat.none": "Does not repeat",
+  "tasks.repeat.daily": "Every day",
+  "tasks.repeat.weekdays": "Weekdays",
+  "tasks.repeat.weekly": "Every week",
+  "tasks.repeat.monthly": "Every month",
+  "tasks.repeat.yearly": "Every year"
 }

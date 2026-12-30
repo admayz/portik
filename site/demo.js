@@ -13,6 +13,7 @@
  *   small  1 on a phone: the song's lyrics take one line
  *   mode   what the screenshot tool is opened for
  *   quiet  1 for a window nobody asked for yet: it leaves the keyboard to the page
+ *   version  the version Portik says it is, where no script tag names it
  *   trap   1 on the page's own screen: turning the wheel there never scrolls the page
  *
  * Every button does something. What only Windows can do (its settings, turning off, opening a file) shows a card that
@@ -20,7 +21,12 @@
  * for Portik's own events. A window that opens later asks for all of it first (`hello`).
  */
 (() => {
-  const opt = { ...Object.fromEntries(new URLSearchParams(location.search)), ...window.__shot }, version = document.currentScript?.dataset.version ?? "1.0.1";
+  const opt = { ...Object.fromEntries(new URLSearchParams(location.search)), ...window.__shot }, version = opt.version ?? document.currentScript?.dataset.version ?? "1.0.1";
+  // Windows' own light or dark is the page's here: Portik's windows follow it (since 1.0.5).
+  let dark = opt.dark === "1";
+  const scheme = Object.assign(new EventTarget(), { media: "(prefers-color-scheme: dark)" }), ofWindow = window.matchMedia.bind(window);
+  Object.defineProperty(scheme, "matches", { get: () => dark });
+  if (opt.dark !== undefined) window.matchMedia = (query) => (query === scheme.media ? scheme : ofWindow(query));
   // Settings changed in another window before this one opened.
   try { opt.store = { ...JSON.parse(decodeURIComponent(location.hash.slice(1)) || "{}"), ...opt.store }; } catch { /* none */ }
   const tr = opt.lang !== "en", l = (a, b) => (tr ? a : b);
@@ -145,7 +151,7 @@
       get_drives: [{ letter: "C", label: "Windows", removable: false }, { letter: "D", label: l("Veri", "Data"), removable: false }],
       get_monitors: [{ id: "m1", label: l("Ekran 1", "Display 1"), x: 0, y: 0, width: 2560, height: 1440, is_primary: true }],
       get_running_processes: apps.map((a, i) => ({ pid: 900 + i * 44, name: a.executable, exe_path: a.path, memory_kb: MEM[a.id] * 1024 })),
-      usage_stats: { hourly: false, sessions: 23, messages: 640, sources: [{ id: "claude-code", tokens: 12300000 }], models: [["claude-opus-5-6", 0.7], ["claude-haiku-5-5", 0.3]].map(([name, k]) => ({ name, input: Math.round(510000 * k), cache_write: Math.round(820000 * k), cache_read: Math.round(9400000 * k), output: Math.round(260000 * k), messages: Math.round(640 * k) })), buckets: Array.from({ length: 7 }, (_, i) => { const k = 0.6 + ((i * 5) % 7) / 10; return { label: new Date(NOW - (6 - i) * DAY).toLocaleDateString(tr ? "tr-TR" : "en-GB", { day: "numeric", month: "short" }), input: Math.round(73000 * k), cache_write: Math.round(117000 * k), cache_read: Math.round(1340000 * k), output: Math.round(37000 * k) }; }) },
+      usage_stats: { hourly: false, sessions: 23, messages: 640, sources: [{ id: "claude-code", tokens: 9872100 }], models: [["claude-opus-5-6", 0.7], ["claude-haiku-5-5", 0.3]].map(([name, k]) => ({ name, input: Math.round(510000 * k), cache_write: Math.round(820000 * k), cache_read: Math.round(9400000 * k), output: Math.round(260000 * k), messages: Math.round(640 * k) })), buckets: Array.from({ length: 7 }, (_, i) => { const k = 0.6 + ((i * 5) % 7) / 10; return { label: new Date(NOW - (6 - i) * DAY).toLocaleDateString(tr ? "tr-TR" : "en-GB", { day: "numeric", month: "short" }), input: Math.round(73000 * k), cache_write: Math.round(117000 * k), cache_read: Math.round(1340000 * k), output: Math.round(37000 * k) }; }) },
       usage_services: [{ id: "claude-code", tokens: 0, requests: 0 }, { id: "gemini", tokens: 42000, requests: 18 }],
       usage_account: { reports: false, balance: [], spent_today: null, spent_month: null, meters: [], error: null },
       claude_limits: { five_hour: { used_pct: 38, resets_at_ms: NOW + 132 * MIN }, seven_day: { used_pct: 21, resets_at_ms: NOW + 4 * DAY }, seven_day_opus: null, seven_day_sonnet: null, plan: "Pro", error: null },
@@ -153,6 +159,9 @@
       monitor_game: { name: l("Örnek oyun", "Sample game"), start: NOW - 95 * MIN, end: NOW - 40 * MIN, secs: 3300, fps_sum: 3300 * 118, stutters: 4, worst: 71, cpu_temp: 72, gpu_temp: 68, held: [], live: false },
       ask_models: ["openrouter/deepseek/deepseek-v4.1-flash"], search_shortcut: "Alt+Space", get_autostart: true, get_hitbox_logging: false, agent_sound_custom: [], wifi_needs_sign_in: false, check_for_updates: { available: false },
       get_diagnostics: "Portik (sample)",
+      vpn_connected: false, get_night_light: false, phone_state: null, chat_status: { discord: null, slack: null }, transfer_undo_time: null,
+      tray_list: [["chat", l("Sohbet: 2 yeni mesaj", "Chat: 2 new messages")], ["music", "Far Shore"], ["mail", l("Posta", "Mail")], ["photos", l("Fotoğraf yedeği güncel", "Photos are backed up")], ["notes", l("Notlar", "Notes")]].map(([app, name], i) => ({ id: i + 1, name, icon: ICONS[app], reachable: true })),
+      usage_services: [["claude-code", 11200000, 640], ["openrouter", 1840000, 212], ["deepl", 0, 38]].map(([id, tokens, requests]) => ({ id, tokens, requests })),
     };
   }
 
@@ -244,7 +253,7 @@
     todo_list: () => emit("todos-updated", data.todo_list), timer_list: () => emit("timers", data.timer_list),
     clip_list: () => { emit("clips-changed"); emit("clipboard-history", does.get_clipboard_history()); },
     running: () => emit("windows-changed"), pinned: () => emit("pinned-apps-changed"), caldav_get_cache: () => emit("caldav-updated", data.caldav_get_cache),
-    modes: () => emit("monitors-changed"),
+    modes: () => emit("monitors-changed"), phone_state: () => emit("phone-changed"),
   };
   const put = (...keys) => { for (const k of keys) NEWS[k]?.(); say({ share: Object.fromEntries(keys.map((k) => [k, data[k]])) }); };
   const everyone = (event, payload) => { emit(event, payload); say({ emit: [event, payload] }); };
@@ -422,7 +431,22 @@
 
   // The widgets on the desktop: the dock keeps the list, the page puts them there.
   const CARD = { weather: [320, 200], system: [450, 270], music: [380, 236], clock: [230, 120], calendar: [270, 270], note: [250, 210], timer: [230, 140], todo: [260, 250], agent: [270, 120], claude: [300, 250], markets: [270, 190], docker: [300, 190], processes: [300, 200], audio: [280, 230], game: [300, 190], shazam: [280, 250] };
+  let stopped = false;
+  const USAGE = {
+    openrouter: { reports: true, balance: [{ amount: 12.4, currency: "USD" }], spent_today: 0.18, spent_month: 3.75, meters: [], error: null },
+    deepl: { reports: true, balance: [], spent_today: null, spent_month: null, meters: [{ kind: "characters", model: null, used: 182400, limit: 500000, resets_at_ms: NOW + 12 * DAY }], error: null },
+  };
   const connect = (list, key, on) => { for (const x of data[list]) if (key(x)) Object.assign(x, on(x)); put(list); };
+  /** The phone that scans the code in the notch: here one comes by itself. The code opens this website. */
+  const CODE = "jut8f a669t ejyvx ej68t ejucd a5g75 jvfy7 2i9s ipxvo jqx8h 3x6gn g2j6q ec6vf 7trrd ai0mf 9s36a ejbp4 278b jvql7 a6r6i ekyk9 eivy7 ekb9t a74pm jw06b".split(" ").map((row) => parseInt(row, 36).toString(2).padStart(25, "0"));
+  const PHONE_QR = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 ${CODE.length + 8} ${CODE.length + 8}" shape-rendering="crispEdges"><path fill="#fff" d="M-4-4h99v99h-99z"/><path d="${CODE.flatMap((row, y) => [...row].map((on, x) => (on === "1" ? `M${x} ${y}h1v1h-1z` : ""))).join("")}"/></svg>`)}`;
+  const phoneNow = (next) => { data.phone_state = next && { qr: PHONE_QR, phone: null, panel: null, sent: [], got: [], input: false, ...data.phone_state, ...next }; put("phone_state"); };
+  const send = (names) => phoneNow({ sent: [...data.phone_state.sent, ...names.map((name) => ({ id: id++, name, path: null }))] });
+  // Another computer's file and real keys have no place on a web page
+  const sample = () => { throw l("Bu sayfa bir örnek: kurulu Portik'te dene.", "This page is a sample: try it in the installed Portik."); };
+  /** What a file can become (converter.rs). */
+  const INTO = { picture: ["pdf", "jpg", "png", "webp", "ico", "gif", "bmp", "tiff"], video: ["mp4", "mkv", "webm", "mov", "gif", "mp3", "m4a", "wav", "flac", "opus"], document: ["pdf", "docx", "odt", "rtf", "txt"] };
+  const FILES = [[l("tatil.heic", "holiday.heic"), 3.1, "picture"], [l("kapak.png", "cover.png"), 1.4, "picture"], [l("tanıtım.mov", "intro.mov"), 86, "video"], [l("sözleşme.docx", "contract.docx"), 0.2, "document"]];
   const does = {
     ...downloads,
     get_media_info: media,
@@ -433,6 +457,7 @@
     open_media_source_app: () => shown(data.__apps.find((a) => a.id === "music")),
     translate_lines: () => LINES.map((x) => x.tr),
     recognize_song: async () => { await wait(2500); const s = SONGS[me().song]; return { title: s.title, artist: s.artist, cover: s.artwork[0], url: null }; },
+    set_night_light: (a) => { data.get_night_light = a.on; put("get_night_light"); },
     get_volume_state: () => me().volume, set_volume: (a) => { loud({ volume: a.volume, is_muted: false }); ding(a.volume); }, toggle_mute: () => loud({ is_muted: !me().volume.is_muted }),
     set_app_volume: (a) => connect("get_audio_sessions", (s) => s.pid === a.pid, () => ({ volume: a.volume, is_muted: false })), set_app_mute: (a) => connect("get_audio_sessions", (s) => s.pid === a.pid, () => ({ is_muted: a.muted })),
     set_default_audio_device: (a) => connect("get_audio_devices", () => true, (d) => ({ is_default: d.id === a.id })),
@@ -487,6 +512,13 @@
       if (name === "search") say({ close: true });
       shown(app);
     },
+    jump_list: (a) => {
+      const item = (name, document) => ({ name, path: "", args: "", dir: "", document }), id = data.__apps.find((x) => x.path === a.path)?.id;
+      const recent = { code: ["portik", l("web-sitesi", "website")], files: [l("İndirilenler", "Downloads"), l("Belgeler", "Documents")], notes: [l("Alışveriş", "Shopping"), l("Fikirler", "Ideas")], photos: [l("tatil.jpg", "holiday.jpg")] }[id];
+      const tasks = { browser: [l("Yeni pencere", "New window"), l("Yeni gizli pencere", "New private window")], mail: [l("Yeni posta", "New mail")] }[id];
+      return [recent && { kind: "recent", title: "", items: recent.map((n) => item(n, true)) }, tasks && { kind: "tasks", title: "", items: tasks.map((n) => item(n, false)) }].filter(Boolean);
+    },
+    jump_list_open: (a) => { const app = data.__apps.find((x) => x.path === a.appPath); if (app) card(a.item.name, l("Kurulu Portik bunu kendi uygulamasında açar.", "The installed Portik opens this in its app."), app.icon); },
     launch_new_instance: (a) => { const app = data.__apps.find((x) => x.path === a.appPath); if (app) { start(app); shown(app); } },
     focus_window: (a) => { const app = byWindow(a.hwnd); if (app) shown(app); }, focus_app_windows: (a) => does.focus_window({ hwnd: a.hwnds[0] }),
     close_window: (a) => end([a.hwnd]), end_task: (a) => end(a.allHwnds ?? [a.hwnd]), kill_process: () => null, port_kill: (a) => { data.port_list = data.port_list.filter((p) => p.pid !== a.pid || p.port !== a.port); put("port_list"); },
@@ -520,8 +552,24 @@
     share_clip: (a) => share(clipOf(a)?.text.split(/[\\\n]/).pop() || "portik.png", 0.6 * MB, a.days), share_pick: (a) => { say({ close: true }); share(l("ornek-dosya.pdf", "sample-file.pdf"), 1.8 * MB, a.days); },
     share_delete: (a) => { data.share_list = data.share_list.filter((s) => s.url !== a.link); put("share_list"); toast(l("Paylaşım", "Sharing"), l("Paylaşım silindi", "Share deleted")); }, share_image: () => { throw "no picture"; },
     // To-dos, timers and the calendar
-    todo_add: (a) => { data.todo_list.push({ id: `n${time()}`, text: a.text, done: false, due: a.due ?? null, createdAt: time() }); put("todo_list"); },
-    todo_set_done: (a) => { data.todo_list.find((x) => x.id === a.id).done = a.done; put("todo_list"); },
+    todo_add: (a) => { data.todo_list.push({ id: `n${time()}`, text: a.text, done: false, due: a.due ?? null, time: a.time ?? undefined, repeat: a.repeat ?? undefined, createdAt: time() }); put("todo_list"); },
+    todo_set_done: (a) => {
+      const x = data.todo_list.find((t) => t.id === a.id);
+      // A ticked repeating task moves to its next day, as in Portik.
+      if (a.done && x.repeat && x.due !== null) {
+        const d = new Date(x.due), step = { daily: 1, weekdays: d.getDay() === 5 ? 3 : d.getDay() === 6 ? 2 : 1, weekly: 7 }[x.repeat];
+        if (step) d.setDate(d.getDate() + step);
+        else {
+          // The last day of a shorter month rather than a jump into the next one.
+          const day = d.getDate();
+          d.setDate(1);
+          d.setMonth(d.getMonth() + (x.repeat === "monthly" ? 1 : 12));
+          d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+        }
+        x.due = d.getTime();
+      } else x.done = a.done;
+      put("todo_list");
+    },
     todo_delete: (a) => { data.todo_list = data.todo_list.filter((x) => x.id !== a.id); put("todo_list"); },
     todo_clear_done: () => { data.todo_list = data.todo_list.filter((x) => !x.done); put("todo_list"); },
     timer_add: (a) => { data.timer_list.push({ id: time(), at: a.at, label: a.label ?? "" }); put("timer_list"); if (name === "search") say({ close: true }); toast(l("Zamanlayıcı", "Timer"), a.label || l("Kuruldu", "Set"), new Date(a.at).toLocaleTimeString(tr ? "tr-TR" : "en-GB", { hour: "2-digit", minute: "2-digit" })); },
@@ -544,7 +592,39 @@
     // Nobody should type a real key into a web page
     ai_connect: () => { throw l("Bu sayfa bir örnek: anahtarını buraya yazma, kurulu Portik'e gir.", "This page is a sample: don't type your key here, enter it in the installed Portik."); },
     cloudflare_setup: () => { throw l("Bu sayfa bir örnek: anahtarını buraya yazma, kurulu Portik'e gir.", "This page is a sample: don't type your key here, enter it in the installed Portik."); },
-    ai_forget: () => null,
+    ai_forget: () => null, chat_connect: sample, chat_forget: () => null,
+    // The phone
+    phone_start: () => {
+      if (data.phone_state?.phone) return;
+      phoneNow({});
+      setTimeout(() => { if (data.phone_state && !data.phone_state.phone) phoneNow({ phone: { name: data.phone_state.panel ? l("İkinci telefon", "Second phone") : l("Telefonum", "My phone"), code: "4 8 2", allowed: false } }); }, 4000);
+    },
+    phone_answer: (a) => phoneNow({ phone: a.allow ? { ...data.phone_state.phone, allowed: true } : null }),
+    phone_stop: () => phoneNow(data.phone_state?.panel ? { phone: null } : null),
+    phone_keep: () => phoneNow({ panel: data.phone_state.phone, phone: null }), phone_forget: () => phoneNow(null), phone_input: (a) => phoneNow({ input: a.on }),
+    phone_send_text: (a) => send([a.text.slice(0, 40)]), phone_send_files: (a) => send(a.paths.map((p) => p.split("\\").pop())),
+    phone_take_back: (a) => phoneNow({ sent: data.phone_state.sent.filter((i) => i.id !== a.id) }),
+    // The converter
+    converter_open: () => open("converter"), converter_take: () => FILES.map(([name]) => `C:\\Files\\${name}`),
+    converter_look: (a) => a.paths.map((path) => { const [name, mb, kind] = FILES.find(([f]) => path.endsWith(f)) ?? FILES[0]; return { path, name, bytes: Math.round(mb * MB), kind, targets: INTO[kind], note: "" }; }),
+    converter_run: async (a) => {
+      stopped = false;
+      for (let p = 10; p <= 100; p += 15) { await wait(220); if (stopped) throw ""; for (const path of a.paths) emit("converter-progress", [path, p]); }
+      return a.paths[0].replace(/\.\w+$/, `.${a.target}`);
+    },
+    converter_cancel: () => { stopped = true; }, converter_reveal: windows("Klasör", "Folder"),
+    shelf_convert: async (a) => { await wait(900); return { paths: a.paths.map((p) => p.replace(/\.\w+$/, `.${a.target}`)), failed: [] }; },
+    // Moving to another computer
+    transfer_save: async () => { await wait(600); return true; }, transfer_pick: sample, transfer_unlock: sample, transfer_apply: sample, transfer_undo: sample,
+    // The other services count only what Portik itself asked them: little, from one model.
+    usage_stats: ({ provider }) => {
+      const all = data.usage_stats, part = (b) => ({ ...b, input: Math.round(b.input / 40), output: Math.round(b.output / 40), cache_write: 0, cache_read: 0 });
+      if (provider === "all" || provider === "claude-code") return all;
+      const buckets = all.buckets.map(part), sum = (k) => buckets.reduce((n, b) => n + b[k], 0), input = sum("input"), output = sum("output");
+      return { ...all, sessions: 0, messages: 18, sources: [{ id: provider, tokens: input + output }], models: [{ name: provider, input, output, cache_write: 0, cache_read: 0, messages: 18 }], buckets };
+    },
+    usage_account: (a) => USAGE[a.provider] ?? { reports: false, balance: [], spent_today: null, spent_month: null, meters: [], error: null },
+    tray_click: (a) => { const t = data.tray_list.find((x) => x.id === a.id); card(t.name, l("Kurulu Portik tıklamayı bu programa iletir.", "The installed Portik passes the click on to this program.")); },
     notch_fill: (a) => fill(a), notch_ask: (a) => everyone("notch-ask", a.tab), translate_open: (a) => { say({ close: true }); fill({ tab: "translate", kind: "source", text: a.text }); },
     // Screenshots and recording
     shot_frame: () => screenshot(l(["Mart raporu", "Haftalık ziyaretler", "Yeni sayfa yayında", "Ziyaret %20 arttı", "Hazırlayan: A. Yılmaz", ["1. hf", "2. hf", "3. hf", "4. hf", "5. hf"]], ["March report", "Visits per week", "The new page is live", "Visits are up 20%", "Prepared by A. Taylor", ["Wk 1", "Wk 2", "Wk 3", "Wk 4", "Wk 5"]])),
@@ -670,6 +750,7 @@
       if (v === null) { kept.delete(k); changed.delete(k); } else { kept.set(k, v); changed.set(k, v); }
       dispatchEvent(new StorageEvent("storage", { key: k, newValue: v }));
     }
+    if (e.data.dark !== undefined) { dark = e.data.dark; scheme.dispatchEvent(new Event("change")); }
     if (e.data.page !== undefined) showPage(e.data.page);
     if (e.data.type !== undefined) typeText(e.data.type);
     if (e.data.press) document.querySelector(e.data.press)?.click();
@@ -767,7 +848,7 @@
     }, 100);
     // A part that broke leaves an empty window: the page starts it again.
     let empty = 0;
-    if (!opt.now) setInterval(() => { empty = document.getElementById("root")?.children.length ? 0 : empty + 1; if (empty === 3) say({ broken: true }); }, 700);
+    if (!opt.now && document.getElementById("root")) setInterval(() => { empty = document.getElementById("root")?.children.length ? 0 : empty + 1; if (empty === 3) say({ broken: true }); }, 700);
     if (name === "index" || name === "widget") setInterval(() => me().playing && emit("audio-visualization", { frequencies: [0, 1, 2, 3, 4].map((i) => 0.3 + 0.7 * Math.abs(Math.sin(Date.now() / (260 + i * 70) + i))) }), 130);
   });
 })();

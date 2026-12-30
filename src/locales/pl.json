@@ -953,5 +953,21 @@
   "phone.page.connecting": "Łączenie…",
   "phone.page.discordOff": "Discord nie jest otwarty na komputerze",
   "phone.page.offline": "Brak połączenia z internetem",
-  "phone.page.chatLogin": "Zgoda wygasła. Połącz ponownie na komputerze w Ustawienia › Panel telefonu"
+  "phone.page.chatLogin": "Zgoda wygasła. Połącz ponownie na komputerze w Ustawienia › Panel telefonu",
+  "alerts.events": "Kalendarz",
+  "alerts.join": "Dołącz",
+  "alerts.taskCount": "Zadania: {n}",
+  "notch.eventAlerts": "Przypomnienia o wydarzeniach i zadaniach",
+  "notch.eventAlerts.desc": "Karta w notchu przed wydarzeniem; zadania z datą przypominają o swojej godzinie (bez godziny o 09:00)",
+  "notch.eventAlerts.off": "Wyłączone",
+  "notch.eventAlerts.atStart": "W chwili rozpoczęcia",
+  "notch.eventAlerts.before": "{n} minut wcześniej",
+  "tasks.time": "Godzina",
+  "tasks.repeat": "Powtarzanie",
+  "tasks.repeat.none": "Nie powtarza się",
+  "tasks.repeat.daily": "Codziennie",
+  "tasks.repeat.weekdays": "W dni robocze",
+  "tasks.repeat.weekly": "Co tydzień",
+  "tasks.repeat.monthly": "Co miesiąc",
+  "tasks.repeat.yearly": "Co rok"
 }

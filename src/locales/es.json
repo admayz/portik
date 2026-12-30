@@ -953,5 +953,21 @@
   "phone.page.connecting": "Conectando…",
   "phone.page.discordOff": "Discord no está abierto en el ordenador",
   "phone.page.offline": "No hay conexión a internet",
-  "phone.page.chatLogin": "El permiso ha caducado. Vuelve a conectar en el ordenador en Ajustes › Panel del teléfono"
+  "phone.page.chatLogin": "El permiso ha caducado. Vuelve a conectar en el ordenador en Ajustes › Panel del teléfono",
+  "alerts.events": "Calendario",
+  "alerts.join": "Unirse",
+  "alerts.taskCount": "{n} tareas",
+  "notch.eventAlerts": "Avisos de eventos y tareas",
+  "notch.eventAlerts.desc": "Una tarjeta en el notch antes de un evento; las tareas con fecha avisan a su hora (a las 09:00 si no tienen)",
+  "notch.eventAlerts.off": "Desactivado",
+  "notch.eventAlerts.atStart": "Al empezar",
+  "notch.eventAlerts.before": "{n} minutos antes",
+  "tasks.time": "Hora",
+  "tasks.repeat": "Repetir",
+  "tasks.repeat.none": "No se repite",
+  "tasks.repeat.daily": "Cada día",
+  "tasks.repeat.weekdays": "Días laborables",
+  "tasks.repeat.weekly": "Cada semana",
+  "tasks.repeat.monthly": "Cada mes",
+  "tasks.repeat.yearly": "Cada año"
 }

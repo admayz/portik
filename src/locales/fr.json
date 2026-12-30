@@ -953,5 +953,21 @@
   "phone.page.connecting": "Connexion…",
   "phone.page.discordOff": "Discord n'est pas ouvert sur l'ordinateur",
   "phone.page.offline": "Internet est inaccessible",
-  "phone.page.chatLogin": "L'autorisation a expiré. Reconnectez-vous sur l'ordinateur dans Paramètres › Panneau du téléphone"
+  "phone.page.chatLogin": "L'autorisation a expiré. Reconnectez-vous sur l'ordinateur dans Paramètres › Panneau du téléphone",
+  "alerts.events": "Calendrier",
+  "alerts.join": "Rejoindre",
+  "alerts.taskCount": "{n} tâches",
+  "notch.eventAlerts": "Alertes d'événements et de tâches",
+  "notch.eventAlerts.desc": "Une carte dans l'encoche avant un événement ; les tâches datées sonnent à leur heure (09:00 sinon)",
+  "notch.eventAlerts.off": "Désactivé",
+  "notch.eventAlerts.atStart": "Au début",
+  "notch.eventAlerts.before": "{n} minutes avant",
+  "tasks.time": "Heure",
+  "tasks.repeat": "Répéter",
+  "tasks.repeat.none": "Ne se répète pas",
+  "tasks.repeat.daily": "Tous les jours",
+  "tasks.repeat.weekdays": "En semaine",
+  "tasks.repeat.weekly": "Toutes les semaines",
+  "tasks.repeat.monthly": "Tous les mois",
+  "tasks.repeat.yearly": "Tous les ans"
 }

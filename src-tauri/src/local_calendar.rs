@@ -40,6 +40,15 @@ pub struct Todo {
     pub due: Option<i64>,
     #[serde(default)]
     pub created_at: i64,
+    /// Minutes after midnight the alert rings; in the morning when not set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time: Option<u16>,
+    /// One of reminders::REPEATS.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<String>,
+    /// The day a repeating task was made for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first: Option<i64>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -87,6 +96,7 @@ pub fn cal_events(app: &AppHandle) -> Vec<CalEvent> {
         .events
         .into_iter()
         .map(|e| CalEvent {
+            link: crate::reminders::meeting_link(e.location.as_deref()),
             uid: format!("local:{}", e.id),
             calendar: CALENDAR_NAME.to_string(),
             color: Some(CALENDAR_COLOR.to_string()),
@@ -131,6 +141,14 @@ pub fn local_event_delete(app: AppHandle, id: String) -> Result<(), String> {
     Ok(())
 }
 
+fn next_due(todo: &Todo, today: chrono::NaiveDate) -> Option<i64> {
+    let repeat = todo.repeat.as_deref()?;
+    let due = crate::reminders::date_of(todo.due?)?;
+    let first = todo.first.and_then(crate::reminders::date_of).unwrap_or(due);
+    let next = crate::reminders::next_on_or_after(first, repeat, due.max(today).succ_opt()?)?;
+    crate::reminders::at_time(next, 0)
+}
+
 #[tauri::command]
 pub fn todo_list(app: AppHandle) -> Vec<Todo> {
     read(&app).todos
@@ -139,18 +157,28 @@ pub fn todo_list(app: AppHandle) -> Vec<Todo> {
 fn save_todos(app: &AppHandle, store: &Store) -> Result<Vec<Todo>, String> {
     write(app, store)?;
     let _ = app.emit("todos-updated", &store.todos);
+    crate::reminders::changed();
     Ok(store.todos.clone())
 }
 
 #[tauri::command]
-pub fn todo_add(app: AppHandle, text: String, due: Option<i64>) -> Result<Vec<Todo>, String> {
+pub fn todo_add(app: AppHandle, text: String, due: Option<i64>, time: Option<u16>, repeat: Option<String>) -> Result<Vec<Todo>, String> {
     let text = text.trim().to_string();
     if text.is_empty() {
         return Err("The task needs some text.".to_string());
     }
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut store = read_for_edit(&app)?;
-    store.todos.push(Todo { id: new_id(), text, done: false, due, created_at: crate::utils::get_now_ms() });
+    // A time and a repeat only mean something on a day.
+    let time = time.filter(|m| due.is_some() && *m < 24 * 60);
+    let repeat = repeat.filter(|r| due.is_some() && crate::reminders::REPEATS.contains(&r.as_str()));
+    let mut todo = Todo { id: new_id(), text, done: false, due, created_at: crate::utils::get_now_ms(), time, repeat, first: None };
+    if let (Some(rule), Some(day)) = (&todo.repeat, due.and_then(crate::reminders::date_of)) {
+        todo.first = due;
+        // "Weekdays" chosen on a Saturday starts on Monday.
+        todo.due = crate::reminders::next_on_or_after(day, rule, day).and_then(|d| crate::reminders::at_time(d, 0)).or(due);
+    }
+    store.todos.push(todo);
     save_todos(&app, &store)
 }
 
@@ -159,7 +187,11 @@ pub fn todo_set_done(app: AppHandle, id: String, done: bool) -> Result<Vec<Todo>
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut store = read_for_edit(&app)?;
     if let Some(t) = store.todos.iter_mut().find(|t| t.id == id) {
-        t.done = done;
+        // Ticking a repeating task moves it to its next day.
+        match done.then(|| next_due(t, chrono::Local::now().date_naive())).flatten() {
+            Some(next) => t.due = Some(next),
+            None => t.done = done,
+        }
     }
     save_todos(&app, &store)
 }
@@ -178,4 +210,21 @@ pub fn todo_clear_done(app: AppHandle) -> Result<Vec<Todo>, String> {
     let mut store = read_for_edit(&app)?;
     store.todos.retain(|t| !t.done);
     save_todos(&app, &store)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_ticked_repeating_task_moves_past_today() {
+        let day = |d| chrono::NaiveDate::from_ymd_opt(2027, 3, d).unwrap();
+        let ms = |d| crate::reminders::at_time(day(d), 0);
+        let mut todo = Todo { id: "1".into(), text: "Pills".into(), done: false, due: ms(1), created_at: 0, time: None, repeat: Some("daily".into()), first: ms(1) };
+        assert_eq!(next_due(&todo, day(5)), ms(6));
+        todo.due = ms(9);
+        assert_eq!(next_due(&todo, day(5)), ms(10));
+        todo.repeat = None;
+        assert_eq!(next_due(&todo, day(5)), None);
+    }
 }

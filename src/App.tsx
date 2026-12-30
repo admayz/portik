@@ -491,8 +491,11 @@ function App() {
   const [showUpdateIndicator, setShowUpdateIndicator] = useState(() => localStorage.getItem("portik-show-update-indicator") !== "false");
   const [showUpdatePulse, setShowUpdatePulse] = useState(false);
 
-  const [toast, setToast] = useState<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string } | null>(null);
+  const [toast, setToast] = useState<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string; join?: boolean } | null>(null);
   const [toastHistory, setToastHistory] = useState<ToastItem[]>([]);
+  // Event and task alerts wait their turn: one card at a time, and none is covered before it was seen.
+  const toastNow = useRef<(typeof toast & { reminder?: boolean }) | null>(null);
+  const reminders = useRef<NonNullable<typeof toastNow.current>[]>([]);
   // A notification waits while the pointer is on it, so it can be read and clicked.
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const toastHeld = useRef(false);
@@ -541,22 +544,44 @@ function App() {
     return () => { un.then((f) => f()); };
   }, []);
   useEffect(() => {
-    const unlisten = listen<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string }>("notification-toast", (event) => {
+    toastNow.current = toast;
+    const next = !toast && reminders.current.shift();
+    if (!next) return;
+    toastNow.current = next;
+    toastHeld.current = false;
+    setToast(next);
+    if (notchMode === 'peek') triggerEventPeek(30_000);
+    closeToastIn(30_000);
+  }, [toast]);
+
+  useEffect(() => {
+    const unlisten = listen<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string; join?: boolean; reminder?: boolean }>("notification-toast", (event) => {
       // Focus mode (toggled from the dock, shared via localStorage): keep the history, skip the card.
       const song = event.payload.app === SONG_APP; // asked for by the user, so focus mode doesn't hide it
-      if (localStorage.getItem("portik-focus") === "1" && !song) {
+      // An event or task alert was asked for too, and a missed meeting costs more than the interruption.
+      const reminder = !!event.payload.reminder;
+      if (localStorage.getItem("portik-focus") === "1" && !song && !reminder) {
         setToastHistory((h) => [{ ...event.payload, at: Date.now() }, ...h].slice(0, 20));
         return;
       }
       const listening = song && event.payload.title === LISTENING;
       const key = event.payload.app === "Klavye"; // a blink, not a notification
-      const stay = listening ? 30_000 : song ? 10_000 : key ? 1500 : event.payload.app === "Ekran çevirisi" ? 12_000 : 6000;
+      const stay = listening || reminder ? 30_000 : song ? 10_000 : key ? 1500 : event.payload.app === "Ekran çevirisi" ? 12_000 : 6000;
       if (key) toastHeld.current = false; // over a held notification it still goes away by itself
-      setToast(event.payload);
+      // Alerts that arrive together reach here before React draws, so the card on screen is kept in a ref.
+      const shown = toastNow.current;
+      const wait = reminder && shown?.reminder;
+      if (wait) reminders.current.push(event.payload);
+      else {
+        if (shown?.reminder) reminders.current.unshift(shown); // comes back after this one
+        toastNow.current = event.payload;
+        setToast(event.payload);
+      }
       if (!listening && !key) {
         setToastHistory((h) => [{ ...event.payload, at: Date.now() }, ...h].slice(0, 20));
         setUnseenToasts(true);
       }
+      if (wait) return;
       if (notchMode === 'peek') triggerEventPeek(stay);
       closeToastIn(stay, key);
     });
@@ -2447,7 +2472,7 @@ function App() {
     if (!isExpanded || isHidden) {
       return isImpacted ? 28.9 : 44.2;
     }
-    if (toastOpen) return (toast?.body ? (toast.app === "Ekran çevirisi" ? 190 : 128) : 104) + (toast?.path ? 32 : 0);
+    if (toastOpen) return (toast?.body ? (toast.app === "Ekran çevirisi" ? 190 : 128) : 104) + (toast?.path || toast?.join ? 32 : 0);
     if (agentLive || timerLive) return 62;
     if (portikMode === 'agent') {
       const ask = agentActivity?.ask;
@@ -3388,6 +3413,11 @@ function App() {
                       <span className="toast-app">{toast.app}</span>
                       {toast.title && <b className="toast-title">{toast.title}</b>}
                       {toast.body && <span className={`toast-body${toast.app === "Ekran çevirisi" ? " long" : ""}`}>{toast.body}</span>}
+                      {toast.join && toast.url && (
+                        <div className="toast-actions">
+                          <button onClick={(e) => { e.stopPropagation(); openToast(toast); setToast(null); }}>{t("alerts.join")}</button>
+                        </div>
+                      )}
                       {toast.path && (
                         <div className="toast-actions">
                           {([["Aç", false], ["Klasörde göster", true]] as const).map(([label, reveal]) => (

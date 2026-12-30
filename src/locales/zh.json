@@ -953,5 +953,21 @@
   "phone.page.connecting": "正在连接…",
   "phone.page.discordOff": "电脑上没有打开 Discord",
   "phone.page.offline": "无法连接互联网",
-  "phone.page.chatLogin": "授权已失效。请在电脑的 设置 › 手机面板 中重新连接"
+  "phone.page.chatLogin": "授权已失效。请在电脑的 设置 › 手机面板 中重新连接",
+  "alerts.events": "日历",
+  "alerts.join": "加入",
+  "alerts.taskCount": "{n} 项任务",
+  "notch.eventAlerts": "日程和任务提醒",
+  "notch.eventAlerts.desc": "日程开始前在刘海区域弹出卡片；有日期的任务按时提醒（未设时间则为 09:00）",
+  "notch.eventAlerts.off": "关闭",
+  "notch.eventAlerts.atStart": "开始时",
+  "notch.eventAlerts.before": "提前 {n} 分钟",
+  "tasks.time": "时间",
+  "tasks.repeat": "重复",
+  "tasks.repeat.none": "不重复",
+  "tasks.repeat.daily": "每天",
+  "tasks.repeat.weekdays": "工作日",
+  "tasks.repeat.weekly": "每周",
+  "tasks.repeat.monthly": "每月",
+  "tasks.repeat.yearly": "每年"
 }
