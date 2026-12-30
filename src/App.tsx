@@ -15,6 +15,8 @@ import { artTheme, FALLBACK_THEME, type ArtTheme } from "./music/palette";
 import { useWeather } from "./hooks/useWeather";
 import { useAirQuality } from "./hooks/useAirQuality";
 import { useSettingsSync } from "./hooks/useSettingsSync";
+import { useLite } from "./useLite";
+import { METER_WIDGETS } from "./lite";
 import { useTrailingThrottle } from "./hooks/useTrailingThrottle";
 import { useCaldav } from "./hooks/useCaldav";
 import { NotchCalendar } from "./components/NotchCalendar";
@@ -475,7 +477,12 @@ function App() {
   const [netDownSpeed, setNetDownSpeed] = useState(0);
   const [pingMs, setPingMs] = useState<number | null>(null);
   const [notchEnabled, setNotchEnabled] = useState(() => localStorage.getItem("portik-notch-enabled") !== "false");
-  const [statusWidgets, setStatusWidgets] = useState<WidgetConfig>({ left: ["weather"], right: ["battery"] });
+  const lite = useLite();
+  const [chosenWidgets, setStatusWidgets] = useState<WidgetConfig>({ left: ["weather"], right: ["battery"] });
+  const noMeters = lite.hides("meters");
+  const statusWidgets = useMemo(() => noMeters
+    ? { ...chosenWidgets, left: chosenWidgets.left.filter((id) => !METER_WIDGETS.includes(id)), right: chosenWidgets.right.filter((id) => !METER_WIDGETS.includes(id)) }
+    : chosenWidgets, [chosenWidgets, noMeters]);
 
   const [windowLabel, setWindowLabel] = useState<string>("");
   const phone = usePhone(windowLabel === "main" || windowLabel.startsWith("main-"));
@@ -831,7 +838,8 @@ function App() {
     return index < 0 ? { display: 'none' as const } : { order: index };
   };
   const rememberedModeRef = useRef<"command-center" | "calendar" | null>(null);
-  const [settingsVisualizerEnabled, setSettingsVisualizerEnabled] = useState(() => localStorage.getItem("portik-visualizer-enabled") !== "false");
+  const [visualizerChosen, setSettingsVisualizerEnabled] = useState(() => localStorage.getItem("portik-visualizer-enabled") !== "false");
+  const settingsVisualizerEnabled = visualizerChosen && !lite.hides("bars");
   const [settingsAlbumArtEnabled, setSettingsAlbumArtEnabled] = useState(() => localStorage.getItem("portik-media-album-art-enabled") !== "false");
   const [settingsAmbienceEnabled, setSettingsAmbienceEnabled] = useState(() => localStorage.getItem("portik-media-ambience-enabled") !== "false");
   const [settingsCompactGlowEnabled, setSettingsCompactGlowEnabled] = useState(() => localStorage.getItem("portik-media-compact-glow-enabled") !== "false");
@@ -2749,9 +2757,11 @@ function App() {
                             <button className="music-calendar-btn" onClick={cycleNotchMode} {...tip(t("music.nextPanel"))} aria-label={t("music.nextPanel")}>
                               <ChevronRight size={16} strokeWidth={1.75} />
                             </button>
-                            <div className="header-visualizer">
-                              <Visualizer isPlaying={isPlaying && !isHidden} bars={5} height={18} />
-                            </div>
+                            {!lite.hides("bars") && (
+                              <div className="header-visualizer">
+                                <Visualizer isPlaying={isPlaying && !isHidden} bars={5} height={18} />
+                              </div>
+                            )}
                           </div>
                         </div>
 
@@ -3036,7 +3046,7 @@ function App() {
                                     exit={{ opacity: 0, y: -20, scale: 0.8, filter: "blur(8px)" }}
                                     transition={{ duration: 0.12 }}
                                   >
-                                    {albumArtUrl && settingsCompactGlowEnabled && (
+                                    {albumArtUrl && settingsCompactGlowEnabled && !lite.on && (
                                       <img
                                         src={albumArtUrl}
                                         alt=""

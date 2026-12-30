@@ -2119,3 +2119,15 @@ input:checked + .slider:before {
 .guide-item h3 { margin: 0 0 3px; font-size: var(--ui-t2); font-weight: 600; }
 .guide-body kbd { padding: 1px 5px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-xs); background: var(--ui-fill); font: 500 var(--ui-t1) var(--ui-font); white-space: nowrap; }
 .guide-keys { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* What else Lite Mode turns off, under its switch. */
+.lite-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 2px 16px 12px;
+  font-size: var(--ui-t2);
+}
+.lite-choices > span { flex-basis: 100%; color: var(--text-muted); }
+.lite-choices label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.lite-choices input { accent-color: var(--portik-highlight, currentColor); }

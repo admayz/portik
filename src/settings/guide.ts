@@ -591,6 +591,9 @@ export const GUIDE: GuideTopic[] = [
     name: ["Genel ve performans", "General and performance"],
     about: ["Başlangıç, oyun modu, bellek ve yedek", "Startup, game mode, memory and backup"],
     items: [
+      item("Hafif mod (varsayılan kapalı)", "Lite mode (off by default)",
+        "Ayarlar › Genel: zayıf bilgisayarlar için. Saydamlık, bulanıklık, animasyonlar ve ışıltılar kapanır. Müzik çubukları, çentikteki sistem ölçerleri, dock pencere önizlemeleri ve masaüstü widget'ları için ayrıca seçim yaparsın (widget'lar, sen işaretlemedikçe açık kalır). Kendi ayarlarının üstüne yazılmaz; modu kapatınca hepsi geri gelir.",
+        "Settings › General: for weak computers. Transparency, blur, animations and glows are turned off. You also choose about the music bars, the system meters in the notch, the dock window previews and the desktop widgets (widgets stay unless you tick them). Your own settings are not written over; turning the mode off brings everything back."),
       item("Oyun modu (varsayılan kapalı)", "Game mode (off by default)",
         "Tam ekran bir uygulama öndeyken çentik ve dock gizlenir, klavye ve fare dinleme durur.",
         "While a full-screen app is in front, the notch and dock are hidden and listening to the keyboard and mouse stops."),

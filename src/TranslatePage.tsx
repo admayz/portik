@@ -5,7 +5,7 @@ import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Boundary } from "./components/Boundary";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Effect, EffectState } from "@tauri-apps/api/window";
+import { windowAcrylic } from "./windowAcrylic";
 import { invoke } from "@tauri-apps/api/core";
 import { ClipboardPaste, Copy, Languages, X } from "lucide-react";
 import { initTheme } from "./theme";
@@ -44,7 +44,7 @@ function Translate() {
       setRound((n) => n + 1);
     };
     load();
-    appWindow.setEffects({ effects: [Effect.Acrylic], state: EffectState.Active, color: [10, 10, 15, 20] }).catch(() => { })
+    windowAcrylic(appWindow).catch(() => { })
       .finally(() => { requestAnimationFrame(() => requestAnimationFrame(() => invoke("on_demand_window_ready").catch(() => { }))); });
     const un = appWindow.onFocusChanged(({ payload }) => { if (payload) load(); });
     return () => { un.then((f) => f()); };

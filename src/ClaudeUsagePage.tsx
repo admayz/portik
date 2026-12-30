@@ -5,7 +5,7 @@ import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Boundary } from "./components/Boundary";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Effect, EffectState } from "@tauri-apps/api/window";
+import { windowAcrylic } from "./windowAcrylic";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink, Gauge, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
@@ -258,7 +258,7 @@ function UsageWindow() {
   const [tab, setTab] = useState<"limits" | "tokens">("limits");
   useEffect(() => initTheme(), []);
   useEffect(() => {
-    appWindow.setEffects({ effects: [Effect.Acrylic], state: EffectState.Active, color: [10, 10, 15, 20] }).catch(() => { })
+    windowAcrylic(appWindow).catch(() => { })
       .finally(() => { requestAnimationFrame(() => requestAnimationFrame(() => invoke("on_demand_window_ready").catch(() => { }))); });
     const prevent = (e: MouseEvent) => e.preventDefault();
     document.addEventListener("contextmenu", prevent);
