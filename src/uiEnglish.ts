@@ -1177,7 +1177,7 @@ Bu dosya o biçime dönüştürülemiyor ~ This file can't become that format
 Video ve sesler için indirme yöneticisi kurulu olmalı ~ Video and sound need the download manager
 İndirme yöneticisini kur ~ Install the download manager
 Dosya, video ve torrent indirmek için bir kez kurulur. ~ Installed once, to download files, videos and torrents.
-Yaklaşık 45 MB iner, diskte 80 MB yer tutar. ~ About 45 MB to download, 80 MB on disk.
+Yaklaşık 40 MB iner, diskte 80 MB yer tutar. ~ About 40 MB to download, 80 MB on disk.
 Mister Download Manager, açık kaynak. Kendi GitHub sayfasından iner ve doğrulanır. ~ Mister Download Manager, open source. It comes from its own GitHub page and is verified.
 İndir ve kur ~ Download and install
 İndiriliyor… %{} ~ Downloading… {}%

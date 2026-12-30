@@ -164,6 +164,8 @@ FunctionEnd
   ; The download engine that came with 1.0.4 and 1.0.5 stays; this is only what an update to 1.0.5 could leave of an older one
   ${If} ${FileExists} "$INSTDIR\mdm\misterdownloadmanager.exe"
     Delete "$INSTDIR\mdm\misterdownloadmanager.exe.old"
+  ${Else}
+    Rename "$INSTDIR\mdm\misterdownloadmanager.exe.old" "$INSTDIR\mdm\misterdownloadmanager.exe"
   ${EndIf}
   ClearErrors
   DeleteRegValue SHCTX "Software\Microsoft\Windows\CurrentVersion\RunOnce" "PortikCleanup"

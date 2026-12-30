@@ -33,7 +33,7 @@ export function EngineSetup({ engine: { percent, error, start }, why = "Dosya, v
     <div className="es">
       <b>İndirme yöneticisini kur</b>
       <p>{why}</p>
-      <small>Yaklaşık 45 MB iner, diskte 80 MB yer tutar.</small>
+      <small>Yaklaşık 40 MB iner, diskte 80 MB yer tutar.</small>
       {percent === null ? <button className="es-main" onClick={start}>İndir ve kur</button> : <>
         <div className="es-track" role="progressbar" aria-valuenow={percent}><i style={{ width: `${percent}%` }} /></div>
         <span>{percent === 100 ? "Kuruluyor…" : `İndiriliyor… %${percent}`}</span>

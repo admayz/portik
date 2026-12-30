@@ -724,7 +724,7 @@ fn look_up(app: &AppHandle, url: &str) -> Result<Value, String> {
     };
     let mut v = look()?;
     if v["needs_js_runtime"] == true && install_helper(app, "install-js-runtime").is_ok() {
-        v = look()?;
+        v = look().unwrap_or(v); // the short list is better than none
     }
     if is_youtube(url) && v["needs_js_runtime"] == false {
         RUNTIME_SETTLED.store(true, Ordering::SeqCst);
