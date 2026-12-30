@@ -56,7 +56,7 @@ html :is(.dl-tools input, .dl-rename input, .dl-check input, .dl-login input, .t
 html :is(.dl .dl-limit button, .dl .dl-box button, .dl .dl-grabbar button, .dl .dl-kinds button, .dl .dl-gallery button,
   .dl .dl-runall button, .dl .dl-tools button, .dl .dl-codebox button, .dl .dl-after button, .dl .dl-rename button,
   .tl button, .as-mrow button, .as-crow button, .as-wide, .wk-nav button, .sh-row button, .kb-switch,
-  .toast-actions button, .cc-pill-tile, .xp-btn, .agent-btn, .preset-btn-small, .rename-btn, .w-trow button) {
+  .toast-actions button, .xp-btn, .agent-btn, .preset-btn-small, .rename-btn, .w-trow button) {
   border-radius: var(--ui-r-s);
 }
 html :is(.dl .dl-grabbar button.go, .dl .dl-gallery button.go, .dl .dl-rename button, .tl footer button.go) {
@@ -138,34 +138,9 @@ html .w-trow button { border-radius: var(--ui-r-s); background: var(--ui-fill); 
 html .w-trow button.on, html .w-trow .w-tplay { color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 22%, transparent); }
 
 /* ── Notch: what used to be solid white is a soft tint of the accent ── */
-html .cc-pill-tile.active { background: color-mix(in srgb, var(--ui-accent) 24%, transparent); border-color: color-mix(in srgb, var(--ui-accent) 45%, transparent); }
-html .cc-pill-tile.active :is(.cc-pill-title, .cc-pill-status, .cc-pill-more) { color: var(--portik-text, #fff); }
-html .cc-pill-tile.active .cc-pill-icon-wrapper { color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 26%, transparent); }
 html :is(.timer-btn.primary, .calendar-day.today, .timer-tab.active, .timer-mode.active) { color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 24%, transparent); border-color: color-mix(in srgb, var(--ui-accent) 45%, transparent); }
 html :is(.clock-tabs button.active, .timer-custom button:not(:disabled)) { color: var(--portik-text, #fff); background: rgba(128, 128, 128, 0.3); }
 html .calendar-day.today { border-color: var(--ui-accent); box-shadow: none; }
-
-/* ── Notch control centre: toolbox tiles, one colour per thing ── */
-html .t-net, html .b-gear, html .r-vol { --tool: #38bdf8; }
-html .t-dock, html .b-power { --tool: #34d399; }
-html .t-bt, html .b-tray { --tool: #818cf8; }
-html .t-notch, html .b-dnd { --tool: #a78bfa; }
-html .b-night { --tool: #fb923c; }
-html .b-bell, html .r-sun { --tool: #fbbf24; }
-html .b-phone { --tool: #2dd4bf; }
-html .b-restart { --tool: #f87171; }
-html .cc-pill-tile, html .cc-pill-tile.active { position: relative; border-radius: var(--ui-r); background: var(--ui-fill); border: 1px solid var(--ui-line); }
-html .cc-pill-tile:hover { background: var(--ui-hover); }
-html .cc-pill-tile .cc-pill-icon-wrapper, html .cc-pill-tile.active .cc-pill-icon-wrapper { border-radius: var(--ui-r-s); color: var(--tool); background: color-mix(in srgb, var(--tool) 17%, transparent); }
-html .cc-pill-tile.active { background: color-mix(in srgb, var(--tool) 11%, var(--ui-fill)); border-color: color-mix(in srgb, var(--tool) 40%, transparent); }
-html .cc-pill-tile.active::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--tool); }
-html .cc-circular-btn { border-radius: var(--ui-r); background: var(--ui-fill); border: 1px solid var(--ui-line); }
-html .cc-circular-btn svg { color: var(--tool); }
-html .cc-circular-btn:hover, html .cc-circular-btn.active { background: color-mix(in srgb, var(--tool) 18%, transparent); border-color: color-mix(in srgb, var(--tool) 40%, transparent); }
-html .cc-classic-sliders-area { gap: 6px; }
-html .cc-classic-slider-row { box-sizing: border-box; height: 30px; padding: 0 10px; border-radius: var(--ui-r-s); background: var(--ui-fill); border: 1px solid var(--ui-line); }
-html .cc-classic-slider-label svg { color: var(--tool); opacity: 1 !important; }
-html .cc-classic-slider-row .cc-classic-fill { background: var(--tool); }
 
 /* ── Scrollbars: a thin rounded thumb, no arrows, no track. `auto` lets the ::-webkit rules apply. ── */
 *, html * { scrollbar-width: auto !important; scrollbar-color: auto !important; }
@@ -239,9 +214,5 @@ html .ds-powerpop .pw-row:nth-child(4) { --tool: #fbbf24; }
 html .ds-powerpop .pw-row svg { box-sizing: content-box; padding: 7px; border-radius: var(--ui-r-s); color: var(--tool); background: color-mix(in srgb, var(--tool) 16%, transparent); opacity: 1; }
 
 /* ── Dock sound and brightness sliders ── */
-html .ds-slider { --tool: #38bdf8; }
-html .ds-slider:has(.lucide-sun), html .ds-mon { --tool: #fbbf24; }
-html .ds-slider input[type="range"] { background: linear-gradient(90deg, var(--tool) var(--p, 50%), rgba(128, 128, 128, 0.25) var(--p, 50%)); }
-html .ds-slider .ds-ic { color: var(--tool); background: color-mix(in srgb, var(--tool) 16%, transparent); }
 
 .air-dot { display: inline-block; flex: none; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; }

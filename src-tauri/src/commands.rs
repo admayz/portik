@@ -3590,22 +3590,23 @@ pub fn get_brightness() -> u32 {
 
 // Wi-Fi status: the radio state alone can't tell on from connected, so ask the WLAN API too.
 
-fn is_wlan_connected_sync() -> bool {
+/// The name of the network Wi-Fi is on; None while it is on none.
+fn current_wlan_sync() -> Option<String> {
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::NetworkManagement::WiFi::{
         wlan_intf_opcode_current_connection, WlanCloseHandle, WlanEnumInterfaces, WlanFreeMemory,
-        WlanOpenHandle, WlanQueryInterface, WLAN_INTERFACE_INFO_LIST,
+        WlanOpenHandle, WlanQueryInterface, WLAN_CONNECTION_ATTRIBUTES, WLAN_INTERFACE_INFO_LIST,
     };
 
     unsafe {
         let mut negotiated_version = 0u32;
         let mut client_handle = HANDLE::default();
         if WlanOpenHandle(2, None, &mut negotiated_version, &mut client_handle) != 0 {
-            return false;
+            return None;
         }
 
         let mut interface_list: *mut WLAN_INTERFACE_INFO_LIST = std::ptr::null_mut();
-        let mut connected = false;
+        let mut current = None;
         if WlanEnumInterfaces(client_handle, None, &mut interface_list) == 0
             && !interface_list.is_null()
         {
@@ -3626,11 +3627,18 @@ fn is_wlan_connected_sync() -> bool {
                     &mut data,
                     None,
                 );
+                if result == 0 {
+                    current = Some(if data.is_null() {
+                        String::new()
+                    } else {
+                        let attributes = &*(data as *const WLAN_CONNECTION_ATTRIBUTES);
+                        crate::connections::ssid_to_string(&attributes.wlanAssociationAttributes.dot11Ssid)
+                    });
+                }
                 if !data.is_null() {
                     WlanFreeMemory(data);
                 }
-                if result == 0 {
-                    connected = true;
+                if current.is_some() {
                     break;
                 }
             }
@@ -3638,7 +3646,7 @@ fn is_wlan_connected_sync() -> bool {
         }
 
         WlanCloseHandle(client_handle, None);
-        connected
+        current
     }
 }
 
@@ -3647,8 +3655,8 @@ fn is_wlan_connected_sync() -> bool {
 pub async fn get_wifi_status() -> Result<WifiStatus, String> {
     tauri::async_runtime::spawn_blocking(|| -> Result<WifiStatus, String> {
         let enabled = get_radio_state_sync(windows::Devices::Radios::RadioKind::WiFi)?;
-        let connected = enabled && is_wlan_connected_sync();
-        Ok(WifiStatus { enabled, connected })
+        let current = if enabled { current_wlan_sync() } else { None };
+        Ok(WifiStatus { enabled, connected: current.is_some(), name: current.filter(|n| !n.is_empty()) })
     })
     .await
     .map_err(|e| e.to_string())?

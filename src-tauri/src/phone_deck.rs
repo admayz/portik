@@ -134,7 +134,7 @@ pub fn part(app: &AppHandle, name: &str) -> Option<Value> {
         on.insert("mute".into(), json!(tauri::async_runtime::block_on(crate::commands::get_volume_state()).is_ok_and(|v| v.is_muted)));
     }
     if has("mic") {
-        on.insert("mic".into(), json!(crate::phone_desk::microphone(None) == Some(false)));
+        on.insert("mic".into(), json!(crate::mic::muted() == Some(true)));
     }
     if has("night") {
         on.insert("night".into(), json!(crate::night_light::get_night_light()));
@@ -170,8 +170,9 @@ pub fn press(app: &AppHandle, id: &str) -> bool {
     let deck = deck(app);
     let Some(key) = deck.pages.iter().flat_map(|p| &p.keys).find(|k| k.id == id && !k.steps.is_empty()) else { return false };
     match BUSY.lock() {
-        Ok(mut busy) if !busy.iter().any(|b| b == id) => busy.push(id.to_string()),
-        _ => return false,
+        Ok(busy) if busy.iter().any(|b| b == id) => return true,
+        Ok(mut busy) => busy.push(id.to_string()),
+        Err(_) => return false,
     }
     let (app, id, steps) = (app.clone(), id.to_string(), key.steps.clone());
     let waits = steps.iter().any(|s| s.kind == "wait");
@@ -243,7 +244,7 @@ fn act(app: &AppHandle, what: &str) -> bool {
         "louder" => louder(0.06),
         "quieter" => louder(-0.06),
         "mic" => {
-            return crate::phone_desk::microphone(None).is_some_and(|on| run(json!({ "do": "mic", "on": !on })));
+            return crate::mic::muted().is_some_and(|muted| run(json!({ "do": "mic", "on": muted })));
         }
         "night" => return run(json!({ "do": "night", "on": !crate::night_light::get_night_light() })),
         "awake" => return run(json!({ "do": "awake", "on": !crate::toolbox::keep_awake(None) })),

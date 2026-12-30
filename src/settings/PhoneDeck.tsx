@@ -134,8 +134,13 @@ function StepFields({ step, apps, onChange }: { step: Step; apps: App[]; onChang
         </div>
       );
     case "site":
-      return <input value={step.value} placeholder="https://" aria-label="Site adresi" spellCheck={false} maxLength={2000} onChange={(e) => set(e.target.value)}
-        onBlur={() => { const address = step.value.trim(); if (address) set(/^[a-z][a-z\d+.-]*:\/\//i.test(address) ? address : `https://${address}`); }} />;
+      return (
+        <>
+          <input value={step.value} placeholder="https://" aria-label="Site adresi" spellCheck={false} maxLength={1990} onChange={(e) => set(e.target.value)}
+            onBlur={() => { const address = step.value.trim(); if (address) set(/^[a-z][a-z\d+.-]*:\/\//i.test(address) ? address : `https://${address}`); }} />
+          {/^(?!https?:)[a-z][a-z\d+.-]*:\/\//i.test(step.value.trim()) && <p className="ai-error" role="alert">Yalnız http ve https adresleri açılır</p>}
+        </>
+      );
     case "keys":
       return <ShortcutRecorder single value={step.value} onCommit={(keys) => set(keys)} />;
     case "type":

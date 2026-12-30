@@ -15,15 +15,16 @@ export function parsePanelOrder(raw: string | null | undefined): PanelId[] | nul
   }
 }
 
-export const CC_TILES = ["network", "dock-mode", "bluetooth", "notch-mode"] as const;
+export const CC_TILES = ["network", "bluetooth", "audio", "dock-mode", "notch-mode"] as const;
 export const CC_BUTTONS = ["dnd", "night-light", "battery-saver", "phone", "tray", "notifications", "settings", "restart"] as const;
-export const CC_SLIDERS = ["volume", "brightness"] as const;
+export const CC_SLIDERS = ["brightness", "volume"] as const;
 
 export type CcKind = "tiles" | "buttons" | "sliders";
 export type CcLayout = Partial<Record<CcKind, string[]>>;
 
+/** Shown until the user arranges them; the dock and notch modes wait in the settings. */
 export const CC_DEFAULTS: Record<CcKind, readonly string[]> = {
-  tiles: CC_TILES,
+  tiles: ["network", "bluetooth", "audio"],
   buttons: CC_BUTTONS,
   sliders: CC_SLIDERS,
 };
@@ -49,7 +50,7 @@ export function parseCcLayout(raw: string | null | undefined): CcLayout {
 
 export function resolveCcLayout(layout: CcLayout): Record<CcKind, string[]> {
   return {
-    tiles: layout.tiles ?? [...CC_TILES],
+    tiles: layout.tiles ?? [...CC_DEFAULTS.tiles],
     buttons: layout.buttons ?? [...CC_BUTTONS],
     sliders: layout.sliders ?? [...CC_SLIDERS],
   };

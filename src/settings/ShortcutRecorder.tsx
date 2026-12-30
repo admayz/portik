@@ -60,7 +60,8 @@ export function ShortcutRecorder({ value, onCommit, fallback, single }: { value:
     if (!recording) return;
     e.preventDefault();
     e.stopPropagation();
-    if (e.code === "Escape") {
+    // With `single` it is a key like the others; a click elsewhere stops the recording.
+    if (e.code === "Escape" && !single) {
       stop();
       return;
     }
@@ -68,7 +69,7 @@ export function ShortcutRecorder({ value, onCommit, fallback, single }: { value:
       setHeld(modifiersOf(e));
       return;
     }
-    const key = keyName(e.code);
+    const key = e.code === "Escape" ? e.code : keyName(e.code);
     const mods = modifiersOf(e);
     const isFunctionKey = /^F\d+$/.test(key ?? "");
     if (!key || (mods.length === 0 && !isFunctionKey && !single)) return;

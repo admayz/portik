@@ -82,8 +82,8 @@ export function CompactMediaPlayer({
       onToggle={onTogglePlayPause}
       onArt={() => onLayoutChange('classic')}
       onTitle={() => { invoke("open_media_source_app").catch(() => { }); }}
-      prevNode={slide(prevFront, prevBack, <SkipBack size={22} fill="currentColor" strokeWidth={2.4} strokeLinejoin="round" />)}
-      nextNode={slide(nextFront, nextBack, <SkipForward size={22} fill="currentColor" strokeWidth={2.4} strokeLinejoin="round" />)}
+      prevNode={slide(prevFront, prevBack, <SkipBack size={20} fill="currentColor" strokeWidth={2.4} strokeLinejoin="round" />)}
+      nextNode={slide(nextFront, nextBack, <SkipForward size={20} fill="currentColor" strokeWidth={2.4} strokeLinejoin="round" />)}
       top={
         <>
           <MediaSourceButton sessions={sessions} />

@@ -137,31 +137,12 @@ fn computer(app: &AppHandle) -> Value {
     value
 }
 
-/// The microphones Windows uses for programs and for calls: is any of them on? `mute` changes all of them.
-pub fn microphone(mute: Option<bool>) -> Option<bool> {
-    use windows::Win32::Media::Audio::{eCapture, eCommunications, eConsole, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator, MMDeviceEnumerator};
-    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
-    // On a thread of the pool, whose COM state stays as the other audio commands leave it.
-    let read = move || unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-        let all: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-        let ends: Vec<IAudioEndpointVolume> = [eConsole, eCommunications].into_iter().filter_map(|role| all.GetDefaultAudioEndpoint(eCapture, role).ok()?.Activate(CLSCTX_ALL, None).ok()).collect();
-        if let Some(mute) = mute {
-            for end in &ends {
-                end.SetMute(mute, std::ptr::null()).ok()?;
-            }
-        }
-        (!ends.is_empty()).then(|| ends.iter().any(|e| e.GetMute().is_ok_and(|m| !m.as_bool())))
-    };
-    block_on(tauri::async_runtime::spawn_blocking(read)).ok()?
-}
-
 fn sound() -> Value {
     let apps = block_on(crate::commands::get_audio_sessions()).unwrap_or_default();
     let apps: Vec<_> = apps.iter().map(|a| json!({ "pid": a.pid, "name": a.name, "volume": (a.volume * 100.0).round(), "muted": a.is_muted })).collect();
     json!({
         "muted": block_on(crate::commands::get_volume_state()).map(|v| v.is_muted).unwrap_or(false),
-        "mic": microphone(None),
+        "mic": crate::mic::muted().map(|m| !m),
         "outputs": block_on(crate::audio_devices::get_audio_devices()).unwrap_or_default(),
         "apps": apps,
     })
@@ -230,7 +211,7 @@ pub fn run(app: &AppHandle, what: &Value) -> bool {
             true
         }
         "layout" => crate::toolbox::layout_apply(app.clone(), id).is_ok(),
-        "mic" => on.is_some_and(|on| microphone(Some(!on)) == Some(on)),
+        "mic" => on.is_some_and(|on| crate::mic::set(!on)),
         "output" => block_on(crate::audio_devices::set_default_audio_device(id)).is_ok(),
         "app-volume" => n.is_some_and(|pid| block_on(crate::commands::set_app_volume(pid as u32, what["value"].as_f64().unwrap_or(100.0) as f32 / 100.0)).is_ok()),
         "app-mute" => n.zip(on).is_some_and(|(pid, on)| block_on(crate::commands::set_app_mute(pid as u32, on)).is_ok()),
