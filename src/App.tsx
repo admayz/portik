@@ -194,7 +194,8 @@ export const Visualizer = memo(function Visualizer({ isPlaying, bars = 5, height
   const box = useRef<HTMLDivElement>(null);
 
   // The bars are moved directly: thirty React renders a second for five numbers would cost more than drawing them.
-  useEffect(() => {
+  // A layout effect, so that their first frame already has the right height.
+  useLayoutEffect(() => {
     const draw = (data: number[]) => {
       Array.from(box.current?.children ?? []).forEach((bar, i) => {
         (bar as HTMLElement).style.transform = `scaleY(${isPlaying ? Math.max(0.2, data[i] ?? 0.18) : 0.1})`;

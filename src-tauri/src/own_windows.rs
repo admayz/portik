@@ -27,6 +27,15 @@ pub fn handle(win: &WebviewWindow) -> Option<HWND> {
     if let Ok(mut map) = HANDLES.lock() {
         map.get_or_insert_with(HashMap::new).insert(win.label().to_string(), hwnd.0 as isize);
     }
+    // Windows can give the number of a closed window to another one of ours, so forget it when this one goes.
+    let (label, gone) = (win.label().to_string(), hwnd.0 as isize);
+    win.on_window_event(move |event| {
+        if let (tauri::WindowEvent::Destroyed, Ok(mut map)) = (event, HANDLES.lock()) {
+            if let Some(map) = map.as_mut().filter(|map| map.get(&label) == Some(&gone)) {
+                map.remove(&label);
+            }
+        }
+    });
     Some(hwnd)
 }
 
