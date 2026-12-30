@@ -99,9 +99,11 @@ export function Transfer() {
 
   const when = (time: number) => new Date(time).toLocaleString(uiLocale(), { dateStyle: "long", timeStyle: "short" });
   const ready = panel !== null && typeof panel === "object" ? panel : null;
+  // Counted in characters, as transfer_file.rs does.
+  const short = [...password].length < MIN_PASSWORD;
   const needed = secrets || password !== "";
-  const problem = password && password.length < MIN_PASSWORD ? t("transfer.error.password-short") : again && again !== password ? t("transfer.password.differs") : "";
-  const canSave = !busy && (!needed || (password.length >= MIN_PASSWORD && password === again));
+  const problem = password && short ? t("transfer.error.password-short") : again && again !== password ? t("transfer.password.differs") : "";
+  const canSave = !busy && (!needed || (!short && password === again));
 
   return (
     <>

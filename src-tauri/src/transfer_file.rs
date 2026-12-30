@@ -98,7 +98,11 @@ pub fn read(text: &str) -> Result<Opened, String> {
     match map.get("portik").and_then(Value::as_u64) {
         Some(format) if format > FORMAT => Err("newer".into()),
         Some(_) => match map.remove("content") {
-            Some(content) => serde_json::from_value(content).map(Opened::Ready).map_err(|_| damaged()),
+            // Portik never writes keys without a password, so a file like that was made by someone else.
+            Some(content) => match serde_json::from_value::<Bundle>(content) {
+                Ok(bundle) if bundle.secrets.is_none() => Ok(Opened::Ready(bundle)),
+                _ => Err(damaged()),
+            },
             None => serde_json::from_value(json).map(Opened::Locked).map_err(|_| damaged()),
         },
         None if map.keys().any(|k| k.starts_with("portik-")) => {
@@ -471,7 +475,7 @@ mod tests {
         assert!(matches!(read(&text), Ok(Opened::Ready(b)) if b.settings["portik-scale"] == "1.1"));
         assert!(matches!(read("\u{feff}{\"portik-scale\":\"2\"}"), Ok(Opened::Ready(b)) if b.settings["portik-scale"] == "2"));
         assert_eq!(read("{\"portik\":2,\"content\":{}}").err().as_deref(), Some("newer"));
-        for bad in ["", "[]", "{}", "{\"a\":1}", "{\"portik\":1}"] {
+        for bad in ["", "[]", "{}", "{\"a\":1}", "{\"portik\":1}", "{\"portik\":1,\"content\":{\"secrets\":{\"share\":[\"https://x\",\"k\"]}}}"] {
             assert_eq!(read(bad).err().as_deref(), Some("damaged"), "{bad}");
         }
     }
