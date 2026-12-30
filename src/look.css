@@ -38,8 +38,8 @@
   --ui-line: var(--k-line); --ui-fill: var(--k-fill); --ui-hover: var(--k-press); --ui-accent: var(--k-main);
   --ui-r-xs: 7px; --ui-r-s: 11px; --ui-r: 14px; --ui-r-l: 20px;
   /* One accent instead of a colour per tool. */
-  [style*="--tool"], .setting-item, .dl-row, .ds-row, .ds-mon, .ds-slider, .pw-row, .xp-letter, .sys-card, .sum-chip, .shelf-empty,
-  .cc-pill-tile, .cc-circular-btn, .cc-classic-slider-row, .timer-presets-new button, .ask-btn, .nq-btn, .ask-head button, .shot-bar button { --tool: var(--k-accent) !important; }
+  [style*="--tool"], .setting-item, .dl-row, .ds-row, .pw-row, .xp-letter, .sys-card, .sum-chip, .shelf-empty,
+  .timer-presets-new button, .ask-btn, .nq-btn, .ask-head button, .shot-bar button { --tool: var(--k-accent) !important; }
   :is(.setting-item, .ds-row, .pw-row).danger { --tool: #f87171 !important; }
   .dt { --dt-line: var(--k-line); --dt-fill: var(--k-fill); --dt-accent: var(--k-main); }
 }
@@ -56,17 +56,16 @@ html :is(button, input, select, textarea) { font-family: inherit; }
 
 /* ── Icon tiles ── */
 :root:root {
-  :is(.tool-icon, .ui-tile, .qs-ic, .setting-icon-bg, .cc-pill-icon-wrapper, .xp-letter, .tl-ic, .wl-ic) { border-radius: var(--k-arch); color: var(--k-accent); background: var(--k-press); }
+  :is(.tool-icon, .ui-tile, .qs-ic, .setting-icon-bg, .xp-letter, .tl-ic, .wl-ic) { border-radius: var(--k-arch); color: var(--k-accent); background: var(--k-press); }
   :is(.tool-icon, .qs-ic) { box-sizing: border-box; }
   /* Even sizes: an odd icon in an even tile lands on half a pixel and looks off centre. */
   :is(.ui-tile:not(.small), .setting-icon-bg, .qs-ic, .tl-ic) > svg { width: 18px; height: 18px; }
   .setting-item .setting-icon-bg svg { width: 18px; height: 18px; }
   .ui-tile.small > svg { width: 14px; height: 14px; }
   :is(.tool-icon, .wl-ic) > svg { width: 20px; height: 20px; }
-  .ds-ic > svg { width: 16px; height: 16px; }
   .ds-powerpop .pw-row svg { width: 18px; height: 18px; }
   /* An arch is wider at the bottom, so its middle is a little below the middle of its box. */
-  :is(.tool-icon, .ui-tile, .qs-ic, .setting-icon-bg, .cc-pill-icon-wrapper, .tl-ic, .wl-ic) > svg { translate: 0 1px; }
+  :is(.tool-icon, .ui-tile, .qs-ic, .setting-icon-bg, .tl-ic, .wl-ic) > svg { translate: 0 1px; }
   .setting-item .setting-icon-bg { color: var(--tool); background: var(--k-press); svg { color: var(--tool); } }
 }
 
@@ -191,18 +190,9 @@ html :is(button, input, select, textarea) { font-family: inherit; }
 
 /* ── Notch ── */
 :root:root {
-  :is(.cc-pill-tile, .cc-circular-btn, .cc-classic-slider-row, .sys-card, .sum-chip) { border: 1px solid transparent; border-radius: 16px; background: var(--k-fill); }
-  .cc-circular-btn { color: var(--k-soft); svg { color: inherit; } &:hover { background: var(--k-press); } }
-  .cc-circular-btn.active { color: var(--k-on); background: var(--k-main); }
-  .cc-pill-tile.active {
-    background: var(--k-main);
-    &::before { display: none; }
-    :is(.cc-pill-title, .cc-pill-status, .cc-pill-more) { color: var(--k-on); }
-    .cc-pill-icon-wrapper { border-radius: var(--k-arch); color: var(--k-main); background: var(--k-on); }
-  }
-  .cc-classic-slider-row .cc-classic-fill { background: var(--k-main); }
+  :is(.sys-card, .sum-chip) { border: 1px solid transparent; border-radius: 16px; background: var(--k-fill); }
   .cc-classic-slider-track { background: var(--k-press); }
-  .cc-classic-slider-label svg { flex: none; color: var(--k-soft); }
+  .cc-classic-fill { background: var(--k-main); }
   .timer-presets-new button { border: 0; border-radius: 999px; color: var(--k-text); background: var(--k-fill); &:hover { background: var(--k-press); } }
   .timer-btn { border-radius: 999px; }
   :is(.timer-btn.primary, .timer-custom button:not(:disabled)) { border-color: transparent; border-radius: 999px; color: var(--k-on); background: var(--k-main); }
@@ -225,12 +215,11 @@ html :is(button, input, select, textarea) { font-family: inherit; }
 /* ── Dock ── */
 :root:root {
   .ds-pop .ds-row { --tool: var(--k-accent); }
-  :is(.ds-powerpop, .ds-pop:not(.ds-tools)) .ds-row > svg:not(.lucide-chevron-right), .ds-powerpop .pw-row svg, .ds-slider .ds-ic { border-radius: var(--k-arch); color: var(--k-accent); background: var(--k-press); }
+  :is(.ds-powerpop, .ds-pop:not(.ds-tools)) .ds-row > svg:not(.lucide-chevron-right), .ds-powerpop .pw-row svg { border-radius: var(--k-arch); color: var(--k-accent); background: var(--k-press); }
   .ds-row > svg.lucide-chevron-right { padding: 0; color: var(--k-soft); background: none; }
   .ds-pop.ds-powerpop { background: var(--portik-bg-expanded); .pw-row:not(.sure) { color: var(--k-text); } }
   :is(.dc-day.today, .cp-day.today, .cp-letter, .dd-dot.on, .ds-ic.on, .dl-steps i, .dl-time input:focus) { color: var(--k-on); background: var(--k-main); box-shadow: none; }
   .ds-ic { border-radius: var(--k-arch); &.on { color: var(--k-on); background: var(--k-main); } }
-  .ds-slider, .ds-mon { --tool: var(--k-main) !important; }
   .dock-desktops { border-radius: 999px; background: var(--k-wall); box-shadow: inset 0 0 0 1px var(--k-line); }
   .dd-pill { border-radius: 999px; background: var(--k-main); box-shadow: none; }
   .dd-seg.on { color: var(--k-on); }

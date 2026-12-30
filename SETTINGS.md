@@ -81,7 +81,7 @@ Edit `settings.json` with any text editor while Portik is running. Changes are a
 | `portik-panel-shelf-enabled` | `"true"` / `"false"` | `"true"` | Include the Shelf panel and accept files and text dropped on the notch. |
 | `portik-panel-order` | JSON string, e.g. `"[\"status\",\"music\"]"` | unset | Order of the notch panels when scrolling: `command-center`, `status`, `system`, `music`, `calendar`, `shelf`, `notifications`, `apps`. Missing panels are added at the end. Unset keeps the default order, where Music moves in front of Status while something plays. Set in Settings > Notch > Panel Order. |
 | `portik-auto-panels` | `"true"` / `"false"` | `"true"` | Bring the music page up when music starts and go back when it stops, as long as the notch shows Summary or the Control Center. No switch in Settings. |
-| `portik-cc-layout` | JSON string | unset | Which Control Center items show, and their order: `{"tiles":[...],"buttons":[...],"sliders":[...]}`. Tiles: `network`, `dock-mode`, `bluetooth`, `notch-mode`. Buttons: `dnd`, `night-light` (Windows), `battery-saver`, `phone` (Windows), `tray`, `notifications`, `settings`, `restart`. Sliders: `volume`, `brightness`. An item that is not listed is hidden. A missing list shows all its items in the default order. Set in Settings > Notch > Control Center layout, by dragging items in, out and around like the status widgets. |
+| `portik-cc-layout` | JSON string | unset | Which Control Center items show, and their order: `{"tiles":[...],"buttons":[...],"sliders":[...]}`. Tiles: `network`, `bluetooth`, `audio`, `dock-mode`, `notch-mode` (the last two are hidden by default). Buttons: `dnd`, `night-light` (Windows), `battery-saver`, `phone` (Windows), `tray`, `notifications`, `settings`, `restart`. Sliders: `brightness`, `volume`. An item that is not listed is hidden. A missing list shows all its items in the default order. Set in Settings > Notch > Control Center layout, by dragging items in, out and around like the status widgets. |
 
 ### Monitors
 
@@ -170,7 +170,7 @@ Removing a link or disconnecting the account deletes its stored secret and cache
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `portik-media-layout` | `"classic"` / `"compact"` | `"classic"` | Expanded player style. **classic** = large album art. **compact** = small thumbnail + controls. |
-| `portik-media-ambience-enabled` | `"true"` / `"false"` | `"true"` | Colored ambient glow behind expanded album art. |
+| `portik-media-ambience-enabled` | `"true"` / `"false"` | `"false"` | Color the open music page with the album art. |
 | `portik-media-compact-glow-enabled` | `"true"` / `"false"` | `"true"` | Glow effect around the collapsed compact thumbnail. |
 | `portik-media-visualizer-enabled` | `"true"` / `"false"` | `"true"` | Audio visualizer bars in music mode. Also accepts `portik-visualizer-enabled` (legacy alias). |
 | `portik-media-album-art-enabled` | `"true"` / `"false"` | `"true"` | Show album artwork in the notch music display. |
