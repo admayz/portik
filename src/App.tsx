@@ -2536,6 +2536,12 @@ function App() {
           "--portik-text-muted": withAlpha(musicTheme.text, 0.65),
           "--portik-border": withAlpha(musicTheme.text, 0.12),
           "--music-accent": musicTheme.accent,
+          // look.css works these out on :root, so they don't follow the text colour above by themselves.
+          "--k-text": musicTheme.text,
+          "--k-soft": withAlpha(musicTheme.text, 0.65),
+          "--k-press": withAlpha(musicTheme.text, 0.12),
+          "--k-fill": withAlpha(musicTheme.text, 0.06),
+          "--mc-on": musicTheme.background,
         } as React.CSSProperties)
       : undefined;
 
