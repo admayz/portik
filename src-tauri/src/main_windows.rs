@@ -343,6 +343,8 @@ fn main() {
             crate::downloads::downloads_list,
             crate::downloads::downloads_add,
             crate::hotkeys::search_shortcut,
+            crate::mic::mic_toggle,
+            crate::watchers::privacy_state,
             crate::hotkeys::listen_for_shortcut,
             crate::i18n::system_uses_24h,
             crate::downloads::downloads_action,
