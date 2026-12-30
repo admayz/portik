@@ -1,5 +1,51 @@
 [
   {
+    "version": "1.0.6",
+    "date": "2026-12-30",
+    "tr": {
+      "added": [
+        "Yeni hızlı ayarlar: Wi-Fi, Bluetooth ve ses kutucukları bağlı ağın ve cihazın adını yazar, parlaklık ve ses kalın çubuklarla ayarlanır. Dock'taki ağ ve ses simgeleri de aynı paneli açar, her ekranın parlaklığı ayrıdır. Dock ve çentik modu kutucukları artık Ayarlar › Çentik › Denetim Merkezi düzeni'nden eklenir.",
+        "Yeni müzik kartı: kapak solda, düğmeler yanında. Kart Portik'in renginde kalır; kapağın rengini isteyen Ayarlar › Çentik'ten Ortam Işığı'nı açar.",
+        "Dock'u istediğin gibi kur (Ayarlar › Dock › Düzen): hava, güç düğmesi, masaüstleri, saat ve diğer parçaları sürükleyip yerini değiştir ya da kaldır, uygulama simgelerini sola al, dock'u genişlet ya da ekranın altını baştan başa kaplat.",
+        "Telefonda tuş takımı: masa panelinde Stream Deck gibi bir sayfa. Tuşları Ayarlar › Telefon paneli'nde hazırla; uygulama, dosya ya da site açar, tuşlara basar, yazı yazar, sesi ve müziği yönetir, birkaç işi sırayla yapar.",
+        "Etkinlik ve görev uyarıları: etkinlikten önce çentikte kart (10 dakika; Ayarlar › Çentik), toplantı bağlantısı varsa Katıl düğmesi. Tarihli görevler saatinde hatırlatılır ve her gün, hafta içi, her hafta, ay ya da yıl tekrarlanabilir.",
+        "Hızlı aramada dosya ve klasör bulma: adının bir kısmını yaz, Enter açar, Ctrl+Enter klasöründe gösterir. Windows'un arama dizinini kullanır, Portik diski taramaz.",
+        "Mikrofonu tek tuşla kapatma: Alt+Shift+M bütün mikrofonları her programda kapatır ve açar, kapalıyken çentikte üstü çizili mikrofon kalır. Kamera ve konum kullanılırken de çentikte uyarı çıkar.",
+        "Doğrulama kodu kopyalama: bildirimde giriş ya da onay kodu varsa çentikte tek tıkla kopyalanır, pano geçmişine yazılmaz.",
+        "Dock'ta ilerleme: dosya kopyalayan ya da indiren uygulamanın simgesinin altında ne kadar kaldığı görünür (görev çubuğu gizliyken).",
+        "Hafif mod (Ayarlar › Genel): zayıf bilgisayarlar için tek düğmeyle saydamlık, bulanıklık, animasyonlar ve seçtiğin göstergeler kapanır; kapatınca kendi ayarların geri gelir.",
+        "Çentikte Sor ve Çeviri sayfaları da sıralanır; Sistem, Bildirimler, Uygulamalar, Pano, Sor ve Çeviri sayfaları gizlenebilir (Ayarlar › Çentik › Paneller).",
+        "Telefon panelinin sayfa sırası: panelin Ayarlar sayfasındaki listede sürükleyerek değişir, en üstteki sayfa ilk açılır.",
+        "Telefon panelindeki müzikte geçen ve toplam süre; çubuktan şarkının istediğin yerine gidilir.",
+        "İndirme yöneticisi artık kurulumla gelmez: İndirmeler'i ilk açışında tek düğmeyle iner, Portik'in kurulumu ve güncellemeleri küçülür. Zaten kurulu olanlarda olduğu gibi çalışmaya devam eder."
+      ],
+      "fixed": [
+        "Çöp kutusunu boşaltmak yine iki sağ tık: ilki satırda kaç öğe silineceğini sorar, ikincisi Windows'un onay penceresi açılmadan boşaltır."
+      ]
+    },
+    "en": {
+      "added": [
+        "New quick settings: the Wi-Fi, Bluetooth and sound tiles name the network and device, and thick bars set brightness and volume. The network and sound icons on the dock open the same panel, with a brightness bar for each screen. Tiles for the dock and notch mode are now added in Settings › Notch › Control Center layout.",
+        "New music card: the cover on the left, the buttons beside it. It keeps Portik's colour; Ambient Glow in Settings › Notch brings the cover's colours back.",
+        "Arrange the dock your way (Settings › Dock › Layout): drag the weather, power button, desktops, clock and the other parts to a new place or take them out, move the app icons to the left, and make the dock wider or let it cover the whole bottom of the screen.",
+        "Key deck on the phone: a page like a Stream Deck on the desk panel. Set the keys up in Settings › Phone panel; they open an app, file or site, press keys, type text, control sound and music, and do several things in turn.",
+        "Event and task alerts: a card in the notch before an event (10 minutes; Settings › Notch), with a Join button when there is a meeting link. Dated tasks ring at their time and can repeat every day, on weekdays, every week, month or year.",
+        "Quick search finds files and folders: type part of the name, Enter opens, Ctrl+Enter shows it in its folder. It uses Windows' search index, Portik never scans the disk.",
+        "One key to mute the microphone: Alt+Shift+M mutes and unmutes every microphone in every program, and a struck microphone stays in the notch while off. The notch now also warns while the camera or the location is in use.",
+        "Copy verification codes: when a notification holds a sign-in or confirmation code, one click in the notch copies it, and it stays out of clipboard history.",
+        "Progress on the dock: the icon of an app that is copying or downloading shows how far it is (while the taskbar is hidden).",
+        "Lite mode (Settings › General): one switch turns off transparency, blur, animations and the indicators you choose, for weak computers; turning it off brings your own settings back.",
+        "Ask and Translate can be moved in the notch's page order too, and the System, Notifications, Apps, Clipboard, Ask and Translate pages can be hidden (Settings › Notch › Panels).",
+        "Order of the phone panel's pages: drag them in the list on the panel's Settings page; the top one opens first.",
+        "Elapsed and total time of the song on the phone panel; drag the bar to go to another place in the song.",
+        "The download manager no longer comes with Setup: one button fetches it the first time you open Downloads, so Setup and updates are smaller. Where it is already installed it keeps working as it is."
+      ],
+      "fixed": [
+        "Emptying the bin is two right clicks again: the first asks on the row how many items will be deleted, the second empties it without Windows' confirmation window."
+      ]
+    }
+  },
+  {
     "version": "1.0.5",
     "date": "2026-12-30",
     "tr": {
