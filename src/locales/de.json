@@ -951,5 +951,21 @@
   "phone.page.connecting": "Verbinden…",
   "phone.page.discordOff": "Discord ist am Computer nicht geöffnet",
   "phone.page.offline": "Das Internet ist nicht erreichbar",
-  "phone.page.chatLogin": "Die Erlaubnis ist abgelaufen. Verbinde am Computer unter Einstellungen › Telefon-Panel neu"
+  "phone.page.chatLogin": "Die Erlaubnis ist abgelaufen. Verbinde am Computer unter Einstellungen › Telefon-Panel neu",
+  "alerts.events": "Kalender",
+  "alerts.join": "Beitreten",
+  "alerts.taskCount": "{n} Aufgaben",
+  "notch.eventAlerts": "Termin- und Aufgabenhinweise",
+  "notch.eventAlerts.desc": "Vor einem Termin erscheint eine Karte in der Notch; Aufgaben mit Datum melden sich zu ihrer Zeit (ohne Uhrzeit um 09:00)",
+  "notch.eventAlerts.off": "Aus",
+  "notch.eventAlerts.atStart": "Zu Beginn",
+  "notch.eventAlerts.before": "{n} Minuten vorher",
+  "tasks.time": "Uhrzeit",
+  "tasks.repeat": "Wiederholen",
+  "tasks.repeat.none": "Keine Wiederholung",
+  "tasks.repeat.daily": "Täglich",
+  "tasks.repeat.weekdays": "Werktags",
+  "tasks.repeat.weekly": "Wöchentlich",
+  "tasks.repeat.monthly": "Monatlich",
+  "tasks.repeat.yearly": "Jährlich"
 }

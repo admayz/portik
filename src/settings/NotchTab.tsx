@@ -1,4 +1,5 @@
 import { HolidaysSetting } from "./HolidaysSetting";
+import { EventAlerts } from "./EventAlerts";
 import { NotchAlerts, NotchPomodoro } from "./NotchAlerts";
 import { AgentSounds } from "./AgentSounds";
 import { AgentIntro } from "./AgentIntro";
@@ -342,6 +343,8 @@ export function NotchTab({
         </SettingRow>
 
         <HolidaysSetting />
+
+        <EventAlerts />
 
         {calendarEnabled && (
           <SettingRow

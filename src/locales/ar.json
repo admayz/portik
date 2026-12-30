@@ -951,5 +951,21 @@
   "phone.page.connecting": "جارٍ الاتصال…",
   "phone.page.discordOff": "تطبيق Discord غير مفتوح على الكمبيوتر",
   "phone.page.offline": "تعذّر الوصول إلى الإنترنت",
-  "phone.page.chatLogin": "انتهى الإذن. أعد الربط على الكمبيوتر من الإعدادات › لوحة الهاتف"
+  "phone.page.chatLogin": "انتهى الإذن. أعد الربط على الكمبيوتر من الإعدادات › لوحة الهاتف",
+  "alerts.events": "التقويم",
+  "alerts.join": "انضمام",
+  "alerts.taskCount": "{n} مهام",
+  "notch.eventAlerts": "تنبيهات الأحداث والمهام",
+  "notch.eventAlerts.desc": "تظهر بطاقة في النوتش قبل الحدث، وتُنبّهك المهام المؤرخة في وقتها (الساعة 09:00 إن لم يُحدد وقت)",
+  "notch.eventAlerts.off": "إيقاف",
+  "notch.eventAlerts.atStart": "عند البدء",
+  "notch.eventAlerts.before": "قبل {n} دقيقة",
+  "tasks.time": "الوقت",
+  "tasks.repeat": "التكرار",
+  "tasks.repeat.none": "لا يتكرر",
+  "tasks.repeat.daily": "كل يوم",
+  "tasks.repeat.weekdays": "أيام العمل",
+  "tasks.repeat.weekly": "كل أسبوع",
+  "tasks.repeat.monthly": "كل شهر",
+  "tasks.repeat.yearly": "كل سنة"
 }

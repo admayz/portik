@@ -29,6 +29,9 @@ pub struct CalEvent {
     pub all_day: bool,
     pub start: i64,
     pub end: i64,
+    /// The online meeting to join, if the event names one.
+    #[serde(default)]
+    pub link: Option<String>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -193,6 +196,7 @@ pub fn current_state(app: &AppHandle) -> CalendarState {
 }
 
 pub fn emit_state(app: &AppHandle) -> CalendarState {
+    crate::reminders::changed();
     let state = current_state(app);
     let _ = app.emit("caldav-updated", &state);
     state
@@ -211,6 +215,7 @@ pub fn drop_source(app: &AppHandle, key: &str) {
     if store.sources.remove(key).is_some() {
         write_store(app, &store);
     }
+    crate::reminders::changed();
 }
 
 fn record(store: &mut Store, key: String, result: Result<(Vec<CalInfo>, Vec<CalEvent>), String>) {
@@ -275,6 +280,7 @@ async fn sync(app: &AppHandle, background: bool) -> Result<CalendarState, String
     drop(one);
 
     SYNCING.store(false, Ordering::SeqCst);
+    crate::reminders::changed();
     let state = state_from(app, &store);
     let _ = app.emit("caldav-updated", &state);
     Ok(state)
