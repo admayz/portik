@@ -424,6 +424,7 @@
     downloads_pair: () => ({ address: "https://192.168.1.20:17217", code: String(100000 + ((time() * 7) % 899999)).slice(0, 6) }),
     downloads_browser_set: (a) => { data.downloads_browser_on = a.on; put("downloads_browser_on"); },
     downloads_phone_on: () => pages.phone, downloads_phone_set: (a) => (pages.phone = a.on ? "https://192.168.1.20:17217" : null),
+    engine_state: () => ({ installed: true, percent: null, error: "" }),
     downloads_open_engine: () => card(l("Gelişmiş ayarlar", "Advanced settings"), l("Kurulu Portik indirme motorunun kendi penceresini açar.", "The installed Portik opens the download engine's own window.")),
     downloads_dir: () => "C:\\Downloads",
     open_download: (a) => card(a.path.split("\\").pop(), a.reveal ? l("Kurulu Portik dosyayı klasöründe gösterir.", "The installed Portik shows the file in its folder.") : l("Kurulu Portik dosyayı açar.", "The installed Portik opens the file.")),

@@ -18,6 +18,8 @@ const NO_WINDOW: u32 = 0x0800_0000;
 const DOCUMENT_WAIT: Duration = Duration::from_secs(180);
 const GIF_SECONDS: u32 = 60;
 const CANCELLED: &str = "Durduruldu";
+/// The window knows this one and offers the install (NO_FFMPEG in ConverterPage.tsx).
+const NO_FFMPEG: &str = "Video ve sesler için indirme yöneticisi kurulu olmalı";
 
 static PENDING: Mutex<Vec<String>> = Mutex::new(Vec::new());
 static CANCEL: AtomicBool = AtomicBool::new(false);
@@ -59,9 +61,8 @@ fn registered(name: &str) -> bool {
 }
 
 fn tools() -> Tools {
-    let zip = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("mdm").join("ffmpeg").join("ffmpeg.zip")));
     Tools {
-        ffmpeg: zip.filter(|p| p.is_file()),
+        ffmpeg: crate::engine::ffmpeg(),
         word: registered("Word.Application"),
         excel: registered("Excel.Application"),
         powerpoint: registered("PowerPoint.Application"),
@@ -79,7 +80,7 @@ fn targets(ext: &str, tools: &Tools) -> (Vec<&'static str>, &'static str) {
         Kind::Pdf => (if tools.word { vec!["jpg", "png", "docx"] } else { vec!["jpg", "png"] }, ""),
         Kind::Video if for_windows(ext) => (vec!["mp4", "mp3", "m4a", "wav"], ""),
         Kind::Audio if for_windows(ext) => (vec!["mp3", "m4a", "wav"], ""),
-        Kind::Video | Kind::Audio if tools.ffmpeg.is_none() => (vec![], "Video ve ses aracı bulunamadı, Portik'i yeniden kur"),
+        Kind::Video | Kind::Audio if tools.ffmpeg.is_none() => (vec![], NO_FFMPEG),
         // The same video format stays on offer: it can be made smaller
         Kind::Video => return (vec!["mp4", "mkv", "webm", "mov", "gif", "mp3", "m4a", "wav", "flac", "opus"], ""),
         Kind::Audio => (vec!["mp3", "m4a", "wav", "flac", "opus"], ""),
@@ -654,7 +655,7 @@ fn convert(paths: &[String], target: &str, size: &str, tools: &Tools, home: &Pat
             if for_windows(&ext) {
                 windows_media(source, target, size, &place.path, progress)?;
             } else {
-                let zip = tools.ffmpeg.as_deref().ok_or("Video ve ses aracı bulunamadı, Portik'i yeniden kur")?;
+                let zip = tools.ffmpeg.as_deref().ok_or(NO_FFMPEG)?;
                 media(&unpack_ffmpeg(zip, home)?, source, target, size, &place.path, progress)?;
             }
             place.keep()
@@ -797,14 +798,11 @@ mod tests {
         assert!(red[0] > 170 && red[1] < 70, "{red:?}");
     }
 
-    /// Needs the engine (scripts/get-engine.ps1); the test workflow fetches it.
+    /// Needs the engine, so it runs only in the test workflow.
     #[test]
     fn the_shipped_ffmpeg_makes_every_video_and_sound_format() {
-        let zip = Path::new(env!("CARGO_MANIFEST_DIR")).join("../engine/mdm/ffmpeg/ffmpeg.zip");
-        if !zip.is_file() {
-            assert!(std::env::var_os("PORTIK_ENGINE").is_none(), "the engine is missing");
-            return;
-        }
+        let Some(engine) = crate::engine::tests::installed() else { return };
+        let zip = engine.join("ffmpeg").join("ffmpeg.zip");
         let dir = Scratch::new().unwrap();
         let home = dir.join("home");
         let exe = unpack_ffmpeg(&zip, &home).unwrap();

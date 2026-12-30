@@ -170,7 +170,7 @@ Projelerindeki 'cargo check' ara dosyaları. Release derlemeleri kalır. ~ 'carg
 Tarayıcı ~ Browser
 Ev ağı bağlantısı bulunamadı ~ No home network connection found
 Ağ kapısı açılamadı: {} ~ Could not open the network port: {}
-İndirme motoru kurulu değil ~ Download engine is not installed
+İndirme yöneticisi kurulu değil, İndirmeler penceresinden kurabilirsin ~ The download manager is not installed, you can install it from the Downloads window
 İndirilenler klasörü bulunamadı ~ Downloads folder not found
 İndirme motoru açılmadı ~ Download engine did not start
 İndirmeler bitti ~ Downloads finished
@@ -1174,7 +1174,17 @@ Dosya artık yerinde değil ~ The file is no longer there
 Durduruldu ~ Stopped
 Bu dosya türü dönüştürülemiyor ~ This kind of file can't be converted
 Bu dosya o biçime dönüştürülemiyor ~ This file can't become that format
-Video ve ses aracı bulunamadı, Portik'i yeniden kur ~ The video and sound tool is missing, install Portik again
+Video ve sesler için indirme yöneticisi kurulu olmalı ~ Video and sound need the download manager
+İndirme yöneticisini kur ~ Install the download manager
+Dosya, video ve torrent indirmek için bir kez kurulur. ~ Installed once, to download files, videos and torrents.
+Yaklaşık 45 MB iner, diskte 80 MB yer tutar. ~ About 45 MB to download, 80 MB on disk.
+Mister Download Manager, açık kaynak. Kendi GitHub sayfasından iner ve doğrulanır. ~ Mister Download Manager, open source. It comes from its own GitHub page and is verified.
+İndir ve kur ~ Download and install
+İndiriliyor… %{} ~ Downloading… {}%
+İndirme yöneticisi indirilemedi: {} ~ Could not download the download manager: {}
+İnen dosya beklenen dosya değil, kurulmadı ~ The downloaded file is not the expected one, so it was not installed
+İndirme yöneticisi açılamadı, antivirüs engellemiş olabilir ~ The download manager could not be unpacked, an antivirus may have blocked it
+İndirme yöneticisi yerine konamadı, yeniden dene ~ The download manager could not be put in place, try again
 Video ve ses aracı açılamadı ~ The video and sound tool could not be unpacked
 Bunun için Word ya da LibreOffice kurulu olmalı ~ This needs Word or LibreOffice installed
 Bunun için Excel ya da LibreOffice kurulu olmalı ~ This needs Excel or LibreOffice installed

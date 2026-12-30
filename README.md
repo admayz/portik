@@ -228,7 +228,7 @@ Paylaşılanlar **Sistem asistanı › Paylaşımlar**'dadır: kalan süre, kopy
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/img/downloads-dark-tr.webp" /><img src="site/img/downloads-tr.webp" width="700" alt="İndirmeler" /></picture>
 
-Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) pencere açmadan çalışır (`mdm` klasörü, Portik'le birlikte kurulur); yalnız bu bilgisayardan erişilir, iş bitince kapanır. Tarayıcı eklentisi açıkken arka planda kalır. Video aracı (yt-dlp) ilk videoda kendiliğinden iner.
+Motor olarak GPL-3.0 lisanslı [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) pencere açmadan çalışır (Portik'le gelmez; İndirmeler'i ilk açışında **İndir ve kur** düğmesiyle iner, Dönüştürücü de video ve ses için onu kullanır); yalnız bu bilgisayardan erişilir, iş bitince kapanır. Tarayıcı eklentisi açıkken arka planda kalır. Video aracı (yt-dlp) ilk videoda kendiliğinden iner.
 
 - **Ekleme:** bağlantı, video, magnet, `.torrent`, sürükle bırak. Yedek adres: `adres | yedek | yedek`. İstenirse kopyalanan bağlantılar kendiliğinden yakalanır (pano geçmişi açıkken).
 - **Link yakala:** bir sayfayı ya da metni tarar, türe göre süzüp seçtiklerinizi indirir; resim galerisi de indirir (gallery-dl ilk seferde onayınızla kurulur).
@@ -494,4 +494,4 @@ Portik, [Nectar](https://github.com/sonder-studio/Nectar)'ın (1.14.0) değişti
 - [Nectar](https://github.com/sonder-studio/Nectar): kua8 ve katkıda bulunanlar
 - [Bloom](https://github.com/SehajveerSingh2005/bloom): Sehajveer Singh, ilk fikir ve kod
 - [SongRec](https://github.com/marin-m/SongRec): şarkı tanıma algoritması (GPL-3.0)
-- [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager): indirme motoru (GPL-3.0); değiştirilmeden dağıtılır, sürümü ve kaynağı `mdm/SOURCE.txt` içinde
+- [Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager): indirme motoru (GPL-3.0); isteyince kendi GitHub sayfasından değiştirilmeden iner

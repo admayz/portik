@@ -134,30 +134,11 @@ FunctionEnd
   ${EndIf}
 !macroend
 
-; The download engine outlives Portik, so it can be at work now. It is asked to save and leave; its file is moved aside
-; either way, which also works while it runs.
-!macro PORTIK_MOVE_OLD_ENGINE
-  ${If} ${FileExists} "$INSTDIR\mdm\misterdownloadmanager.exe"
-    ; From the environment: $APPDATA is everyone's folder when installing for all users
-    ReadEnvStr $0 APPDATA
-    System::Call 'kernel32::SetEnvironmentVariableW(w "MDM_DATA_DIR", w "$0\com.admayz.portik\mdm")'
-    nsExec::Exec /TIMEOUT=10000 '"$INSTDIR\mdm\misterdownloadmanager.exe" /exit'
-    Pop $0
-    Delete "$INSTDIR\mdm\misterdownloadmanager.exe.old"
-    Rename "$INSTDIR\mdm\misterdownloadmanager.exe" "$INSTDIR\mdm\misterdownloadmanager.exe.old"
-    ClearErrors
-  ${EndIf}
-!macroend
-
 ; A failed install puts the old Portik back, and a failed update, which had closed it, also opens it again.
 Function .onInstFailed
   ${If} ${FileExists} "$INSTDIR\portik.exe.old"
     Delete "$INSTDIR\portik.exe"
     Rename "$INSTDIR\portik.exe.old" "$INSTDIR\portik.exe"
-  ${EndIf}
-  ${If} ${FileExists} "$INSTDIR\mdm\misterdownloadmanager.exe.old"
-    Delete "$INSTDIR\mdm\misterdownloadmanager.exe"
-    Rename "$INSTDIR\mdm\misterdownloadmanager.exe.old" "$INSTDIR\mdm\misterdownloadmanager.exe"
   ${EndIf}
   Delete "$INSTDIR\uninstall.keep"
   ClearErrors
@@ -171,7 +152,6 @@ FunctionEnd
 
 !macro NSIS_HOOK_PREINSTALL
   !insertmacro PORTIK_MOVE_OLD_EXE
-  !insertmacro PORTIK_MOVE_OLD_ENGINE
   Delete "$INSTDIR\uninstall.keep"
   ${GetSize} "$INSTDIR" "/M=uninstall.exe /S=0K /G=0" $0 $1 $2
   ${If} $0 > 1024
@@ -181,16 +161,10 @@ FunctionEnd
 
 !macro NSIS_HOOK_POSTINSTALL
   Delete "$INSTDIR\portik.exe.old"
-  ; Still there while an engine is saving: give it a moment, else the next update removes it
-  StrCpy $1 0
-  ${DoWhile} ${FileExists} "$INSTDIR\mdm\misterdownloadmanager.exe.old"
+  ; The download engine that came with 1.0.4 and 1.0.5 stays; this is only what an update to 1.0.5 could leave of an older one
+  ${If} ${FileExists} "$INSTDIR\mdm\misterdownloadmanager.exe"
     Delete "$INSTDIR\mdm\misterdownloadmanager.exe.old"
-    IntOp $1 $1 + 1
-    ${If} $1 >= 20
-      ${ExitDo}
-    ${EndIf}
-    Sleep 250
-  ${Loop}
+  ${EndIf}
   ClearErrors
   DeleteRegValue SHCTX "Software\Microsoft\Windows\CurrentVersion\RunOnce" "PortikCleanup"
   ${If} ${FileExists} "$INSTDIR\uninstall.keep"

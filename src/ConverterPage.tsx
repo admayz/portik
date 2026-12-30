@@ -4,6 +4,7 @@ import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Boundary } from "./components/Boundary";
+import { EngineSetup, useEngine } from "./components/EngineSetup";
 import { FileTile } from "./components/FileTile";
 import { WindowControls } from "./components/WindowControls";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -25,6 +26,8 @@ type Choice = { target: string; size: string; onePdf: boolean };
 
 const KINDS: Record<string, string> = { picture: "Resimler", pdf: "PDF", video: "Videolar", audio: "Sesler", document: "Belgeler", sheet: "Tablolar", slides: "Sunumlar", text: "Yazılar", other: "Diğer dosyalar" };
 const SIZES = [["full", "Tam boyut"], ["medium", "Orta boy"], ["small", "Küçük boy"]] as const;
+/** converter.rs says this when a video or sound file waits for the engine. */
+const NO_FFMPEG = "Video ve sesler için indirme yöneticisi kurulu olmalı";
 const MOVING = ["mp4", "mkv", "webm", "mov", "gif"];
 
 const label = (target: string) => (target === "webm" ? "WebM" : target === "webp" ? "WebP" : target === "opus" ? "Opus" : target.toUpperCase());
@@ -73,6 +76,18 @@ function Converter() {
     ];
     return () => { un.forEach((u) => u.then((f) => f())); };
   }, [add]);
+
+  // Files that waited for the engine can be converted once it is there.
+  const engine = useEngine();
+  const ready = engine?.installed;
+  const waiting = useRef<string[]>([]);
+  waiting.current = items.filter((i) => i.note === NO_FFMPEG).map((i) => i.path);
+  useEffect(() => {
+    if (!ready || !waiting.current.length) return;
+    invoke<Look[]>("converter_look", { paths: waiting.current })
+      .then((looks) => setItems((all) => all.map((i) => ({ ...i, ...looks.find((l) => l.path === i.path) }))))
+      .catch(() => { });
+  }, [ready]);
 
   const choose = () => pick({ multiple: true }).then((p) => add(p ?? [])).catch(() => { });
   const mark = (paths: string[], state: State) => setItems((all) => all.map((i) => (paths.includes(i.path) ? { ...i, state } : i)));
@@ -142,7 +157,7 @@ function Converter() {
                 {one.kind === "picture" && choice.target === "pdf" && members.length > 1 && (
                   <label className="fc-check"><input type="checkbox" checked={choice.onePdf} disabled={busy} onChange={(e) => change(key, one, { onePdf: e.target.checked })} />Hepsini tek PDF yap</label>
                 )}
-                {note && <p className="fc-note">{note}</p>}
+                {note === NO_FFMPEG && engine && !ready ? <EngineSetup engine={engine} why={note} /> : note && <p className="fc-note">{note}</p>}
                 {members.map((item) => <Row key={item.path} item={item} busy={busy} onRemove={() => setItems((all) => all.filter((i) => i.path !== item.path))} />)}
               </section>
             );

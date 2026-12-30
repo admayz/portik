@@ -175,13 +175,7 @@ fn sync_bridge(app: &AppHandle) -> Result<Option<String>, String> {
     Ok(want.map(|a| format!("https://{a}/")))
 }
 
-const NO_ENGINE: &str = "İndirme motoru kurulu değil";
-
-/// The engine lives in an `mdm` folder next to Portik (scripts/get-engine.ps1 puts it there for a release).
-fn engine_exe() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?.parent()?.join("mdm").join("misterdownloadmanager.exe");
-    exe.is_file().then_some(exe)
-}
+const NO_ENGINE: &str = "İndirme yöneticisi kurulu değil, İndirmeler penceresinden kurabilirsin";
 
 fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("mdm");
@@ -221,7 +215,7 @@ fn ensure(app: &AppHandle) -> Result<String, String> {
     let secret = secret(app)?;
     let mut engine = ENGINE.lock().map_err(|e| e.to_string())?;
     if call(&secret, "aria2.getVersion", vec![]).is_err() {
-        let exe = engine_exe().ok_or(NO_ENGINE)?;
+        let exe = crate::engine::exe().ok_or(NO_ENGINE)?;
         let downloads = crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?;
         let child = Command::new(exe)
             .arg("--headless").arg("--data").arg(data_dir(app)?).arg("--downloads").arg(downloads)
@@ -665,7 +659,7 @@ pub async fn downloads_details(app: AppHandle, gid: String) -> Result<Value, Str
 fn stop(app: &AppHandle) {
     let Ok(mut engine) = ENGINE.lock() else { return };
     STOPPED.store(true, Ordering::SeqCst);
-    if let (Some(exe), Ok(dir)) = (engine_exe(), data_dir(app)) {
+    if let (Some(exe), Ok(dir)) = (crate::engine::exe(), data_dir(app)) {
         let _ = Command::new(exe).arg("/exit").env("MDM_DATA_DIR", dir).creation_flags(NO_WINDOW).status();
     }
     if let Some(mut child) = engine.take() {
@@ -691,7 +685,7 @@ fn is_video_page(url: &str) -> bool {
 /// The engine as its own command line, on Portik's data. (Its separate command-line program only starts this, and
 /// antivirus programs may block that one, so it isn't shipped.)
 fn cli(app: &AppHandle) -> Option<Command> {
-    let mut cmd = Command::new(engine_exe()?);
+    let mut cmd = Command::new(crate::engine::exe()?);
     cmd.arg("--cli").env("MDM_DATA_DIR", data_dir(app).ok()?).creation_flags(NO_WINDOW);
     Some(cmd)
 }
@@ -1021,7 +1015,11 @@ fn save_videos(app: &AppHandle) {
 }
 
 /// Videos left unfinished when Portik closed start over (their tool cannot pick a half file up).
-fn restore_videos(app: &AppHandle) {
+/// Without an engine they stay in their file until there is one.
+pub fn restore_videos(app: &AppHandle) {
+    if crate::engine::exe().is_none() {
+        return;
+    }
     let Ok(dir) = data_dir(app) else { return };
     let list: Vec<Spec> = std::fs::read(dir.join("videos.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
     for e in std::fs::read_dir(dir.join("video")).into_iter().flatten().flatten() {
@@ -1963,7 +1961,7 @@ fn extract(app: &AppHandle, path: PathBuf) {
 }
 
 /// The SHA-256 of a file, by Windows' certutil.
-fn sha256(file: &std::path::Path) -> Result<String, String> {
+pub fn sha256(file: &std::path::Path) -> Result<String, String> {
     if !file.is_file() {
         return Err("Dosya bulunamadı".into());
     }
@@ -2267,7 +2265,7 @@ pub async fn downloads_open_engine(app: AppHandle) -> Result<(), String> {
         stop(&app);
         let secret = secret(&app)?;
         let downloads = crate::dock_extras::downloads_dir().ok_or("İndirilenler klasörü bulunamadı")?;
-        Command::new(engine_exe().ok_or(NO_ENGINE)?)
+        Command::new(crate::engine::exe().ok_or(NO_ENGINE)?)
             .arg("--data").arg(data_dir(&app)?).arg("--downloads").arg(downloads)
             .envs(remote_env(&app))
             .env("MDM_ARIA2", "on")

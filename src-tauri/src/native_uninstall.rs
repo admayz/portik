@@ -141,7 +141,7 @@ fn remove_registry(all_users: bool) {
     }
 }
 
-// Portik's own files in the install folder: the payload (portik.exe) and the download engine in `mdm`
+// Portik's own files in the install folder: portik.exe and the download engine that 1.0.4 and 1.0.5 had in `mdm`
 const APP_FILES: &[&str] = &[
     "portik.exe",
     "uninstall.exe",
@@ -159,9 +159,9 @@ const APP_FILES: &[&str] = &[
 const ENGINE_DIRS: &[&str] = &["extension", "ffmpeg", "data"];
 
 /// Deletes only Portik's own files, then `mdm` and the folder itself if nothing else is left in them. The engine can
-/// outlive Portik and hold its own file, so it is stopped first (only the one running from this folder). Its
+/// outlive Portik and hold its own file, so it is stopped first (only the one running from Portik's folders). Its
 /// folders go only when the engine was really there, and never through a link to somewhere else. The folder arrives in
-/// $env:PORTIK_DIR, so nothing in its name is ever read as script.
+/// $env:PORTIK_DIR, so nothing in its name is ever read as script; the engine fetched later is in $env:PORTIK_ENGINE_DIR.
 fn remove_app_files_command(pid: u32, run_once: &str) -> String {
     let names = APP_FILES.iter().map(|f| format!("'{f}'")).collect::<Vec<_>>().join(", ");
     let engine_dirs = ENGINE_DIRS.iter().map(|d| format!("'{d}'")).collect::<Vec<_>>().join(", ");
@@ -169,20 +169,22 @@ fn remove_app_files_command(pid: u32, run_once: &str) -> String {
         "Wait-Process -Id {pid} -ErrorAction SilentlyContinue; \
          $dir = $env:PORTIK_DIR; \
          $engine = Join-Path $dir 'mdm'; \
+         $own = $env:PORTIK_ENGINE_DIR; \
          $had_engine = Test-Path -LiteralPath (Join-Path $engine 'misterdownloadmanager.exe'); \
          Get-Process -Name 'misterdownloadmanager*' -ErrorAction SilentlyContinue | \
-           Where-Object {{ $_.Path -and (Split-Path -Parent $_.Path) -eq $engine }} | Stop-Process -Force -ErrorAction SilentlyContinue; \
+           Where-Object {{ $_.Path -and (Split-Path -Parent $_.Path) -in $engine, $own }} | \
+           Stop-Process -Force -PassThru -ErrorAction SilentlyContinue | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue; \
          $files = @({names}) | ForEach-Object {{ Join-Path $dir $_ }}; \
          $left = {{ @($files | Where-Object {{ Test-Path -LiteralPath $_ }}) }}; \
          for ($i = 0; $i -lt 40 -and (& $left).Count; $i++) {{ \
            & $left | ForEach-Object {{ Remove-Item -LiteralPath $_ -Force -ErrorAction SilentlyContinue -ErrorVariable +failed }}; \
            if ((& $left).Count) {{ Start-Sleep -Milliseconds 500 }} \
          }}; \
-         if ($had_engine) {{ @({engine_dirs}) | ForEach-Object {{ Join-Path $engine $_ }} | Where-Object {{ Test-Path -LiteralPath $_ }} | ForEach-Object {{ \
+         @(if ($had_engine) {{ @({engine_dirs}) | ForEach-Object {{ Join-Path $engine $_ }} }}; $own) | Where-Object {{ $_ -and (Test-Path -LiteralPath $_) }} | ForEach-Object {{ \
            if (-not (@(Get-Item -LiteralPath $_ -Force) + @(Get-ChildItem -LiteralPath $_ -Recurse -Force) | Where-Object {{ $_.Attributes -band [IO.FileAttributes]::ReparsePoint }})) {{ \
              Remove-Item -LiteralPath $_ -Recurse -Force -ErrorAction SilentlyContinue \
            }} \
-         }} }}; \
+         }}; \
          if ((Test-Path -LiteralPath $engine) -and -not (Get-ChildItem -LiteralPath $engine -Force)) {{ \
            Remove-Item -LiteralPath $engine -Force -ErrorAction SilentlyContinue \
          }}; \
@@ -234,6 +236,7 @@ pub fn run() {
         std::process::Command::new("powershell")
             .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_command])
             .env("PORTIK_DIR", &install_dir)
+            .env("PORTIK_ENGINE_DIR", crate::engine::folder().unwrap_or_default())
             .current_dir(std::env::temp_dir())
             .creation_flags(flags)
             .spawn()
@@ -257,6 +260,7 @@ mod tests {
         let ok = std::process::Command::new("powershell")
             .args(["-NoProfile", "-Command", &script])
             .env("PORTIK_DIR", dir)
+            .env("PORTIK_ENGINE_DIR", dir.with_file_name("engine"))
             .creation_flags(0x0800_0000)
             .status()
             .unwrap();
@@ -272,7 +276,10 @@ mod tests {
         for f in ["portik.exe", "uninstall.exe", "mine.txt", r"mdm\misterdownloadmanager.exe", r"mdm\misterdownloadmanager-cli.exe", r"mdm\mine.txt", r"mdm\data\downloads.json", r"mdm\extension\chromium\page.js"] {
             std::fs::write(dir.join(f), b"x").unwrap();
         }
+        std::fs::create_dir_all(base.join(r"engine\ffmpeg")).unwrap();
+        std::fs::write(base.join(r"engine\misterdownloadmanager.exe"), b"x").unwrap();
         run(&dir);
+        assert!(!base.join("engine").exists(), "the engine fetched later goes too");
         assert!(!dir.join("portik.exe").exists() && !dir.join("uninstall.exe").exists());
         assert!(dir.join("mine.txt").exists());
         assert!(!dir.join("mdm").join("misterdownloadmanager.exe").exists() && !dir.join("mdm").join("misterdownloadmanager-cli.exe").exists());
