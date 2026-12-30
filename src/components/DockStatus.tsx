@@ -2,7 +2,7 @@ import { uiLocale } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { motion } from "framer-motion";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { useWeather } from "../hooks/useWeather";
 import { useT } from "../i18n";
 import { DesktopDots, takeScreenshot } from "./DockMore";
@@ -10,7 +10,7 @@ import { AudioOutputList, useAudioOutputs } from "./AudioOutputs";
 import { AppIcon } from "./AppIcon";
 import { Braces, Coffee,
   ArrowDownToLine, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, ChevronRight, ChevronUp, EthernetPort,
-  Activity, AudioLines, Bell, Camera, ClipboardList, Droplet, LayoutGrid, Lock, MoonStar, Power, RotateCw, File, Folder, Moon, Sun, Trash, Trash2, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, Languages, Pipette, ShieldCheck } from "lucide-react";
+  Activity, AudioLines, Bell, Camera, ClipboardList, Droplet, LayoutGrid, Lock, MoonStar, Power, RotateCw, File, Folder, Moon, Sun, Trash, Trash2, Volume, Volume1, Volume2, VolumeX, Wifi, WifiOff, FileOutput, Languages, Pipette, ShieldCheck } from "lucide-react";
 
 type Net = "wifi" | "lan" | "off";
 type Bat = { level: number; charging: boolean } | null;
@@ -60,12 +60,14 @@ const netIcon = (n: Net) => (n === "lan" ? EthernetPort : n === "wifi" ? Wifi : 
 const batIcon = (b: Bat) => (b?.charging ? BatteryCharging : !b ? BatteryFull : b.level < 20 ? BatteryLow : b.level < 70 ? BatteryMedium : BatteryFull);
 
 /** Right end of the wide dock: hidden tray, status (opens the Portik popover), clock (opens Portik's calendar). */
-export function DockStatus({ status, open, onToggle, focus, toolsOpen, onTools, calOpen, onCalendar, notesOpen, onNotes, unseen }: {
+export function DockStatus({ status, open, onToggle, focus, toolsOpen, onTools, calOpen, onCalendar, notesOpen, onNotes, unseen, trayOpen, onTray }: {
+  trayOpen: boolean; onTray: (anchor: DOMRect, e: MouseEvent) => void;
   status: ReturnType<typeof useDockStatus>; open: boolean; onToggle: (anchor: DOMRect) => void;
   focus: { on: boolean; toggle: () => void }; toolsOpen: boolean; onTools: (anchor: DOMRect) => void;
   calOpen: boolean; onCalendar: (anchor: DOMRect) => void; notesOpen: boolean; onNotes: (anchor: DOMRect) => void; unseen: number;
 }) {
   useTrashDrop();
+  const t = useT();
   const dragging = useFileDrag();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -89,16 +91,7 @@ export function DockStatus({ status, open, onToggle, focus, toolsOpen, onTools, 
         </button>
       )}
       <span className="ds-sep" />
-      <button
-        className="ds-btn"
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          invoke("open_tray_from_button", {
-            dx: (r.left + r.width / 2 - e.clientX) * window.devicePixelRatio,
-            dy: (r.top - e.clientY) * window.devicePixelRatio,
-          }).catch(() => { });
-        }}
-      >
+      <button className={`ds-btn ds-tray${trayOpen ? " on" : ""}`} onClick={(e) => onTray(e.currentTarget.getBoundingClientRect(), e)} aria-label={t("dockmenu.hiddenIcons")}>
         <ChevronUp size={15} strokeWidth={2.2} />
       </button>
       <button className={`ds-btn ds-group${open ? " on" : ""}`} onClick={(e) => onToggle(e.currentTarget.getBoundingClientRect())}>
@@ -154,6 +147,7 @@ export function ToolsPopover({ anchor, containerRef, onClose, focus, onPick }: {
     { key: "color", label: "Renk seçici", sub: "Alt+Shift+C", Icon: Pipette, run: () => { invoke("shot_start", { mode: "color" }).catch(() => { }); onClose(); } },
     { key: "translate", label: "Ekrandan çeviri", sub: "Alt+Shift+T · seç, çevir", Icon: Languages, run: () => { invoke("shot_start", { mode: "translate" }).catch(() => { }); onClose(); } },
     { key: "dev", label: "Araç kutusu", sub: "JSON, portlar, pencere düzeni…", Icon: Braces, run: () => { invoke("open_devtools_window").catch(() => { }); onClose(); } },
+    { key: "convert", label: "Dönüştürücü", sub: "Resim, PDF, video, ses, belge", Icon: FileOutput, run: () => { invoke("converter_open").catch(() => { }); onClose(); } },
     { key: "dl", label: "İndirilenler", sub: "Son dosyalar", Icon: ArrowDownToLine, run: () => onPick("downloads") },
     {
       key: "trash", label: "Çöp kutusu", sub: trash.full ? "Dolu · sağ tık boşaltır" : "Boş", Icon: trash.full ? Trash2 : Trash,

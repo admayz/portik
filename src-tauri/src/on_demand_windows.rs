@@ -15,6 +15,7 @@ pub const SEARCH: &str = "search";
 pub const TRANSLATE: &str = "translate";
 pub const DOWNLOADS: &str = "downloads";
 pub const DEVTOOLS: &str = "devtools";
+pub const CONVERTER: &str = "converter";
 /// The screenshot overlay: one whole screen.
 pub const SHOT: &str = "shot";
 
@@ -33,6 +34,7 @@ static TRANSLATE_BUILDING: AtomicBool = AtomicBool::new(false);
 static DOWNLOADS_BUILDING: AtomicBool = AtomicBool::new(false);
 static SHOT_BUILDING: AtomicBool = AtomicBool::new(false);
 static DEVTOOLS_BUILDING: AtomicBool = AtomicBool::new(false);
+static CONVERTER_BUILDING: AtomicBool = AtomicBool::new(false);
 static WAITING_FOR_PAINT: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
 
 const PAINT_WAIT: Duration = Duration::from_millis(2500);
@@ -81,7 +83,7 @@ const CALENDAR_SPEC: Spec = Spec {
 const CLAUDE_USAGE_SPEC: Spec = Spec {
     label: CLAUDE_USAGE,
     url: "claude-usage.html",
-    title: "Claude usage",
+    title: "AI usage",
     width: 900.0,
     height: 680.0,
     min_width: 680.0,
@@ -158,6 +160,16 @@ const DEVTOOLS_SPEC: Spec = Spec {
     min_height: 440.0,
 };
 
+const CONVERTER_SPEC: Spec = Spec {
+    label: CONVERTER,
+    url: "converter.html",
+    title: "Portik converter",
+    width: 640.0,
+    height: 640.0,
+    min_width: 480.0,
+    min_height: 400.0,
+};
+
 fn spec_for(label: &str) -> Option<&'static Spec> {
     match label {
         SETTINGS => Some(&SETTINGS_SPEC),
@@ -170,6 +182,7 @@ fn spec_for(label: &str) -> Option<&'static Spec> {
         SHOT => Some(&SHOT_SPEC),
         DOWNLOADS => Some(&DOWNLOADS_SPEC),
         DEVTOOLS => Some(&DEVTOOLS_SPEC),
+        CONVERTER => Some(&CONVERTER_SPEC),
         _ => None,
     }
 }
@@ -186,6 +199,7 @@ fn building_flag(label: &str) -> Option<&'static AtomicBool> {
         SHOT => Some(&SHOT_BUILDING),
         DOWNLOADS => Some(&DOWNLOADS_BUILDING),
         DEVTOOLS => Some(&DEVTOOLS_BUILDING),
+        CONVERTER => Some(&CONVERTER_BUILDING),
         _ => None,
     }
 }

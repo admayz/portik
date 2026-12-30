@@ -19,7 +19,7 @@
 ## İçindekiler
 
 - [Kısayollar](#kısayollar) · [Çentik](#çentik) · [Çentik uyarıları](#çentik-uyarıları) · [Dock](#dock) · [Hızlı arama](#hızlı-arama) · [Pano geçmişi](#pano-geçmişi)
-- [Ekran görüntüsü ve kaydı](#ekran-görüntüsü) · [Dosya paylaşma](#dosya-paylaşma) · [İndirmeler](#indirmeler) · [Çeviri](#çeviri) · [Sor](#sor) · [Araç kutusu](#araç-kutusu)
+- [Ekran görüntüsü ve kaydı](#ekran-görüntüsü) · [Dosya paylaşma](#dosya-paylaşma) · [İndirmeler](#indirmeler) · [Çeviri](#çeviri) · [Sor](#sor) · [Dönüştürücü](#dönüştürücü) · [Araç kutusu](#araç-kutusu)
 - [Takvim](#takvim-ve-zaman) · [Sistem asistanı](#sistem-asistanı) · [Widget'lar](#widgetlar) · [Şarkı tanıma](#şarkı-tanıma) · [Yapay zeka ajanları](#yapay-zeka-ajanları)
 - [Görünüm ve ayarlar](#görünüm-ve-ayarlar) · [Kurulum](#kurulum-kaynaktan) · [Gizlilik](#gizlilik) · [Sorun çıkarsa](#sorun-çıkarsa)
 
@@ -85,7 +85,7 @@ Diğer sayfalar: **Özet**, **Raf** ve **Bildirimler**; hepsi aşağıda.
 - **Sistem:** CPU, ekran kartı, RAM ve ağ, küçük grafikleriyle. NVIDIA kartlarda sıcaklık ve ekran belleği de görünür.
 - **Müzik:** oynat, geç, sar; birden çok kaynaktan birini seç; oynatıcının penceresini aç. Kapağa tıklayınca büyük ve küçük düzen arasında geçer. Müzik başlayınca sayfa kendiliğinden öne gelir, durunca eskisine döner. Şarkı sözleri çalan satırla akar; altında Türkçe çevirisi gösterilebilir.
 - **Takvim, zamanlayıcı, kronometre:** ay görünümü ve etkinlikler, hazır ya da elle yazılan süreler, Pomodoro, turlu kronometre. Süre işlerken çentiğin altında ilerleme çizgisi vardır.
-- **Raf:** en çok 10 dosya ya da yazı. Çentiğe sürükleyip bırakın, sonra istediğiniz programa sürükleyin. Çift tık dosyayı açar, yazıya tık kopyalar. Yeni ekran görüntüleri kendiliğinden eklenir. Yeniden başlatınca kalması ayardan açılır. **Dönüştür** raftaki resimleri PDF (hepsi tek dosyada), JPG, PNG, WebP ya da ICO yapar, istenirse küçültür; sonuç resmin yanına kaydedilip rafa eklenir, asıl resim değişmez.
+- **Raf:** en çok 10 dosya ya da yazı. Çentiğe sürükleyip bırakın, sonra istediğiniz programa sürükleyin. Çift tık dosyayı açar, yazıya tık kopyalar. Yeni ekran görüntüleri kendiliğinden eklenir. Yeniden başlatınca kalması ayardan açılır. **Dönüştür** raftaki resimleri PDF (hepsi tek dosyada), JPG, PNG, WebP ya da ICO yapar, istenirse küçültür; sonuç resmin yanına kaydedilip rafa eklenir, asıl resim değişmez. Başka tür dosyalar varsa hepsi [Dönüştürücü](#dönüştürücü)'de açılır.
 - **Bildirimler ve Uygulamalar:** son 20 bildirim ve dock'a sabitlenen uygulamalar.
 - **Kapalı çentikte:** saat, çalan şarkı ve seçtiğiniz göstergeler (hava, hava kalitesi, pil, Bluetooth pili, CPU, RAM, disk, ağ, ping, klavye dili); istenirse tarih ve ikinci bir saat dilimi. Hızlı aramada kurulan zamanlayıcı ikinci satırda geri sayar.
 - **Ayarlanabilenler:** sayfaların sırası ve hangilerinin görüneceği, Denetim Merkezi'nin düzeni, üstüne gelince mi tıklayınca mı açılacağı, sola ya da sağa kaydırma, kenar gecikmesi, tekerleğin yönü, hangi monitörlerde duracağı.
@@ -133,7 +133,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 - **Güç düğmesi:** kilitle, uyku, kapat, yeniden başlat; son ikisi ikinci tıkı bekler.
 - **Durum paneli:** ağ, her monitör için parlaklık, uygulama başına ses, çıkış cihazı seçimi, pil.
 - **Bildirimler:** son 30 bildirim ve görülmeyenlerin sayısı. Portik kapanınca silinir.
-- **Araçlar paneli:** odak modu, **uyanık tut** (bilgisayar uykuya geçmez), widget'lar, şarkı tanı, sistem asistanı, pano geçmişi, ekran görüntüsü, renk seçici, ekrandan çeviri, araç kutusu, indirilenler, çöp kutusu (sağ tık boşaltır).
+- **Araçlar paneli:** odak modu, **uyanık tut** (bilgisayar uykuya geçmez), widget'lar, şarkı tanı, sistem asistanı, pano geçmişi, ekran görüntüsü, renk seçici, ekrandan çeviri, araç kutusu, dönüştürücü, indirilenler, çöp kutusu (sağ tık boşaltır).
 
 **Ayarlardan eklenen düğmeler ve görünüm**
 
@@ -246,6 +246,20 @@ Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'
 - Dosyalarınızı göremez ve değiştiremez. OpenCode da boş bir klasörde, yalnız okuma ("plan") kipinde çalışır.
 - OpenCode seçiliyse ve [Argus](https://github.com/Ray-lea/Argus) kuruluysa (ve Argus'ta AI erişimi açıksa) "bilgisayarım neden yavaş" gibi soruları canlı süreç ve geçmiş verisine bakarak yanıtlar.
 
+## Dönüştürücü
+
+**Dock › Araçlar › Dönüştürücü**, **Ayarlar › Araçlar** ya da hızlı aramada "dönüştür". Dosyaları bırakın, biçimi seçin; sonuç asıl dosyanın yanına kaydedilir, asıl dosya değişmez. Hiçbir şey internete yüklenmez.
+
+| Dosya | Ne olabilir |
+| --- | --- |
+| Resim (PNG, JPG, WebP, BMP, GIF, ICO, TIFF, HEIC, AVIF) | PDF (istenirse hepsi tek dosyada), JPG, PNG, WebP, ICO, GIF, BMP, TIFF; istenirse küçültülür |
+| PDF | Sayfa sayfa JPG ya da PNG; Word kuruluysa DOCX |
+| Video (MP4, MOV, MKV, WebM, FLV, TS, 3GP) | MP4, MKV, WebM, MOV, GIF (en çok 60 saniye) ya da yalnız sesi |
+| Ses (MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AC3) | MP3, M4A, WAV, FLAC, Opus |
+| Eski Windows dosyaları (AVI, WMV, WMA) | MP4, MP3, M4A, WAV |
+| Yazı, Markdown, HTML | PDF; yazı ve Markdown ayrıca HTML |
+| Word, Excel, PowerPoint, OpenDocument, RTF, CSV | PDF ve birbirleri (DOCX, ODT, RTF, TXT; XLSX, ODS, CSV; PPTX, ODP). Microsoft Office ya da LibreOffice kurulu olmalı |
+
 ## Araç kutusu
 
 **Ayarlar › Araçlar › Araç kutusu** ya da dock'un araçlar paneli. Kenarda arama ile 17 araç; hepsi bu bilgisayarda çalışır. Panoda JSON, JWT ya da zaman damgası varsa doğrudan o araçla açılır.
@@ -325,9 +339,9 @@ Masaüstünde duran 16 küçük pencere. **Dock › Araçlar › Widget'lar**'da
 - **Sistem:** Sistem (tıklayınca asistan açılır), İşlemler, Docker, Oyun özeti (2 dakikadan uzun oyunların FPS, takılma ve sıcaklığı; FPS için Windows'ta "Performans Günlüğü Kullanıcıları" grubunda olmanız gerekir)
 - **Medya:** Müzik, Şarkı tanı, Ses (seviye ve çıkış cihazı)
 - **Üretkenlik:** Not, Yapılacaklar, Zamanlayıcı (5, 10, 25 dakika)
-- **Yapay zeka ve piyasa:** Yapay zeka ajanı, Claude kullanımı, Piyasa (Bitcoin, Ethereum, dolar, euro)
+- **Yapay zeka ve piyasa:** Yapay zeka ajanı, Yapay zeka kullanımı, Piyasa (Bitcoin, Ethereum, dolar, euro)
 
-**Claude kullanımı penceresi:** widget'ına tıklayınca açılır. Limitlerin ne kadarının dolduğunu ve bu hızla yetip yetmeyeceğini; son 24 saat, 7, 30 ya da 90 günün token'larını modele ve güne göre gösterir.
+**Yapay zeka kullanımı:** widget, Claude Code'u ve anahtarını eklediğiniz her sağlayıcıyı alt alta gösterir; liste kaydırılır. Tıklayınca açılan pencere limitleri, bakiyeyi ve son 24 saat, 7, 30 ya da 90 günün token'larını sağlayıcıya, modele ve güne göre gösterir. OpenRouter, DeepSeek, Kimi, DeepL ve Groq kalan kullanımı bildirir; diğerlerinde yalnız Portik'ten geçen token'lar sayılır.
 
 ### Şarkı tanıma
 

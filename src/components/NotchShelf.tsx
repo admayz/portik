@@ -6,7 +6,7 @@ import { AnimatePresence, Reorder } from "framer-motion";
 import { FileImage, Trash2 } from "lucide-react";
 import { useT } from "../i18n";
 import { readArray } from "../stored";
-import { isPicture, ShelfConvert } from "./ShelfConvert";
+import { isConvertible, isPicture, ShelfConvert } from "./ShelfConvert";
 import { isLinux } from "../platform";
 
 export type ShelfItem = {
@@ -210,6 +210,10 @@ export function NotchShelf({ items, dropActive, onReorder, onRemove, onClear, on
     }
   };
 
+  // Pictures alone are converted right here, anything else in the converter window.
+  const files = isLinux ? [] : items.filter(isConvertible);
+  const others = files.some((i) => !isPicture(i));
+
   const previewText = (item: ShelfItem) => item.preview ?? (item.kind === "text" ? item.text?.slice(0, 160) : null);
 
   return (
@@ -277,8 +281,8 @@ export function NotchShelf({ items, dropActive, onReorder, onRemove, onClear, on
             </AnimatePresence>
           </Reorder.Group>
           <div className="shelf-actions">
-            {pictures.length > 0 && (
-              <button className="shelf-btn" onClick={() => onConverting(true)}>
+            {(pictures.length > 0 || others) && (
+              <button className="shelf-btn" onClick={() => (others ? invoke("converter_open", { paths: files.map((i) => i.path) }).catch(() => { }) : onConverting(true))}>
                 <FileImage size={12} strokeWidth={2} />
                 {t("shelf.convert")}
               </button>

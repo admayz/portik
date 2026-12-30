@@ -152,6 +152,8 @@ fn main() {
             open_tray_window,
             open_tray_at_cursor,
             open_tray_from_button,
+            crate::tray_host::tray_list,
+            crate::tray_host::tray_click,
             show_desktop,
             open_wifi_settings,
             open_sound_settings,
@@ -384,7 +386,9 @@ fn main() {
             crate::widgets::get_widgets,
             crate::claude_usage::claude_usage,
             crate::claude_usage::claude_limits,
-            crate::claude_usage::claude_stats,
+            crate::ai_usage::usage_services,
+            crate::ai_usage::usage_account,
+            crate::ai_usage::usage_stats,
             crate::cpu_info::get_cpu_info,
             crate::fps::get_fps,
             crate::monitor::monitor_history,
@@ -400,6 +404,12 @@ fn main() {
             crate::cleanup::cleanup_run,
             crate::monitor::open_assistant_window,
             on_demand_windows::open_devtools_window,
+            crate::converter::converter_open,
+            crate::converter::converter_take,
+            crate::converter::converter_look,
+            crate::converter::converter_run,
+            crate::converter::converter_cancel,
+            crate::converter::converter_reveal,
             crate::clipboard::copy_secret,
             crate::toolbox::port_list,
             crate::toolbox::port_kill,
@@ -450,6 +460,7 @@ fn main() {
             crate::timers::start(app.handle());
             crate::widgets::start(&app.handle().clone());
             crate::usage::load(app.path().app_data_dir().ok());
+            crate::ai_usage::load(app.path().app_data_dir().ok());
             crate::input_stats::start(app.path().app_data_dir().ok());
             crate::monitor::start(app.path().app_data_dir().ok());
 
@@ -652,8 +663,9 @@ fn refused(window: &str, command: &str) -> bool {
         && matches!(
             command,
             "phone_start" | "phone_words" | "phone_desk" | "phone_keep" | "phone_forget" | "phone_input" | "phone_stop" | "phone_answer" | "phone_send_files" | "phone_send_text" | "phone_take_back" |
-            "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
+            "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "tray_click" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "reset_settings" | "import_settings"
                 | "ai_connect" | "ai_forget" | "chat_connect" | "chat_forget" | "cloudflare_setup"
+                | "shelf_convert" | "converter_run" | "converter_reveal" | "converter_open" | "converter_take" | "converter_look" | "converter_cancel"
         )
 }
 
@@ -676,7 +688,9 @@ mod guard_tests {
         assert!(super::refused("pin-3", "open_app"));
         assert!(super::refused("shot", "end_task"));
         assert!(super::refused("shot", "jump_list_open"));
+        assert!(super::refused("shot", "tray_click"));
         assert!(super::refused("translate", "ai_connect"));
+        assert!(super::refused("shot", "converter_run"));
         assert!(!super::refused("dock", "open_app"));
         assert!(!super::refused("translate", "clip_paste_text"));
     }

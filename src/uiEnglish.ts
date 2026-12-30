@@ -355,7 +355,7 @@ Oturum (5 saat) ~ Session (5 hours)
 Haftalık ~ Weekly
 Haftalık · Opus ~ Weekly · Opus
 Haftalık · Sonnet ~ Weekly · Sonnet
-Beyaz çizgi, kullanımı pencereye eşit yaymak istersen kalan yüzdenin olması gereken yeri gösterir. Çubuğun sağındaki süre, yenilenmeye kalan süredir. ~ The white line shows where the remaining share should be if you spread use evenly. The time beside the bar is what is left until it resets.
+Çubuktaki ince çizgi, kullanımı pencereye eşit yaymak istersen kalan yüzdenin olması gereken yeri gösterir. Çubuğun sağındaki süre, yenilenmeye kalan süredir. ~ The thin line on the bar shows where the remaining share should be if you spread use evenly. The time beside the bar is what is left until it resets.
 7 gün ~ 7 days
 30 gün ~ 30 days
 90 gün ~ 90 days
@@ -373,6 +373,29 @@ Saat ~ Clock
 Gün ~ Day
 Bu aralıkta kayıt yok ~ No records in this range
 Claude kullanımı ~ Claude usage
+Yapay zeka kullanımı ~ AI usage
+Yapay zeka ~ AI
+Ayarlar › Sor ve çeviri'den bir yapay zeka ekle ~ Add an AI in Settings › Ask & translate
+Bakiye ~ Balance
+Bugün harcanan ~ Spent today
+Bu ay harcanan ~ Spent this month
+Portik'ten, 24 sa: {} token · {} istek ~ Through Portik, 24 h: {} tokens · {} requests
+Portik'ten, 24 sa ~ Through Portik, 24 h
+İstek, 24 sa ~ Requests, 24 h
+{} istek ~ {} requests
+Hepsi ~ All
+Sağlayıcının sayfası ~ The service's page
+Claude Code dışındaki sağlayıcılarda yalnız Portik'ten sorduğun ve çevirdiğin sayılır. ~ For services other than Claude Code only what you ask and translate in Portik is counted.
+Karakter ~ Characters
+Ücretsiz modeller, bugün ~ Free models, today
+Günlük istek ~ Daily requests
+Anahtar sınırı ~ Key limit
+Başka bir hizmet ~ Another service
+Bu bilgisayarda çalışır, sınırı yok ~ Runs on this computer, no limit
+OpenCode kendi anahtarlarını kullanır ~ OpenCode uses its own keys
+Kalan kullanımı anahtara bildirmiyor ~ Does not tell the key how much is left
+Günlük sınır, Portik'ten bir istek geçince görünür ~ The daily limit shows after a request from Portik
+Henüz bilgi yok ~ Nothing yet
 Tümü ~ All
 Yazı ~ Text
 Resim ~ Image
@@ -939,6 +962,8 @@ Piyasa ~ Markets
 Sessiz ~ Muted
 Ajanda ~ Agenda
 Bildirimler ~ Notifications
+{} simge ~ {} icons
+Windows listesi ~ Windows list
 Konteynerler ~ Containers
 Medya ~ Media
 Kripto, dolar, euro ~ Crypto, dollar, euro
@@ -1106,6 +1131,52 @@ Cloudflare'e ulaşılamadı: {} ~ Could not reach Cloudflare: {}
 Cloudflare anahtarı kabul etmedi: tam kopyalandığını denetle ~ Cloudflare did not accept the token: check that all of it was copied
 Anahtarın izinleri eksik: 3. adımdaki düğmeyle yenisini oluştur ~ The token lacks permissions: make a new one with the button in step 3
 Anahtar üretilemedi ~ Could not make a key
+Dönüştürücü ~ Converter
+Resim, PDF, video, ses, belge ~ Pictures, PDF, video, sound, documents
+Ne dönüştürelim? ~ What shall we convert?
+Resim, PDF, video, ses ya da belge. Dosyaları buraya bırak ya da seç. ~ A picture, PDF, video, sound or document. Drop files here or choose them.
+Her şey bu bilgisayarda yapılır, asıl dosya değişmez. ~ Everything is done on this computer, and the original stays as it is.
+Dosya ekle ~ Add files
+Resimler ~ Pictures
+Videolar ~ Videos
+Sesler ~ Sound
+Belgeler ~ Documents
+Tablolar ~ Spreadsheets
+Sunumlar ~ Presentations
+Yazılar ~ Text
+Diğer dosyalar ~ Other files
+Tam boyut ~ Full size
+Orta boy ~ Medium
+Küçük boy ~ Small
+Biçim ~ Format
+Hepsini tek PDF yap ~ Put them all in one PDF
+En çok ilk 60 saniye alınır ~ At most the first 60 seconds are used
+Yalnız ilk sayfa yazılır ~ Only the first sheet is written
+Her sayfa ayrı resim olur; birden çok sayfa kendi klasörüne girer ~ Every page becomes a picture; several pages go into a folder of their own
+Yazılar aktarılır, sayfa düzeni biraz değişebilir ~ The text is carried over, the page layout may change a little
+Listeden çıkar ~ Remove from the list
+Dosya artık yerinde değil ~ The file is no longer there
+Durduruldu ~ Stopped
+Bu dosya türü dönüştürülemiyor ~ This kind of file can't be converted
+Bu dosya o biçime dönüştürülemiyor ~ This file can't become that format
+Video ve ses aracı bulunamadı, Portik'i yeniden kur ~ The video and sound tool is missing, install Portik again
+Video ve ses aracı açılamadı ~ The video and sound tool could not be unpacked
+Bunun için Word ya da LibreOffice kurulu olmalı ~ This needs Word or LibreOffice installed
+Bunun için Excel ya da LibreOffice kurulu olmalı ~ This needs Excel or LibreOffice installed
+Bunun için PowerPoint ya da LibreOffice kurulu olmalı ~ This needs PowerPoint or LibreOffice installed
+Bunun için Microsoft Edge kurulu olmalı ~ This needs Microsoft Edge installed
+Bu dönüştürme için gereken program bulunamadı ~ The program this conversion needs was not found
+Çok uzun sürdü, durduruldu ~ It took too long and was stopped
+Sonuç boş çıktı ~ The result came out empty
+Dosya okunamadı ~ The file could not be read
+Dosya yolu okunamadı ~ The file's path could not be read
+Bu dosyada ses yok ~ This file has no sound
+Bu dosyada görüntü yok ~ This file has no picture
+Windows bu dosyayı açamıyor ~ Windows can't open this file
+PDF açılamadı; bozuk ya da parolalı olabilir ~ The PDF could not be opened; it may be damaged or have a password
+LibreOffice bu dosyayı açamadı ~ LibreOffice could not open this file
+Microsoft Edge PDF'i yazamadı ~ Microsoft Edge could not write the PDF
+{}: Windows bu resmi açamıyor. Microsoft Store'dan HEIF, HEVC ya da AV1 uzantısı gerekebilir ~ {}: Windows can't open this picture. It may need the HEIF, HEVC or AV1 extension from the Microsoft Store
 `;
 
 const exact = new Map<string, string>();
