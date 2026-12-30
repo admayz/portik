@@ -3624,17 +3624,28 @@ img {
     background: var(--portik-accent, #0a84ff);
 }
 
-/* Microphone in use. Still, on purpose. */
-.privacy-dot {
+/* Camera, microphone or location in use; microphone off. */
+.privacy-marks {
     position: absolute;
-    top: 14px;
+    top: 12px;
     left: calc(50% + 28px); /* beside the clock: the corners hold art and battery */
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 11px;
+    z-index: 5;
+}
+
+.privacy-dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: #ff9f0a;
-    z-index: 5;
 }
+
+.privacy-dot.camera { background: #30d158; }
+.privacy-dot.location { background: #0a84ff; }
+.privacy-muted { display: flex; color: #ff453a; }
 
 .toast-actions { display: flex; gap: 6px; margin-top: 6px; }
 

@@ -90,7 +90,8 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 | Ses ve parlaklık | Değişince; Windows'un kendi göstergesi gizlenir |
 | Yüksek kullanım | CPU 30 saniye %90 ve üstü, RAM %92 ve üstü, NVIDIA kart 85 °C ve üstü; aynı uyarı 10 dakikada en çok bir kez |
 | İnternet | Kesilince ve geri gelince |
-| Mikrofon | Bir program kullanmaya başlayınca adı; kullanım sürdükçe bir nokta |
+| Kamera, mikrofon, konum | Bir program kullanmaya başlayınca adı; kullanım sürdükçe renkli bir nokta |
+| Mikrofonu kapatma | `Alt+Shift+M` bütün mikrofonları kapatır ve açar; kapalıyken üstü çizili mikrofon |
 | İndirme | Bitince; karttan aç ya da klasörde göster |
 | Ekran görüntüsü | Yenisi rafa eklenince |
 | Zamanlayıcı, Caps Lock, düşük pil, Windows bildirimleri | Olunca |

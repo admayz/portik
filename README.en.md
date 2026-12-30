@@ -90,7 +90,8 @@ Cards and indicators the notch shows on its own:
 | Volume and brightness | On a change; the Windows indicator is hidden |
 | High usage | CPU at 90% or more for 30 seconds, RAM at 92% or more, NVIDIA card at 85 °C or more; the same alert at most once in 10 minutes |
 | Internet | When it drops and when it is back |
-| Microphone | Names the program that starts using it; a dot stays while it is in use |
+| Camera, microphone, location | Names the program that starts using one; a coloured dot stays while it is in use |
+| Muting the microphone | `Alt+Shift+M` mutes and unmutes every microphone; a struck microphone shows while off |
 | Download | When finished; open it or show it in its folder from the card |
 | Screenshot | When a new one is put on the shelf |
 | Timer, Caps Lock, low battery, Windows notifications | When they happen |

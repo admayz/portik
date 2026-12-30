@@ -39,6 +39,8 @@ mod i18n;
 #[cfg(windows)] mod attention;
 #[cfg(windows)] mod launchers;
 #[cfg(windows)] mod hotkeys;
+#[cfg(windows)] mod mic;
+#[cfg(windows)] mod privacy;
 #[cfg(windows)] mod connections;
 #[cfg(windows)] mod audio_devices;
 #[cfg(windows)] mod bluetooth_audio;

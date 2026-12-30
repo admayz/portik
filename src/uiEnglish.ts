@@ -310,6 +310,17 @@ Portik elle güncellenir ~ Portik is updated by hand
 {} yayında ~ {} is live
 Canlı yayın başladı ~ A live stream started
 Mikrofon kullanılıyor ~ Microphone in use
+Kamera kullanılıyor ~ Camera in use
+Konum kullanılıyor ~ Location in use
+Mikrofon kapalı ~ Microphone off
+Mikrofon açık ~ Microphone on
+Gizlilik ~ Privacy
+Kamera: {} ~ Camera: {}
+Mikrofon: {} ~ Microphone: {}
+Konum: {} ~ Location: {}
+Mikrofon bulunamadı ~ No microphone found
+Mikrofonu kapat ~ Mute microphone
+Her programda, tek tuşla ~ In every program, with one key
 {} ve {} dosya daha ~ {} and {} more files
 İndirme ~ Download
 İndirme bitti ~ Download finished
