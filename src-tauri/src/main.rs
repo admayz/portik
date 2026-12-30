@@ -75,6 +75,7 @@ mod i18n;
 #[cfg(windows)] mod downloads;
 #[cfg(windows)] mod dock_extras;
 #[cfg(windows)] mod widgets;
+#[cfg(windows)] mod lite;
 #[cfg(windows)] mod monitor_brightness;
 #[cfg(windows)] mod ai_usage;
 #[cfg(windows)] mod claude_usage;

@@ -3,6 +3,7 @@ import { Power, Download, Clock, CalendarDays, History, BatteryWarning, RefreshC
 import { SettingRow } from "./SettingRow";
 import { SettingSection } from "./SettingSection";
 import { GameBoost, GameMode } from "./GameMode";
+import { LiteMode } from "./LiteMode";
 import { Dropdown } from "./Dropdown";
 import { LANGUAGES, getLanguagePreference, setLanguagePreference, useT } from "../i18n";
 
@@ -107,6 +108,7 @@ export function GeneralTab({
 
         {/* Memory Saver trims WebView2's working set, which only exists on Windows. */}
         {!isLinux && (<>
+        <LiteMode />
         <GameMode />
         <GameBoost />
 
