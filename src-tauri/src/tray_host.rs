@@ -7,7 +7,9 @@ use std::sync::{Mutex, MutexGuard};
 use windows::core::w;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
+use windows::Win32::UI::Accessibility::SetWinEventHook;
 use windows::Win32::UI::WindowsAndMessaging::{
+    EVENT_OBJECT_REORDER, EVENT_OBJECT_SHOW, OBJID_CLIENT, OBJID_WINDOW, WINEVENT_OUTOFCONTEXT,
     AllowSetForegroundWindow, ChangeWindowMessageFilterEx, CopyIcon, CreateWindowExW, DefWindowProcW, DestroyIcon, DispatchMessageW,
     FindWindowExW, FindWindowW, GetCursorPos, GetMessageW, GetWindowRect, GetWindowThreadProcessId, InSendMessage, IsWindow, KillTimer,
     PostMessageW, RegisterClassW, RegisterWindowMessageW, SendMessageTimeoutW, SendNotifyMessageW, SetTimer, SetWindowPos, HICON,
@@ -31,6 +33,8 @@ const NIN_SELECT: u32 = WM_USER;
 
 const RAISE_TIMER: usize = 1;
 const ANNOUNCE_TIMER: usize = 2;
+const RAISE_SOON_TIMER: usize = 3;
+const MISSING_TIMER: usize = 4;
 
 static HOST: AtomicIsize = AtomicIsize::new(0);
 static OWN_ANNOUNCEMENT: AtomicBool = AtomicBool::new(false);
@@ -276,11 +280,36 @@ unsafe fn raise(host: HWND) {
     }
 }
 
+/// Explorer's taskbar came above our window, by being shown or raised: an icon added now would go past Portik. The wait
+/// joins the events of one change, and keeps two programs that both want the first place from taking turns nonstop.
+unsafe extern "system" fn on_order_change(
+    _: windows::Win32::UI::Accessibility::HWINEVENTHOOK, _: u32, _: HWND, object: i32, _: i32, _: u32, _: u32,
+) {
+    // The windows of the desktop, not the parts inside one.
+    if object != OBJID_WINDOW.0 && object != OBJID_CLIENT.0 {
+        return;
+    }
+    let host = HWND(HOST.load(Ordering::SeqCst) as *mut _);
+    if !host.0.is_null() && FindWindowW(w!("Shell_TrayWnd"), None).ok() != Some(host) {
+        SetTimer(Some(host), RAISE_SOON_TIMER, 10, None);
+    }
+}
+
 unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
         WM_COPYDATA => on_copy_data(wparam, lparam),
         WM_TIMER if wparam.0 == RAISE_TIMER => {
             raise(hwnd);
+            LRESULT(0)
+        }
+        WM_TIMER if wparam.0 == RAISE_SOON_TIMER => {
+            let _ = KillTimer(Some(hwnd), RAISE_SOON_TIMER);
+            raise(hwnd);
+            LRESULT(0)
+        }
+        WM_TIMER if wparam.0 == MISSING_TIMER => {
+            let _ = KillTimer(Some(hwnd), MISSING_TIMER);
+            crate::tray_missing::refresh();
             LRESULT(0)
         }
         WM_TIMER if wparam.0 == ANNOUNCE_TIMER => {
@@ -289,6 +318,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam
             ANNOUNCED_UNTIL.store(crate::utils::get_now_ms() + 15_000, Ordering::Relaxed);
             OWN_ANNOUNCEMENT.store(true, Ordering::Relaxed);
             let _ = SendNotifyMessageW(HWND_BROADCAST, TASKBAR_CREATED.load(Ordering::Relaxed), WPARAM(0), LPARAM(0));
+            SetTimer(Some(hwnd), MISSING_TIMER, 6000, None);
             LRESULT(0)
         }
         _ if msg == TASKBAR_CREATED.load(Ordering::Relaxed) && msg != 0 => {
@@ -334,6 +364,7 @@ unsafe fn run() -> windows::core::Result<()> {
     SetTimer(Some(host), RAISE_TIMER, 1000, None);
     SetTimer(Some(host), ANNOUNCE_TIMER, 1500, None);
     HOST.store(host.0 as isize, Ordering::SeqCst);
+    SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_REORDER, None, Some(on_order_change), 0, 0, WINEVENT_OUTOFCONTEXT);
     crate::diagnostics::log("tray host: running");
 
     let mut msg = MSG::default();
@@ -351,8 +382,24 @@ pub fn has_icons() -> bool {
     is_running() && tray().icons.iter().any(|i| i.shows() && unsafe { IsWindow(Some(HWND(i.hwnd as *mut _))) }.as_bool())
 }
 
+/// Whether the list shows this icon.
+pub fn has(hwnd: isize, uid: u32, guid: Option<[u8; 16]>) -> bool {
+    let tray = tray();
+    tray.position(hwnd, uid, guid).is_some_and(|at| tray.icons[at].shows())
+}
+
+/// Asks single windows to add their icons again.
+pub fn ask_again(windows: &[isize]) {
+    ANNOUNCED_UNTIL.store(crate::utils::get_now_ms() + 15_000, Ordering::Relaxed);
+    for &hwnd in windows {
+        let _ = unsafe { PostMessageW(Some(HWND(hwnd as *mut _)), TASKBAR_CREATED.load(Ordering::Relaxed), WPARAM(0), LPARAM(0)) };
+    }
+}
+
 #[derive(serde::Serialize)]
 pub struct TrayItem {
+    /// False for an icon that only Explorer can click.
+    reachable: bool,
     id: u32,
     name: String,
     icon: Option<String>,
@@ -382,10 +429,18 @@ fn list() -> Vec<TrayItem> {
             .map(|i| (i.id, i.hwnd, i.tip.clone(), i.picture.clone()))
             .collect()
     };
-    items
-        .into_iter()
-        .map(|(id, hwnd, tip, icon)| TrayItem { id, name: if tip.is_empty() { crate::commands::window_program_name(hwnd) } else { tip }, icon })
-        .collect()
+    let name = |hwnd: isize, tip: String| if tip.is_empty() { crate::commands::window_program_name(hwnd) } else { tip };
+    let known = items.into_iter().map(|(id, hwnd, tip, icon)| TrayItem { reachable: true, id, name: name(hwnd, tip), icon });
+    let missing = crate::tray_missing::found().into_iter().filter(|m| !has(m.hwnd, m.uid, m.guid)).map(|m| TrayItem {
+        reachable: false,
+        // Numbers of their own, the same every time.
+        id: 0x8000_0000 | (m.hwnd as u32).rotate_left(8) ^ m.uid ^ m.guid.map_or(0, |g| u32::from_le_bytes([g[0], g[1], g[2], g[3]])),
+        name: name(m.hwnd, m.tip),
+        icon: Some(m.picture),
+    });
+    let all = known.chain(missing).collect();
+    crate::tray_missing::refresh();
+    all
 }
 
 /// None while Portik doesn't have the icons, so the caller opens Windows' own list.

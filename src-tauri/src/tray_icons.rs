@@ -359,6 +359,35 @@ pub fn warm_up() {
     }
 }
 
+fn close_flyout(flyout: HWND) {
+    if unsafe { GetForegroundWindow() } == flyout {
+        use windows::Win32::UI::Input::KeyboardAndMouse::VK_ESCAPE;
+        send_keys(&[(VK_ESCAPE, false), (VK_ESCAPE, true)]);
+        leave_taskbar_focus(flyout, OPEN_COUNT.load(Ordering::SeqCst));
+    } else {
+        unsafe { let _ = ShowWindow(flyout, SW_HIDE); }
+    }
+}
+
+/// A mouse button went down since the last call, or is down now.
+fn mouse_pressed() -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON};
+    [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].into_iter().fold(false, |pressed, key| unsafe { GetAsyncKeyState(key.0 as i32) } != 0 || pressed)
+}
+
+/// Whether the pointer is off the flyout and off a menu that one of its icons opened.
+fn pointer_elsewhere(flyout: HWND) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::WindowFromPoint;
+    unsafe {
+        let (mut at, mut r) = (POINT::default(), RECT::default());
+        if GetCursorPos(&mut at).is_err() || GetWindowRect(flyout, &mut r).is_err() {
+            return false;
+        }
+        let inside = at.x >= r.left && at.x < r.right && at.y >= r.top && at.y < r.bottom;
+        !inside && class_name(GetAncestor(WindowFromPoint(at), GA_ROOT)) != "#32768"
+    }
+}
+
 struct OpeningFlag;
 
 impl Drop for OpeningFlag {
@@ -374,13 +403,7 @@ pub fn open_native_tray(anchor: Option<(i32, i32)>) {
 
     crate::diagnostics::log(&format!("tray: open requested, anchor={anchor:?}, flyout_open={}", FLYOUT_OPEN.load(Ordering::SeqCst)));
     if let Some(flyout) = find_overflow_window().filter(|&w| unsafe { IsWindowVisible(w) }.as_bool()) {
-        if unsafe { GetForegroundWindow() } == flyout {
-            use windows::Win32::UI::Input::KeyboardAndMouse::VK_ESCAPE;
-            send_keys(&[(VK_ESCAPE, false), (VK_ESCAPE, true)]);
-            leave_taskbar_focus(flyout, OPEN_COUNT.load(Ordering::SeqCst));
-        } else {
-            unsafe { let _ = ShowWindow(flyout, SW_HIDE); }
-        }
+        close_flyout(flyout);
         FLYOUT_OPEN.store(false, Ordering::SeqCst);
         return;
     }
@@ -461,7 +484,8 @@ pub fn open_native_tray(anchor: Option<(i32, i32)>) {
         crate::diagnostics::log("tray: flyout opened and placed");
         std::thread::sleep(std::time::Duration::from_millis(200));
         let mut last_fg = String::new();
-        for _ in 0..2400 {
+        let _ = mouse_pressed();
+        'open: for _ in 0..2400 {
             let fg = foreground_description();
             if fg != last_fg {
                 crate::diagnostics::log(&format!("tray: flyout open, foreground is now {fg}"));
@@ -478,7 +502,22 @@ pub fn open_native_tray(anchor: Option<(i32, i32)>) {
                     break;
                 }
             }
-            std::thread::sleep(std::time::Duration::from_millis(150));
+            // Windows closes the flyout when it loses focus, and opened from the dock it doesn't always have it.
+            for _ in 0..5 {
+                std::thread::sleep(std::time::Duration::from_millis(30));
+                if mouse_pressed() {
+                    let elsewhere = find_overflow_window().filter(|&w| unsafe { IsWindowVisible(w) }.as_bool() && pointer_elsewhere(w));
+                    if elsewhere.is_some() {
+                        // Its own closing goes first.
+                        std::thread::sleep(std::time::Duration::from_millis(150));
+                        if let Some(flyout) = elsewhere.filter(|&w| unsafe { IsWindowVisible(w) }.as_bool()) {
+                            crate::diagnostics::log("tray: closing the flyout after a click elsewhere");
+                            close_flyout(flyout);
+                        }
+                        break 'open;
+                    }
+                }
+            }
         }
         FLYOUT_OPEN.store(false, Ordering::SeqCst);
     }
