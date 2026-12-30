@@ -19,6 +19,9 @@ pub const CONVERTER: &str = "converter";
 /// The screenshot overlay: one whole screen.
 pub const SHOT: &str = "shot";
 
+#[cfg(target_os = "windows")]
+const ACRYLIC: (u8, u8, u8, u8) = (10, 10, 15, 20);
+
 /// Small windows that float above everything and go away when they lose focus.
 fn is_popup(label: &str) -> bool {
     label == CLIPBOARD || label == SEARCH || label == TRANSLATE
@@ -204,6 +207,18 @@ fn building_flag(label: &str) -> Option<&'static AtomicBool> {
     }
 }
 
+/// Takes the blur off the windows that are already built, or gives it back.
+pub fn apply_lite(app: &AppHandle) {
+    #[cfg(target_os = "windows")]
+    {
+        let lite = crate::lite::on(app);
+        for label in [SETTINGS, CALENDAR, CLAUDE_USAGE, ASSISTANT, CLIPBOARD, SEARCH, TRANSLATE, DOWNLOADS, DEVTOOLS, CONVERTER] {
+            let Some(win) = app.get_webview_window(label) else { continue };
+            let _ = if lite { window_vibrancy::clear_acrylic(&win) } else { window_vibrancy::apply_acrylic(&win, Some(ACRYLIC)) };
+        }
+    }
+}
+
 fn build(app: &AppHandle, spec: &Spec) -> Option<WebviewWindow> {
     let mut builder = WebviewWindowBuilder::new(app, spec.label, WebviewUrl::App(spec.url.into()))
         .additional_browser_args(crate::webview_args::get())
@@ -233,8 +248,8 @@ fn build(app: &AppHandle, spec: &Spec) -> Option<WebviewWindow> {
 
     #[cfg(target_os = "windows")]
     {
-        if spec.label != SHOT {
-            let _ = window_vibrancy::apply_acrylic(&window, Some((10, 10, 15, 20)));
+        if spec.label != SHOT && !crate::lite::on(app) {
+            let _ = window_vibrancy::apply_acrylic(&window, Some(ACRYLIC));
         }
     }
     if let Ok(hwnd) = window.hwnd() {

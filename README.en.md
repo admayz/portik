@@ -69,7 +69,7 @@ A small black pill at the top of the screen with the time and the playing song. 
 
 There are eleven pages: Control Center, Music, Summary, System, Calendar, Shelf, Notifications, Apps, Clipboard, [Ask](#ask) and [Translate](#translation).
 
-- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth, dock and notch mode; buttons for Do Not Disturb, night light, battery saver, phone, tray, notifications, settings and restart; volume and brightness. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices: their battery shows, a click connects headphones or a speaker, **Disconnect** lets go. Mice, keyboards and the like connect by themselves, and not every device reports its battery. Clicking the **Volume** label opens the output device and a slider per app.
+- **Control Center:** tiles for Wi-Fi/Ethernet, Bluetooth and sound, with the name of the network and device; brightness and volume bars; buttons for Do Not Disturb, night light, battery saver, phone, tray, notifications, settings and restart. Tiles for the dock and notch mode can be added in Settings. The network and sound icons on the dock open the same panel, with a brightness bar for each screen. `›` or a right click on Wi-Fi lists networks (connect, enter a password, forget), on Bluetooth the devices: their battery shows, a click connects headphones or a speaker, **Disconnect** lets go. Mice, keyboards and the like connect by themselves, and not every device reports its battery. The **Sound** tile opens the output device and a slider per app.
 - **Right-click menu:** right click the notch for settings, the calendar, the notch mode, restart and quit.
 - **Summary:** time, weather, battery, the next event within 48 hours and a **quick note** you can type straight away.
 - **System:** CPU, graphics card, RAM and network with small graphs. NVIDIA cards also show temperature and video memory.
@@ -90,7 +90,8 @@ Cards and indicators the notch shows on its own:
 | Volume and brightness | On a change; the Windows indicator is hidden |
 | High usage | CPU at 90% or more for 30 seconds, RAM at 92% or more, NVIDIA card at 85 °C or more; the same alert at most once in 10 minutes |
 | Internet | When it drops and when it is back |
-| Microphone | Names the program that starts using it; a dot stays while it is in use |
+| Camera, microphone, location | Names the program that starts using one; a coloured dot stays while it is in use |
+| Muting the microphone | `Alt+Shift+M` mutes and unmutes every microphone; a struck microphone shows while off |
 | Download | When finished; open it or show it in its folder from the card |
 | Screenshot | When a new one is put on the shelf |
 | Timer, Caps Lock, low battery, Windows notifications | When they happen |
@@ -158,7 +159,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 - **Power button:** lock, sleep, shut down, restart; the last two wait for a second click.
 - **Status panel:** network (with a shield beside it while a VPN is connected), brightness per monitor, volume per app, output device, battery.
 - **Notifications:** the last 30 and how many you have not seen. Gone when Portik closes.
-- **Tools panel:** focus mode, **keep awake** (the computer does not sleep), widgets, song recognition, system assistant, clipboard history, screenshot, colour picker, translate from screen, toolbox, converter, downloads, bin (right click empties it).
+- **Tools panel:** focus mode, **keep awake** (the computer does not sleep), widgets, song recognition, system assistant, clipboard history, screenshot, colour picker, translate from screen, toolbox, converter, downloads, bin (two right clicks empty it).
 
 **Optional buttons and looks**
 
@@ -173,6 +174,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/img/search-dark-en.webp" /><img src="site/img/search-en.webp" width="560" alt="Quick search" /></picture>
 
 - **Apps:** part of the name or its initials is enough, and the ones you use most come first. Portik's tools, and the toolbox's Compare, Ports, File lock and Window layouts, open by name too.
+- **Files and folders:** type at least 3 letters of the name. `Enter` opens it, `Ctrl` + `Enter` shows it in its folder. Windows' own search index answers, so Portik never scans the disk: only places Windows indexes are found (your user folder by default; for other drives, **Settings › Privacy & security › Searching Windows**).
 - **Sums:** `12*(3+1)`, `200*18%`, `2^10`. `Enter` copies the result.
 - **Units:** `10 km mi`, `100 c f`, `5 gb mb`. Length (mm, cm, m, km, mi, ft, in), weight (g, kg, ton, lb, oz), volume (ml, l, gal), data (kb, mb, gb, tb), speed (km/h, mph), temperature (c, f, k).
 - **Currency:** `100 usd`, `50 eur gbp`, `1000 try`. USD, EUR, TRY, GBP, JPY, CHF, RUB. Without a target it converts to lira, and lira to dollars. Rates are kept for 6 hours.
@@ -388,6 +390,7 @@ Turn it on in **Settings › Notch › AI agents**. Portik adds its hooks to `~/
 - **Theme:** Portik's day and night colours (default), dark, light, following Windows, your own colour or adapting to the accent; 9 presets; accent colour, opacity, saturation, brightness; syncing the Windows accent; a winter theme with snow.
 - **Scale:** 80% to 130%; rounded top screen corners.
 - **Language:** English, Turkish, German, Spanish, French, Polish, Chinese, Arabic. Screens added in Portik, such as the clipboard, downloads and toolbox, are in Turkish or English only.
+- **Lite mode** (off by default): for weak computers it turns off transparency, blur, animations and glows; you also choose about the music bars, system meters, dock previews and desktop widgets. Turning it off brings your own settings back as they were.
 - **Game mode** (off by default): while a full-screen app is in front, the notch and dock are hidden and listening to the keyboard and mouse stops.
 - **Game boost** (off by default): while a full-screen game is in front it gets the processor before other programs and Windows notifications are silenced; both go back when you leave the game. Notifications that arrive during the game may not show up later either. The game's files and memory are not touched. In games with an anti-cheat (EasyAntiCheat, BattlEye, Vanguard, FACEIT) only the notifications are silenced. The gain depends on the computer; on a strong one you may not see a difference.
 - **Memory saver:** hands back unused memory. The maximum option saves about 140 MB more by not using the graphics card and needs a restart.

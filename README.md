@@ -69,7 +69,7 @@ Ekranın üstünde küçük bir siyah hap: saat ve çalan şarkı. Fareyi üstü
 
 On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildirimler, Uygulamalar, Pano, [Sor](#sor) ve [Çeviri](#çeviri).
 
-- **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth, dock ve çentik modu kutucukları; Rahatsız Etmeyin, gece ışığı, pil tasarrufu, telefon, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri; ses ve parlaklık. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları: pilleri görünür, tıklayınca kulaklık ya da hoparlör bağlanır, **Bağlantıyı kes** ayırır. Fare ve klavye gibi cihazlar kendiliğinden bağlanır; her cihaz pilini bildirmez. **Ses** yazısına tıklayınca çıkış cihazı ve uygulama başına ses açılır.
+- **Denetim Merkezi:** Wi-Fi/Ethernet, Bluetooth ve ses kutucukları, bağlı ağın ve cihazın adıyla; parlaklık ve ses çubukları; Rahatsız Etmeyin, gece ışığı, pil tasarrufu, telefon, tepsi, bildirimler, ayarlar ve yeniden başlatma düğmeleri. Dock ve çentik modu kutucukları Ayarlar'dan eklenir. Dock'taki ağ ve ses simgeleri de aynı paneli açar, orada her ekranın parlaklığı ayrıdır. Wi-Fi'de `›` ya da sağ tık ağları listeler (bağlan, parola gir, unut), Bluetooth'ta cihazları: pilleri görünür, tıklayınca kulaklık ya da hoparlör bağlanır, **Bağlantıyı kes** ayırır. Fare ve klavye gibi cihazlar kendiliğinden bağlanır; her cihaz pilini bildirmez. **Ses** kutucuğu çıkış cihazını ve uygulama başına sesi açar.
 - **Sağ tık menüsü:** çentiğe sağ tıklayınca ayarlar, takvim, çentik modu, yeniden başlatma ve çıkış.
 - **Özet:** saat, hava durumu, pil, 48 saat içindeki sıradaki etkinlik ve hemen yazılabilen bir **hızlı not**.
 - **Sistem:** CPU, ekran kartı, RAM ve ağ, küçük grafikleriyle. NVIDIA kartlarda sıcaklık ve ekran belleği de görünür.
@@ -90,7 +90,8 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 | Ses ve parlaklık | Değişince; Windows'un kendi göstergesi gizlenir |
 | Yüksek kullanım | CPU 30 saniye %90 ve üstü, RAM %92 ve üstü, NVIDIA kart 85 °C ve üstü; aynı uyarı 10 dakikada en çok bir kez |
 | İnternet | Kesilince ve geri gelince |
-| Mikrofon | Bir program kullanmaya başlayınca adı; kullanım sürdükçe bir nokta |
+| Kamera, mikrofon, konum | Bir program kullanmaya başlayınca adı; kullanım sürdükçe renkli bir nokta |
+| Mikrofonu kapatma | `Alt+Shift+M` bütün mikrofonları kapatır ve açar; kapalıyken üstü çizili mikrofon |
 | İndirme | Bitince; karttan aç ya da klasörde göster |
 | Ekran görüntüsü | Yenisi rafa eklenince |
 | Zamanlayıcı, Caps Lock, düşük pil, Windows bildirimleri | Olunca |
@@ -158,7 +159,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 - **Güç düğmesi:** kilitle, uyku, kapat, yeniden başlat; son ikisi ikinci tıkı bekler.
 - **Durum paneli:** ağ (VPN bağlıyken yanında bir kalkan görünür), her monitör için parlaklık, uygulama başına ses, çıkış cihazı seçimi, pil.
 - **Bildirimler:** son 30 bildirim ve görülmeyenlerin sayısı. Portik kapanınca silinir.
-- **Araçlar paneli:** odak modu, **uyanık tut** (bilgisayar uykuya geçmez), widget'lar, şarkı tanı, sistem asistanı, pano geçmişi, ekran görüntüsü, renk seçici, ekrandan çeviri, araç kutusu, dönüştürücü, indirilenler, çöp kutusu (sağ tık boşaltır).
+- **Araçlar paneli:** odak modu, **uyanık tut** (bilgisayar uykuya geçmez), widget'lar, şarkı tanı, sistem asistanı, pano geçmişi, ekran görüntüsü, renk seçici, ekrandan çeviri, araç kutusu, dönüştürücü, indirilenler, çöp kutusu (iki kez sağ tık boşaltır).
 
 **Ayarlardan eklenen düğmeler ve görünüm**
 
@@ -173,6 +174,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/img/search-dark-tr.webp" /><img src="site/img/search-tr.webp" width="560" alt="Hızlı arama" /></picture>
 
 - **Uygulama:** adın bir parçası ya da baş harfleri yeter, çok kullandıklarınız önce gelir. Portik'in araçları ve araç kutusundan Metin karşılaştır, Portlar, Dosya kilidi, Pencere düzeni de adıyla açılır.
+- **Dosya ve klasör:** adından en az 3 harf yazın. `Enter` açar, `Ctrl` + `Enter` klasöründe gösterir. Windows'un kendi arama dizinine sorulur, Portik diski taramaz: yalnız Windows'un dizine aldığı yerler bulunur (varsayılan olarak kullanıcı klasörünüz; başka sürücüler için **Ayarlar › Gizlilik ve güvenlik › Windows'ta arama**).
 - **Hesap:** `12*(3+1)`, `200*18%`, `2^10`. `Enter` sonucu kopyalar.
 - **Birim:** `10 km mil`, `100 c f`, `5 gb mb`. Uzunluk (mm, cm, m, km, mil, ft, in), ağırlık (g, kg, ton, lb, oz), hacim (ml, l, gal), veri (kb, mb, gb, tb), hız (km/h, mph), sıcaklık (c, f, k).
 - **Kur:** `100 dolar`, `50 euro usd`, `1000 tl`. Dolar, euro, lira, sterlin, yen, frank, ruble. Hedef yazılmazsa liraya, lira ise dolara çevrilir. Kurlar 6 saat saklanır.
@@ -388,6 +390,7 @@ Açmak için **Ayarlar › Çentik › Yapay zeka ajanları**. Portik kancaları
 - **Tema:** Portik'in gündüz ve gece renkleri (varsayılan), koyu, açık, Windows'a uyan, kendi renginiz ya da vurguya uyan; 9 hazır tema; vurgu rengi, opaklık, doygunluk, parlaklık; Windows vurgu rengine eşleme; kar yağan kış teması.
 - **Ölçek:** %80 ile %130 arası; ekranın üst köşelerini yuvarlatma.
 - **Dil:** Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, Lehçe, Çince, Arapça. Pano, indirmeler, araç kutusu gibi Portik'e eklenen ekranlar Türkçe dışında İngilizce görünür.
+- **Hafif mod** (varsayılan kapalı): zayıf bilgisayarlar için saydamlığı, bulanıklığı, animasyonları ve ışıltıları kapatır; müzik çubukları, sistem ölçerleri, dock önizlemeleri ve masaüstü widget'ları için ayrıca seçim yapılır. Kapatınca kendi ayarlarınız aynen geri gelir.
 - **Oyun modu** (varsayılan kapalı): tam ekran bir uygulama öndeyken çentik ve dock gizlenir, klavye ve fare dinleme durur.
 - **Oyunu hızlandır** (varsayılan kapalı): tam ekran bir oyun öndeyken ona diğer programlardan önce işlemci verilir ve Windows bildirimleri susturulur; oyundan çıkınca ikisi de geri alınır. Oyun sırasında gelen bildirimler sonradan da görünmeyebilir. Oyunun dosyalarına ve belleğine dokunulmaz. Hile koruması (EasyAntiCheat, BattlEye, Vanguard, FACEIT) olan oyunlarda yalnız bildirimler susar. Kazanç bilgisayara göre değişir; güçlü bir bilgisayarda fark görmeyebilirsiniz.
 - **Bellek tasarrufu:** kullanılmayan belleği geri verir. Maksimum seçeneği ekran kartını kullanmayarak yaklaşık 140 MB daha kazandırır, yeniden başlatma ister.

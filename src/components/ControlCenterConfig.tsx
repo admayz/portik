@@ -13,7 +13,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Bell, BatteryCharging, Bluetooth, ChevronUp, Moon, PanelBottom, PanelTop, RotateCcw, RotateCw, Settings, Smartphone, Sun, Sunset, Volume2, Wifi, X } from "lucide-react";
+import { Bell, BatteryCharging, Bluetooth, ChevronUp, Headphones, Moon, PanelBottom, PanelTop, RotateCcw, RotateCw, Settings, Smartphone, Sun, Sunset, Volume2, Wifi, X } from "lucide-react";
 import type { ComponentType } from "react";
 import { resolveCcLayout, type CcKind, type CcLayout } from "../panelOrder";
 import { useT } from "../i18n";
@@ -25,6 +25,7 @@ const ITEMS: Record<string, { kind: CcKind; icon: Icon }> = {
   network: { kind: "tiles", icon: Wifi },
   "dock-mode": { kind: "tiles", icon: PanelBottom },
   bluetooth: { kind: "tiles", icon: Bluetooth },
+  audio: { kind: "tiles", icon: Headphones },
   "notch-mode": { kind: "tiles", icon: PanelTop },
   dnd: { kind: "buttons", icon: Moon },
   "night-light": { kind: "buttons", icon: Sunset },
@@ -38,7 +39,7 @@ const ITEMS: Record<string, { kind: CcKind; icon: Icon }> = {
   brightness: { kind: "sliders", icon: Sun },
 };
 
-const KINDS: CcKind[] = ["tiles", "buttons", "sliders"];
+const KINDS: CcKind[] = ["tiles", "sliders", "buttons"];
 const ZONE_LABEL: Record<CcKind, string> = { tiles: "notch.ccTiles", buttons: "notch.ccButtons", sliders: "notch.ccSliders" };
 
 function PoolChip({ id, onAdd }: { id: string; onAdd: (id: string) => void }) {

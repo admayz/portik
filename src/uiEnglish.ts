@@ -310,6 +310,17 @@ Portik elle güncellenir ~ Portik is updated by hand
 {} yayında ~ {} is live
 Canlı yayın başladı ~ A live stream started
 Mikrofon kullanılıyor ~ Microphone in use
+Kamera kullanılıyor ~ Camera in use
+Konum kullanılıyor ~ Location in use
+Mikrofon kapalı ~ Microphone off
+Mikrofon açık ~ Microphone on
+Gizlilik ~ Privacy
+Kamera: {} ~ Camera: {}
+Mikrofon: {} ~ Microphone: {}
+Konum: {} ~ Location: {}
+Mikrofon bulunamadı ~ No microphone found
+Mikrofonu kapat ~ Mute microphone
+Her programda, tek tuşla ~ In every program, with one key
 {} ve {} dosya daha ~ {} and {} more files
 İndirme ~ Download
 İndirme bitti ~ Download finished
@@ -688,10 +699,13 @@ Sonra +ad yaz ~ Then type +name
 Hazır metin · Enter: yapıştır ~ Snippet · Enter: paste
 Uygulama ~ App
 Panodan yapıştır ~ Paste from clipboard
+Dosya · {} ~ File · {}
+Klasör · {} ~ Folder · {}
+Ctrl + Enter: klasörde göster ~ Ctrl + Enter: show in folder
+Uygulama, dosya, hesap, “100 dolar”… ~ App, file, sum, “100 dollars”…
 Enter: iptal et ~ Enter: cancel
 Siteyi aç ~ Open site
 Google'da ara ~ Search Google
-Uygulama, hesap, “100 dolar”, “10 km mil”… ~ App, sum, “100 usd”, “10 km mi”…
 Silene kadar ~ Until deleted
 1 saatten az kaldı ~ Less than 1 hour left
 Paylaşım yok. Ekran görüntüsündeki zincir simgesi ya da hızlı aramada "dosya paylaş" ile eklenir. ~ No shares. Add one with the chain icon on a screenshot, or "share a file" in quick search.
@@ -845,6 +859,7 @@ Alt+Shift+T · seç, çevir ~ Alt+Shift+T · select, translate
 Son dosyalar ~ Recent files
 Çöp kutusu ~ Recycle bin
 Dolu · sağ tık boşaltır ~ Has items · right-click empties
+{} öğe silinecek · tekrar sağ tıkla ~ {} items will be deleted · right-click again
 Boş ~ Empty
 Bilgisayarı kapat ~ Shut down
 Yeniden başlat ~ Restart

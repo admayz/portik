@@ -4,7 +4,7 @@ import { StrictMode, useState, useEffect, useLayoutEffect, useRef, Fragment } fr
 import { createRoot } from "react-dom/client";
 import { Boundary } from "./components/Boundary";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Effect, EffectState } from "@tauri-apps/api/window";
+import { windowAcrylic } from "./windowAcrylic";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Settings, Palette, PanelTop, Monitor, Layers, Info, Bug, LayoutGrid, MessageCircle, MonitorSmartphone, Keyboard, BookOpen } from "lucide-react";
@@ -115,7 +115,7 @@ function SettingsApp() {
     const preventContext = (e: MouseEvent) => e.preventDefault();
     document.addEventListener("contextmenu", preventContext as any);
 
-    appWindow.setEffects({ effects: [Effect.Acrylic], state: EffectState.Active, color: [10, 10, 15, 20] }).catch(() => {})
+    windowAcrylic(appWindow).catch(() => {})
       .finally(() => {
       requestAnimationFrame(() => requestAnimationFrame(() => invoke("on_demand_window_ready").catch(() => {})));
     });

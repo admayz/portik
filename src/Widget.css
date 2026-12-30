@@ -175,13 +175,17 @@ body { font-family: var(--ui-font); color: #fff; user-select: none; }
 .w-lerr { font-size: var(--ui-t2); color: #ff9f0a; line-height: 1.35; }
 
 /* Music widget: the shared MusicCard fills the card and keeps its buttons and seek bar clickable */
-.w-music-card { padding: 16px 18px; }
-.w-music-card .mc { height: 100%; justify-content: center; }
+.w-music-card { padding: 16px 18px; container-type: inline-size; }
+.w-music-card .mc-s { height: 100%; align-content: center; }
+.w-music-card .mc-m { position: relative; top: 50%; translate: 0 -50%; }
+.w-music-card .mc-m .mc-art { width: 124px; height: 124px; }
+.w-music-card .mc-m .mc-ctl { gap: 8px; }
+@container (max-width: 330px) {
+  .w-music-card :is(.mc-m, .mc-l) .mc-art { width: 84px; height: 84px; }
+  .w-music-card :is(.mc-m, .mc-l) .mc-ctl { gap: 3px; }
+}
 .w-music-card .mc-seek { pointer-events: auto; }
 .w-music-card .w-lyrics { flex: 1; min-height: 0; }
-.w-music-card .mc-l { justify-content: flex-start; }
-.w-music-card .mc-s .mc-art { width: 52px; height: 52px; }
-.w-music-card .mc-s .mc-play { width: 34px; height: 34px; }
 
 /* Clicking the Claude widget opens the usage window */
 .w-usage { pointer-events: auto !important; cursor: pointer; }
@@ -367,7 +371,6 @@ body { font-family: var(--ui-font); color: #fff; user-select: none; }
 .w-scval { font-size: 26px; font-weight: 300; letter-spacing: -0.03em; }
 .w-sgrid.s0 .w-scval { font-size: var(--ui-t6); }
 
-.mc b { letter-spacing: -0.01em; }
 
 /* No boxes anywhere: the system figures sit on the card like the weather and calendar ones. */
 .w-sgrid { column-gap: 16px; row-gap: 10px; }
@@ -375,7 +378,6 @@ body { font-family: var(--ui-font); color: #fff; user-select: none; }
 .w-sgrid.s2 { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .w-sc.full { border-top: 1px solid rgba(255, 255, 255, 0.14); padding-top: 10px !important; }
 .w-trow button { white-space: nowrap; padding: 5px 6px; }
-.w-music-card .mc-src { font-size: var(--ui-t3); font-weight: 600; letter-spacing: 0; text-transform: none; color: #1ed760; }
 
 /* Audio: volume and every output, one click to switch */
 .w-audio { display: flex; flex-direction: column; height: 100%; gap: 10px; pointer-events: auto !important; }
