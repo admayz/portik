@@ -20,6 +20,7 @@ mod i18n;
 #[cfg(windows)] mod capture;
 #[cfg(windows)] mod windows_accent;
 #[cfg(windows)] mod services;
+#[cfg(windows)] mod own_windows;
 #[cfg(windows)] mod commands;
 #[cfg(windows)] mod monitors;
 #[cfg(windows)] mod updater;
