@@ -8,6 +8,7 @@ import { BatteryIcon } from "./BatteryIcon";
 import { BluetoothDeviceIcon, type BluetoothDeviceInfo } from "./BluetoothBattery";
 import { isLinux } from "../platform";
 import { takeKeyboard } from "../keyboardHold";
+import "./ConnectionsView.css";
 
 interface WifiNetwork {
   ssid: string;

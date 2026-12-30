@@ -114,7 +114,7 @@ export function useSettings() {
   const [brightnessEdgeEnabled, setBrightnessEdgeEnabled] = useState(
     () => localStorage.getItem("portik-brightness-edge-enabled") !== "false"
   );
-  const [mediaAmbienceEnabled, setMediaAmbienceEnabled] = useState(true);
+  const [mediaAmbienceEnabled, setMediaAmbienceEnabled] = useState(false);
   const [mediaCompactGlowEnabled, setMediaCompactGlowEnabled] = useState(true);
   const [mediaArtworkThemeEnabled, setMediaArtworkThemeEnabled] = useState(
     () => localStorage.getItem("portik-media-artwork-theme") === "true"

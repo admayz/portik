@@ -67,12 +67,13 @@ export function MusicCard(p: MusicCardProps) {
   };
 
   const size = p.size ?? "m";
+  const times = size !== "s" && p.durationMs > 0;
   return (
     <div className={`mc mc-${size}`}>
+      <div className={`mc-art${p.onArt ? " click" : ""}`} onClick={p.onArt}>
+        {p.artUrl ? <img src={p.artUrl} alt="" draggable={false} /> : <Music size={28} strokeWidth={1.6} />}
+      </div>
       <div className="mc-top">
-        <div className={`mc-art${p.onArt ? " click" : ""}`} onClick={p.onArt}>
-          {p.artUrl ? <img src={p.artUrl} alt="" draggable={false} /> : <Music size={28} strokeWidth={1.6} />}
-        </div>
         <div className="mc-meta">
           {p.source && <span className="mc-src">{p.source}</span>}
           <b className="mc-title" title={p.title} style={p.onTitle ? { cursor: "pointer" } : undefined} onClick={p.onTitle ? (e) => { e.stopPropagation(); p.onTitle!(); } : undefined}>{p.title}</b>
@@ -101,22 +102,23 @@ export function MusicCard(p: MusicCardProps) {
               />
             )}
           </div>
-          {size !== "s" && <div className="mc-times"><span>{clock(shown)}</span><span>{clock(p.durationMs)}</span></div>}
         </div>
       )}
 
       <div className="mc-ctl">
+        {times && <span className="mc-time">{clock(shown)}</span>}
         <button className="mc-btn" onClick={(e) => { e.stopPropagation(); p.onPrev(); }} aria-label="Önceki">
-          {p.prevNode ?? <SkipBack size={22} fill="currentColor" strokeWidth={2.4} strokeLinejoin="round" />}
+          {p.prevNode ?? <SkipBack size={20} fill="currentColor" strokeWidth={2.4} strokeLinejoin="round" />}
         </button>
         <button className="mc-btn mc-play" onClick={(e) => { e.stopPropagation(); p.onToggle(); }} aria-label={p.playing ? "Duraklat" : "Oynat"}>
-          {p.playing ? <Pause size={22} fill="currentColor" strokeWidth={1.5} strokeLinejoin="round" /> : <Play size={22} fill="currentColor" strokeWidth={1.5} strokeLinejoin="round" />}
+          {p.playing ? <Pause size={18} fill="currentColor" strokeWidth={1.5} strokeLinejoin="round" /> : <Play size={18} fill="currentColor" strokeWidth={1.5} strokeLinejoin="round" />}
         </button>
         <button className="mc-btn" onClick={(e) => { e.stopPropagation(); p.onNext(); }} aria-label="Sonraki">
-          {p.nextNode ?? <SkipForward size={22} fill="currentColor" strokeWidth={2.4} strokeLinejoin="round" />}
+          {p.nextNode ?? <SkipForward size={20} fill="currentColor" strokeWidth={2.4} strokeLinejoin="round" />}
         </button>
+        {times && <span className="mc-time">{clock(p.durationMs)}</span>}
       </div>
-      {p.children}
+      {p.children && <div className="mc-more">{p.children}</div>}
     </div>
   );
 }

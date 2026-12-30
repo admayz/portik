@@ -1,5 +1,5 @@
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
-import { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo, memo } from "react";
+import { createElement, useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo, memo } from "react";
 import { listen, emit } from "@tauri-apps/api/event";
 import { useFocus } from "./components/DockMore";
 import { invoke } from "@tauri-apps/api/core";
@@ -21,6 +21,8 @@ import { NotchCalendar } from "./components/NotchCalendar";
 import { NotchClock, StopwatchReadout } from "./components/NotchClock";
 import { MediaSourceButton, type MediaSession } from "./components/MediaSourceButton";
 import { ConnectionsView } from "./components/ConnectionsView";
+import { QuickBar, QuickButton, QuickTile, useQuickNames } from "./components/QuickPanel";
+import { iconFor } from "./components/AudioOutputs";
 import { NotchMenu } from "./components/NotchMenu";
 import { BatteryIcon } from "./components/BatteryIcon";
 import { BluetoothDeviceIcon, useBluetoothBatteries } from "./components/BluetoothBattery";
@@ -79,7 +81,7 @@ import { BellRing, Headphones, Keyboard,
   Bell,
   RotateCw,
   BatteryCharging,
-  Sunset,
+  Sun, Sunset,
 } from "lucide-react";
 import { isLinux } from "./platform";
 import { setVisibleInterval } from "./hooks/visibleInterval";
@@ -247,6 +249,7 @@ function UpdateActivity() {
 interface WifiStatus {
   enabled: boolean;
   connected: boolean;
+  name: string | null;
 }
 
 interface MediaInfo {
@@ -793,12 +796,15 @@ function App() {
   const ccResolved = resolveCcLayout(ccLayout);
   const ccStyle = (kind: CcKind, id: string) => {
     const index = ccResolved[kind].indexOf(id);
-    return index < 0 ? { display: 'none' as const } : { order: index };
+    if (index < 0) return { display: 'none' as const };
+    // The last of an odd number of tiles takes the whole row.
+    const alone = kind === 'tiles' && index === ccResolved.tiles.length - 1 && index % 2 === 0;
+    return { order: index, ...(alone ? { gridColumn: '1 / -1' } : {}) };
   };
   const rememberedModeRef = useRef<"command-center" | "calendar" | null>(null);
   const [settingsVisualizerEnabled, setSettingsVisualizerEnabled] = useState(() => localStorage.getItem("portik-visualizer-enabled") !== "false");
   const [settingsAlbumArtEnabled, setSettingsAlbumArtEnabled] = useState(() => localStorage.getItem("portik-media-album-art-enabled") !== "false");
-  const [settingsAmbienceEnabled, setSettingsAmbienceEnabled] = useState(() => localStorage.getItem("portik-media-ambience-enabled") !== "false");
+  const [settingsAmbienceEnabled, setSettingsAmbienceEnabled] = useState(() => localStorage.getItem("portik-media-ambience-enabled") === "true");
   const [settingsCompactGlowEnabled, setSettingsCompactGlowEnabled] = useState(() => localStorage.getItem("portik-media-compact-glow-enabled") !== "false");
   const [settingsArtworkTheme, setSettingsArtworkTheme] = useState(() => localStorage.getItem("portik-media-artwork-theme") === "true");
   const [settingsCornersEnabled, setSettingsCornersEnabled] = useState(() => localStorage.getItem("portik-corners-enabled") === "true");
@@ -878,7 +884,7 @@ function App() {
       const viz = getVal("portik-media-visualizer-enabled") ?? getVal("portik-visualizer-enabled", "true");
       setSettingsVisualizerEnabled(viz !== "false");
       setSettingsAlbumArtEnabled(getVal("portik-media-album-art-enabled", "true") !== "false");
-      setSettingsAmbienceEnabled(getVal("portik-media-ambience-enabled", "true") !== "false");
+      setSettingsAmbienceEnabled(getVal("portik-media-ambience-enabled", "false") === "true");
       setSettingsCompactGlowEnabled(getVal("portik-media-compact-glow-enabled", "true") !== "false");
       setSettingsArtworkTheme(getVal("portik-media-artwork-theme", "false") === "true");
       setSettingsCornersEnabled(getVal("portik-corners-enabled", "false") === "true");
@@ -1329,7 +1335,7 @@ function App() {
       topBarVolume(e);
       return;
     }
-    const scroller = target.closest('.cal-scroll, .cv-list, .xp-scroll, .ao-list, .ap-body, .ap-result, .ap textarea') as HTMLElement | null;
+    const scroller = target.closest('.cal-scroll, .cv-list, .xp-scroll, .ap-body, .ap-result, .ap textarea') as HTMLElement | null;
     if (scroller && scroller.scrollHeight > scroller.clientHeight + 1) return;
 
     if (!isHovered) return;
@@ -1781,6 +1787,9 @@ function App() {
     if (controlCenterOpen && !isLinux) invoke<boolean>("get_night_light").then(setNightLight).catch(() => { });
   }, [controlCenterOpen]);
 
+  const quickNames = useQuickNames(controlCenterOpen && ccView === 'main', bluetoothEnabled);
+  const openAudio = () => { if (settingsLegacyMode) invoke("open_sound_settings"); else setCcView('audio'); };
+
   const pingActive = isHovered && (statusWidgets.left.includes("ping") || statusWidgets.right.includes("ping"));
   useEffect(() => {
     if (!pingActive) return;
@@ -1962,7 +1971,7 @@ function App() {
   const toggleWifi = useCallback(async () => {
     const previous = wifiStatus;
     const newState = !(previous?.enabled ?? false);
-    setWifiStatus({ enabled: newState, connected: newState ? (previous?.connected ?? false) : false });
+    setWifiStatus({ enabled: newState, connected: newState ? (previous?.connected ?? false) : false, name: previous?.name ?? null });
     try {
       await invoke("set_wifi_state", { enabled: newState });
       // The radio and association take a moment to settle.
@@ -2370,7 +2379,8 @@ function App() {
   // Calculate width dynamically based on enabled features
   const agentNeedsYou = !!agentActivity && isNotchWindow && (agentActivity.state === 'needs_input' || agentActivity.state === 'error');
   const toastOpen = !!toast && isNotchWindow && !isHovered;
-  const albumGlow = isNotchWindow && mediaInfo.has_media && isPlaying && (musicTheme.accent || musicTheme.background) ? (musicTheme.accent || musicTheme.background) : null;
+  // Open, the notch keeps its own colour unless the album's was asked for.
+  const albumGlow = isNotchWindow && (!isHovered || settingsAmbienceEnabled || settingsArtworkTheme) && mediaInfo.has_media && isPlaying && (musicTheme.accent || musicTheme.background) ? (musicTheme.accent || musicTheme.background) : null;
   const TABS_H = 38;
   // Now and then the eyes take the clock's place for a moment and blink; a timer, nothing animates in between.
   const [peekEyes, setPeekEyes] = useState(false);
@@ -2413,7 +2423,7 @@ function App() {
       const totalWidgets = Math.max(statusWidgets.left.length, statusWidgets.right.length) * 2;
       return Math.min(200 + totalWidgets * 65, 530) + dualClockExtra;
     }
-    if (isMusicMode && isHovered) return mediaLayout === 'compact' ? (lyricsOpen && lyrics ? 780 : 400) : 340;
+    if (isMusicMode && isHovered) return mediaLayout === 'compact' ? (lyricsOpen && lyrics ? 780 : 420) : 340;
     if (notchToast && !isHovered) return 360;
     if (toastOpen) return 360;
     if (agentLive || timerLive) return 340;
@@ -2461,19 +2471,14 @@ function App() {
       if (!isHovered) return 36;
       if (ccView === 'menu') return 232;
       if (showConnections && ccView === 'phone') return 224;
-      const tileRows = Math.ceil(ccResolved.tiles.length / 2);
-      const tilesH = tileRows ? tileRows * 42 + (tileRows - 1) * 10 + 14 : 0;
-      const buttonsH = ccResolved.buttons.length ? 44 : 0;
-      const slidersH = ccResolved.sliders.length ? ccResolved.sliders.length * 22 + (ccResolved.sliders.length - 1) * 12 + 14 : 0;
-      return 46 + tilesH + buttonsH + slidersH;
+      const rows = (n: number, h: number) => (n ? n * (h + 8) : 0);
+      return 52 + rows(Math.ceil(ccResolved.tiles.length / 2), 48) + rows(ccResolved.sliders.length, 34) + rows(ccResolved.buttons.length ? 1 : 0, 38);
     }
     if (portikMode === 'status') return 36;
     if (isMusicMode && isHovered) {
-      const hasProgressBar = (mediaInfo.duration_ms ?? 0) > 0;
-      let h = mediaLayout === 'compact' ? (hasProgressBar ? 214 : 184) : 120;
-      // Room for the lyric line, or for the opened lyrics.
-      if (mediaLayout === 'compact' && lyrics && !lyricsOpen) h += 32; // the row plus the card's 10px gap
-      return h;
+      if (mediaLayout !== 'compact') return 120;
+      // The card, with a line of lyrics under it or all of them beside it.
+      return !lyrics ? 132 : lyricsOpen ? 180 : 160;
     }
     return 36;
   };
@@ -3112,208 +3117,104 @@ function App() {
                     )}
 
                     <div style={{ display: showConnections || ccView === 'menu' ? 'none' : 'contents' }}>
-                    {/* Pills Grid */}
-                    <div className="cc-pills-grid" style={ccResolved.tiles.length ? undefined : { display: 'none' }}>
-                      {/* Wi-Fi Pill */}
-                      <div
-                        className={`cc-pill-tile t-net ${showLan || wifiEnabled ? 'active' : ''}`}
+                    <div className="qp-tiles" style={ccResolved.tiles.length ? undefined : { display: 'none' }}>
+                      <QuickTile
+                        icon={showLan ? <EthernetIcon /> : <WifiIcon enabled={wifiEnabled} connected={wifiConnected} />}
+                        label={t(showLan ? "cc.ethernet" : "cc.wifi")}
+                        status={showLan ? t('connections.connected') : wifiStatus === null ? '…' : !wifiEnabled ? t('common.off') : wifiConnected ? wifiStatus.name || t('connections.connected') : t('cc.notConnected')}
+                        on={showLan || wifiEnabled}
                         style={ccStyle("tiles", "network")}
-                        {...tip(t(showLan ? "cc.tip.ethernet" : "cc.tip.wifi"))}
-                        onClick={(e) => { e.stopPropagation(); if (showLan) invoke('open_ethernet_settings'); else toggleWifi(); }}
+                        hint={tip(t(showLan ? "cc.tip.ethernet" : "cc.tip.wifi"))}
+                        onClick={() => { if (showLan) invoke('open_ethernet_settings'); else toggleWifi(); }}
                         onContextMenu={handleWifiRightClick}
-                      >
-                        <div className="cc-pill-icon-wrapper">
-                          {showLan ? <EthernetIcon /> : <WifiIcon enabled={wifiEnabled} connected={wifiConnected} />}
-                        </div>
-                        <div className="cc-pill-info">
-                          <span className="cc-pill-title">{showLan ? t('cc.ethernet') : t('cc.wifi')}</span>
-                          <span className="cc-pill-status">{showLan ? t('connections.connected') : wifiStatus === null ? '…' : !wifiEnabled ? t('common.off') : wifiConnected ? t('connections.connected') : t('cc.notConnected')}</span>
-                        </div>
-                        {!settingsLegacyMode && !showLan && (
-                          <span className="cc-pill-more" {...tip(t("cc.networks"))} onClick={(e) => { e.stopPropagation(); setCcView('wifi'); }}>›</span>
-                        )}
-                      </div>
-
-                      {/* Dock Mode Pill */}
-                      <div
-                        className={`cc-pill-tile t-dock ${dockMode === 'fixed' ? 'active' : ''}`}
-                        style={ccStyle("tiles", "dock-mode")}
-                        {...tip(t("cc.tip.dockMode"))}
-                        onClick={toggleDockModeSetting}
-                      >
-                        <div className="cc-pill-icon-wrapper">
-                          <DockIcon />
-                        </div>
-                        <div className="cc-pill-info">
-                          <span className="cc-pill-title">{t("cc.dockMode")}</span>
-                          <span className="cc-pill-status">{dockMode === 'fixed' ? t('common.fixed') : dockMode === 'smart' ? t('common.smart') : t('common.peek')}</span>
-                        </div>
-                      </div>
-
-                      {/* Bluetooth Pill */}
-                      <div
-                        className={`cc-pill-tile t-bt ${bluetoothEnabled ? 'active' : ''}`}
+                        more={settingsLegacyMode || showLan ? undefined : { label: t("cc.networks"), open: () => setCcView('wifi') }}
+                      />
+                      <QuickTile
+                        icon={<BluetoothIcon />}
+                        label={t("cc.bluetooth")}
+                        status={!bluetoothEnabled ? t('common.off') : quickNames.device || t('common.on')}
+                        on={bluetoothEnabled}
                         style={ccStyle("tiles", "bluetooth")}
-                        {...tip(t("cc.tip.bluetooth"))}
-                        onClick={(e) => { e.stopPropagation(); toggleBluetooth(); }}
+                        hint={tip(t("cc.tip.bluetooth"))}
+                        onClick={toggleBluetooth}
                         onContextMenu={handleBluetoothRightClick}
-                      >
-                        <div className="cc-pill-icon-wrapper">
-                          <BluetoothIcon />
-                        </div>
-                        <div className="cc-pill-info">
-                          <span className="cc-pill-title">{t("cc.bluetooth")}</span>
-                          <span className="cc-pill-status">{bluetoothEnabled ? t('common.on') : t('common.off')}</span>
-                        </div>
-                        {!settingsLegacyMode && (
-                          <span className="cc-pill-more" {...tip(t("cc.devices"))} onClick={(e) => { e.stopPropagation(); setCcView('bluetooth'); }}>›</span>
-                        )}
-                      </div>
-
-                      {/* Notch Mode Pill */}
-                      <div
-                        className={`cc-pill-tile t-notch ${notchMode === 'fixed' ? 'active' : ''}`}
+                        more={settingsLegacyMode ? undefined : { label: t("cc.devices"), open: () => setCcView('bluetooth') }}
+                      />
+                      <QuickTile
+                        icon={createElement(iconFor(quickNames.output), { size: 18, strokeWidth: 1.9 })}
+                        label={t("cc.layout.volume")}
+                        status={quickNames.output || t("cc.outputDevice")}
+                        on={displayVolume > 0}
+                        style={ccStyle("tiles", "audio")}
+                        hint={tip(t("cc.tip.audio"))}
+                        onClick={openAudio}
+                        more={settingsLegacyMode ? undefined : { label: t("cc.outputDevice"), open: openAudio }}
+                      />
+                      <QuickTile
+                        icon={<DockIcon />}
+                        label={t("cc.dockMode")}
+                        status={dockMode === 'fixed' ? t('common.fixed') : dockMode === 'smart' ? t('common.smart') : t('common.peek')}
+                        on={dockMode === 'fixed'}
+                        style={ccStyle("tiles", "dock-mode")}
+                        hint={tip(t("cc.tip.dockMode"))}
+                        onClick={toggleDockModeSetting}
+                      />
+                      <QuickTile
+                        icon={<NotchIcon />}
+                        label={t("cc.notchMode")}
+                        status={notchMode === 'fixed' ? t('common.fixed') : notchMode === 'smart' ? t('common.smart') : t('common.peek')}
+                        on={notchMode === 'fixed'}
                         style={ccStyle("tiles", "notch-mode")}
-                        {...tip(t("cc.tip.notchMode"))}
+                        hint={tip(t("cc.tip.notchMode"))}
                         onClick={toggleNotchModeSetting}
-                      >
-                        <div className="cc-pill-icon-wrapper">
-                          <NotchIcon />
-                        </div>
-                        <div className="cc-pill-info">
-                          <span className="cc-pill-title">{t("cc.notchMode")}</span>
-                          <span className="cc-pill-status">{notchMode === 'fixed' ? t('common.fixed') : notchMode === 'smart' ? t('common.smart') : t('common.peek')}</span>
-                        </div>
-                      </div>
+                      />
                     </div>
 
-                    {/* Circular Actions Row */}
-                    <div className="cc-circular-actions-row" style={ccResolved.buttons.length ? undefined : { display: 'none' }}>
-                      <button
-                        className={`cc-circular-btn b-dnd ${focus.on ? 'active' : ''}`}
-                        style={ccStyle("buttons", "dnd")}
-                        {...tip(t("cc.dnd"))}
-                        onClick={(e) => { e.stopPropagation(); focus.toggle(); }}
-                      >
-                        <MoonIcon />
-                      </button>
-                      {!isLinux && <button
-                        className={`cc-circular-btn b-night ${nightLight ? 'active' : ''}`}
-                        style={ccStyle("buttons", "night-light")}
-                        {...tip(t("cc.layout.night-light"))}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const on = !nightLight;
-                          setNightLight(on);
-                          invoke("set_night_light", { on }).catch(() => setNightLight(!on));
-                        }}
-                      >
-                        <Sunset size={16} strokeWidth={2} />
-                      </button>}
-                      <button
-                        className={`cc-circular-btn b-power ${batterySaverEnabled ? 'active' : ''}`}
-                        style={ccStyle("buttons", "battery-saver")}
-                        {...tip(t("cc.batterySaver"))}
-                        onClick={(e) => { e.stopPropagation(); openBatterySaverSettings(); }}
-                      >
-                        <BatterySaverIcon />
-                      </button>
-                      {!settingsLegacyMode && !isLinux && (
-                        <button
-                          className={`cc-circular-btn b-phone ${phone ? 'active' : ''}`}
-                          style={ccStyle("buttons", "phone")}
-                          {...tip(t("cc.phone"))}
-                          onClick={(e) => { e.stopPropagation(); setCcView('phone'); }}
-                        >
-                          <Smartphone size={16} strokeWidth={2} />
-                        </button>
+                    <div className="qp-bars" style={ccResolved.sliders.length ? undefined : { display: 'none' }}>
+                      <QuickBar
+                        icon={<Sun />}
+                        label={t("cc.brightness")}
+                        value={currentBrightness}
+                        style={ccStyle("sliders", "brightness")}
+                        hint={tip(t("cc.tip.brightness"))}
+                        onChange={handleBrightnessChange}
+                        onWheel={handleBrightnessWheel}
+                      />
+                      <QuickBar
+                        icon={<VolumeLevelIcon level={displayVolume} />}
+                        label={t("cc.volume")}
+                        value={Math.round(displayVolume * 100)}
+                        style={ccStyle("sliders", "volume")}
+                        onChange={(v) => handleVolumeChange(v / 100)}
+                        onIcon={() => { invoke("toggle_mute").catch(() => { }); }}
+                        onWheel={handleVolumeWheel}
+                      />
+                    </div>
+
+                    <div className="qp-buttons" style={ccResolved.buttons.length ? undefined : { display: 'none' }}>
+                      <QuickButton icon={<MoonIcon />} label={t("cc.dnd")} on={focus.on} style={ccStyle("buttons", "dnd")} hint={tip(t("cc.dnd"))} onClick={focus.toggle} />
+                      {!isLinux && (
+                        <QuickButton
+                          icon={<Sunset size={16} strokeWidth={2} />}
+                          label={t("cc.layout.night-light")}
+                          on={nightLight}
+                          style={ccStyle("buttons", "night-light")}
+                          hint={tip(t("cc.layout.night-light"))}
+                          onClick={() => {
+                            const on = !nightLight;
+                            setNightLight(on);
+                            invoke("set_night_light", { on }).catch(() => setNightLight(!on));
+                          }}
+                        />
                       )}
-                      <button
-                        className="cc-circular-btn b-tray"
-                        style={ccStyle("buttons", "tray")}
-                        {...tip(t("cc.tray"))}
-                        onClick={(e) => { e.stopPropagation(); invoke("open_tray_window"); }}
-                      >
-                        <TrayIcon />
-                      </button>
-                      <button
-                        className="cc-circular-btn b-bell"
-                        style={ccStyle("buttons", "notifications")}
-                        {...tip(t("cc.notifications"))}
-                        onClick={(e) => { e.stopPropagation(); invoke("open_notification_center"); }}
-                      >
-                        <BellIcon />
-                      </button>
-                      <button
-                        className="cc-circular-btn b-gear"
-                        style={ccStyle("buttons", "settings")}
-                        {...tip(t("cc.settings"))}
-                        onClick={(e) => { e.stopPropagation(); openSettingsWindow(); }}
-                      >
-                        <SettingsIcon />
-                      </button>
-                      <button
-                        className="cc-circular-btn b-restart"
-                        style={ccStyle("buttons", "restart")}
-                        {...tip(t("general.restart"))}
-                        onClick={(e) => { e.stopPropagation(); invoke("restart_portik"); }}
-                      >
-                        <ReloadIcon />
-                      </button>
-                    </div>
-
-                    {/* Classic Sliders Area */}
-                    <div className="cc-classic-sliders-area" style={ccResolved.sliders.length ? undefined : { display: 'none' }}>
-                      {/* Volume Slider */}
-                      <div className="cc-classic-slider-row r-vol" style={ccStyle("sliders", "volume")} onWheel={handleVolumeWheel}>
-                        <div
-                          className={`cc-classic-slider-label${settingsLegacyMode ? '' : ' clickable'}`}
-                          {...(settingsLegacyMode ? {} : tip(t('cc.outputDevice')))}
-                          onClick={settingsLegacyMode ? undefined : (e) => { e.stopPropagation(); setCcView('audio'); }}
-                        >
-                          <VolumeLevelIcon level={displayVolume} style={{ opacity: 0.5 }} />
-                          <span>{t("cc.volume")}</span>
-                          {!settingsLegacyMode && <span className="cc-label-more">›</span>}
-                        </div>
-                        <div className="cc-classic-slider-track">
-                          <input
-                            type="range"
-                            min="0"
-                            max="1"
-                            step="0.01"
-                            value={displayVolume}
-                            onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            className="cc-classic-input"
-                          />
-                          <div className="cc-classic-fill" style={{ width: `${displayVolume * 100}%` }} />
-                        </div>
-                        <span className="cc-classic-percentage">{percent(Math.round(displayVolume * 100))}</span>
-                      </div>
-
-                      {/* Brightness Slider */}
-                      <div className="cc-classic-slider-row r-sun" style={ccStyle("sliders", "brightness")} onWheel={handleBrightnessWheel}>
-                        <div className="cc-classic-slider-label" {...tip(t("cc.tip.brightness"))}>
-                          <BrightnessIcon level={currentBrightness} />
-                          <span>{t("cc.brightness")}</span>
-                        </div>
-                        <div className="cc-classic-slider-track">
-                          <input
-                            type="range"
-                            min="0"
-                            max="100"
-                            step="1"
-                            value={currentBrightness}
-                            onChange={(e) => handleBrightnessChange(parseInt(e.target.value))}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            className="cc-classic-input"
-                          />
-                          <div className="cc-classic-fill" style={{ width: `${currentBrightness}%` }} />
-                        </div>
-                        <span className="cc-classic-percentage">{percent(currentBrightness)}</span>
-                      </div>
+                      <QuickButton icon={<BatterySaverIcon />} label={t("cc.batterySaver")} on={batterySaverEnabled} style={ccStyle("buttons", "battery-saver")} hint={tip(t("cc.batterySaver"))} onClick={openBatterySaverSettings} />
+                      {!settingsLegacyMode && !isLinux && (
+                        <QuickButton icon={<Smartphone size={16} strokeWidth={2} />} label={t("cc.phone")} on={!!phone} style={ccStyle("buttons", "phone")} hint={tip(t("cc.phone"))} onClick={() => setCcView('phone')} />
+                      )}
+                      <QuickButton icon={<TrayIcon />} label={t("cc.tray")} style={ccStyle("buttons", "tray")} hint={tip(t("cc.tray"))} onClick={() => { invoke("open_tray_window"); }} />
+                      <QuickButton icon={<BellIcon />} label={t("cc.notifications")} style={ccStyle("buttons", "notifications")} hint={tip(t("cc.notifications"))} onClick={() => { invoke("open_notification_center"); }} />
+                      <QuickButton icon={<SettingsIcon />} label={t("cc.settings")} style={ccStyle("buttons", "settings")} hint={tip(t("cc.settings"))} onClick={() => { openSettingsWindow(); }} />
+                      <QuickButton icon={<ReloadIcon />} label={t("general.restart")} style={ccStyle("buttons", "restart")} hint={tip(t("general.restart"))} onClick={() => { invoke("restart_portik"); }} />
                     </div>
                     </div>
                   </motion.div>
@@ -3621,18 +3522,6 @@ function BluetoothIcon() {
 
 function SettingsIcon() {
   return <SettingsLucide size={16} strokeWidth={2} />;
-}
-
-function BrightnessIcon({ level }: { level: number }) {
-  const rays = [[12, 2.5, 12, 5], [12, 19, 12, 21.5], [2.5, 12, 5, 12], [19, 12, 21.5, 12], [5.3, 5.3, 7, 7], [17, 17, 18.7, 18.7], [5.3, 18.7, 7, 17], [17, 7, 18.7, 5.3]];
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.5 }}>
-      <circle cx="12" cy="12" r="4.2" fill="currentColor" />
-      <g opacity={0.35 + (Math.min(100, Math.max(0, level)) / 100) * 0.65}>
-        {rays.map(([x1, y1, x2, y2], i) => <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />)}
-      </g>
-    </svg>
-  );
 }
 
 function MoonIcon() {

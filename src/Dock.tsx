@@ -2472,7 +2472,7 @@ const Dock = memo(function Dock() {
 
       <AnimatePresence>
         {statusAnchor && (
-          statusAnchor.kind === "status" ? <StatusPopover key="status" status={dockStatus} anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
+          statusAnchor.kind === "status" ? <StatusPopover key="status" status={dockStatus} focus={focus} anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
           : statusAnchor.kind === "downloads" ? <DownloadsPopover key="downloads" anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
           : statusAnchor.kind === "weather" ? <WeatherPopover key="weather" f={forecast} anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
           : statusAnchor.kind === "widgets" ? <WidgetsPopover key="widgets" anchor={statusAnchor.rect} containerRef={popupRef} onClose={closePopup} />
