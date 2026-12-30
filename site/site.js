@@ -234,7 +234,7 @@ if (screen) {
   }).observe(screen);
   // An open notch hides what it would cover of the bar's right end.
   let reach = small ? 0 : W * 0.78; // the picture that stands in for it is open
-  const clear = () => { for (const el of document.querySelectorAll(".bar .lang, .bar .theme, .bar .get, .bar .menu")) el.classList.toggle("under", screen.getBoundingClientRect().left + reach * screen.clientWidth / W + 6 > el.getBoundingClientRect().left); };
+  const clear = () => { if (seen) for (const el of document.querySelectorAll(".bar .lang, .bar .theme, .bar .get, .bar .menu")) el.classList.toggle("under", screen.getBoundingClientRect().left + reach * screen.clientWidth / W + 6 > el.getBoundingClientRect().left); };
   let page = 0, top = 1;
   const put = (w, x, y) => {
     if (x === undefined) { // the first free spot, or on top of the others
@@ -386,7 +386,7 @@ if (screen) {
   };
   // The bar shows whole once the first screen, where the notch hangs, is behind.
   const bar = document.querySelector(".bar");
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) endTour(); bar.classList.toggle("over", seen); }, { rootMargin: "-50% 0px 0px" }).observe(screen);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) endTour(); bar.classList.toggle("over", seen); clear(); }, { rootMargin: "-50% 0px 0px" }).observe(screen);
 
   if (document.readyState === "complete") start(); else addEventListener("load", start);
 }

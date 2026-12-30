@@ -47,7 +47,7 @@
     const first = new Date().getHours(), skies = ["cloud", "sun", "sun", "cloud", "rain", "cloud"];
     return {
       hours: skies.map((sky, i) => ({ t: `${String((first + i) % 24).padStart(2, "0")}:00`, temp: 17 - i, rain: sky === "rain" ? 40 : 0, sky })),
-      days: [18, 19, 16, 15, 17].map((max, i) => ({ d: new Date(at(i, 12)).toISOString().slice(0, 10), max, min: max - 8, rain: i === 2 ? 60 : 0, sky: ["cloud", "sun", "rain", "cloud", "sun"][i] })),
+      days: [18, 19, 16, 15, 17].map((max, i) => ({ d: new Date(at(i, 12)).toLocaleDateString("sv"), max, min: max - 8, rain: i === 2 ? 60 : 0, sky: ["cloud", "sun", "rain", "cloud", "sun"][i] })),
     };
   };
 
