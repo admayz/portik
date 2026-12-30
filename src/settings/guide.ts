@@ -189,7 +189,7 @@ export const GUIDE: GuideTopic[] = [
   {
     id: "search",
     name: ["Hızlı arama", "Quick search"],
-    about: ["Uygulama, hesap, birim, kur, zamanlayıcı", "Apps, sums, units, currency, timers"],
+    about: ["Uygulama, dosya, hesap, birim, kur, zamanlayıcı", "Apps, files, sums, units, currency, timers"],
     keys: ["portik-search-hotkey"],
     items: [
       item("Kullanımı", "Using it",
@@ -198,6 +198,9 @@ export const GUIDE: GuideTopic[] = [
       item("Uygulamalar", "Apps",
         "Adın bir parçası ya da baş harfleri yeter. Çok kullandıkların önce gelir. Portik'in kendi araçları ve araç kutusundakiler de adıyla açılır.",
         "Part of the name or its initials is enough. The ones you use most come first. Portik's own tools and the toolbox open by name too."),
+      item("Dosyalar", "Files",
+        "Adından en az 3 harf yaz. `Enter` açar, `Ctrl+Enter` klasöründe gösterir. Windows'un kendi arama dizinine sorulur, Portik diski taramaz: yalnız Windows'un dizine aldığı yerler bulunur.",
+        "Type at least 3 letters of the name. `Enter` opens it, `Ctrl+Enter` shows it in its folder. Windows' own search index answers, so Portik never scans the disk: only places Windows indexes are found."),
       item("Hesap", "Sums",
         "`12*(3+1)`, `200*18%`, `2^10`. `Enter` sonucu kopyalar.",
         "`12*(3+1)`, `200*18%`, `2^10`. `Enter` copies the result."),

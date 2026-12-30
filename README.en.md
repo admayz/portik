@@ -148,6 +148,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 <img src="docs/screenshots/search.png" width="560" alt="Quick search" />
 
 - **Apps:** part of the name or its initials is enough, and the ones you use most come first. Portik's tools, and the toolbox's Compare, Ports, File lock and Window layouts, open by name too.
+- **Files and folders:** type at least 3 letters of the name. `Enter` opens it, `Ctrl` + `Enter` shows it in its folder. Windows' own search index answers, so Portik never scans the disk: only places Windows indexes are found (your user folder by default; for other drives, **Settings › Privacy & security › Searching Windows**).
 - **Sums:** `12*(3+1)`, `200*18%`, `2^10`. `Enter` copies the result.
 - **Units:** `10 km mi`, `100 c f`, `5 gb mb`. Length (mm, cm, m, km, mi, ft, in), weight (g, kg, ton, lb, oz), volume (ml, l, gal), data (kb, mb, gb, tb), speed (km/h, mph), temperature (c, f, k).
 - **Currency:** `100 usd`, `50 eur gbp`, `1000 try`. USD, EUR, TRY, GBP, JPY, CHF, RUB. Without a target it converts to lira, and lira to dollars. Rates are kept for 6 hours.
