@@ -125,7 +125,9 @@ async fn install(dir: PathBuf, say: impl Fn(u8) + Clone + Send + 'static) -> Res
 
 /// For uninstalling: ends the engine that runs from Portik's own folder for it and deletes that folder.
 pub fn remove() {
-    if let Some(dir) = folder().filter(|d| d.is_dir()) {
+    let Some(dir) = folder() else { return };
+    let _ = std::fs::remove_dir_all(dir.with_extension("new")); // a download that was cut off
+    if dir.is_dir() {
         remove_from(&dir, std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("com.admayz.portik").join("mdm")));
     }
 }
