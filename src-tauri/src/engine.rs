@@ -35,6 +35,11 @@ fn folder() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("com.admayz.portik").join("engine"))
 }
 
+/// By its full path, because uninstalling can run as administrator.
+fn system32(name: &str) -> PathBuf {
+    PathBuf::from(std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("System32").join(name)
+}
+
 fn file(name: &str) -> Option<PathBuf> {
     let beside = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("mdm")));
     [folder(), beside].into_iter().flatten().map(|dir| dir.join(name)).find(|path| path.is_file())
@@ -74,8 +79,7 @@ fn unpack(zip: &Path, fresh: &Path, dir: &Path) -> Result<(), String> {
     }
     let out = fresh.join("engine");
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
-    let tar = Path::new(&std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("System32").join("tar.exe");
-    let done = Command::new(tar).arg("-xf").arg(zip).arg("-C").arg(&out).args(["--strip-components", "1"])
+    let done = Command::new(system32("tar.exe")).arg("-xf").arg(zip).arg("-C").arg(&out).args(["--strip-components", "1"])
         .args(FILES.map(|f| format!("MisterDownloadManager-{VERSION}-x64/{f}")))
         .creation_flags(NO_WINDOW).status().map_err(|e| e.to_string())?;
     if !done.success() || !FILES.iter().all(|f| out.join(f).is_file()) {
@@ -148,7 +152,7 @@ fn remove_from(dir: &Path, data: Option<PathBuf>) {
     }
     if !gone() {
         // The folder arrives in the environment, so nothing in its name is read as script
-        let _ = Command::new("powershell").args(["-NoProfile", "-Command", "Get-Process -Name 'misterdownloadmanager*' -ErrorAction SilentlyContinue | \
+        let _ = Command::new(system32(r"WindowsPowerShell\v1.0\powershell.exe")).args(["-NoProfile", "-Command", "Get-Process -Name 'misterdownloadmanager*' -ErrorAction SilentlyContinue | \
             Where-Object { $_.Path -and (Split-Path -Parent $_.Path) -eq $env:PORTIK_DIR } | Stop-Process -Force -ErrorAction SilentlyContinue"])
             .env("PORTIK_DIR", dir).creation_flags(NO_WINDOW).status();
         gone();
