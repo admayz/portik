@@ -262,7 +262,8 @@ fn watch(app: AppHandle) {
             fired.extend(due.iter().map(|a| (a.key.clone(), a.at)));
             fired.retain(|_, at| *at > now - KEEP);
             if let (Some(path), Ok(json)) = (&file, serde_json::to_string(&fired)) {
-                let _ = crate::utils::write_atomic(path, &json);
+                // A half written file only means an alert may ring once more.
+                let _ = std::fs::write(path, json);
             }
         }
         // The wall clock is compared again each time, so a computer that slept still rings.
