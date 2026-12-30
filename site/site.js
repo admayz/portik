@@ -225,12 +225,16 @@ if (screen) {
     H = Math.round(screen.clientHeight * W / screen.clientWidth);
     glass.style.height = `${H}px`;
     glass.style.transform = `scale(${screen.clientWidth / W})`;
+    clear();
     if (!more) return;
     glass.style.width = `${W}px`;
     if (notch) notch.style.width = `${W}px`;
     desk.wide(W);
     for (const w of widgets.values()) w.put(w.x + w.w / 2 > (W - more) / 2 ? w.x + more : w.x, w.y); // those on the right stay at the right
   }).observe(screen);
+  // An open notch hides what it would cover of the bar's right end.
+  let reach = small ? 0 : W * 0.78; // the picture that stands in for it is open
+  const clear = () => { for (const el of document.querySelectorAll(".bar .lang, .bar .theme, .bar .get, .bar .menu")) el.classList.toggle("under", screen.getBoundingClientRect().left + reach * screen.clientWidth / W + 6 > el.getBoundingClientRect().left); };
   let page = 0, top = 1;
   const put = (w, x, y) => {
     if (x === undefined) { // the first free spot, or on top of the others
@@ -371,7 +375,7 @@ if (screen) {
       if (m.ready && small && el === dock) tell(dock, { unwidget: "t" }); // the weather widget the sample data starts with
       desk.said(m);
     };
-    notch = frame(glass, "index", W, 420, { page: "music", trap: 1 }, (m) => { if (m.turn) turned = Date.now(); swap(".on-notch")(m); });
+    notch = frame(glass, "index", W, 420, { page: "music", trap: 1 }, (m) => { if (m.turn) turned = Date.now(); if (m.parts && !small) { reach = Math.max(0, ...m.parts.map(([x, , w]) => x + w)); clear(); } swap(".on-notch")(m); });
     notch.className = "f-notch";
     // On a phone the middle of the dock shows, with the apps in it.
     dock = frame(glass, "dock", 1460, small ? 420 : 600, { trap: 1 }, swap(".on-dock"));
@@ -556,6 +560,39 @@ if (stage) {
 }
 
 // A few widgets on a desktop of their own: they are dragged and resized as on the real one.
+// The phone on the desk: Portik's own phone page, for the same sample computer.
+const phone = document.querySelector("[data-phone-page]");
+if (phone) soon(phone, () => {
+  const [w, h] = small ? [390, 780] : [844, 390], glass = document.createElement("div"), bar = document.querySelector(".turn-phone"), [back, next] = bar.querySelectorAll("button");
+  glass.className = "glass";
+  glass.style.width = `${w}px`;
+  phone.append(glass);
+  fit(phone, glass, w);
+  // The phone's trackpad moves a pointer of its own over this page.
+  let mouse = null, x = innerWidth / 2, y = innerHeight / 2, rest = 0;
+  const point = ([dx, dy], click) => {
+    if (!mouse) {
+      document.body.insertAdjacentHTML("beforeend", '<svg class="phone-cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5v17l4.6-4.3 2.9 6.3 3-1.4-2.9-6.2 6.2-.4z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>');
+      mouse = document.body.lastElementChild;
+    }
+    x = Math.max(4, Math.min(innerWidth - 8, x + dx * 1.6));
+    y = Math.max(4, Math.min(innerHeight - 8, y + dy * 1.6));
+    mouse.style.cssText = `left:${x - 5}px;top:${y - 2}px;opacity:1`;
+    if (click) document.elementFromPoint(x, y)?.closest("a[href^='#'], button, summary")?.click();
+    clearTimeout(rest);
+    rest = setTimeout(() => { mouse.style.opacity = 0; }, 2500);
+  };
+  const el = frame(glass, `phone-${lang}`, w, h, {}, (m) => {
+    if (m.ready) for (const pic of phone.querySelectorAll("img")) pic.remove();
+    if (m.phonePage) { bar.hidden = false; bar.querySelector("output").value = m.phonePage; back.disabled = m.first; next.disabled = m.last; }
+    if (m.cursor) point(m.cursor, m.click);
+    if (m.card) notice(m.card);
+    if (m.open) far(m);
+    afar(m);
+  });
+  for (const b of [back, next]) b.addEventListener("click", () => tell(el, { turnPhone: Number(b.dataset.turn) }));
+});
+
 const table = document.querySelector("[data-desk]");
 if (table) soon(table, () => {
   const W = small ? 460 : 786, H = small ? 700 : 552, glass = document.createElement("div");

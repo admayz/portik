@@ -120,7 +120,7 @@ export const T = {
   faqAsk: ["Soru sor", "Ask a question"],
   menuFaq: ["Merak edilenler ve cevapları", "Common questions, answered"],
   phone: ["Telefonun masanda bir panel olsun", "Your phone as a panel on the desk"],
-  phoneText: ["Çentikteki QR kodu telefonunla okut. Telefona uygulama kurman gerekmez, ikisinin aynı ağda olması yeter.", "Scan the QR code in the notch. There is no app to install; both only need to be on the same network."],
+  phoneText: ["Çentikteki QR kodu telefonunla okut. Telefona uygulama kurman gerekmez, ikisinin aynı ağda olması yeter. Buradaki telefon çalışıyor, düğmelerine basıp deneyebilirsin.", "Scan the QR code in the notch. There is no app to install; both only need to be on the same network. The phone here works, so press its buttons."],
   phoneAlt: ["Telefondaki panel: saat, hava, sıradaki etkinlik ve çalan şarkı", "The panel on the phone: time, weather, next event and the playing song"],
   added: ["Eklenenler", "Added"],
   fixed: ["Düzeltilenler", "Fixed"],

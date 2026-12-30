@@ -580,11 +580,11 @@
     phone_start: () => {
       if (data.phone_state?.phone) return;
       phoneNow({});
-      setTimeout(() => { if (data.phone_state && !data.phone_state.phone && !data.phone_state.panel) phoneNow({ phone: { name: l("Telefonum", "My phone"), code: "4 8 2", allowed: false } }); }, 4000);
+      setTimeout(() => { if (data.phone_state && !data.phone_state.phone) phoneNow({ phone: { name: data.phone_state.panel ? l("İkinci telefon", "Second phone") : l("Telefonum", "My phone"), code: "4 8 2", allowed: false } }); }, 4000);
     },
     phone_answer: (a) => phoneNow({ phone: a.allow ? { ...data.phone_state.phone, allowed: true } : null }),
     phone_stop: () => phoneNow(data.phone_state?.panel ? { phone: null } : null),
-    phone_keep: () => phoneNow({ panel: data.phone_state.phone }), phone_forget: () => phoneNow(null), phone_input: (a) => phoneNow({ input: a.on }),
+    phone_keep: () => phoneNow({ panel: data.phone_state.phone, phone: null }), phone_forget: () => phoneNow(null), phone_input: (a) => phoneNow({ input: a.on }),
     phone_send_text: (a) => send([a.text.slice(0, 40)]), phone_send_files: (a) => send(a.paths.map((p) => p.split("\\").pop())),
     phone_take_back: (a) => phoneNow({ sent: data.phone_state.sent.filter((i) => i.id !== a.id) }),
     // The converter
@@ -824,7 +824,7 @@
     }, 100);
     // A part that broke leaves an empty window: the page starts it again.
     let empty = 0;
-    if (!opt.now) setInterval(() => { empty = document.getElementById("root")?.children.length ? 0 : empty + 1; if (empty === 3) say({ broken: true }); }, 700);
+    if (!opt.now && document.getElementById("root")) setInterval(() => { empty = document.getElementById("root")?.children.length ? 0 : empty + 1; if (empty === 3) say({ broken: true }); }, 700);
     if (name === "index" || name === "widget") setInterval(() => me().playing && emit("audio-visualization", { frequencies: [0, 1, 2, 3, 4].map((i) => 0.3 + 0.7 * Math.abs(Math.sin(Date.now() / (260 + i * 70) + i))) }), 130);
   });
 })();

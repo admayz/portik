@@ -148,7 +148,8 @@ const day = (d: string, lang: Lang) => new Date(`${d}T12:00`).toLocaleDateString
 function phone(lang: Lang) {
   const t = (k: keyof typeof T) => esc(T[k][lang]);
   return `<section class="by-phone" id="phone">
-<div class="cover">${scene("phone")}<div class="phone">${img("phone", lang, T.phoneAlt[lang])}</div></div>
+<div class="cover">${scene("phone")}<div class="phone"><div data-phone-page>${img("phone", lang, T.phoneAlt[lang])}</div></div>
+<p class="turn-phone" hidden><button type="button" data-turn="-1" aria-label="${t("before")}">${icon("M15 5l-7 7 7 7")}</button><output></output><button type="button" data-turn="1" aria-label="${t("next")}">${icon("M9 5l7 7-7 7")}</button></p></div>
 <div class="tile"><h2>${t("phone")}</h2><p>${t("phoneText")}</p>
 <dl>${PHONE.filter(([, , , since]) => has(since)).map(([d, n, x]) => `<div>${icon(d)}<dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl></div>
 </section>
@@ -310,7 +311,7 @@ function demo(): string {
     for (const f of readdirSync(out)) if (f.endsWith(".html") && !LIVE.includes(f.slice(0, -5))) rmSync(join(out, f));
     for (const f of LIVE) {
       const file = join(out, `${f}.html`);
-      writeFileSync(file, readFileSync(file, "utf8").replace(/<head>/, '<head>\n    <meta name="robots" content="noindex" />\n    <script src="../demo.js" data-version="' + release.tag_name.replace(/^v/, "") + '"></script>'));
+      writeFileSync(file, readFileSync(file, "utf8").replace(/<head>/, '<head>\n    <meta name="robots" content="noindex" />\n    <script src="../demo.js" data-version="' + JSON.parse(atRelease("package.json")).version + '"></script>'));
     }
     mkdirSync(join(HERE, ".demo"), { recursive: true });
     cpSync(out, kept, { recursive: true });
@@ -318,6 +319,15 @@ function demo(): string {
     execFileSync("git", ["worktree", "remove", "--force", tree], { cwd: root });
   }
   return kept;
+}
+
+/** The page Portik opens on the phone, filled in as phone.rs does. phone.js answers it. */
+function phonePage(lang: string) {
+  const words = Object.entries<string>(JSON.parse(atRelease(`src/locales/${lang}.json`))).filter(([k]) => /^(phone\.page|agent)\./.test(k)).map(([k, v]) => [k.replace("phone.page.", "").replace("agent.", "agent_"), v]);
+  const font = (f: string) => readFileSync(join(HERE, `fonts/${f}.woff2`)).toString("base64");
+  const fill = { lang, dir: "ltr", nonce: "", latin: font("latin"), latinExt: font("latin-ext"), texts: JSON.stringify(Object.fromEntries(words)).replaceAll("<", "\\u003c") };
+  return Object.entries(fill).reduce((all, [k, v]) => all.replaceAll(`{{${k}}}`, () => v), atRelease("src-tauri/src/phone.html"))
+    .replace("<head>", '<head>\n<meta name="robots" content="noindex">\n<script src="../demo.js"></script>\n<script src="../phone.js"></script>');
 }
 
 /** For a wrong address, at any depth: so its own addresses are whole ones. One file serves both languages. */
@@ -355,8 +365,9 @@ for (const lang of [0, 1] as Lang[]) {
   writeFileSync(join(OUT, RELEASES[lang]), releases(lang));
 }
 writeFileSync(join(OUT, "404.html"), lost());
-for (const f of ["img", "fonts", "style.css", "site.js", "demo.js", "logo.svg"]) cpSync(join(HERE, f), join(OUT, f), { recursive: true });
+for (const f of ["img", "fonts", "style.css", "site.js", "demo.js", "phone.js", "logo.svg"]) cpSync(join(HERE, f), join(OUT, f), { recursive: true });
 cpSync(pages, join(OUT, "demo"), { recursive: true });
+if (has("src/look.css")) for (const lang of ["tr", "en"]) writeFileSync(join(OUT, `demo/phone-${lang}.html`), phonePage(lang));
 // For search engines: every page, each with its other language.
 const at = (f: string) => SITE + (f === "index.html" ? "" : f);
 writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>

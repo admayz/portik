@@ -60,7 +60,7 @@ async function markUp(page) {
 }
 
 /** The phone's page (src-tauri/src/phone.html), with the answers phone_server.rs would give it. */
-async function phonePage(page, l, language) {
+async function phonePage(page, l, language, dark) {
   const ask = (cmd, args) => page.evaluate(([cmd, args]) => window.__TAURI_INTERNALS__.invoke(cmd, args), [cmd, args]);
   const song = await ask("get_media_info"), pinned = (await ask("load_pinned_apps")).slice(0, 8);
   const pictures = { art: song.artwork[0], ...Object.fromEntries(pinned.map((a, i) => [`app/${i}`, a.icon])) };
@@ -68,7 +68,7 @@ async function phonePage(page, l, language) {
     sent: [], kept: true, phone: "1",
     now: {
       title: song.title, artist: song.artist, playing: true, art: "a", volume: 60, brightness: 80, cpu: 23, gpu: 18, ram: 54, apps: pinned.map((a, i) => ({ name: a.name, icon: `i${i}` })), calls: {},
-      desk: { hour12: false, focus: false, weather: { text: l("17° İzmir", "17° London"), sky: "cloud" }, events: [{ title: l("Diş hekimi", "Dentist"), start: NOW + 65 * 60_000, end: NOW + 125 * 60_000, allDay: false }] },
+      desk: { hour12: false, focus: false, weather: { text: l("17° İzmir", "17° Lisbon"), sky: "cloud" }, events: [{ title: l("Diş hekimi", "Dentist"), start: NOW + 65 * 60_000, end: NOW + 125 * 60_000, allDay: false }] },
     },
   };
   const words = JSON.parse(readFileSync(`src/locales/${language}.json`, "utf8")), font = (f) => readFileSync(`src/fonts/${f}.woff2`).toString("base64");
@@ -82,13 +82,13 @@ async function phonePage(page, l, language) {
     return picture ? route.fulfill({ body: picture }) : route.fulfill({ status: 404 });
   });
   await page.addInitScript(() => { try { localStorage.setItem("portik", "sample"); } catch { /* not that page */ } });
-  await page.emulateMedia({ colorScheme: "dark" });
+  await page.emulateMedia({ colorScheme: dark ? "dark" : "light" });
   await page.goto("http://phone.test/");
   await page.waitForTimeout(1500);
 }
 
 const SHOTS = {
-  phone: { url: "dock.html", label: "dock", w: 844, h: 390, act: phonePage, back: "#0f1120" },
+  phone: { url: "dock.html", label: "dock", w: 844, h: 390, act: phonePage, night: true },
   dock: { url: "dock.html", label: "dock", w: 1720, h: 130, trim: true },
   "notch-control": notch(0), "notch-summary": notch(2), "notch-system": notch(3), "notch-music": notch(1), "notch-calendar": notch(4),
   "notch-translate": { ...notch(10), act: async (page, l) => {
@@ -157,7 +157,7 @@ async function shoot(name, language, dark) {
   await page.waitForTimeout(300);
   await page.evaluate(() => window.__emit("splash-done"));
   await page.waitForTimeout(1700);
-  await shot.act?.(page, l, language);
+  await shot.act?.(page, l, language, dark);
   await page.evaluate(() => window.__emit?.("audio-visualization", { frequencies: [0.45, 0.85, 0.6, 1, 0.5] }));
   await page.waitForTimeout(250);
   const asked = await page.evaluate(() => Object.keys(window.__asked ?? {}));
