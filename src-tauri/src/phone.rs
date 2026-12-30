@@ -135,7 +135,13 @@ fn playing(app: &AppHandle, kept: bool) -> serde_json::Value {
     if let (false, Some(d)) = (kept, desk.as_object_mut()) {
         d.remove("events");
     }
+    // Where the song is now, counted here: the phone's clock may say something else.
+    let time = media.as_ref().filter(|m| m.duration_ms > 0).map(|m| {
+        let since = if m.is_playing && m.position_updated_at > 0 { (crate::services::now_ms() - m.position_updated_at as i64).max(0) } else { 0 };
+        serde_json::json!({ "at": (m.position_ms + since).clamp(0, m.duration_ms), "of": m.duration_ms, "seek": m.seek_enabled })
+    });
     serde_json::json!({
+        "time": time,
         "title": media.as_ref().map(|m| &m.title),
         "artist": media.as_ref().map(|m| &m.artist),
         "playing": media.as_ref().is_some_and(|m| m.is_playing),
@@ -166,6 +172,7 @@ fn act(app: &AppHandle, what: &str, value: u32) -> bool {
         "next" => crate::commands::media_next(),
         "previous" => crate::commands::media_previous(),
         "volume" => crate::commands::set_volume(value as f32 / 100.0),
+        "seek" => crate::commands::media_seek(value.into()),
         "mute" => crate::commands::toggle_mute(),
         "brightness" => crate::commands::set_brightness(app.clone(), value),
         // Page Up and Page Down turn pages in PowerPoint, Google Slides and PDF readers alike.

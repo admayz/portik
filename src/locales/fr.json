@@ -948,6 +948,7 @@
   "phone.page.pages": "Pages affichées",
   "phone.page.nightClock": "Horloge de nuit",
   "phone.page.nightAuto": "S'ouvre seule entre 23 h et 7 h si personne ne touche le téléphone",
+  "phone.page.position": "Position dans le morceau",
   "phone.page.deck": "Touches",
   "phone.page.move": "{page} : changer de place",
   "phone.page.rooms": "Salons vocaux",
