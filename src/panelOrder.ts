@@ -1,4 +1,4 @@
-export const DEFAULT_PANEL_ORDER = ["command-center", "status", "system", "music", "calendar", "shelf", "notifications", "apps", "clipboard"] as const;
+export const DEFAULT_PANEL_ORDER = ["command-center", "status", "system", "music", "calendar", "shelf", "notifications", "apps", "clipboard", "ask", "translate"] as const;
 
 export type PanelId = (typeof DEFAULT_PANEL_ORDER)[number];
 
@@ -12,6 +12,16 @@ export function parsePanelOrder(raw: string | null | undefined): PanelId[] | nul
     return [...unique, ...DEFAULT_PANEL_ORDER.filter((id) => !unique.includes(id))];
   } catch {
     return null;
+  }
+}
+
+/** Pages without a switch of their own (`portik-panel-…-enabled`) that the user took out of the notch. */
+export function parseHiddenPanels(raw: unknown): PanelId[] {
+  try {
+    const parsed = JSON.parse(String(raw || "[]"));
+    return Array.isArray(parsed) ? DEFAULT_PANEL_ORDER.filter((id) => parsed.includes(id)) : [];
+  } catch {
+    return [];
   }
 }
 

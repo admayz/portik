@@ -280,8 +280,10 @@ fn sensitive_key(key: &str) -> bool {
 }
 
 /// Lists that hold only Portik's own names and positions. Every other list or text is reported by its length alone.
-const PLAIN_LISTS: [&str; 6] = [
+const PLAIN_LISTS: [&str; 8] = [
     "portik-panel-order",
+    "portik-panels-hidden",
+    "portik-dock-layout",
     "portik-cc-layout",
     "portik-dock-menu-items",
     "portik-dock-mode-by-monitor",

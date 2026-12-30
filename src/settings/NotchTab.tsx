@@ -45,6 +45,8 @@ import {
   LayoutGrid,
   ClipboardList,
   MicVocal,
+  MessageCircle,
+  Languages,
 } from "lucide-react";
 import { formatNotchDate, type NotchDateFormat, type NotchDatePosition } from "../notchDate";
 import { DEFAULT_PANEL_ORDER, type CcLayout, type PanelId } from "../panelOrder";
@@ -60,6 +62,8 @@ const PANEL_ICONS: Record<string, ComponentType<{ size?: number; strokeWidth?: n
   apps: LayoutGrid,
   clipboard: ClipboardList,
   lyrics: MicVocal,
+  ask: MessageCircle,
+  translate: Languages,
   music: Music,
   calendar: CalendarDays,
   shelf: Inbox,
@@ -141,6 +145,8 @@ interface NotchTabProps {
   panelOrder: PanelId[] | null;
   reorderPanels: (order: PanelId[]) => void;
   resetPanelOrder: () => void;
+  hiddenPanels: PanelId[];
+  toggleHiddenPanel: (id: PanelId) => void;
   ccLayout: CcLayout;
   changeCcLayout: (layout: CcLayout) => void;
   resetCcLayout: () => void;
@@ -226,6 +232,8 @@ export function NotchTab({
   panelOrder,
   reorderPanels,
   resetPanelOrder,
+  hiddenPanels,
+  toggleHiddenPanel,
   ccLayout,
   changeCcLayout,
   resetCcLayout,
@@ -533,8 +541,8 @@ export function NotchTab({
               return <Icon size={14} strokeWidth={2} />;
             }}
             onReorder={(order) => reorderPanels(order as PanelId[])}
-            enabled={(id) => ({ "command-center": panelControlCenter, status: panelStatus, shelf: panelShelf, music: musicModeEnabled, calendar: calendarEnabled } as Record<string, boolean>)[id] ?? true}
-            onToggle={(id) => ({ "command-center": togglePanelControlCenter, status: togglePanelStatus, shelf: togglePanelShelf, music: toggleMusicMode, calendar: toggleCalendar } as Record<string, () => void>)[id]?.()}
+            enabled={(id) => ({ "command-center": panelControlCenter, status: panelStatus, shelf: panelShelf, music: musicModeEnabled, calendar: calendarEnabled } as Record<string, boolean>)[id] ?? !hiddenPanels.includes(id as PanelId)}
+            onToggle={(id) => (({ "command-center": togglePanelControlCenter, status: togglePanelStatus, shelf: togglePanelShelf, music: toggleMusicMode, calendar: toggleCalendar } as Record<string, () => void>)[id] ?? (() => toggleHiddenPanel(id as PanelId)))()}
             onReset={panelOrder ? resetPanelOrder : undefined}
             resetLabel={t("notch.panelOrder.reset")}
           />

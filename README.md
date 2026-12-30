@@ -78,7 +78,7 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 - **Raf:** en çok 10 dosya ya da yazı. Çentiğe sürükleyip bırakın, sonra istediğiniz programa sürükleyin. Çift tık dosyayı açar, yazıya tık kopyalar. Yeni ekran görüntüleri kendiliğinden eklenir. Yeniden başlatınca kalması ayardan açılır. **Dönüştür** raftaki resimleri PDF (hepsi tek dosyada), JPG, PNG, WebP ya da ICO yapar, istenirse küçültür; sonuç resmin yanına kaydedilip rafa eklenir, asıl resim değişmez. Başka tür dosyalar varsa hepsi [Dönüştürücü](#dönüştürücü)'de açılır.
 - **Bildirimler, Uygulamalar ve Pano:** son 20 bildirim, dock'a sabitlenen uygulamalar ve son kopyaladıklarınız. Pano sayfasında bir kayda tıklamak onu yeniden kopyalar; yanındaki düğmeler çevirir ya da Sor'a ekler.
 - **Kapalı çentikte:** saat, çalan şarkı ve seçtiğiniz göstergeler (hava, hava kalitesi, pil, Bluetooth pili, CPU, RAM, disk, ağ, ping, klavye dili); istenirse tarih ve ikinci bir saat dilimi. Hızlı aramada kurulan zamanlayıcı ikinci satırda geri sayar.
-- **Ayarlanabilenler:** sayfaların sırası ve hangilerinin görüneceği, Denetim Merkezi'nin düzeni, üstüne gelince mi tıklayınca mı açılacağı, sola ya da sağa kaydırma, kenar gecikmesi, tekerleğin yönü, hangi monitörlerde duracağı.
+- **Ayarlanabilenler:** sayfaların sırası ve hangilerinin görüneceği (Sor ve Çeviri dahil), Denetim Merkezi'nin düzeni, üstüne gelince mi tıklayınca mı açılacağı, sola ya da sağa kaydırma, kenar gecikmesi, tekerleğin yönü, hangi monitörlerde duracağı.
 - **Mod:** *Sabit* hep görünür, *Akıllı* üstüne pencere gelince gizlenir, *Göz Atma* yalnız imleç ekran kenarına gelince çıkar. Dock'ta da aynıdır.
 
 ### Çentik uyarıları
@@ -161,6 +161,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 **Ayarlardan eklenen düğmeler ve görünüm**
 
 - Arama (Windows Arama, PowerToys, Raycast ya da başka bir başlatıcı), takvim, gizli simgeler (tepsideki programlar Portik'in kendi listesinde açılır, sol ve sağ tık simgede çalışır), görev görünümü, Geri Dönüşüm Kutusu, sürücüler, masaüstünü göster çubuğu. Başlat'a sağ tık `Win` + `X` menüsünü açar, simgesi değiştirilebilir.
+- **Düzen:** dock'un her parçası (güç düğmesi, hava, masaüstleri, Başlat, uygulamalar, saat…) sola, ortaya ya da sağa sürüklenir, istenmeyen kaldırılır. Uygulama simgeleri tek tıkla sola alınır. Genişlik üç türlüdür: normal, geniş ya da ekranın altını baştan başa kaplayan tek parça çubuk.
 - Yalnız simge, dock'un alt kenara uzaklığı, pencere büyütülünce tam genişlik, üç çalışma göstergesi, gizlenme ve önizleme gecikmesi, dock için yer ayırma.
 - Sabit, Akıllı ya da Göz Atma modu; her monitörde ayrı dock ve istenirse yalnız o ekranın açık uygulamaları ve kendi sabitlenenleri; Chrome, Edge ve Brave profillerine ayrı simge.
 
