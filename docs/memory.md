@@ -178,6 +178,28 @@ This is the single biggest CPU change in the app: the host went from 0.041 to
   changed, so a 10 s poll no longer tears down and restarts its measurement
   effect.
 
+### Nothing waits for the main thread while the mouse moves (30 December 2026)
+
+Tauri's window getters (`is_visible`, `scale_factor`, `hwnd`, the monitor list) ask the main thread and wait for
+its answer. The mouse worker did that several times per movement, and listed every screen to look up the notch's
+mode. `src-tauri/src/own_windows.rs` asks Windows directly, and the mode is looked up only at the top edge.
+
+The notch and the dock also waited 6 seconds at every start for the splash window, which is no longer there.
+
+Measured on two GitHub Windows machines (4 cores, no graphics card, one screen, default settings, Memory Saver off).
+The machines had different processors, so compare the wake-ups first:
+
+| | Before | After |
+|---|---|---|
+| Dock shown after launch (second start) | 7.8 s | **1.8 s** |
+| Mouse moving: wake-ups per second | 1025 | **300** |
+| Mouse moving: processor, of one core | 4.2% | **1.9%** |
+| Idle: wake-ups per second | 191 | **151** |
+| Idle: processor, of one core | 1.7% | 1.5% |
+| Idle: memory | 115 MB | 114 MB |
+
+On a real PC (1.0.4, in use, two screens, four widgets) the whole app took 207 MB and 2% of a 16-thread processor.
+
 ## Building it correctly
 
 `cargo build --release` alone produces a **dev-mode** binary: Tauri decides
@@ -196,6 +218,7 @@ cargo build --release --features tauri/custom-protocol  # when driving cargo
   other apps' WebView2 processes are never counted) and reports private working
   set, commit and working set per process.
 * `scripts/measure-ram.ps1` — averaged samples for a running instance.
+* `scripts/measure-idle.ps1` — processor time and wake-ups of a running instance, per process and per thread.
 * `scripts/bench-ram.ps1` — launches, settles, samples, then shuts down through
   the app's own close path so the taskbar is restored (with a direct fallback if
   the process has to be killed).
