@@ -1,5 +1,6 @@
 /**
- * Draws Portik's own windows in a browser with made-up data, for the website (site/img).
+ * Draws Portik's own windows in a browser with made-up data, for the website (site/img) and the READMEs (docs/screenshots
+ * for what only they show).
  *
  *   node scripts/site-shots.mjs                 all pictures, Turkish and English
  *   node scripts/site-shots.mjs dock search     only some of them
@@ -10,7 +11,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { build, preview } from "vite";
 
-const OUT = "site/img";
+const OUT = "site/img", VERSION = JSON.parse(readFileSync("package.json", "utf8")).version;
 process.env.TZ = "Europe/Istanbul"; // the times in the data are in the pages' own time zone
 const NOW = new Date(2027, 2, 18, 14, 25).getTime(); // a Thursday
 
@@ -87,6 +88,23 @@ async function phonePage(page, l, language, dark) {
   await page.waitForTimeout(1500);
 }
 
+/** A picture only the READMEs show. */
+const readme = (shot) => ({ ...shot, out: "docs/screenshots" });
+const click = (selector, tr, en) => async (page, l) => {
+  await page.locator(selector, { hasText: l(tr, en) }).first().click({ timeout: 3000 });
+  await page.waitForTimeout(700);
+};
+const fill = (texts) => async (page, l) => {
+  for (const [i, text] of texts(l).entries()) await page.locator("main input, main textarea").nth(i).fill(text);
+  await page.waitForTimeout(500);
+};
+const tool = (id, act) => readme(popup("devtools.html", 930, 620, act, { store: { "portik-tool": id } }));
+/** What a click on a part of the dock opens; the dock itself is left out. */
+const dockPart = (selector, only, button = "left") => readme({ url: "dock.html", label: "dock", w: 1720, h: 720, trim: true, only, act: async (page) => {
+  await page.locator(selector).click({ button, timeout: 3000 });
+  await page.waitForTimeout(900);
+} });
+
 const SHOTS = {
   phone: { url: "dock.html", label: "dock", w: 844, h: 390, act: phonePage, night: true },
   dock: { url: "dock.html", label: "dock", w: 1720, h: 130, trim: true },
@@ -105,6 +123,30 @@ const SHOTS = {
   calendar: popup("calendar.html", 1020, 680, undefined, { store: { "portik-calendar-window-view": "month" } }),
   assistant: popup("assistant.html", 930, 620),
   toolbox: popup("devtools.html", 930, 620, json, {}),
+
+  "notch-closed": readme({ url: "index.html", label: "main", w: 860, h: 120, trim: true }),
+  "notch-apps": readme(notch(7)),
+  "notch-ask": readme({ ...notch(9), act: async (page, l) => {
+    await openNotch(page, 9)();
+    await page.evaluate((text) => {
+      const real = window.__TAURI_INTERNALS__.invoke;
+      window.__TAURI_INTERNALS__.invoke = (cmd, ...rest) => (cmd === "ask" ? Promise.resolve({ text, session: "" }) : real(cmd, ...rest));
+    }, l("Bitiş tarihinden başlangıç tarihini çıkar: =B1-A1. Yalnız iş günleri için =TAMİŞGÜNÜ(A1;B1) yaz.", "Take the start date from the end date: =B1-A1. For working days only, use =NETWORKDAYS(A1,B1)."));
+    await page.keyboard.type(l("Excel'de iki tarih arasında kaç gün var?", "How many days are between two dates in Excel?"));
+    await page.keyboard.press("Enter");
+    await page.clock.runFor(3000);
+    await page.waitForTimeout(600);
+  } }),
+  "dock-menu": dockPart(".dock-reorder-group > div:nth-child(2)", ".context-menu", "right"), "dock-tools": dockPart(".ds-stack", ".ds-pop"), "dock-hidden": dockPart(".ds-tray", ".ds-pop"),
+  settings: readme(popup("settings.html", 960, 680)),
+  guide: readme(popup("settings.html", 960, 680, click("button", "Rehber", "Guide"))),
+  converter: readme(popup("converter.html", 760, 560)),
+  usage: readme(popup("claude-usage.html", 900, 640)),
+  graphs: readme(popup("assistant.html", 930, 620, click("button", "Grafik", "Graph"))),
+  "tool-diff": tool("diff", fill((l) => ["port: 3000\nhost: localhost\ncache: 60", `port: 8080\nhost: localhost\ncache: 60\n${l("günlük: açık", "log: on")}`])),
+  "tool-regex": tool("regex", fill((l) => ["(\\d{2})\\.(\\d{2})\\.(\\d{4})", "g", l("Teslim 19.03.2027, toplantı 22.03.2027.", "Delivery 19.03.2027, meeting 22.03.2027.")])),
+  "tool-ports": tool("ports"),
+  "widget-calendar": readme(widget("calendar", 320, 300)), "widget-usage": readme(widget("claude", 320, 240)),
 };
 
 const only = process.argv.slice(2);
@@ -114,10 +156,10 @@ if (!process.env.KEEP_BUILD) await build(site); // KEEP_BUILD=1 draws again with
 const server = await preview({ ...site, preview: { port: 0, strictPort: false } });
 const origin = `http://localhost:${server.httpServer.address().port}`;
 const browser = await chromium.launch(process.env.PORTIK_BROWSER ? { executablePath: process.env.PORTIK_BROWSER } : { channel: process.platform === "win32" ? "msedge" : "chrome" });
-const tool = await (await browser.newContext()).newPage();
+const canvas = await (await browser.newContext()).newPage();
 
 /** PNG to WebP, cut to what is drawn when asked. */
-const convert = (png, trim) => tool.evaluate(async ({ png, trim }) => {
+const convert = (png, trim) => canvas.evaluate(async ({ png, trim }) => {
   const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
   const c = new OffscreenCanvas(img.width, img.height), g = c.getContext("2d");
   g.drawImage(img, 0, 0);
@@ -150,7 +192,7 @@ async function shoot(name, language, dark) {
   page.on("pageerror", (e) => errors.push(String(e.stack)));
   if (process.env.ASKED) page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 400)));
   await page.clock.install({ time: NOW });
-  await page.addInitScript((shot) => { window.__shot = shot; }, { lang: language, now: NOW, label: shot.label, store: shot.store ?? {}, dark: dark || !shot.night ? "1" : "0" });
+  await page.addInitScript((shot) => { window.__shot = shot; }, { lang: language, version: VERSION, now: NOW, label: shot.label, store: shot.store ?? {}, dark: dark || !shot.night ? "1" : "0" });
   await page.addInitScript({ path: "site/demo.js" });
   await page.goto(`${origin}/${shot.url}`);
   await page.addStyleTag({ content: FONT + "[data-tooltip]::after { display: none !important; } .lyr-cur { opacity: 1 !important; transform: none !important; }" + (shot.back ? `html { background: ${shot.back} !important; }` : "") });
@@ -163,9 +205,9 @@ async function shoot(name, language, dark) {
   const asked = await page.evaluate(() => Object.keys(window.__asked ?? {}));
   if (process.env.ASKED) console.log(`${name}: no answer for ${asked.join(" ")}`);
   if (errors.length) { failed++; console.error(`${name}-${language}\n  ${errors.join("\n  ")}`); }
-  const { data, size } = await convert(await page.screenshot({ omitBackground: true }), shot.trim);
+  const { data, size } = await convert(await (shot.only ? page.locator(shot.only) : page).screenshot({ omitBackground: true }), shot.trim);
   const file = `${name}${dark ? "-dark" : ""}-${language}`;
-  writeFileSync(`${OUT}/${file}.webp`, Buffer.from(data, "base64"));
+  writeFileSync(`${shot.out ?? OUT}/${file}.webp`, Buffer.from(data, "base64"));
   console.log(`${file} ${size.join("x")} ${Math.round((data.length * 0.75) / 1024)} KB`);
   await context.close();
 }
