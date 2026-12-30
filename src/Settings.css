@@ -23,7 +23,7 @@
 body {
   margin: 0;
   padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--ui-font);
   background-color: transparent;
   color: var(--text-color);
   user-select: none;
@@ -927,10 +927,6 @@ input:checked + .slider:before {
   user-drag: none;
   -webkit-user-drag: none;
   transition: filter 0.2s ease;
-}
-
-.light-mode .about-logo {
-  filter: invert(1);
 }
 
 .about-title {
@@ -2049,7 +2045,7 @@ input:checked + .slider:before {
 .tool-name { font-size: var(--ui-t3); font-weight: 600; }
 .tool-desc { font-size: var(--ui-t1); color: var(--text-muted); }
 .tool-keys { display: inline-flex; gap: 3px; margin-top: 2px; }
-.tool-keys kbd { font: 500 var(--ui-t1)/1 "Segoe UI", sans-serif; padding: 3px 6px; border-radius: var(--ui-r-xs); border: 1px solid var(--portik-border, rgba(128, 128, 128, 0.3)); color: var(--text-muted); }
+.tool-keys kbd { font: 500 var(--ui-t1)/1 var(--ui-font); padding: 3px 6px; border-radius: var(--ui-r-xs); border: 1px solid var(--portik-border, rgba(128, 128, 128, 0.3)); color: var(--text-muted); }
 
 /* ── Same layout as the toolbox: ruled sidebar with groups, tool header, filled boxes ── */
 .settings-sidebar { width: 196px; overflow-y: auto; scrollbar-width: thin; border-right: 1px solid var(--ui-line); }
@@ -2121,5 +2117,5 @@ input:checked + .slider:before {
 .guide-body { display: flex; flex-direction: column; gap: 14px; padding: 6px 16px 16px 58px; user-select: text; }
 .guide-body p { margin: 0; font-size: var(--ui-t2); line-height: 1.55; color: var(--text-color); opacity: var(--ui-dim); }
 .guide-item h3 { margin: 0 0 3px; font-size: var(--ui-t2); font-weight: 600; }
-.guide-body kbd { padding: 1px 5px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-xs); background: var(--ui-fill); font: 500 var(--ui-t1) "Segoe UI", sans-serif; white-space: nowrap; }
+.guide-body kbd { padding: 1px 5px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-xs); background: var(--ui-fill); font: 500 var(--ui-t1) var(--ui-font); white-space: nowrap; }
 .guide-keys { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

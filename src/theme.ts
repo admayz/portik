@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { applyBackdrop, enableBackdrop, usesBackdrop } from "./backdrop";
+import { moveToNewLook } from "./defaultLook";
 import "./winter.css";
 
 // Convert a hex color string to rgba with a specified alpha
@@ -123,6 +124,9 @@ export const STYLE_OPACITY: Record<string, number> = {
 
 const darkScheme = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
+// The notch, dock and volume overlays stay dark in Portik's own colours, by day too.
+let alwaysNight = false;
+
 // "auto" follows the Windows app mode (WebView2 reports it as prefers-color-scheme).
 function resolveMode(mode: string): string {
   if (mode !== "auto") return mode;
@@ -130,7 +134,7 @@ function resolveMode(mode: string): string {
 }
 
 // Black or white, whichever reads better on the given color.
-function contrastText(hex: string): string {
+export function contrastText(hex: string): string {
   const h = hex.replace("#", "");
   const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
   const channel = (i: number) => {
@@ -238,13 +242,16 @@ export async function applyTheme(
   brightness?: number
 ) {
   const root = document.documentElement;
-  mode = resolveMode(mode);
+  const coast = mode === "coast";
+  mode = coast ? (alwaysNight ? "dark" : resolveMode("auto")) : resolveMode(mode);
 
   // Legacy Mode keeps the classic look: no glass or Material You, and monochrome highlights.
   const legacy = localStorage.getItem("portik-legacy-mode") === "true";
   const winter = !legacy && localStorage.getItem("portik-theme-winter") === "true";
   const style = legacy || winter ? "solid" : localStorage.getItem("portik-theme-style") || "solid";
   root.classList.toggle("winter", winter);
+  root.classList.toggle("coast", coast && !winter);
+  root.classList.toggle("in-window", !alwaysNight);
   root.classList.toggle("winter-snow", winter && localStorage.getItem("portik-winter-snow") !== "false");
   root.classList.remove(...THEME_STYLES.map((s) => `style-${s}`));
   root.classList.add(`style-${(THEME_STYLES as readonly string[]).includes(style) ? style : "solid"}`);
@@ -370,11 +377,27 @@ export async function applyTheme(
     root.classList.remove('theme-light', 'theme-custom', 'theme-adaptive');
   }
 
+  // Same surfaces as the website and Setup; look.css has the rest of the palette.
+  if (coast) {
+    const light = mode === "light";
+    const set = (name: string, value: string) => root.style.setProperty(name, value);
+    surface = light ? "#ffffff" : "#0f1120";
+    set("--portik-bg", hexToRgba(surface, op));
+    set("--portik-bg-expanded", hexToRgba(surface, opExpanded));
+    set("--portik-bg-panel", hexToRgba(surface, opPanel));
+    set("--portik-text", light ? "#17303b" : "#f1efeb");
+    set("--portik-text-muted", light ? "#566872" : "#a9adbf");
+    set("--portik-border", light ? "#e5dfd6" : "#2a2e47");
+    set("--portik-group-bg", light ? "rgba(20, 24, 29, 0.06)" : "rgba(255, 255, 255, 0.08)");
+    set("--portik-accent", light ? "#0e6277" : "#8cc7d8");
+    set("--portik-scrollbar-thumb", light ? "rgba(23, 48, 59, 0.2)" : "rgba(241, 239, 235, 0.2)");
+  }
+
   await Promise.all([
     applyAccent(
       root,
       surface,
-      style === "material" ? { op, opExpanded, opPanel, fallback: isHex(customColor) ? customColor : DEFAULT_ACCENT_COLOR } : null,
+      style === "material" && !coast ? { op, opExpanded, opPanel, fallback: isHex(customColor) ? customColor : DEFAULT_ACCENT_COLOR } : null,
       legacy
     ),
     applyBackdrop(root, style),
@@ -382,7 +405,9 @@ export async function applyTheme(
 }
 
 // `backdrop`: this window draws the notch or dock, which show the wallpaper in the glass styles.
-export function initTheme(options: { backdrop?: boolean } = {}) {
+// `night`: a dark surface over the desktop, like those two.
+export function initTheme(options: { backdrop?: boolean; night?: boolean } = {}) {
+  alwaysNight = !!(options.backdrop || options.night);
   if (options.backdrop) enableBackdrop();
   const syncMode = localStorage.getItem('portik-theme-mode') || 'dark';
   const syncColor = localStorage.getItem('portik-theme-color') || '#007aff';
@@ -398,6 +423,9 @@ export function initTheme(options: { backdrop?: boolean } = {}) {
 
   // Sync settings.json in background to avoid flickers
   invoke<Record<string, any>>('load_settings').then((settings) => {
+    // Another window may have moved to the new look since this one started.
+    const moved = moveToNewLook(localStorage, settings) || (syncMode !== 'coast' && localStorage.getItem('portik-theme-mode') === 'coast');
+    if (moved) return applyThemeFromStorage();
     const mode = settings['portik-theme-mode'] ? String(settings['portik-theme-mode']) : syncMode;
     const color = settings['portik-theme-color'] ? String(settings['portik-theme-color']) : syncColor;
     const opacityVal = settings['portik-theme-opacity'] ? parseFloat(String(settings['portik-theme-opacity'])) : syncOpacity;
@@ -471,6 +499,7 @@ export function initTheme(options: { backdrop?: boolean } = {}) {
     if (
       currentMode === 'adaptive' ||
       currentMode === 'auto' ||
+      currentMode === 'coast' ||
       localStorage.getItem('portik-theme-accent') === 'system' ||
       localStorage.getItem('portik-theme-style') === 'material' ||
       usesBackdrop(localStorage.getItem('portik-theme-style'))
@@ -484,9 +513,9 @@ export function initTheme(options: { backdrop?: boolean } = {}) {
     if (usesBackdrop(localStorage.getItem('portik-theme-style'))) applyThemeFromStorage();
   });
 
-  // Follow Windows light/dark in auto mode
+  // Follow Windows light/dark
   const onSchemeChange = () => {
-    if ((localStorage.getItem('portik-theme-mode') || 'dark') === 'auto') applyThemeFromStorage();
+    if (['auto', 'coast'].includes(localStorage.getItem('portik-theme-mode') || 'dark')) applyThemeFromStorage();
   };
   darkScheme?.addEventListener('change', onSchemeChange);
 

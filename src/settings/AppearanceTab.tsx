@@ -73,7 +73,7 @@ export function AppearanceTab({
     setWinterOn(!winterOn);
     saveWinterSetting("portik-theme-winter", !winterOn);
   };
-  const isMaterial = !legacyMode && !winter && themeStyle === "material";
+  const isMaterial = !legacyMode && !winter && themeStyle === "material" && themeMode !== "coast";
   const showCustomColor = themeMode === "custom";
   // Material You builds the whole palette from the accent, so these don't apply there.
   const showAdvancedSliders = !isMaterial && (themeMode === "custom" || themeMode === "adaptive");
@@ -130,6 +130,7 @@ export function AppearanceTab({
             value={themeMode}
             onChange={handleThemeModeChange}
             options={[
+              { value: "coast", label: t("appearance.mode.coast") },
               { value: "auto", label: t("appearance.mode.auto") },
               { value: "dark", label: t("appearance.mode.dark") },
               { value: "light", label: t("appearance.mode.light") },

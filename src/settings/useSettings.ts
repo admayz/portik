@@ -1113,6 +1113,9 @@ export function useSettings() {
     setThemeMode(mode);
     saveSetting("portik-theme-mode", mode);
 
+    // Portik's colours bring their own accent.
+    if (mode === "coast") handleAccentChange("mono");
+
     if (mode === "adaptive") {
       try {
         const accentHex = await invoke<string>("get_system_accent_color");

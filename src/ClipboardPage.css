@@ -5,14 +5,14 @@
 .cb-head > svg { opacity: 0.5; flex: none; }
 .cb-head input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: var(--ui-t4); }
 .cb-head button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; opacity: 0.6; }
-.cb-head button:hover { opacity: 1; background: rgba(255, 255, 255, 0.1); }
+.cb-head button:hover { opacity: 1; background: var(--k-press); }
 .cb-kinds { display: flex; flex-wrap: wrap; gap: 1px; padding: 0 6px 7px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 .cb-kinds button { padding: 3px 7px; border-radius: 999px; font-size: var(--ui-t1); opacity: var(--ui-dim); white-space: nowrap; }
-.cb-kinds button.on { background: var(--portik-accent, #0a84ff); color: #fff; opacity: 1; }
+.cb-kinds button.on { background: var(--k-accent); color: #fff; opacity: 1; }
 .cb-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; padding: 6px; }
 .cb-empty { margin: auto; font-size: var(--ui-t3); opacity: var(--ui-dim); }
-.cb-item { --kind: #9aa0a6; display: flex; gap: 7px; flex: none; padding: 6px 4px 6px 7px; border-radius: var(--ui-r-s); border-left: 3px solid var(--kind); background: rgba(255, 255, 255, 0.05); cursor: pointer; }
-.cb-item.at { background: rgba(255, 255, 255, 0.13); }
+.cb-item { --kind: #9aa0a6; display: flex; gap: 7px; flex: none; padding: 6px 4px 6px 7px; border-radius: var(--ui-r-s); border-left: 3px solid var(--kind); background: var(--k-fill); cursor: pointer; }
+.cb-item.at { background: var(--k-press); }
 .cb-item.link { --kind: #0a84ff; }
 .cb-item.color { --kind: #ff9f0a; }
 .cb-item.image { --kind: #bf5af2; }
@@ -40,21 +40,21 @@
 .cb-act button { display: grid; place-items: center; width: 24px; height: 20px; border-radius: var(--ui-r-s); opacity: 0; }
 .cb-item.at .cb-act button, .cb-act button:focus-visible { opacity: 0.6; }
 .cb-act button.on { opacity: 1; color: #ffd60a; }
-.cb-act button:hover { opacity: 1; background: rgba(255, 255, 255, 0.12); }
+.cb-act button:hover { opacity: 1; background: var(--k-press); }
 .cb-foot { display: flex; align-items: center; gap: 4px; padding: 6px 8px; font-size: var(--ui-t1); border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .cb-foot span { flex: 1; opacity: var(--ui-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cb-foot button { padding: 3px 9px; border-radius: var(--ui-r-s); font-size: var(--ui-t1); opacity: 0.75; }
-.cb-foot button:hover { opacity: 1; background: rgba(255, 255, 255, 0.1); }
+.cb-foot button:hover { opacity: 1; background: var(--k-press); }
 .cb-foot button.sure { background: #ff453a; color: #fff; opacity: 1; }
 
 .cb-kinds button svg { margin-right: 3px; vertical-align: -1px; }
-.cb-item.picked { background: color-mix(in srgb, var(--portik-accent, #0a84ff) 28%, transparent); }
-.cb-no svg { color: var(--portik-accent, #0a84ff); }
+.cb-item.picked { background: color-mix(in srgb, var(--k-accent) 28%, transparent); }
+.cb-no svg { color: var(--k-accent); }
 .cb { position: relative; }
 .cb-shade { position: absolute; z-index: 1; inset: 0; display: flex; align-items: flex-end; background: rgba(0, 0, 0, 0.4); }
 .cb-menu { width: 100%; max-height: 70%; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; padding: 8px; outline: 0; border-radius: var(--ui-r) var(--ui-r) 0 0; background: #26262b; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35); }
 .cb-menu button { display: flex; align-items: baseline; gap: 10px; flex: none; padding: 7px 10px; border-radius: var(--ui-r-s); font-size: var(--ui-t3); text-align: left; }
-.cb-menu button.at { background: rgba(255, 255, 255, 0.13); }
+.cb-menu button.at { background: var(--k-press); }
 .cb-menu span { flex: none; }
 .cb-menu em { flex: 1; min-width: 0; font-size: var(--ui-t1); font-style: normal; opacity: var(--ui-dim); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cb-menu input { border: 0; outline: 0; padding: 9px 10px; border-radius: var(--ui-r-s); background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; }
+.cb-menu input { border: 0; outline: 0; padding: 9px 10px; border-radius: var(--ui-r-s); background: var(--k-press); color: inherit; font: inherit; }

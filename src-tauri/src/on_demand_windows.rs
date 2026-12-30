@@ -92,9 +92,9 @@ const ASSISTANT_SPEC: Spec = Spec {
     label: ASSISTANT,
     url: "assistant.html",
     title: "Portik system assistant",
-    width: 920.0,
+    width: 1120.0,
     height: 700.0,
-    min_width: 700.0,
+    min_width: 860.0,
     min_height: 520.0,
 };
 

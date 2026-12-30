@@ -247,6 +247,7 @@
   "appearance.style.liquid": "液态玻璃",
   "appearance.style.material": "Material You",
   "appearance.mode": "主题模式",
+  "appearance.mode.coast": "Portik（昼夜）",
   "appearance.mode.desc": "浅色、深色或自定义颜色",
   "appearance.mode.auto": "自动（跟随 Windows）",
   "appearance.mode.dark": "深色（半透明）",

@@ -247,6 +247,7 @@
   "appearance.style.liquid": "Płynne szkło",
   "appearance.style.material": "Material You",
   "appearance.mode": "Tryb motywu",
+  "appearance.mode.coast": "Portik (dzień i noc)",
   "appearance.mode.desc": "Jasny, ciemny lub własne kolory",
   "appearance.mode.auto": "Automatyczny (jak Windows)",
   "appearance.mode.dark": "Ciemny (półprzezroczysty)",
