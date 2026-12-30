@@ -195,7 +195,7 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 <div class="desk" data-desk>${DESK.map(([kind, x, y, w, h, phone]) => img(`widget-${kind}`, lang, "", `loading="lazy" data-kind="${kind}" data-at="${[x, y, w, h]}" data-phone="${phone}" style="left:${(x / 7.86).toFixed(2)}%;top:${(y / 5.52).toFixed(2)}%;width:${(w / 7.86).toFixed(2)}%"`)).join("")}</div></div>
 </section>
 
-${has("src/look.css") ? phone(lang) : ""}
+${has("src-tauri/src/phone_desk.rs") ? phone(lang) : ""}
 <section class="design" id="design">
 <div class="head"><h2>${t("design")}</h2><p>${t("designText")}</p></div>
 <div class="tile" data-look>
@@ -367,7 +367,7 @@ for (const lang of [0, 1] as Lang[]) {
 writeFileSync(join(OUT, "404.html"), lost());
 for (const f of ["img", "fonts", "style.css", "site.js", "demo.js", "phone.js", "logo.svg"]) cpSync(join(HERE, f), join(OUT, f), { recursive: true });
 cpSync(pages, join(OUT, "demo"), { recursive: true });
-if (has("src/look.css")) for (const lang of ["tr", "en"]) writeFileSync(join(OUT, `demo/phone-${lang}.html`), phonePage(lang));
+if (has("src-tauri/src/phone_desk.rs")) for (const lang of ["tr", "en"]) writeFileSync(join(OUT, `demo/phone-${lang}.html`), phonePage(lang));
 // For search engines: every page, each with its other language.
 const at = (f: string) => SITE + (f === "index.html" ? "" : f);
 writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>

@@ -150,7 +150,7 @@
       get_drives: [{ letter: "C", label: "Windows", removable: false }, { letter: "D", label: l("Veri", "Data"), removable: false }],
       get_monitors: [{ id: "m1", label: l("Ekran 1", "Display 1"), x: 0, y: 0, width: 2560, height: 1440, is_primary: true }],
       get_running_processes: apps.map((a, i) => ({ pid: 900 + i * 44, name: a.executable, exe_path: a.path, memory_kb: MEM[a.id] * 1024 })),
-      usage_stats: { hourly: false, sessions: 23, messages: 640, sources: [{ id: "claude-code", tokens: 12300000 }], models: [["claude-opus-5-6", 0.7], ["claude-haiku-5-5", 0.3]].map(([name, k]) => ({ name, input: Math.round(510000 * k), cache_write: Math.round(820000 * k), cache_read: Math.round(9400000 * k), output: Math.round(260000 * k), messages: Math.round(640 * k) })), buckets: Array.from({ length: 7 }, (_, i) => { const k = 0.6 + ((i * 5) % 7) / 10; return { label: new Date(NOW - (6 - i) * DAY).toLocaleDateString(tr ? "tr-TR" : "en-GB", { day: "numeric", month: "short" }), input: Math.round(73000 * k), cache_write: Math.round(117000 * k), cache_read: Math.round(1340000 * k), output: Math.round(37000 * k) }; }) },
+      usage_stats: { hourly: false, sessions: 23, messages: 640, sources: [{ id: "claude-code", tokens: 9872100 }], models: [["claude-opus-5-6", 0.7], ["claude-haiku-5-5", 0.3]].map(([name, k]) => ({ name, input: Math.round(510000 * k), cache_write: Math.round(820000 * k), cache_read: Math.round(9400000 * k), output: Math.round(260000 * k), messages: Math.round(640 * k) })), buckets: Array.from({ length: 7 }, (_, i) => { const k = 0.6 + ((i * 5) % 7) / 10; return { label: new Date(NOW - (6 - i) * DAY).toLocaleDateString(tr ? "tr-TR" : "en-GB", { day: "numeric", month: "short" }), input: Math.round(73000 * k), cache_write: Math.round(117000 * k), cache_read: Math.round(1340000 * k), output: Math.round(37000 * k) }; }) },
       usage_services: [{ id: "claude-code", tokens: 0, requests: 0 }, { id: "gemini", tokens: 42000, requests: 18 }],
       usage_account: { reports: false, balance: [], spent_today: null, spent_month: null, meters: [], error: null },
       claude_limits: { five_hour: { used_pct: 38, resets_at_ms: NOW + 132 * MIN }, seven_day: { used_pct: 21, resets_at_ms: NOW + 4 * DAY }, seven_day_opus: null, seven_day_sonnet: null, plan: "Pro", error: null },
@@ -599,7 +599,14 @@
     shelf_convert: async (a) => { await wait(900); return { paths: a.paths.map((p) => p.replace(/\.\w+$/, `.${a.target}`)), failed: [] }; },
     // Moving to another computer
     transfer_save: async () => { await wait(600); return true; }, transfer_pick: sample, transfer_unlock: sample, transfer_apply: sample, transfer_undo: sample,
-    usage_stats: () => data.claude_stats, usage_account: (a) => USAGE[a.provider] ?? { reports: false, balance: [], spent_today: null, spent_month: null, meters: [], error: null },
+    // The other services count only what Portik itself asked them: little, from one model.
+    usage_stats: ({ provider }) => {
+      const all = data.usage_stats, part = (b) => ({ ...b, input: Math.round(b.input / 40), output: Math.round(b.output / 40), cache_write: 0, cache_read: 0 });
+      if (provider === "all" || provider === "claude-code") return all;
+      const buckets = all.buckets.map(part), sum = (k) => buckets.reduce((n, b) => n + b[k], 0), input = sum("input"), output = sum("output");
+      return { ...all, sessions: 0, messages: 18, sources: [{ id: provider, tokens: input + output }], models: [{ name: provider, input, output, cache_write: 0, cache_read: 0, messages: 18 }], buckets };
+    },
+    usage_account: (a) => USAGE[a.provider] ?? { reports: false, balance: [], spent_today: null, spent_month: null, meters: [], error: null },
     tray_click: (a) => { const t = data.tray_list.find((x) => x.id === a.id); card(t.name, l("Kurulu Portik tıklamayı bu programa iletir.", "The installed Portik passes the click on to this program.")); },
     notch_fill: (a) => fill(a), notch_ask: (a) => everyone("notch-ask", a.tab), translate_open: (a) => { say({ close: true }); fill({ tab: "translate", kind: "source", text: a.text }); },
     // Screenshots and recording
