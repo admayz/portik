@@ -9,6 +9,7 @@ import type { MonitorInfo, MonitorMode } from "./types";
 import { usePerMonitor } from "./usePerMonitor";
 import { useT } from "../i18n";
 import { HideDelay } from "./HideDelay";
+import { DockLayoutConfig } from "./DockLayoutConfig";
 import { DockReserveSpace } from "./DockReserveSpace";
 import { DockSplitProfiles } from "./DockSplitProfiles";
 import { DockFollowTaskbar } from "./DockFollowTaskbar";
@@ -287,6 +288,21 @@ export function DockTab({
 
       {dockEnabled && (
         <>
+          {!legacyMode && (
+            <SettingSection id="dock-layout" title={t("dock.section.layout")} defaultOpen>
+              <DockLayoutConfig
+                hasDrives={dockDrives.length > 0}
+                switches={{
+                  search: { on: dockSearchEnabled, toggle: toggleDockSearch },
+                  calendar: { on: dockCalendarEnabled, toggle: toggleDockCalendar },
+                  "tray-icon": { on: dockTray, toggle: toggleDockTray },
+                  taskview: { on: dockTaskView, toggle: toggleDockTaskView },
+                  recycle: { on: dockRecycle, toggle: toggleDockRecycle },
+                }}
+              />
+            </SettingSection>
+          )}
+
           <SettingSection id="dock-shortcuts" title={t("dock.section.shortcuts")}>
             <SettingRow icon={Eye} label={t("dock.previews")} desc={t("dock.previews.desc")}>
               <label className="toggle-switch">

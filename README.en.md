@@ -78,7 +78,7 @@ There are eleven pages: Control Center, Music, Summary, System, Calendar, Shelf,
 - **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting. **Convert** turns the pictures on it into PDF (all in one file), JPG, PNG, WebP or ICO, smaller if you like; the result is saved next to the picture and put on the shelf, and the original stays as it is. With other kinds of files on it, all of them open in the [Converter](#converter).
 - **Notifications, Apps and Clipboard:** the last 20 notifications, the apps pinned to the dock and what you copied last. A click on an item of the Clipboard page copies it again; the buttons beside it translate it or add it to Ask.
 - **While closed:** the time, the playing song and the readings you choose (weather, air quality, battery, Bluetooth battery, CPU, RAM, disk, network, ping, keyboard language); optionally the date and a second time zone. A timer set in quick search counts down on a second line.
-- **Adjustable:** page order and which pages show, the Control Center's layout, opening on hover or click, left or right offset, edge delay, wheel direction, which monitors it is on.
+- **Adjustable:** page order and which pages show (Ask and Translate included), the Control Center's layout, opening on hover or click, left or right offset, edge delay, wheel direction, which monitors it is on.
 - **Mode:** *Fixed* is always visible, *Smart* hides when a window covers it, *Peek* only appears when the pointer reaches the screen edge. The dock has the same modes.
 
 ### Notch alerts
@@ -161,6 +161,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 **Optional buttons and looks**
 
 - Search (Windows Search, PowerToys, Raycast or another launcher), calendar, hidden icons (the programs in the tray open in Portik's own list, and left and right clicks work on them), task view, Recycle Bin, drives, a show desktop bar. A right click on Start opens the `Win` + `X` menu, and its icon can be changed.
+- **Layout:** drag every part of the dock (power button, weather, desktops, Start, apps, clock…) to the left, the middle or the right, and take out what you don't want. One click moves the app icons to the left. Three widths: usual, wide, or one flat bar across the whole bottom of the screen.
 - Icon only, the gap below the dock, full width while a window is maximised, three running marks, hide and preview delays, reserving space for the dock.
 - Fixed, Smart or Peek mode; a dock per monitor, optionally with only that screen's running apps and its own pins; separate icons for Chrome, Edge and Brave profiles.
 

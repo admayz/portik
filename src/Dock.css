@@ -1201,24 +1201,26 @@ body {
   gap: 6px;
 }
 
-/* The two ends share the free room equally, so the apps stay centered. When it runs out they keep their own width
+/* The two ends share the free room equally, so the middle stays centered. When it runs out they keep their own width
    instead of sliding under the apps, and the bar grows. */
 .dock.dock-wide .dock-left,
-.dock.dock-wide .dock-status {
+.dock.dock-wide .dock-right {
   flex: 1 1 0;
 }
 
 @media (max-width: 1300px) {
-  .dock.dock-wide .dock-left {
+  /* The weather gives way first: cut short, or down to its icon where the apps need the room beside it. */
+  .dock.dock-wide .dock-zone:not(.has-apps):has(.dock-weather) {
     min-width: 0;
+  }
+
+  .dock.dock-wide .has-apps .dw-txt {
+    display: none;
   }
 }
 
-.dock-left > :not(.dock-weather) {
-  flex-shrink: 0;
-}
-
-.dock.dock-wide .dock-reorder-container > :not(.dock-left, .dock-status) {
+.dock-zone > :not(.dock-weather),
+.dock.dock-wide .dock-middle {
   flex-shrink: 0;
 }
 
@@ -1352,13 +1354,33 @@ body {
   transition: height 0.12s ease;
 }
 
-.dock-status {
+.dock-zone {
   display: flex;
   align-items: center;
+  gap: 6px;
+  color: var(--portik-text, #fff);
+}
+
+.dock-left {
+  margin: 0 10px 0 -2px;
+}
+
+.dock-left:not(.has-apps) {
+  gap: 10px;
+}
+
+.dock-right {
   justify-content: flex-end;
   margin: 0 -2px 0 10px;
+}
+
+.dock-right:not(.has-apps) {
   gap: 2px;
-  color: var(--portik-text, #fff);
+}
+
+/* Nothing in the middle: its gaps would push the ends apart. */
+.dock-middle:empty {
+  display: none;
 }
 
 .ds-sep {
@@ -1585,16 +1607,7 @@ body {
   background: rgba(0, 0, 0, 0.06);
 }
 
-/* ── Left cluster: weather + virtual desktops ───────────────────── */
-.dock-left {
-  order: -1;
-  margin: 0 10px 0 -2px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--portik-text, #fff);
-}
-
+/* ── Weather + virtual desktops ───────────────────── */
 .dock-weather {
   display: flex;
   align-items: center;
@@ -2241,7 +2254,7 @@ body {
 .pw-row:hover { background: var(--k-press); }
 .pw-row.sure { background: rgba(255, 69, 58, 0.22); color: #ff8a82; }
 .ds-power { color: inherit; opacity: 0.75; }
-.dock-left .ds-power { width: 34px; padding: 0; margin-right: 2px; }
+.dock-zone .ds-power { width: 34px; padding: 0; margin-right: 2px; }
 
 /* ── Widget library, new look ───────────────────────────────────────────────────────────────── */
 .ds-pop.ds-widgets { width: 440px; padding: 16px; gap: 0; max-height: 84vh; }

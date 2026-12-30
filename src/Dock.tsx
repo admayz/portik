@@ -1,5 +1,6 @@
 import { Fragment, useState, useEffect, useLayoutEffect, useMemo, useRef, memo } from 'react';
 import { dockGap } from "./defaultLook";
+import { DOCK_ZONES, defaultDockLayout, parseDockLayout, parseDockWidth, type DockPart } from "./dockLayout";
 import { motion, AnimatePresence, Reorder, useIsPresent } from 'framer-motion';
 import { invoke } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
@@ -15,8 +16,8 @@ import { PlayIcon, PauseIcon, SkipBackIcon, SkipForwardIcon } from './icons';
 import { setVisibleInterval } from "./hooks/visibleInterval";
 import { appAttention } from "./attention";
 import { SongPanel } from "./components/SongPanel";
-import { DockPop, DockStatus, DockWeather, DownloadsPopover, PowerPopover, StatusPopover, ToolsPopover, useDockStatus } from "./components/DockStatus";
-import { NotificationsPopover, WidgetsPopover, FolderIcon, FolderPopover, WeatherPopover, useFocus, useFolders, useForecast, useToastLog, type FolderApp } from "./components/DockMore";
+import { BellButton, ClockButton, DockPop, DockWeather, DownloadsPopover, PowerButton, PowerPopover, StatusButton, StatusPopover, ToolsButton, ToolsPopover, TrashDrop, TrayButton, useDockStatus } from "./components/DockStatus";
+import { DesktopDots, NotificationsPopover, WidgetsPopover, FolderIcon, FolderPopover, WeatherPopover, useFocus, useFolders, useForecast, useToastLog, type FolderApp } from "./components/DockMore";
 import { TrayPopover, openWindowsTray, trayReady } from "./components/TrayPopover";
 import { CalendarPopover } from "./components/DockCalendar";
 import { MediaRing, VolumeFlash, useMediaProgress, useToastBadges, useWheelVolume } from "./components/DockIconExtras";
@@ -318,6 +319,7 @@ function WindowDots({ count, mode }: { count: number; mode: string }) {
 
 let liveThumbnailGeneration = 0;
 
+const DOCK_PADDING = 24; // both sides, .dock.dock-wide
 const PREVIEW_MAX_WIDTH = 260;
 const PREVIEW_MAX_HEIGHT = 170;
 const PREVIEW_DEFAULT_RATIO = 16 / 10;
@@ -606,7 +608,13 @@ const Dock = memo(function Dock() {
   const [dockIconOnly, setDockIconOnly] = useState(() => localStorage.getItem("portik-dock-icons-bare") === "true");
   const [windowIndicator, setWindowIndicator] = useState(() => localStorage.getItem("portik-dock-indicator") ?? "bar");
   const [dockAdaptive, setDockAdaptive] = useState(() => localStorage.getItem("portik-dock-adaptive") === "true");
-  const [floatGap, setFloatGap] = useState(() => dockGap(localStorage.getItem("portik-dock-float-gap")));
+  const [chosenGap, setFloatGap] = useState(() => dockGap(localStorage.getItem("portik-dock-float-gap")));
+  const [savedLayout, setLayout] = useState(() => parseDockLayout(localStorage.getItem("portik-dock-layout")));
+  const [savedWidth, setDockWidth] = useState(() => parseDockWidth(localStorage.getItem("portik-dock-width")));
+  const layout = useMemo(() => (legacyMode ? defaultDockLayout() : savedLayout), [legacyMode, savedLayout]);
+  const dockWidth = legacyMode ? "auto" : savedWidth;
+  // From edge to edge it lies flat on the bottom of the screen.
+  const floatGap = dockWidth === "full" ? 0 : chosenGap;
   const [startIcon, setStartIcon] = useState(() => localStorage.getItem("portik-start-icon") || "default");
   const [isMaximized, setIsMaximized] = useState(false);
   const [dockMixedReorder, setDockMixedReorder] = useState(() => localStorage.getItem("portik-dock-mixed-reorder") === "true");
@@ -727,6 +735,9 @@ const Dock = memo(function Dock() {
   const isAdaptive = dockAdaptive && dockMode === 'fixed' && isMaximized && isExpanded && !isHidden;
   // Nearly full width, 24px margin per side. Width is pre-scale, so (viewport - 48*scale) / scale.
   const adaptiveWidth = (viewportWidth - 48 * scale) / scale;
+  // A width the user chose, with the same gap at the sides as below, or none.
+  const barWidth = dockWidth !== "auto" ? (viewportWidth - 2 * floatGap) / scale - DOCK_PADDING : isAdaptive ? adaptiveWidth : undefined;
+  const cornerRadius = dockWidth === "full" && isExpanded ? 0 : isImpacted || isExpanded ? 18 : 17;
 
   useEffect(() => {
     let cleared = false;
@@ -849,6 +860,8 @@ const Dock = memo(function Dock() {
       const adaptive = getVal("portik-dock-adaptive", "false");
       setDockAdaptive(adaptive === "true");
       setFloatGap(dockGap(getVal("portik-dock-float-gap")));
+      setLayout(parseDockLayout(getVal("portik-dock-layout")));
+      setDockWidth(parseDockWidth(getVal("portik-dock-width")));
 
       const startIconVal = getVal("portik-start-icon", "default") || "default";
       setStartIcon(startIconVal);
@@ -937,6 +950,8 @@ const Dock = memo(function Dock() {
       "portik-dock-indicator": (v) => setWindowIndicator(String(v)),
       "portik-dock-adaptive": setDockAdaptive,
       "portik-dock-float-gap": (v) => setFloatGap(dockGap(v)),
+      "portik-dock-layout": (v) => setLayout(parseDockLayout(v)),
+      "portik-dock-width": (v) => setDockWidth(parseDockWidth(v)),
       "portik-start-icon": setStartIcon,
       "portik-dock-mixed-reorder": setDockMixedReorder,
       "portik-scale": setScale,
@@ -1917,6 +1932,389 @@ const Dock = memo(function Dock() {
     </motion.div>
   );
 
+  // Every part of the bar; the layout says which end each one is at.
+  const dockParts: Record<DockPart, React.ReactNode> = {
+    start: startItem && (
+      <motion.div
+        initial={{ opacity: 0, scale: 0 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ opacity: { duration: 0.15, delay: 0.15 }, scale: { type: "spring", stiffness: 400, damping: 25, delay: 0.15 } }}
+        className="dock-icon-wrapper"
+        onContextMenu={(e) => handleContextMenu(e, startItem)}
+        onMouseEnter={() => setHoveredApp(itemKey(startItem))}
+        onMouseLeave={() => { setHoveredApp(null); setPressedApp(null); }}
+      >
+        {(!dockPreviewEnabled || (dockPreviewEnabled && hoveredApp === itemKey(startItem))) && (
+          <div className="tooltip">{t("dockmenu.start")}</div>
+        )}
+        <motion.div 
+          className="dock-icon"
+          variants={ICON_VARIANTS}
+          animate={pressedApp === itemKey(startItem) ? "tap" : (hoveredApp === itemKey(startItem) ? "hover" : "idle")}
+          onPointerDown={() => setPressedApp(itemKey(startItem))}
+          onPointerUp={() => setPressedApp(null)}
+          onPointerCancel={() => setPressedApp(null)}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleAppClick(startItem);
+          }}
+        >
+          <img src={resolveStartIcon(startIcon)} alt="Start" className={startIcon === "default" ? "portik-icon-img" : "portik-icon-img start-img"} style={startIcon.startsWith("custom:") ? { borderRadius: "8px" } : undefined} draggable={false} />
+        </motion.div>
+      </motion.div>
+    ),
+    search: dockSearchEnabled && (
+      <motion.div
+        initial={{ opacity: 0, scale: 0 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ opacity: { duration: 0.15, delay: 0.18 }, scale: { type: "spring", stiffness: 400, damping: 25, delay: 0.18 } }}
+        className="dock-icon-wrapper"
+        onMouseEnter={() => setHoveredApp('search')}
+        onMouseLeave={() => { setHoveredApp(null); setPressedApp(null); }}
+      >
+        {searchNote ? (
+          <div className="tooltip tooltip-note">{t(`dock.searchNote.${searchNote}`)}</div>
+        ) : (!dockPreviewEnabled || (dockPreviewEnabled && hoveredApp === 'search')) && (
+          <div className="tooltip">{t("dockmenu.search")}</div>
+        )}
+        <motion.div
+          className="dock-icon"
+          variants={ICON_VARIANTS}
+          animate={pressedApp === 'search' ? "tap" : (hoveredApp === 'search' ? "hover" : "idle")}
+          onPointerDown={() => setPressedApp('search')}
+          onPointerUp={() => setPressedApp(null)}
+          onPointerCancel={() => setPressedApp(null)}
+          onClick={(e) => {
+            e.stopPropagation();
+            invoke('open_app', { appName: 'search' }).catch((err) => console.error('Failed to open search:', err));
+          }}
+        >
+          <SearchIcon />
+        </motion.div>
+      </motion.div>
+    ),
+    calendar: dockCalendarEnabled && (
+      <motion.div
+        initial={{ opacity: 0, scale: 0 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ opacity: { duration: 0.15, delay: 0.2 }, scale: { type: "spring", stiffness: 400, damping: 25, delay: 0.2 } }}
+        className="dock-icon-wrapper"
+        onMouseEnter={() => setHoveredApp('calendar')}
+        onMouseLeave={() => { setHoveredApp(null); setPressedApp(null); }}
+      >
+        {(!dockPreviewEnabled || (dockPreviewEnabled && hoveredApp === 'calendar')) && (
+          <div className="tooltip">{t("dockmenu.calendar")}</div>
+        )}
+        <motion.div
+          className="dock-icon"
+          variants={ICON_VARIANTS}
+          animate={pressedApp === 'calendar' ? "tap" : (hoveredApp === 'calendar' ? "hover" : "idle")}
+          onPointerDown={() => setPressedApp('calendar')}
+          onPointerUp={() => setPressedApp(null)}
+          onPointerCancel={() => setPressedApp(null)}
+          onClick={(e) => {
+            e.stopPropagation();
+            invoke('open_calendar_window').catch((err) => console.error('Failed to open calendar:', err));
+          }}
+        >
+          <CalendarIcon />
+        </motion.div>
+      </motion.div>
+    ),
+    "tray-icon": !legacyMode && dockTray && renderShortcut(
+      'tray', t('dockmenu.hiddenIcons'), 0.21,
+      (rect, e) => openTray(rect, e, "icon"),
+      <ChevronUpIcon />
+    ),
+    taskview: !legacyMode && dockTaskView && renderShortcut(
+      'taskview', t('dockmenu.taskView'), 0.22,
+      () => invoke('open_app', { appName: 'taskview' }).catch((err) => console.error('Failed to open Task View:', err)),
+      <TaskViewIcon />
+    ),
+    drives: !legacyMode && dockDrives.map((letter, i) => renderShortcut(
+      `drive-${letter}`, t('dock.drive', { letter }), 0.24 + i * 0.02,
+      () => invoke('open_dock_extra', { target: letter }).catch((err) => console.error('Failed to open drive:', err)),
+      <DriveIcon letter={letter} />
+    )),
+    recycle: !legacyMode && dockRecycle && renderShortcut(
+      'recycle', t('dockmenu.recycleBin'), 0.26 + dockDrives.length * 0.02,
+      () => invoke('open_dock_extra', { target: 'recycle' }).catch((err) => console.error('Failed to open Recycle Bin:', err)),
+      <RecycleIcon />
+    ),
+    apps: !dockMixedReorder ? (
+    <>
+    <Reorder.Group
+      as="div"
+      axis="x"
+      values={pinnedItems.map(itemKey)}
+      onReorder={handleReorder}
+      className="dock-reorder-group"
+    >
+      {pinnedItems.map((app) => (
+        <Reorder.Item
+          as="div"
+          key={itemKey(app)}
+          value={itemKey(app)}
+          style={{ position: 'relative' }}
+          onDragStart={() => { setIsDragging(true); setHoveredApp(null); setPressedApp(null); }}
+          onDragEnd={handleDragEnd}
+          onContextMenu={(e) => handleContextMenu(e, app)}
+          onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
+          onAuxClick={(e) => handleMiddleClick(e, app)}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isDragging) handleAppClick(app);
+          }}
+        >
+          <motion.div
+            className={`dock-icon-wrapper${bounceClass(app)}`}
+            data-app-key={itemKey(app)}
+            onWheel={(e) => { if (e.altKey && app.is_running) { e.stopPropagation(); wheelVol.onWheel(itemKey(app), app, e.deltaY); } }}
+            initial={ITEM_INITIAL}
+            animate={ITEM_ANIMATE}
+            exit={ITEM_EXIT}
+            transition={ITEM_ENTRY_TRANSITION}
+            onMouseEnter={() => setHoveredApp(itemKey(app))}
+            onMouseLeave={() => { if (!isPreviewHoveredRef.current) { setHoveredApp(null); setPressedApp(null); } }}
+          >
+      <AnimatePresence>
+        {dockPreviewEnabled && previewData && previewData.id === itemKey(app) && hoveredApp === itemKey(app) && (
+          <DockPreviewTooltip
+            app={app}
+            previews={previewData.previews}
+            onClosePreview={handleClosePreview}
+            renderMedia={renderPreviewMedia}
+            zoom={scale}
+            onMouseEnter={() => { isPreviewHoveredRef.current = true; }}
+            onMouseLeave={() => { isPreviewHoveredRef.current = false; setHoveredApp(null); setPressedApp(null); }}
+          />
+        )}
+      </AnimatePresence>
+      
+      {/* Fallback to text tooltip if previews are disabled, app isn't running, or preview failed to load */}
+      {(!dockPreviewEnabled || (dockPreviewEnabled && hoveredApp === itemKey(app) && !previewData)) && (
+        <div className="tooltip">{displayName(app)}</div>
+      )}
+      <motion.div 
+        className="dock-icon"
+        variants={ICON_VARIANTS}
+        animate={pressedApp === itemKey(app) ? "tap" : (isDragging && !app.is_pinned ? "idle" : (hoveredApp === itemKey(app) && !isDragging ? "hover" : "idle"))}
+        whileDrag="drag"
+        onPointerDown={() => setPressedApp(itemKey(app))}
+        onPointerUp={() => setPressedApp(null)}
+        onPointerCancel={() => setPressedApp(null)}
+      >
+        {(() => {
+          const isHost = isBrowserHost(app.path);
+          const cacheKey = isHost ? `${app.path}:${app.name.toLowerCase()}` : (app.hwnd ? `${app.path}-${app.hwnd}` : app.path);
+          // Running host items skip the shared path fallback, or the browser's icon leaks onto its PWAs.
+          const allowPathFallback = !isHost || !app.is_running;
+          const icon = customIcons[cacheKey] || (allowPathFallback && customIcons[app.path]) || iconsRef.current[cacheKey] || (allowPathFallback && iconsRef.current[app.path]) || app.icon;
+          
+          const isPortikOrSettings = isPortikWindow(app);
+          
+          return (icon || isPortikOrSettings) ? (
+            <DockAppIcon src={isPortikOrSettings ? "/portik.png" : (icon ?? undefined)} alt={app.name} portik={isPortikOrSettings} />
+          ) : (
+            <div className="fallback-icon">{app.name[0]}</div>
+          );
+        })()}
+        {iconExtras(app)}
+      </motion.div>
+        {app.is_running && <WindowDots count={app.all_hwnds?.length ?? 1} mode={windowIndicator} />}
+          </motion.div>
+        </Reorder.Item>
+      ))}
+    </Reorder.Group>
+
+    {pinnedItems.length > 0 && unpinnedItems.length > 0 && (
+      <div className="dock-group-divider" />
+    )}
+
+    <Reorder.Group
+      as="div"
+      axis="x"
+      values={unpinnedItems.map(itemKey)}
+      onReorder={handleUnpinnedReorder}
+      className="dock-reorder-group"
+    >
+      {unpinnedItems.map((app) => (
+        <Reorder.Item
+          as="div"
+          key={itemKey(app)}
+          value={itemKey(app)}
+          style={{ position: 'relative' }}
+          onDragStart={() => { setIsDragging(true); setHoveredApp(null); setPressedApp(null); }}
+          onDragEnd={handleUnpinnedDragEnd}
+          onContextMenu={(e) => handleContextMenu(e, app)}
+          onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
+          onAuxClick={(e) => handleMiddleClick(e, app)}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isDragging) handleAppClick(app);
+          }}
+        >
+          <motion.div
+            className={`dock-icon-wrapper${bounceClass(app)}`}
+            data-app-key={itemKey(app)}
+            onWheel={(e) => { if (e.altKey && app.is_running) { e.stopPropagation(); wheelVol.onWheel(itemKey(app), app, e.deltaY); } }}
+            initial={{ opacity: 0, scale: 0 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0, transition: { duration: 0.12 } }}
+            transition={ITEM_ENTRY_TRANSITION}
+            onMouseEnter={() => setHoveredApp(itemKey(app))}
+            onMouseLeave={() => { if (!isPreviewHoveredRef.current) { setHoveredApp(null); setPressedApp(null); } }}
+          >
+            <AnimatePresence>
+              {dockPreviewEnabled && previewData && previewData.id === itemKey(app) && hoveredApp === itemKey(app) && (
+                <DockPreviewTooltip
+                  app={app}
+                  previews={previewData.previews}
+                  onClosePreview={handleClosePreview}
+                  renderMedia={renderPreviewMedia}
+                  zoom={scale}
+                  onMouseEnter={() => { isPreviewHoveredRef.current = true; }}
+                  onMouseLeave={() => { isPreviewHoveredRef.current = false; setHoveredApp(null); setPressedApp(null); }}
+                />
+              )}
+            </AnimatePresence>
+            {(!dockPreviewEnabled || (dockPreviewEnabled && hoveredApp === itemKey(app) && !previewData)) && (
+              <div className="tooltip">{displayName(app)}</div>
+            )}
+            <motion.div
+              className="dock-icon"
+              variants={ICON_VARIANTS}
+              animate={pressedApp === itemKey(app) ? "tap" : (isDragging && app.is_pinned ? "idle" : (hoveredApp === itemKey(app) && !isDragging ? "hover" : "idle"))}
+              whileDrag="drag"
+              onPointerDown={() => setPressedApp(itemKey(app))}
+              onPointerUp={() => setPressedApp(null)}
+              onPointerCancel={() => setPressedApp(null)}
+            >
+              {(() => {
+                const isHost = isBrowserHost(app.path);
+                const cacheKey = isHost ? `${app.path}:${app.name.toLowerCase()}` : (app.hwnd ? `${app.path}-${app.hwnd}` : app.path);
+              // Running host items skip the shared path fallback, or the browser's icon leaks onto its PWAs.
+          const allowPathFallback = !isHost || !app.is_running;
+          const icon = customIcons[cacheKey] || (allowPathFallback && customIcons[app.path]) || iconsRef.current[cacheKey] || (allowPathFallback && iconsRef.current[app.path]) || app.icon;
+                const isPortikOrSettings = isPortikWindow(app);
+                return (icon || isPortikOrSettings) ? (
+                  <DockAppIcon src={isPortikOrSettings ? "/portik.png" : (icon ?? undefined)} alt={app.name} portik={isPortikOrSettings} />
+                ) : (
+                  <div className="fallback-icon">{app.name[0]}</div>
+                );
+              })()}
+              {iconExtras(app)}
+            </motion.div>
+            {app.is_running && <WindowDots count={app.all_hwnds?.length ?? 1} mode={windowIndicator} />}
+          </motion.div>
+        </Reorder.Item>
+      ))}
+    </Reorder.Group>
+    </>
+    ) : (
+    <Reorder.Group
+      as="div"
+      axis="x"
+      values={mixedItems.map(itemKey)}
+      onReorder={handleMixedReorder}
+      className="dock-reorder-group"
+    >
+      {mixedItems.map((app) => (
+        <Reorder.Item
+          as="div"
+          key={itemKey(app)}
+          value={itemKey(app)}
+          style={{ position: 'relative' }}
+          onDragStart={() => { setIsDragging(true); setHoveredApp(null); setPressedApp(null); }}
+          onDragEnd={() => handleMixedDragEnd(app)}
+          onContextMenu={(e) => handleContextMenu(e, app)}
+          onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
+          onAuxClick={(e) => handleMiddleClick(e, app)}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isDragging) handleAppClick(app);
+          }}
+        >
+          <motion.div
+            className={`dock-icon-wrapper${bounceClass(app)}`}
+            data-app-key={itemKey(app)}
+            onWheel={(e) => { if (e.altKey && app.is_running) { e.stopPropagation(); wheelVol.onWheel(itemKey(app), app, e.deltaY); } }}
+            initial={ITEM_INITIAL}
+            animate={ITEM_ANIMATE}
+            exit={ITEM_EXIT}
+            transition={ITEM_ENTRY_TRANSITION}
+            onMouseEnter={() => setHoveredApp(itemKey(app))}
+            onMouseLeave={() => { if (!isPreviewHoveredRef.current) { setHoveredApp(null); setPressedApp(null); } }}
+          >
+            <AnimatePresence>
+              {dockPreviewEnabled && previewData && previewData.id === itemKey(app) && hoveredApp === itemKey(app) && (
+                <DockPreviewTooltip
+                  app={app}
+                  previews={previewData.previews}
+                  onClosePreview={handleClosePreview}
+                  renderMedia={renderPreviewMedia}
+                  zoom={scale}
+                  onMouseEnter={() => { isPreviewHoveredRef.current = true; }}
+                  onMouseLeave={() => { isPreviewHoveredRef.current = false; setHoveredApp(null); setPressedApp(null); }}
+                />
+              )}
+            </AnimatePresence>
+
+            {(!dockPreviewEnabled || (dockPreviewEnabled && hoveredApp === itemKey(app) && !previewData)) && (
+              <div className="tooltip">{displayName(app)}</div>
+            )}
+            <motion.div
+              className="dock-icon"
+              variants={ICON_VARIANTS}
+              animate={pressedApp === itemKey(app) ? "tap" : (hoveredApp === itemKey(app) && !isDragging ? "hover" : "idle")}
+              whileDrag="drag"
+              onPointerDown={() => setPressedApp(itemKey(app))}
+              onPointerUp={() => setPressedApp(null)}
+              onPointerCancel={() => setPressedApp(null)}
+            >
+              {(() => {
+                const isHost = isBrowserHost(app.path);
+                const cacheKey = isHost ? `${app.path}:${app.name.toLowerCase()}` : (app.hwnd ? `${app.path}-${app.hwnd}` : app.path);
+                // Running host items skip the shared path fallback, or the browser's icon leaks onto its PWAs.
+          const allowPathFallback = !isHost || !app.is_running;
+          const icon = customIcons[cacheKey] || (allowPathFallback && customIcons[app.path]) || iconsRef.current[cacheKey] || (allowPathFallback && iconsRef.current[app.path]) || app.icon;
+                const isPortikOrSettings = isPortikWindow(app);
+                return (icon || isPortikOrSettings) ? (
+                  <DockAppIcon src={isPortikOrSettings ? "/portik.png" : (icon ?? undefined)} alt={app.name} portik={isPortikOrSettings} />
+                ) : (
+                  <div className="fallback-icon">{app.name[0]}</div>
+                );
+              })()}
+              {iconExtras(app)}
+            </motion.div>
+            {app.is_running && <WindowDots count={app.all_hwnds?.length ?? 1} mode={windowIndicator} />}
+          </motion.div>
+        </Reorder.Item>
+      ))}
+    </Reorder.Group>
+    ),
+    folders: !legacyMode && folders.folders.length > 0 && (
+      <>
+        {folders.folders.map((f, i) => renderShortcut(
+          'folder:' + f.id, f.name, 0.03 * i, (rect) => togglePop("folder", rect, f.id), <FolderIcon folder={f} />,
+        ))}
+      </>
+    ),
+    power: !legacyMode && <PowerButton open={statusAnchor?.kind === "power"} onOpen={(rect) => togglePop("power", rect)} />,
+    weather: !legacyMode && <DockWeather open={statusAnchor?.kind === "weather"} rainSoon={!!forecast?.rainSoon} onOpen={(rect) => togglePop("weather", rect)} />,
+    desktops: !legacyMode && <DesktopDots />,
+    tools: (
+      <>
+        <ToolsButton focusOn={focus.on} open={statusAnchor?.kind === "tools" || statusAnchor?.kind === "widgets" || statusAnchor?.kind === "downloads" || statusAnchor?.kind === "song"} onOpen={(rect) => togglePop("tools", rect)} />
+        <TrashDrop />
+      </>
+    ),
+    tray: <TrayButton open={statusAnchor?.kind === "tray" && !statusAnchor.id} onOpen={openTray} />,
+    status: <StatusButton status={dockStatus} open={statusAnchor?.kind === "status"} onOpen={(rect) => togglePop("status", rect)} />,
+    clock: <ClockButton open={statusAnchor?.kind === "calendar"} onOpen={(rect) => togglePop("calendar", rect)} />,
+    notifications: <BellButton unseen={toastLog.unseen} open={statusAnchor?.kind === "notes"} onOpen={(rect) => togglePop("notes", rect)} />,
+  };
+
   return (
     <div className={`dock-container ${isDragging ? 'dragging' : ''}`} onClick={closeMenu}>
       <div style={{ width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'flex-end' }}>
@@ -1929,12 +2327,12 @@ const Dock = memo(function Dock() {
         initial={{ y: -800, opacity: 1, width: 34, height: 34, borderTopLeftRadius: 17, borderTopRightRadius: 17, borderBottomLeftRadius: 17, borderBottomRightRadius: 17 }}
         animate={{
           y: !isReady ? -800 : (isHidden ? 100 + floatGap : 0),
-          width: isExpanded ? (isAdaptive ? adaptiveWidth : 'auto') : 34,
+          width: isExpanded ? (barWidth ?? 'auto') : 34,
           height: isExpanded ? 'auto' : 34,
-          borderTopLeftRadius: isImpacted || isExpanded ? 18 : 17,
-          borderTopRightRadius: isImpacted || isExpanded ? 18 : 17,
-          borderBottomLeftRadius: isImpacted || isExpanded ? 18 : 17,
-          borderBottomRightRadius: isImpacted || isExpanded ? 18 : 17,
+          borderTopLeftRadius: cornerRadius,
+          borderTopRightRadius: cornerRadius,
+          borderBottomLeftRadius: cornerRadius,
+          borderBottomRightRadius: cornerRadius,
           opacity: 1,
           scale: scale,
         }}
@@ -1951,7 +2349,7 @@ const Dock = memo(function Dock() {
           opacity: { type: "tween", duration: 0.2 },
           scale: { duration: 0 },
         }}
-        style={{ originX: 0.5, originY: 1, minWidth: isExpanded ? 'min(74vw, 1420px)' : 34, marginBottom: floatGap }}
+        style={{ originX: 0.5, originY: 1, minWidth: isExpanded ? (dockWidth === 'auto' ? 'min(74vw, 1420px)' : barWidth) : 34, marginBottom: floatGap }}
         onContextMenu={(e) => handleContextMenu(e, null)}
         onWheel={dockWheel}
         onAuxClick={dockMiddle}
@@ -1961,8 +2359,8 @@ const Dock = memo(function Dock() {
           edge="bottom"
           flare={0}
           settling={startupAnimating}
-          radius={isImpacted || isExpanded ? 18 : 17}
-          edgeRadius={isImpacted || isExpanded ? 18 : 17}
+          radius={cornerRadius}
+          edgeRadius={cornerRadius}
         />
         {!isHidden && <span className="winter-cap" aria-hidden="true"><i /></span>}
         <AnimatePresence>
@@ -1975,399 +2373,18 @@ const Dock = memo(function Dock() {
               transition={{ duration: 0.15, delay: startupAnimating ? 0.3 : 0 }}
               className="dock-reorder-container"
             >
-              {startItem && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ opacity: { duration: 0.15, delay: 0.15 }, scale: { type: "spring", stiffness: 400, damping: 25, delay: 0.15 } }}
-                  className="dock-icon-wrapper"
-                  onContextMenu={(e) => handleContextMenu(e, startItem)}
-                  onMouseEnter={() => setHoveredApp(itemKey(startItem))}
-                  onMouseLeave={() => { setHoveredApp(null); setPressedApp(null); }}
-                >
-                  {(!dockPreviewEnabled || (dockPreviewEnabled && hoveredApp === itemKey(startItem))) && (
-                    <div className="tooltip">{t("dockmenu.start")}</div>
-                  )}
-                  <motion.div 
-                    className="dock-icon"
-                    variants={ICON_VARIANTS}
-                    animate={pressedApp === itemKey(startItem) ? "tap" : (hoveredApp === itemKey(startItem) ? "hover" : "idle")}
-                    onPointerDown={() => setPressedApp(itemKey(startItem))}
-                    onPointerUp={() => setPressedApp(null)}
-                    onPointerCancel={() => setPressedApp(null)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleAppClick(startItem);
-                    }}
-                  >
-                    <img src={resolveStartIcon(startIcon)} alt="Start" className={startIcon === "default" ? "portik-icon-img" : "portik-icon-img start-img"} style={startIcon.startsWith("custom:") ? { borderRadius: "8px" } : undefined} draggable={false} />
-                  </motion.div>
-                </motion.div>
-              )}
-              
-              {dockSearchEnabled && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ opacity: { duration: 0.15, delay: 0.18 }, scale: { type: "spring", stiffness: 400, damping: 25, delay: 0.18 } }}
-                  className="dock-icon-wrapper"
-                  onMouseEnter={() => setHoveredApp('search')}
-                  onMouseLeave={() => { setHoveredApp(null); setPressedApp(null); }}
-                >
-                  {searchNote ? (
-                    <div className="tooltip tooltip-note">{t(`dock.searchNote.${searchNote}`)}</div>
-                  ) : (!dockPreviewEnabled || (dockPreviewEnabled && hoveredApp === 'search')) && (
-                    <div className="tooltip">{t("dockmenu.search")}</div>
-                  )}
-                  <motion.div
-                    className="dock-icon"
-                    variants={ICON_VARIANTS}
-                    animate={pressedApp === 'search' ? "tap" : (hoveredApp === 'search' ? "hover" : "idle")}
-                    onPointerDown={() => setPressedApp('search')}
-                    onPointerUp={() => setPressedApp(null)}
-                    onPointerCancel={() => setPressedApp(null)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      invoke('open_app', { appName: 'search' }).catch((err) => console.error('Failed to open search:', err));
-                    }}
-                  >
-                    <SearchIcon />
-                  </motion.div>
-                </motion.div>
-              )}
-
-              {dockCalendarEnabled && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ opacity: { duration: 0.15, delay: 0.2 }, scale: { type: "spring", stiffness: 400, damping: 25, delay: 0.2 } }}
-                  className="dock-icon-wrapper"
-                  onMouseEnter={() => setHoveredApp('calendar')}
-                  onMouseLeave={() => { setHoveredApp(null); setPressedApp(null); }}
-                >
-                  {(!dockPreviewEnabled || (dockPreviewEnabled && hoveredApp === 'calendar')) && (
-                    <div className="tooltip">{t("dockmenu.calendar")}</div>
-                  )}
-                  <motion.div
-                    className="dock-icon"
-                    variants={ICON_VARIANTS}
-                    animate={pressedApp === 'calendar' ? "tap" : (hoveredApp === 'calendar' ? "hover" : "idle")}
-                    onPointerDown={() => setPressedApp('calendar')}
-                    onPointerUp={() => setPressedApp(null)}
-                    onPointerCancel={() => setPressedApp(null)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      invoke('open_calendar_window').catch((err) => console.error('Failed to open calendar:', err));
-                    }}
-                  >
-                    <CalendarIcon />
-                  </motion.div>
-                </motion.div>
-              )}
-
-              {!legacyMode && dockTray && renderShortcut(
-                'tray', t('dockmenu.hiddenIcons'), 0.21,
-                (rect, e) => openTray(rect, e, "icon"),
-                <ChevronUpIcon />
-              )}
-
-              {!legacyMode && dockTaskView && renderShortcut(
-                'taskview', t('dockmenu.taskView'), 0.22,
-                () => invoke('open_app', { appName: 'taskview' }).catch((err) => console.error('Failed to open Task View:', err)),
-                <TaskViewIcon />
-              )}
-
-              {!legacyMode && dockDrives.map((letter, i) => renderShortcut(
-                `drive-${letter}`, t('dock.drive', { letter }), 0.24 + i * 0.02,
-                () => invoke('open_dock_extra', { target: letter }).catch((err) => console.error('Failed to open drive:', err)),
-                <DriveIcon letter={letter} />
-              ))}
-
-              {!legacyMode && dockRecycle && renderShortcut(
-                'recycle', t('dockmenu.recycleBin'), 0.26 + dockDrives.length * 0.02,
-                () => invoke('open_dock_extra', { target: 'recycle' }).catch((err) => console.error('Failed to open Recycle Bin:', err)),
-                <RecycleIcon />
-              )}
-
-              {!dockMixedReorder ? (
-              <>
-              <Reorder.Group
-                as="div"
-                axis="x"
-                values={pinnedItems.map(itemKey)}
-                onReorder={handleReorder}
-                className="dock-reorder-group"
-              >
-                {pinnedItems.map((app) => (
-                  <Reorder.Item
-                    as="div"
-                    key={itemKey(app)}
-                    value={itemKey(app)}
-                    style={{ position: 'relative' }}
-                    onDragStart={() => { setIsDragging(true); setHoveredApp(null); setPressedApp(null); }}
-                    onDragEnd={handleDragEnd}
-                    onContextMenu={(e) => handleContextMenu(e, app)}
-                    onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
-                    onAuxClick={(e) => handleMiddleClick(e, app)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (!isDragging) handleAppClick(app);
-                    }}
-                  >
-                    <motion.div
-                      className={`dock-icon-wrapper${bounceClass(app)}`}
-                      data-app-key={itemKey(app)}
-                      onWheel={(e) => { if (e.altKey && app.is_running) { e.stopPropagation(); wheelVol.onWheel(itemKey(app), app, e.deltaY); } }}
-                      initial={ITEM_INITIAL}
-                      animate={ITEM_ANIMATE}
-                      exit={ITEM_EXIT}
-                      transition={ITEM_ENTRY_TRANSITION}
-                      onMouseEnter={() => setHoveredApp(itemKey(app))}
-                      onMouseLeave={() => { if (!isPreviewHoveredRef.current) { setHoveredApp(null); setPressedApp(null); } }}
-                    >
-                <AnimatePresence>
-                  {dockPreviewEnabled && previewData && previewData.id === itemKey(app) && hoveredApp === itemKey(app) && (
-                    <DockPreviewTooltip
-                      app={app}
-                      previews={previewData.previews}
-                      onClosePreview={handleClosePreview}
-                      renderMedia={renderPreviewMedia}
-                      zoom={scale}
-                      onMouseEnter={() => { isPreviewHoveredRef.current = true; }}
-                      onMouseLeave={() => { isPreviewHoveredRef.current = false; setHoveredApp(null); setPressedApp(null); }}
-                    />
-                  )}
-                </AnimatePresence>
-                
-                {/* Fallback to text tooltip if previews are disabled, app isn't running, or preview failed to load */}
-                {(!dockPreviewEnabled || (dockPreviewEnabled && hoveredApp === itemKey(app) && !previewData)) && (
-                  <div className="tooltip">{displayName(app)}</div>
-                )}
-                <motion.div 
-                  className="dock-icon"
-                  variants={ICON_VARIANTS}
-                  animate={pressedApp === itemKey(app) ? "tap" : (isDragging && !app.is_pinned ? "idle" : (hoveredApp === itemKey(app) && !isDragging ? "hover" : "idle"))}
-                  whileDrag="drag"
-                  onPointerDown={() => setPressedApp(itemKey(app))}
-                  onPointerUp={() => setPressedApp(null)}
-                  onPointerCancel={() => setPressedApp(null)}
-                >
-                  {(() => {
-                    const isHost = isBrowserHost(app.path);
-                    const cacheKey = isHost ? `${app.path}:${app.name.toLowerCase()}` : (app.hwnd ? `${app.path}-${app.hwnd}` : app.path);
-                    // Running host items skip the shared path fallback, or the browser's icon leaks onto its PWAs.
-                    const allowPathFallback = !isHost || !app.is_running;
-                    const icon = customIcons[cacheKey] || (allowPathFallback && customIcons[app.path]) || iconsRef.current[cacheKey] || (allowPathFallback && iconsRef.current[app.path]) || app.icon;
-                    
-                    const isPortikOrSettings = isPortikWindow(app);
-                    
-                    return (icon || isPortikOrSettings) ? (
-                      <DockAppIcon src={isPortikOrSettings ? "/portik.png" : (icon ?? undefined)} alt={app.name} portik={isPortikOrSettings} />
-                    ) : (
-                      <div className="fallback-icon">{app.name[0]}</div>
-                    );
-                  })()}
-                  {iconExtras(app)}
-                </motion.div>
-                  {app.is_running && <WindowDots count={app.all_hwnds?.length ?? 1} mode={windowIndicator} />}
-                    </motion.div>
-                  </Reorder.Item>
-                ))}
-              </Reorder.Group>
-
-              {pinnedItems.length > 0 && unpinnedItems.length > 0 && (
-                <div className="dock-group-divider" />
-              )}
-
-              <Reorder.Group
-                as="div"
-                axis="x"
-                values={unpinnedItems.map(itemKey)}
-                onReorder={handleUnpinnedReorder}
-                className="dock-reorder-group"
-              >
-                {unpinnedItems.map((app) => (
-                  <Reorder.Item
-                    as="div"
-                    key={itemKey(app)}
-                    value={itemKey(app)}
-                    style={{ position: 'relative' }}
-                    onDragStart={() => { setIsDragging(true); setHoveredApp(null); setPressedApp(null); }}
-                    onDragEnd={handleUnpinnedDragEnd}
-                    onContextMenu={(e) => handleContextMenu(e, app)}
-                    onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
-                    onAuxClick={(e) => handleMiddleClick(e, app)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (!isDragging) handleAppClick(app);
-                    }}
-                  >
-                    <motion.div
-                      className={`dock-icon-wrapper${bounceClass(app)}`}
-                      data-app-key={itemKey(app)}
-                      onWheel={(e) => { if (e.altKey && app.is_running) { e.stopPropagation(); wheelVol.onWheel(itemKey(app), app, e.deltaY); } }}
-                      initial={{ opacity: 0, scale: 0 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0, transition: { duration: 0.12 } }}
-                      transition={ITEM_ENTRY_TRANSITION}
-                      onMouseEnter={() => setHoveredApp(itemKey(app))}
-                      onMouseLeave={() => { if (!isPreviewHoveredRef.current) { setHoveredApp(null); setPressedApp(null); } }}
-                    >
-                      <AnimatePresence>
-                        {dockPreviewEnabled && previewData && previewData.id === itemKey(app) && hoveredApp === itemKey(app) && (
-                          <DockPreviewTooltip
-                            app={app}
-                            previews={previewData.previews}
-                            onClosePreview={handleClosePreview}
-                            renderMedia={renderPreviewMedia}
-                            zoom={scale}
-                            onMouseEnter={() => { isPreviewHoveredRef.current = true; }}
-                            onMouseLeave={() => { isPreviewHoveredRef.current = false; setHoveredApp(null); setPressedApp(null); }}
-                          />
-                        )}
-                      </AnimatePresence>
-                      {(!dockPreviewEnabled || (dockPreviewEnabled && hoveredApp === itemKey(app) && !previewData)) && (
-                        <div className="tooltip">{displayName(app)}</div>
-                      )}
-                      <motion.div
-                        className="dock-icon"
-                        variants={ICON_VARIANTS}
-                        animate={pressedApp === itemKey(app) ? "tap" : (isDragging && app.is_pinned ? "idle" : (hoveredApp === itemKey(app) && !isDragging ? "hover" : "idle"))}
-                        whileDrag="drag"
-                        onPointerDown={() => setPressedApp(itemKey(app))}
-                        onPointerUp={() => setPressedApp(null)}
-                        onPointerCancel={() => setPressedApp(null)}
-                      >
-                        {(() => {
-                          const isHost = isBrowserHost(app.path);
-                          const cacheKey = isHost ? `${app.path}:${app.name.toLowerCase()}` : (app.hwnd ? `${app.path}-${app.hwnd}` : app.path);
-                        // Running host items skip the shared path fallback, or the browser's icon leaks onto its PWAs.
-                    const allowPathFallback = !isHost || !app.is_running;
-                    const icon = customIcons[cacheKey] || (allowPathFallback && customIcons[app.path]) || iconsRef.current[cacheKey] || (allowPathFallback && iconsRef.current[app.path]) || app.icon;
-                          const isPortikOrSettings = isPortikWindow(app);
-                          return (icon || isPortikOrSettings) ? (
-                            <DockAppIcon src={isPortikOrSettings ? "/portik.png" : (icon ?? undefined)} alt={app.name} portik={isPortikOrSettings} />
-                          ) : (
-                            <div className="fallback-icon">{app.name[0]}</div>
-                          );
-                        })()}
-                        {iconExtras(app)}
-                      </motion.div>
-                      {app.is_running && <WindowDots count={app.all_hwnds?.length ?? 1} mode={windowIndicator} />}
-                    </motion.div>
-                  </Reorder.Item>
-                ))}
-              </Reorder.Group>
-              </>
-              ) : (
-              <Reorder.Group
-                as="div"
-                axis="x"
-                values={mixedItems.map(itemKey)}
-                onReorder={handleMixedReorder}
-                className="dock-reorder-group"
-              >
-                {mixedItems.map((app) => (
-                  <Reorder.Item
-                    as="div"
-                    key={itemKey(app)}
-                    value={itemKey(app)}
-                    style={{ position: 'relative' }}
-                    onDragStart={() => { setIsDragging(true); setHoveredApp(null); setPressedApp(null); }}
-                    onDragEnd={() => handleMixedDragEnd(app)}
-                    onContextMenu={(e) => handleContextMenu(e, app)}
-                    onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}
-                    onAuxClick={(e) => handleMiddleClick(e, app)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (!isDragging) handleAppClick(app);
-                    }}
-                  >
-                    <motion.div
-                      className={`dock-icon-wrapper${bounceClass(app)}`}
-                      data-app-key={itemKey(app)}
-                      onWheel={(e) => { if (e.altKey && app.is_running) { e.stopPropagation(); wheelVol.onWheel(itemKey(app), app, e.deltaY); } }}
-                      initial={ITEM_INITIAL}
-                      animate={ITEM_ANIMATE}
-                      exit={ITEM_EXIT}
-                      transition={ITEM_ENTRY_TRANSITION}
-                      onMouseEnter={() => setHoveredApp(itemKey(app))}
-                      onMouseLeave={() => { if (!isPreviewHoveredRef.current) { setHoveredApp(null); setPressedApp(null); } }}
-                    >
-                      <AnimatePresence>
-                        {dockPreviewEnabled && previewData && previewData.id === itemKey(app) && hoveredApp === itemKey(app) && (
-                          <DockPreviewTooltip
-                            app={app}
-                            previews={previewData.previews}
-                            onClosePreview={handleClosePreview}
-                            renderMedia={renderPreviewMedia}
-                            zoom={scale}
-                            onMouseEnter={() => { isPreviewHoveredRef.current = true; }}
-                            onMouseLeave={() => { isPreviewHoveredRef.current = false; setHoveredApp(null); setPressedApp(null); }}
-                          />
-                        )}
-                      </AnimatePresence>
-
-                      {(!dockPreviewEnabled || (dockPreviewEnabled && hoveredApp === itemKey(app) && !previewData)) && (
-                        <div className="tooltip">{displayName(app)}</div>
-                      )}
-                      <motion.div
-                        className="dock-icon"
-                        variants={ICON_VARIANTS}
-                        animate={pressedApp === itemKey(app) ? "tap" : (hoveredApp === itemKey(app) && !isDragging ? "hover" : "idle")}
-                        whileDrag="drag"
-                        onPointerDown={() => setPressedApp(itemKey(app))}
-                        onPointerUp={() => setPressedApp(null)}
-                        onPointerCancel={() => setPressedApp(null)}
-                      >
-                        {(() => {
-                          const isHost = isBrowserHost(app.path);
-                          const cacheKey = isHost ? `${app.path}:${app.name.toLowerCase()}` : (app.hwnd ? `${app.path}-${app.hwnd}` : app.path);
-                          // Running host items skip the shared path fallback, or the browser's icon leaks onto its PWAs.
-                    const allowPathFallback = !isHost || !app.is_running;
-                    const icon = customIcons[cacheKey] || (allowPathFallback && customIcons[app.path]) || iconsRef.current[cacheKey] || (allowPathFallback && iconsRef.current[app.path]) || app.icon;
-                          const isPortikOrSettings = isPortikWindow(app);
-                          return (icon || isPortikOrSettings) ? (
-                            <DockAppIcon src={isPortikOrSettings ? "/portik.png" : (icon ?? undefined)} alt={app.name} portik={isPortikOrSettings} />
-                          ) : (
-                            <div className="fallback-icon">{app.name[0]}</div>
-                          );
-                        })()}
-                        {iconExtras(app)}
-                      </motion.div>
-                      {app.is_running && <WindowDots count={app.all_hwnds?.length ?? 1} mode={windowIndicator} />}
-                    </motion.div>
-                  </Reorder.Item>
-                ))}
-              </Reorder.Group>
-              )}
-
-              {!legacyMode && folders.folders.length > 0 && (
-                <>
-                  <span className="dock-sep" />
-                  {folders.folders.map((f, i) => renderShortcut(
-                    'folder:' + f.id, f.name, 0.03 * i, (rect) => togglePop("folder", rect, f.id), <FolderIcon folder={f} />,
+              {DOCK_ZONES.map((zone) => (
+                <div key={zone} className={`dock-zone dock-${zone}${layout[zone].includes("apps") ? " has-apps" : ""}`}>
+                  {zone === "right" && layout.off.includes("tools") && <TrashDrop />}
+                  {layout[zone].map((id, i) => (
+                    <Fragment key={id}>
+                      {id === "folders" && i > 0 && !legacyMode && folders.folders.length > 0 && <span className="dock-sep" />}
+                      {dockParts[id]}
+                      {id === "tools" && i < layout[zone].length - 1 && <span className="ds-sep" />}
+                    </Fragment>
                   ))}
-                </>
-              )}
-
-              {legacyMode ? <div className="dock-left" /> : <DockWeather open={statusAnchor?.kind === "weather"} rainSoon={!!forecast?.rainSoon} onOpen={(rect) => togglePop("weather", rect)} powerOpen={statusAnchor?.kind === "power"} onPower={(rect) => togglePop("power", rect)} />}
-
-              <DockStatus
-                status={dockStatus}
-                open={statusAnchor?.kind === "status"}
-                onToggle={(rect) => togglePop("status", rect)}
-                trayOpen={statusAnchor?.kind === "tray" && !statusAnchor.id}
-                onTray={openTray}
-                focus={focus}
-                toolsOpen={statusAnchor?.kind === "tools" || statusAnchor?.kind === "widgets" || statusAnchor?.kind === "downloads" || statusAnchor?.kind === "song"}
-                onTools={(rect) => togglePop("tools", rect)}
-                calOpen={statusAnchor?.kind === "calendar"}
-                onCalendar={(rect) => togglePop("calendar", rect)}
-                notesOpen={statusAnchor?.kind === "notes"}
-                onNotes={(rect) => togglePop("notes", rect)}
-                unseen={toastLog.unseen}
-              />
+                </div>
+              ))}
 
               {dockShowDesktop && (
                 <div

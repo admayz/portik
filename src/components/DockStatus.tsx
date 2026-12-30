@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefO
 import { useWeather } from "../hooks/useWeather";
 import { percent, useT } from "../i18n";
 import { isLinux } from "../platform";
-import { DesktopDots, takeScreenshot } from "./DockMore";
+import { takeScreenshot } from "./DockMore";
 import { iconFor } from "./AudioOutputs";
 import { ConnectionsView } from "./ConnectionsView";
 import { QuickBar, QuickButton, QuickTile, useQuickNames } from "./QuickPanel";
@@ -61,60 +61,98 @@ const volIcon = (v: Vol) => {
 const netIcon = (n: Net) => (n === "lan" ? EthernetPort : n === "wifi" ? Wifi : WifiOff);
 const batIcon = (b: Bat) => (b?.charging ? BatteryCharging : !b ? BatteryFull : b.level < 20 ? BatteryLow : b.level < 70 ? BatteryMedium : BatteryFull);
 
-/** Right end of the wide dock: hidden tray, status (opens the Portik popover), clock (opens Portik's calendar). */
-export function DockStatus({ status, open, onToggle, focus, toolsOpen, onTools, calOpen, onCalendar, notesOpen, onNotes, unseen, trayOpen, onTray }: {
-  trayOpen: boolean; onTray: (anchor: DOMRect, e: MouseEvent) => void;
-  status: ReturnType<typeof useDockStatus>; open: boolean; onToggle: (anchor: DOMRect) => void;
-  focus: { on: boolean; toggle: () => void }; toolsOpen: boolean; onTools: (anchor: DOMRect) => void;
-  calOpen: boolean; onCalendar: (anchor: DOMRect) => void; notesOpen: boolean; onNotes: (anchor: DOMRect) => void; unseen: number;
-}) {
+type Part = { open: boolean; onOpen: (anchor: DOMRect) => void };
+
+/** One of the bar's own buttons. It hands over where it is, so its panel opens above it. */
+function BarButton({ className, open, onOpen, label, children }: { className: string; open: boolean; onOpen: (anchor: DOMRect, e: MouseEvent) => void; label?: string; children: ReactNode }) {
+  return (
+    <button
+      className={`${className}${open ? " on" : ""}`} aria-label={label}
+      onClick={(e) => { e.stopPropagation(); onOpen(e.currentTarget.getBoundingClientRect(), e); }}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Everything that is not a status lives in one Tools menu, so the bar stays short next to the app icons. */
+export function ToolsButton({ focusOn, ...part }: Part & { focusOn: boolean }) {
+  return (
+    <BarButton className={`ds-btn ds-stack${focusOn ? " focus-on" : ""}`} label="Araçlar" {...part}>
+      <LayoutGrid size={16} strokeWidth={2} />
+    </BarButton>
+  );
+}
+
+/** The Recycle Bin only shows up while files are being dragged, as a drop target. */
+export function TrashDrop() {
   useTrashDrop();
+  if (!useFileDrag()) return null;
+  return (
+    <button className="ds-btn ds-stack ds-trashdrop" data-trash aria-label="Geri dönüşüm kutusu">
+      <Trash2 size={16} strokeWidth={2} />
+    </button>
+  );
+}
+
+export function TrayButton(part: { open: boolean; onOpen: (anchor: DOMRect, e: MouseEvent) => void }) {
   const t = useT();
-  const dragging = useFileDrag();
+  return (
+    <BarButton className="ds-btn ds-tray" label={t("dockmenu.hiddenIcons")} {...part}>
+      <ChevronUp size={15} strokeWidth={2.2} />
+    </BarButton>
+  );
+}
+
+/** Network, VPN, volume and battery; opens Portik's quick panel. */
+export function StatusButton({ status, ...part }: Part & { status: ReturnType<typeof useDockStatus> }) {
+  const NetIcon = netIcon(status.net);
+  const VolIcon = volIcon(status.vol);
+  const BatIcon = batIcon(status.bat);
+  return (
+    <BarButton className="ds-btn ds-group" {...part}>
+      <NetIcon size={15} strokeWidth={2} />
+      {status.vpn && <span className="ds-vpn" role="img" aria-label="VPN" title="VPN"><ShieldCheck size={15} strokeWidth={2} /></span>}
+      <VolIcon size={15} strokeWidth={2} />
+      {status.bat && (
+        <span className={`ds-bat${status.bat.charging ? " charging" : status.bat.level < 20 ? " low" : ""}`}>
+          <BatIcon size={16} strokeWidth={2} />
+        </span>
+      )}
+    </BarButton>
+  );
+}
+
+/** The clock; opens Portik's calendar. */
+export function ClockButton(part: Part) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     // Shows minutes only: returning the same value skips the re-render.
     const id = setInterval(() => setNow((p) => (new Date().getMinutes() === p.getMinutes() ? p : new Date())), 1000);
     return () => clearInterval(id);
   }, []);
-  const NetIcon = netIcon(status.net);
-  const VolIcon = volIcon(status.vol);
-  const BatIcon = batIcon(status.bat);
   return (
-    <div className="dock-status" onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
-      {/* Everything that is not a status lives in one Tools menu, so the bar stays short next to the app icons. */}
-      <button className={`ds-btn ds-stack${toolsOpen ? " on" : ""}${focus.on ? " focus-on" : ""}`} onClick={(e) => onTools(e.currentTarget.getBoundingClientRect())} aria-label="Araçlar">
-        <LayoutGrid size={16} strokeWidth={2} />
-      </button>
-      {/* The Recycle Bin only shows up while files are being dragged, as a drop target. */}
-      {dragging && (
-        <button className="ds-btn ds-stack ds-trashdrop" data-trash aria-label="Geri dönüşüm kutusu">
-          <Trash2 size={16} strokeWidth={2} />
-        </button>
-      )}
-      <span className="ds-sep" />
-      <button className={`ds-btn ds-tray${trayOpen ? " on" : ""}`} onClick={(e) => onTray(e.currentTarget.getBoundingClientRect(), e)} aria-label={t("dockmenu.hiddenIcons")}>
-        <ChevronUp size={15} strokeWidth={2.2} />
-      </button>
-      <button className={`ds-btn ds-group${open ? " on" : ""}`} onClick={(e) => onToggle(e.currentTarget.getBoundingClientRect())}>
-        <NetIcon size={15} strokeWidth={2} />
-        {status.vpn && <span className="ds-vpn" role="img" aria-label="VPN" title="VPN"><ShieldCheck size={15} strokeWidth={2} /></span>}
-        <VolIcon size={15} strokeWidth={2} />
-        {status.bat && (
-          <span className={`ds-bat${status.bat.charging ? " charging" : status.bat.level < 20 ? " low" : ""}`}>
-            <BatIcon size={16} strokeWidth={2} />
-          </span>
-        )}
-      </button>
-      <button className={`ds-btn ds-clock${calOpen ? " on" : ""}`} onClick={(e) => onCalendar(e.currentTarget.getBoundingClientRect())}>
-        <b>{now.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}</b>
-        <span>{now.toLocaleDateString(uiLocale(), { day: "2-digit", month: "short" })} {now.toLocaleDateString(uiLocale(), { weekday: "short" })}</span>
-      </button>
-      <button className={`ds-btn ds-bell${notesOpen ? " on" : ""}`} onClick={(e) => onNotes(e.currentTarget.getBoundingClientRect())} aria-label="Bildirimler">
-        <Bell size={16} strokeWidth={2} />
-        {unseen > 0 && <span className="ds-unseen">{unseen > 9 ? "9+" : unseen}</span>}
-      </button>
-    </div>
+    <BarButton className="ds-btn ds-clock" {...part}>
+      <b>{now.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" })}</b>
+      <span>{now.toLocaleDateString(uiLocale(), { day: "2-digit", month: "short" })} {now.toLocaleDateString(uiLocale(), { weekday: "short" })}</span>
+    </BarButton>
+  );
+}
+
+export function BellButton({ unseen, ...part }: Part & { unseen: number }) {
+  return (
+    <BarButton className="ds-btn ds-bell" label="Bildirimler" {...part}>
+      <Bell size={16} strokeWidth={2} />
+      {unseen > 0 && <span className="ds-unseen">{unseen > 9 ? "9+" : unseen}</span>}
+    </BarButton>
+  );
+}
+
+export function PowerButton(part: Part) {
+  return (
+    <BarButton className="ds-btn ds-power" label="Kapat" {...part}>
+      <Power size={16} strokeWidth={2.1} />
+    </BarButton>
   );
 }
 
@@ -238,8 +276,11 @@ export function DockPop({ anchor, containerRef, onClose, className, children, si
   }, [onClose]);
   const bottom = window.innerHeight - anchor.top + 14;
   const maxHeight = Math.max(160, window.innerHeight - bottom - 10);
-  const pos = side === "left" ? { left: Math.max(8, anchor.left - 14) }
-    : side === "center" ? { left: anchor.left + anchor.width / 2, x: "-50%" }
+  // The user can put a button at either end: a panel that would leave the screen opens the other way.
+  const middle = (anchor.left + anchor.width / 2) / window.innerWidth;
+  const way = side === "center" ? (middle < 0.2 ? "left" : middle > 0.8 ? "right" : side) : middle < 0.35 ? "left" : middle > 0.65 ? "right" : side;
+  const pos = way === "left" ? { left: Math.max(8, anchor.left - 14) }
+    : way === "center" ? { left: anchor.left + anchor.width / 2, x: "-50%" }
     : { right: Math.max(8, window.innerWidth - anchor.right - 60) };
   return (
     <motion.div
@@ -439,29 +480,23 @@ export function StatusPopover({ status, focus, anchor, containerRef, onClose }: 
   );
 }
 
-export function DockWeather({ open, rainSoon, onOpen, powerOpen, onPower }: { open: boolean; rainSoon: boolean; onOpen: (anchor: DOMRect) => void; powerOpen: boolean; onPower: (anchor: DOMRect) => void }) {
+/** The current weather; opens the forecast. */
+export function DockWeather({ rainSoon, ...part }: Part & { rainSoon: boolean }) {
   const t = useT();
   const { temperature, weatherCondition, weatherIcon: Icon, cityName, tempUnit } = useWeather(true);
   const key = `weather.condition.${weatherCondition.toLowerCase().replace(/ /g, "")}`;
   const label = t(key) === key ? weatherCondition : t(key);
+  if (temperature === null) return null;
   return (
-    <div className="dock-left" onClick={(e) => e.stopPropagation()}>
-      <button className={`ds-btn ds-power${powerOpen ? " on" : ""}`} onClick={(e) => onPower(e.currentTarget.getBoundingClientRect())} aria-label="Kapat">
-        <Power size={16} strokeWidth={2.1} />
-      </button>
-      {temperature !== null && (
-        <button className={`dock-weather${open ? " on" : ""}`} onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}>
-          <span className="dw-icw">
-            <Icon size={20} strokeWidth={1.9} className="dw-ic" />
-            {rainSoon && <Droplet size={9} className="dw-drop" fill="currentColor" />}
-          </span>
-          <span className="dw-txt">
-            <b>{temperature}°{tempUnit === "fahrenheit" ? "F" : "C"}</b>
-            <i>{label}{cityName ? ` · ${cityName}` : ""}</i>
-          </span>
-        </button>
-      )}
-      <DesktopDots />
-    </div>
+    <BarButton className="dock-weather" {...part}>
+      <span className="dw-icw">
+        <Icon size={20} strokeWidth={1.9} className="dw-ic" />
+        {rainSoon && <Droplet size={9} className="dw-drop" fill="currentColor" />}
+      </span>
+      <span className="dw-txt">
+        <b>{temperature}°{tempUnit === "fahrenheit" ? "F" : "C"}</b>
+        <i>{label}{cityName ? ` · ${cityName}` : ""}</i>
+      </span>
+    </BarButton>
   );
 }
