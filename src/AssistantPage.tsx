@@ -27,14 +27,14 @@ type Row = { name: string; cpu: number; ram_mb: number };
 type Top = { cpu: Row[]; ram: Row[] };
 type Category = { id: string; label: string; note: string; bytes: number };
 
-const KIND: Record<string, { label: string; color: string }> = {
-  "ram-jump": { label: "RAM", color: "#a78bfa" },
-  "ram-high": { label: "RAM", color: "#a78bfa" },
-  "cpu-high": { label: "CPU", color: "#2dd4bf" },
-  thermal: { label: "ISI", color: "#ff453a" },
-  disk: { label: "DİSK", color: "#38bdf8" },
-  fps: { label: "FPS", color: "#f472b6" },
-  gpu: { label: "GPU", color: "#84cc16" },
+const KIND: Record<string, string> = {
+  "ram-jump": "RAM",
+  "ram-high": "RAM",
+  "cpu-high": "CPU",
+  thermal: "ISI",
+  disk: "DİSK",
+  fps: "FPS",
+  gpu: "GPU",
 };
 
 const gb = (b: number) => (b >= 1073741824 ? `${(b / 1073741824).toFixed(2)} GB` : `${Math.round(b / 1048576)} MB`);
@@ -55,10 +55,9 @@ function EventsView() {
       {events?.length === 0 && <div className="as-empty">Henüz dikkat çeken bir şey olmadı.</div>}
       <div className="as-events">
         {events?.map((e, i) => {
-          const k = KIND[e.kind] ?? { label: "•", color: "#9aa0a6" };
           return (
             <div key={e.t + e.kind + i} className="as-event">
-              <span className="as-tag" style={{ color: k.color, background: `${k.color}24` }}>{k.label}</span>
+              <span className={`as-tag${e.kind === "thermal" ? " hot" : ""}`}>{KIND[e.kind] ?? "•"}</span>
               <div><b>{e.title}</b><span>{e.detail}</span></div>
               <time>{clock(e.t)}</time>
             </div>
@@ -69,7 +68,7 @@ function EventsView() {
   );
 }
 
-function MiniChart({ title, values, max, unit, color, note }: { title: string; values: number[]; max: number; unit: string; color: string; note?: string }) {
+function MiniChart({ title, values, max, unit, note }: { title: string; values: number[]; max: number; unit: string; note?: string }) {
   const W = 300, H = 90, P = 4;
   const x = (i: number) => P + (values.length <= 1 ? 0 : (i / (values.length - 1)) * (W - 2 * P));
   const y = (v: number) => P + (1 - Math.min(1, Math.max(0, v / max))) * (H - 2 * P);
@@ -77,11 +76,11 @@ function MiniChart({ title, values, max, unit, color, note }: { title: string; v
   const last = values.length ? values[values.length - 1] : null;
   return (
     <div className="as-chart">
-      <div className="as-chead"><span>{title}</span><b style={{ color }}>{last === null ? "—" : unit === "%" ? percent(Math.round(last * 10) / 10) : `${Math.round(last * 10) / 10}${unit}`}</b></div>
+      <div className="as-chead"><span>{title}</span><b>{last === null ? "—" : unit === "%" ? percent(Math.round(last * 10) / 10) : `${Math.round(last * 10) / 10}${unit}`}</b></div>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
         {[0, 0.5, 1].map((f) => <line key={f} x1={P} x2={W - P} y1={y(f * max)} y2={y(f * max)} className="cu-grid" />)}
-        {values.length > 1 && <path d={`${line} L${x(values.length - 1)},${H - P} L${x(0)},${H - P} Z`} fill={color} opacity="0.14" />}
-        {values.length > 1 && <path d={line} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
+        {values.length > 1 && <path d={`${line} L${x(values.length - 1)},${H - P} L${x(0)},${H - P} Z`} fill="currentColor" opacity="0.14" />}
+        {values.length > 1 && <path d={line} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
       </svg>
       {note && <em>{note}</em>}
     </div>
@@ -105,14 +104,14 @@ function ChartsView() {
       <div className="cu-ranges">{[[15, "15 dk"], [60, "1 sa"], [360, "6 sa"]].map(([m, l]) => <button key={m} className={m === minutes ? "on" : ""} onClick={() => setMinutes(m as number)}>{l}</button>)}</div>
       {s.length < 2 && <div className="cu-muted">Veri toplanıyor, birkaç dakika sonra grafikler dolar.</div>}
       <div className="as-charts">
-        <MiniChart title="CPU" values={col("cpu")} max={100} unit="%" color="#2dd4bf" />
-        <MiniChart title="RAM" values={col("ram")} max={100} unit="%" color="#a78bfa" />
-        <MiniChart title="GPU" values={col("gpu")} max={100} unit="%" color="#84cc16" note="Ekran kartı çalışırken ölçülür" />
-        <MiniChart title="CPU sıcaklığı" values={col("temp")} max={100} unit="°C" color="#ff9f0a" />
-        <MiniChart title="CPU hızı" values={col("ghz")} max={Math.max(5, ...col("ghz"))} unit=" GHz" color="#38bdf8" />
-        <MiniChart title="İndirme" values={col("down").map((v) => v / 1048576)} max={Math.max(1, maxNet)} unit=" MB/sn" color="#f59e0b" />
-        <MiniChart title="Boş disk (C:)" values={col("disk_gb")} max={Math.max(50, ...col("disk_gb"))} unit=" GB" color="#60a5fa" />
-        {hasFps && <MiniChart title="FPS" values={col("fps")} max={Math.max(60, ...col("fps"))} unit="" color="#f472b6" />}
+        <MiniChart title="CPU" values={col("cpu")} max={100} unit="%" />
+        <MiniChart title="RAM" values={col("ram")} max={100} unit="%" />
+        <MiniChart title="GPU" values={col("gpu")} max={100} unit="%" note="Ekran kartı çalışırken ölçülür" />
+        <MiniChart title="CPU sıcaklığı" values={col("temp")} max={100} unit="°C" />
+        <MiniChart title="CPU hızı" values={col("ghz")} max={Math.max(5, ...col("ghz"))} unit=" GHz" />
+        <MiniChart title="İndirme" values={col("down").map((v) => v / 1048576)} max={Math.max(1, maxNet)} unit=" MB/sn" />
+        <MiniChart title="Boş disk (C:)" values={col("disk_gb")} max={Math.max(50, ...col("disk_gb"))} unit=" GB" />
+        {hasFps && <MiniChart title="FPS" values={col("fps")} max={Math.max(60, ...col("fps"))} unit="" />}
       </div>
     </div>
   );
@@ -210,16 +209,19 @@ function Assistant() {
     document.addEventListener("contextmenu", prevent);
     return () => document.removeEventListener("contextmenu", prevent);
   }, []);
-  const tabs: [typeof tab, string, typeof Activity, string][] = [["usage", "Kullanım", Clock, "#a78bfa"], ["week", "Özet", CalendarDays, "#34d399"], ["input", "Klavye ve fare", Keyboard, "#38bdf8"], ["events", "Olaylar", Zap, "#f87171"], ["charts", "Grafik", ChartLine, "#22d3ee"], ["memory", "Bellek", MemoryStick, "#818cf8"], ["clean", "Temizlik", Trash2, "#fbbf24"], ["shares", "Paylaşımlar", Share2, "#f472b6"]];
+  const tabs: [typeof tab, string, typeof Activity][] = [["usage", "Kullanım", Clock], ["week", "Özet", CalendarDays], ["input", "Klavye ve fare", Keyboard], ["events", "Olaylar", Zap], ["charts", "Grafik", ChartLine], ["memory", "Bellek", MemoryStick], ["clean", "Temizlik", Trash2], ["shares", "Paylaşımlar", Share2]];
   return (
     <div className="cw cu">
       <div className="cw-titlebar" data-tauri-drag-region>
-        <span className="cw-title-text" data-tauri-drag-region><span className="ui-tile small" style={{ ["--tool" as string]: "#22d3ee" }}><Activity size={13} /></span>Sistem asistanı</span>
+        <span className="cw-title-text" data-tauri-drag-region><span className="ui-tile small"><Activity size={14} /></span>Sistem asistanı</span>
         <WindowControls />
       </div>
-      <div className="cu-bar"><div className="cu-tabs">{tabs.map(([k, l, Icon, color]) => <button key={k} className={tab === k ? "on" : ""} style={{ ["--tool" as string]: color }} onClick={() => setTab(k)}><Icon size={13} />{l}</button>)}</div></div>
-      <div className="cu-scroll">
-        {tab === "usage" ? <UsageView /> : tab === "week" ? <SummaryView /> : tab === "input" ? <InputView /> : tab === "events" ? <EventsView /> : tab === "charts" ? <ChartsView /> : tab === "memory" ? <MemoryView /> : tab === "shares" ? <SharesView /> : <CleanupView />}
+      <div className="as-body">
+        <nav className="as-nav">{tabs.map(([k, l, Icon]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><Icon size={15} strokeWidth={1.75} />{l}</button>)}</nav>
+        <div className="cu-scroll" key={tab}>
+          <h1 className="as-title">{tabs.find(([k]) => k === tab)?.[1]}</h1>
+          {tab === "usage" ? <UsageView /> : tab === "week" ? <SummaryView /> : tab === "input" ? <InputView /> : tab === "events" ? <EventsView /> : tab === "charts" ? <ChartsView /> : tab === "memory" ? <MemoryView /> : tab === "shares" ? <SharesView /> : <CleanupView />}
+        </div>
       </div>
     </div>
   );

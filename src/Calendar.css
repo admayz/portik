@@ -21,7 +21,7 @@
 body {
   margin: 0;
   padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--ui-font);
   background-color: transparent;
   color: var(--cw-text);
   user-select: none;
@@ -89,7 +89,7 @@ button {
   box-sizing: border-box;
   padding: 8px 8px 12px 8px;
   border-right: 1px solid var(--cw-line);
-  background: rgba(255, 255, 255, 0.015);
+  background: var(--k-fill);
 }
 
 .cw-label {
@@ -125,7 +125,7 @@ button {
 }
 
 .cw-sources button:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--k-fill);
 }
 
 .cw-sources button.off .cw-source-name {
@@ -188,7 +188,7 @@ button {
   padding: 4px 8px;
   border: none;
   border-radius: var(--ui-r-xs);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--k-press);
   color: var(--cw-text);
   font-size: var(--ui-t1);
   cursor: pointer;
@@ -196,7 +196,7 @@ button {
 
 .cw-sync-row button:hover:not(:disabled),
 .cw-manage:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--k-press);
 }
 
 .cw-sync-row button:disabled {
@@ -261,7 +261,7 @@ button {
   gap: 2px;
   padding: 2px;
   border-radius: var(--ui-r-s);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--k-press);
 }
 
 .cw-segment button {
@@ -308,7 +308,7 @@ button {
 
 .cw-nav button:hover {
   opacity: 1;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--k-press);
 }
 
 .cw-nav .cw-today {
@@ -317,7 +317,7 @@ button {
   font-size: var(--ui-t1);
   font-weight: 600;
   opacity: 1;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--k-press);
 }
 
 .cw-selected-strip {
@@ -439,7 +439,7 @@ button {
 }
 
 .cw-cell:hover::before {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--k-press);
 }
 
 .cw-cell.outside .cw-cell-events {
@@ -593,7 +593,7 @@ button {
 }
 
 .cw-week-head:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--k-fill);
 }
 
 .cw-week-head em {
@@ -838,14 +838,14 @@ button {
   padding: 6px 8px;
   border: 1px solid var(--cw-line);
   border-radius: var(--ui-r-xs);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--k-fill);
   color: var(--cw-text);
   font-size: var(--ui-t2);
   color-scheme: dark;
 }
 .cw-task-list { list-style: none; margin: 0; padding: 0; }
 .cw-task-list li { display: flex; align-items: flex-start; gap: 8px; padding: 5px 6px; border-radius: var(--ui-r-xs); font-size: var(--ui-t2); }
-.cw-task-list li:hover { background: rgba(255, 255, 255, 0.05); }
+.cw-task-list li:hover { background: var(--k-fill); }
 .cw-task-list li.done .cw-task-text { opacity: 0.4; text-decoration: line-through; }
 .cw-task-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cw-task-text em { display: block; font-style: normal; font-size: var(--ui-t1); color: var(--cw-muted); }

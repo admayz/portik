@@ -8,7 +8,7 @@
 .mc-art.click { cursor: pointer; }
 .mc-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mc-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.mc-src { font-size: var(--ui-t1); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--portik-accent, #0a84ff); }
+.mc-src { font-size: var(--ui-t1); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k-accent); }
 .mc-title { font-size: var(--ui-t5); font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mc-artist { font-size: var(--ui-t3); opacity: var(--ui-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mc-topright { align-self: flex-start; display: flex; align-items: center; gap: 4px; }
