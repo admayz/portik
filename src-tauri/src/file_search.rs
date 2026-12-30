@@ -125,7 +125,10 @@ unsafe fn rows(sql: &str, mut row: impl FnMut(String)) -> windows::core::Result<
     loop {
         let mut id = 0usize;
         let mut got = 0usize;
-        set.GetNextRows(0, 0, &mut got, &mut [&mut id as *mut usize])?;
+        // The `windows` crate takes the row count from the slice's length (here 1) and passes the slice as `HROW**`.
+        // Its one pointer is not null, so the provider writes the handle into `id` and allocates nothing to free.
+        let mut slot = [&mut id as *mut usize];
+        set.GetNextRows(0, 0, &mut got, &mut slot)?;
         if got == 0 {
             break;
         }
