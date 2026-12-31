@@ -126,6 +126,16 @@ impl Event {
         Ok((prop, ms, all_day))
     }
 
+    /// Whether a list of dates (RDATE, EXDATE) has `at` in it.
+    fn names(&self, name: &str, at: i64) -> bool {
+        self.own().filter(|(_, n, _)| n == name).any(|(_, _, p)| {
+            p.value.split(',').any(|v| {
+                let value = v.split('/').next().unwrap_or_default().to_string();
+                when(&Prop { params: p.params.clone(), value }).is_some_and(|(ms, _)| ms == at)
+            })
+        })
+    }
+
     fn recurrence(&self) -> Option<i64> {
         when(&self.get("RECURRENCE-ID")?).map(|(ms, _)| ms)
     }
@@ -312,9 +322,9 @@ fn repeating(events: &[&mut Event]) -> bool {
     events.len() > 1 || events.iter().any(|e| ["RRULE", "RDATE", "RECURRENCE-ID"].iter().any(|n| e.has(n)))
 }
 
-/// Whether the series still has an event at `at`.
-fn has_day(ics: &str, at: i64) -> bool {
-    crate::ics::events_from_ics(ics, "", &None, at - DAY_MS, at + DAY_MS).iter().any(|e| e.repeats.unwrap_or(e.start) == at)
+/// Whether the series still has an event at `at`. The reader doesn't know RDATE, a server that lists the days does.
+fn has_day(ics: &str, master: &Event, at: i64) -> bool {
+    (master.names("RDATE", at) && !master.names("EXDATE", at)) || crate::ics::events_from_ics(ics, "", &None, at - DAY_MS, at + DAY_MS).iter().any(|e| e.repeats.unwrap_or(e.start) == at)
 }
 
 pub fn create(uid: &str, title: &str, location: &str, times: Times, now: i64) -> Result<String, String> {
@@ -345,7 +355,7 @@ pub fn update(ics: &str, which: Which, change: &Change, now: i64) -> Result<Stri
                 None => {
                     let master = all.iter().find(|e| !e.has("RECURRENCE-ID")).ok_or(CHANGED)?;
                     let mut own = one_day(master, at)?;
-                    if !has_day(ics, at) {
+                    if !has_day(ics, master, at) {
                         return Err(CHANGED.into());
                     }
                     own.apply(change)?;
@@ -453,7 +463,7 @@ pub fn remove(ics: &str, which: Which, now: i64) -> Result<Option<String>, Strin
     match all.iter_mut().find(|e| !e.has("RECURRENCE-ID")) {
         Some(master) => {
             let line = join("EXDATE", &like(&master.start()?.0, at)?);
-            if !own && !has_day(ics, at) {
+            if !own && !has_day(ics, master, at) {
                 return Err(CHANGED.into());
             }
             master.0.insert(1, line);
@@ -607,6 +617,15 @@ mod tests {
             assert_eq!(read(&text).iter().map(|e| e.start).collect::<Vec<_>>(), [local(7, hour), local(9, hour), local(10, hour)]);
             assert_eq!(update(&ics, Which::One(local(20, hour)), &title("X"), NOW).unwrap_err(), CHANGED);
         }
+    }
+
+    #[test]
+    fn a_day_added_by_hand_can_be_changed() {
+        let ics = WEEKLY.replacen("EXDATE;", "RDATE;TZID=Europe/Berlin:20260909T090000,20260910T090000\r\nEXDATE;", 1);
+        assert!(update(&ics, Which::One(ms(9, 10, 7, 0)), &title("X"), NOW).unwrap().contains("RECURRENCE-ID;TZID=Europe/Berlin:20260910T090000"));
+        let text = remove(&ics, Which::One(ms(9, 9, 7, 0)), NOW).unwrap().unwrap();
+        assert_eq!(remove(&text, Which::One(ms(9, 9, 7, 0)), NOW).unwrap_err(), CHANGED);
+        assert_eq!(update(&ics, Which::One(ms(9, 11, 7, 0)), &title("X"), NOW).unwrap_err(), CHANGED);
     }
 
     #[test]

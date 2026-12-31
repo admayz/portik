@@ -135,6 +135,12 @@ pub fn read_store(app: &AppHandle) -> Store {
         .unwrap_or_default()
 }
 
+/// The store, not while a sync is writing it.
+pub fn settled_store(app: &AppHandle) -> Store {
+    let _one = STORE.lock().unwrap_or_else(|e| e.into_inner());
+    read_store(app)
+}
+
 fn write_store(app: &AppHandle, store: &Store) {
     let Some(path) = cache_path(app) else { return };
     if let Some(parent) = path.parent() {

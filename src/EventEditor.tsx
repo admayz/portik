@@ -115,13 +115,14 @@ export function EventEditor({ draft, state, onClose }: { draft: EventDraft; stat
     if (!form.title.trim()) return setError(t("events.needTitle"));
     const times = timesOf(form);
     if (times.allDay ? times.end <= times.start : times.end < times.start) return setError(t("events.endFirst"));
+    const moved = (["allDay", "date", "endDate", "startTime", "endTime"] as const).some((k) => form[k] !== draft[k]);
+    // A day that was moved by hand says nothing about when the series is. Its title and place can still go to all of them.
+    if (synced && all && moved && day !== undefined && day !== synced.start) return setError(t("events.error.series"));
     // Synced calendars are only read around today, so an event far away is saved without showing up.
     const far = times.start > Date.now() + SHOWN_AHEAD * DAY || times.end < Date.now() - SHOWN_BACK * DAY;
     const note = (read: boolean) => (!read ? t("events.savedUnread") : far ? t("events.savedFar") : null);
     void run(async () => {
       if (synced) {
-        const moved = (["allDay", "date", "endDate", "startTime", "endTime"] as const).some((k) => form[k] !== draft[k]);
-        // "All of them" gives the series the times the form shows, also when it was opened on a day moved to another time.
         const change = {
           title: form.title !== draft.title ? form.title : undefined,
           location: form.location !== draft.location ? form.location : undefined,

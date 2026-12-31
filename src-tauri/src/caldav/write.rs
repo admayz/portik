@@ -39,7 +39,7 @@ fn place(app: &AppHandle, store: &Store, account: &str, calendar: &CalInfo) -> R
 }
 
 fn place_of_event(app: &AppHandle, href: &str) -> Result<(Place, Url), String> {
-    let store = calendar_sync::read_store(app);
+    let store = calendar_sync::settled_store(app);
     let (account, source) = store
         .sources
         .iter()
@@ -123,7 +123,7 @@ pub async fn caldav_event_create(app: AppHandle, account: String, calendar: Stri
     if uid.len() < 16 || !uid.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
         return Err("Bad event id".into());
     }
-    let store = calendar_sync::read_store(&app);
+    let store = calendar_sync::settled_store(&app);
     let info = store
         .sources
         .get(&account)
