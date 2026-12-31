@@ -22,7 +22,7 @@ class Server {
       if (silent) return;
       if (url.includes("down")) {
         now += 1000;
-        this.onmessage?.({ data: new ArrayBuffer(2_500_000) }); // 20 Mbit in a second
+        this.onmessage?.({ data: new Blob([new Uint8Array(2_500_000)]) }); // 20 Mbit in a second
         this.onmessage?.({ data: JSON.stringify({ TCPInfo: { MinRTT: 12_000 } }) });
       } else {
         now += 1000;

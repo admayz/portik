@@ -15,7 +15,8 @@ function stream({ url, signal, upload, on }: Stream) {
   return new Promise<number>((resolve, reject) => {
     if (signal.aborted) return reject(signal.reason);
     const ws = new WebSocket(url, "net.measurementlab.ndt.v7");
-    ws.binaryType = "arraybuffer";
+    // Blobs: only their size is wanted, so the bytes never have to reach the page.
+    ws.binaryType = "blob";
     let start = 0, bytes = 0, shown = 0, speed = 0;
     let ping: number | undefined;
     let pump: ReturnType<typeof setTimeout> | undefined;
@@ -60,7 +61,7 @@ function stream({ url, signal, upload, on }: Stream) {
     ws.onmessage = ({ data }) => {
       const ms = performance.now() - start;
       if (typeof data !== "string") {
-        bytes += data.byteLength;
+        bytes += data.size;
         return report(mbps(bytes, ms));
       }
       try {
