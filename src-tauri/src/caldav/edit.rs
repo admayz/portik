@@ -397,8 +397,10 @@ fn update_all(all: &mut [&mut Event], opened: i64, change: &Change, now: i64) ->
         let delta = times.start - opened;
         let start = shift(&old_start, delta)?;
         // "Every Monday" would no longer fit an event that begins on another day.
-        let by_day = old.get("RRULE").is_some_and(|r| r.value.to_ascii_uppercase().contains(";BY"));
-        if delta.abs() >= DAY_MS || (by_day && !same_date(&start, &old_start)) {
+        let rule = old.get("RRULE").map(|r| r.value.to_ascii_uppercase()).unwrap_or_default();
+        // A rule can also name its hours, and those would stay as they are.
+        let by_hour = ["BYHOUR", "BYMINUTE", "BYSECOND"].iter().any(|n| rule.contains(n));
+        if delta.abs() >= DAY_MS || (by_hour && delta != 0) || (rule.contains("BY") && !same_date(&start, &old_start)) {
             return Err(SERIES.into());
         }
         let old_length = length(&old);
@@ -574,6 +576,8 @@ mod tests {
         assert!(update(&unknown, Which::All(ms(9, 7, 7, 0)), &title("X"), NOW).unwrap().contains("SUMMARY:X"));
         let next_day = Change { times: times(ms(9, 8, 6, 0), 30), ..Default::default() };
         assert_eq!(update(WEEKLY, Which::All(ms(9, 7, 7, 0)), &next_day, NOW).unwrap_err(), SERIES);
+        let hours = WEEKLY.replace("BYDAY=MO;", "BYDAY=MO;BYHOUR=9;");
+        assert_eq!(update(&hours, Which::All(ms(9, 7, 7, 0)), &change, NOW).unwrap_err(), SERIES);
     }
 
     #[test]

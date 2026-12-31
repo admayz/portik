@@ -121,6 +121,7 @@ export function EventEditor({ draft, state, onClose }: { draft: EventDraft; stat
     void run(async () => {
       if (synced) {
         const moved = (["allDay", "date", "endDate", "startTime", "endTime"] as const).some((k) => form[k] !== draft[k]);
+        // "All of them" gives the series the times the form shows, also when it was opened on a day moved to another time.
         const change = {
           title: form.title !== draft.title ? form.title : undefined,
           location: form.location !== draft.location ? form.location : undefined,
