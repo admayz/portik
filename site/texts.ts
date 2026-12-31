@@ -156,13 +156,13 @@ export const T = {
 /** Portik's windows to try: page, drawing of its button, name, shortcut, text, and the file it came with (see `has` in build.ts). */
 export const TOOLS: [string, string, Pair, Pair | null, Pair, string?][] = [
   ["search", "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5", ["Hızlı arama", "Quick search"], ["Alt+Boşluk", "Alt+Space"],
-    ["Uygulama açar, hesap yapar, birim ve para çevirir, hatırlatıcı kurar.", "Opens apps, does sums, converts units and money, and sets reminders."]],
+    ["Uygulama ve dosya açar, hesap yapar, birim ve para çevirir, hatırlatıcı kurar.", "Opens apps and files, does sums, converts units and money, and sets reminders."]],
   ["clipboard", "M9 4h6v3H9zM9 5.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5a2 2 0 0 0-2-2h-2M9 12h6M9 16h4", ["Pano geçmişi", "Clipboard history"], ["Alt+\"", "Alt+`"],
     ["Kopyaladığın yazı, resim, renk, bağlantı ve dosyalar 30 gün durur. Resimlerin içindeki yazı da aranır, kayıtlar diskte şifrelidir.", "Text, images, colours, links and files you copy stay for 30 days. The text inside images is searched too, and everything is encrypted on disk."]],
   ["shot", "M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", ["Ekran görüntüsü", "Screenshot"], ["Alt+Shift+S", "Alt+Shift+S"],
     ["Bir alan seç, ok ve numara koy, gizli kalacak yeri bulanıklaştır. Resimdeki yazıyı kopyalar, QR kodu okur, ekranı 5 dakikaya kadar sessiz video olarak kaydeder.", "Select an area, add arrows and numbers, blur what should stay private. It copies the text in a picture, reads QR codes and records the screen as silent video for up to 5 minutes."]],
   ["downloads", "M12 4v11M7 11l5 5 5-5M5 20h14", ["İndirmeler", "Downloads"], ["Alt+Shift+I", "Alt+Shift+I"],
-    ["Dosya, video, oynatma listesi ve torrent. Kuyruk, hız sınırı ve saatli indirme var.", "Files, videos, playlists and torrents, with a queue, speed limits and a start time."]],
+    ["Dosya, video, oynatma listesi ve torrent. Kuyruk, hız sınırı ve saatli indirme var. İndirme motoru ilk açışta tek düğmeyle iner.", "Files, videos, playlists and torrents, with a queue, speed limits and a start time. One button fetches the download engine the first time."]],
   ["calendar", "M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4", ["Takvim", "Calendar"], null,
     ["Google, iCloud ve Outlook takvimlerini okur. Kendi etkinlik ve görevlerini eklersin.", "Reads your Google, iCloud and Outlook calendars. Add events and tasks of your own."]],
   ["converter", "M4 9h13l-3-3M20 15H7l3 3", ["Dönüştürücü", "Converter"], null,
@@ -191,12 +191,14 @@ export const PAGES: [string, string, Pair, Pair, string][] = [
 ];
 
 /** What the dock does: drawing, name, one line. */
-export const DOCK: [string, Pair, Pair][] = [
+export const DOCK: [drawing: string, name: Pair, text: Pair, since?: string][] = [
   ["M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 20h6", ["Pencere önizlemesi", "Window previews"], ["Simgenin üstünde bekle, pencereleri gör, oradan kapat.", "Rest on an icon to see its windows and close them there."]],
   ["M4 7a2 2 0 0 1 2-2h4l2 3h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", ["Klasörler", "Folders"], ["Uygulamaları tek simgede topla.", "Keep several apps under one icon."]],
   ["M4 10v4h3l5 4V6l-5 4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11", ["Uygulama başına ses", "Volume per app"], ["Simgenin üstünde Alt ile tekerleği çevir.", "Hold Alt and turn the wheel over an icon."]],
   ["M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11.5 3.3 3.3 0 0 0 7 18z", ["Hava ve masaüstleri", "Weather and desktops"], ["Tahmini aç, sanal masaüstleri arasında geç.", "Open the forecast and switch virtual desktops."]],
   ["M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4zM12 4v7M4 11h16", ["Sağ tık menüsü", "Right-click menu"], ["Uygulamanın son dosyalarını ve kendi komutlarını aç.", "Open the app's recent files and its own commands."]],
+  ["M4 15h16a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1zM7 11V5M7 5L4.5 7.5M7 5l2.5 2.5M17 5v6M17 11l-2.5-2.5M17 11l2.5-2.5", ["İstediğin düzen", "Your own layout"], ["Parçaların yerini değiştir ya da kaldır, dock'u ekranın altına boydan boya yay.", "Move the parts or take them out, or stretch the dock across the whole bottom."], "src/dockLayout.ts"],
+  ["M5 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 20h16M4 20h9", ["İlerleme çubuğu", "Progress bar"], ["Kopyalayan ya da indiren uygulamanın altında ne kadar kaldığı görünür.", "An app that is copying or downloading shows how far it is."], "src-tauri/src/taskbar_progress.rs"],
 ];
 
 /** What to type in quick search and what it answers. */
@@ -264,6 +266,7 @@ export const NEEDS: [drawing: string, name: Pair, need: Pair, more: Pair][] = [
 export const PHONE: [drawing: string, name: Pair, text: Pair, since?: string][] = [
   ["M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", ["Bir bakışta", "At a glance"], ["Saat, hava, sıradaki etkinlik, çalan şarkı ve bilgisayarının yükü görünür.", "The time, the weather, your next event, the playing song and how busy the computer is."]],
   ["M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z", ["Kumanda", "Remote control"], ["Müziği, sesi, parlaklığı ve sunumu yönetir, dock'taki uygulamaları açar.", "Runs the music, the volume, the brightness and your slides, and opens the apps on your dock."]],
+  ["M5 4h4v4H5zM15 4h4v4h-4zM5 16h4v4H5zM15 16h4v4h-4zM5 10h4v4H5zM15 10h4v4h-4z", ["Tuş takımı", "Key deck"], ["Kendi tuşlarını kur: uygulama ya da site açar, tuşlara basar, birkaç işi sırayla yapar.", "Set up your own keys: they open an app or a site, press keys and do several things in turn."], "src-tauri/src/phone_deck.rs"],
   ["M4 9h13l-3-3M20 15H7l3 3", ["Dosya aktarma", "Files both ways"], ["Fotoğraf, dosya ve yazıları iki yöne gönderirsin. İnternete bir şey yüklenmez.", "Send photos, files and text in either direction. Nothing goes through the internet."]],
   ["M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", ["Discord ve Slack", "Discord and Slack"], ["Ses kanalındakiler ve okunmamış mesajlar birer sayfa olur.", "Your voice channel and unread messages each get a page."], "src-tauri/src/phone_chat.rs"],
 ];

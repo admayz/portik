@@ -37,6 +37,7 @@
 | `Alt` + `Shift` + `Y` | Typed translation |
 | `Alt` + `Shift` + `A` | Ask |
 | `Alt` + `Shift` + `I` | Downloads |
+| `Alt` + `Shift` + `M` | Mutes, unmutes every microphone |
 | `Win` + `1` … `9` | The app in that place in the dock |
 | Middle click a dock icon | Closes the running app's windows, or opens the app |
 | Wheel / middle click on empty dock space | Computer volume / mutes, unmutes |
@@ -73,7 +74,7 @@ There are eleven pages: Control Center, Music, Summary, System, Calendar, Shelf,
 - **Right-click menu:** right click the notch for settings, the calendar, the notch mode, restart and quit.
 - **Summary:** time, weather, battery, the next event within 48 hours and a **quick note** you can type straight away.
 - **System:** CPU, graphics card, RAM and network with small graphs. NVIDIA cards also show temperature and video memory.
-- **Music:** play, skip, seek; pick one of several sources; open the player's window. Click the cover to switch between the large and small layout. The page comes up when music starts and goes back when it stops. Lyrics follow the song line by line, with a Turkish translation if you like.
+- **Music:** play, skip, seek; pick one of several sources; open the player's window. Click the cover to switch between the large and small layout. The page comes up when music starts and goes back when it stops. The card keeps Portik's colour; for the cover's colours turn on **Ambient Glow** in Settings › Notch. Lyrics follow the song line by line, with a Turkish translation if you like.
 - **Calendar, timer, stopwatch:** a month view with events, preset or typed durations, optional Pomodoro, a stopwatch with laps. A progress line runs along the bottom of the notch while time counts.
 - **Shelf:** up to 10 files or texts. Drop them on the notch, then drag them into any program. Double click opens a file, a click copies text. New screenshots are added by themselves. Keeping items after a restart is a setting. **Convert** turns the pictures on it into PDF (all in one file), JPG, PNG, WebP or ICO, smaller if you like; the result is saved next to the picture and put on the shelf, and the original stays as it is. With other kinds of files on it, all of them open in the [Converter](#converter).
 - **Notifications, Apps and Clipboard:** the last 20 notifications, the apps pinned to the dock and what you copied last. A click on an item of the Clipboard page copies it again; the buttons beside it translate it or add it to Ask.
@@ -92,6 +93,7 @@ Cards and indicators the notch shows on its own:
 | Internet | When it drops and when it is back |
 | Camera, microphone, location | Names the program that starts using one; a coloured dot stays while it is in use |
 | Muting the microphone | `Alt+Shift+M` mutes and unmutes every microphone; a struck microphone shows while off |
+| Event and task | 10 minutes before an event (adjustable), and at the time of a dated task; [details](#calendar-and-time) |
 | Download | When finished; open it or show it in its folder from the card |
 | Screenshot | When a new one is put on the shelf |
 | Timer, Caps Lock, low battery, Windows notifications | When they happen |
@@ -111,7 +113,7 @@ Your phone becomes a panel on the desk, a remote control and a way to move files
 
 - **Send to phone:** the phone button in the Control Center opens a QR code. Scan it with the phone's camera and, if both screens show the same number, allow it on the computer; files and text then go both ways. Files that arrive go to Downloads, text to the clipboard. Nothing is uploaded to the internet, and the transfer is encrypted. Your computer makes the certificate itself, so the phone warns once the first time.
 - **Phone remote:** swipe on the same page for the clock and music, the computer's load (CPU, GPU, RAM), the apps pinned to the dock and the slide buttons; songs, volume and brightness are controlled there. The slide buttons send Page Up, Page Down and Esc to the window in front.
-- **Desk panel:** **Make it the desk panel** remembers the connected phone, which then comes back by itself whenever the computer is on. The clock, weather, next event and music stay in view, and another phone can still connect beside it, without seeing the calendar. If the computer's address on the network changes, scan the code again.
+- **Desk panel:** **Make it the desk panel** remembers the connected phone, which then comes back by itself whenever the computer is on. The clock, weather, next event and music stay in view (the music shows elapsed and total time, and dragging the bar goes to another place in the song), and another phone can still connect beside it, without seeing the calendar. If the computer's address on the network changes, scan the code again.
 
 **The panel's pages**
 
@@ -474,7 +476,7 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 - **Lyrics:** the song's title and artist go to [LRCLIB](https://lrclib.net).
 - **Translation:** the text goes to the service you chose for translation or your own Worker (no image).
 - **Get link:** the chosen image or file is uploaded to your server; anyone with the link can see it.
-- **Downloads:** to the sites you download from; VirusTotal only gets the file hash.
+- **Downloads:** to the sites you download from; the engine is fetched from GitHub the first time; VirusTotal only gets the file hash.
 - **Claude usage:** its widget and window read the Claude Code login token on this computer (`~/.claude/.credentials.json`) and send it only to Anthropic (`api.anthropic.com`) to ask for your limits. The token is not stored.
 - **Weather and air quality:** your location goes to Open-Meteo. Without a chosen city it is found from the IP address, through ipapi.co, freeipapi.com, ipwho.is or get.geojs.io.
 - **Rates and markets:** read from open.er-api.com and CoinGecko.
