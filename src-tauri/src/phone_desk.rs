@@ -153,7 +153,7 @@ fn controls(app: &AppHandle) -> Value {
         "night": crate::night_light::get_night_light(),
         "awake": crate::toolbox::keep_awake(None),
         "desktops": crate::dock_extras::get_virtual_desktops(),
-        "layouts": crate::toolbox::layout_list(app.clone()).unwrap_or_default().into_iter().map(|(name, _)| name).collect::<Vec<_>>(),
+        "layouts": crate::window_layouts::layout_list(app.clone()).unwrap_or_default().into_iter().map(|l| l.name).collect::<Vec<_>>(),
     })
 }
 
@@ -210,7 +210,7 @@ pub fn run(app: &AppHandle, what: &Value) -> bool {
             crate::dock_extras::send_combo(&[VK_LWIN, VK_TAB]);
             true
         }
-        "layout" => crate::toolbox::layout_apply(app.clone(), id).is_ok(),
+        "layout" => crate::window_layouts::layout_apply(app.clone(), id).is_ok(),
         "mic" => on.is_some_and(|on| crate::mic::set(!on)),
         "output" => block_on(crate::audio_devices::set_default_audio_device(id)).is_ok(),
         "app-volume" => n.is_some_and(|pid| block_on(crate::commands::set_app_volume(pid as u32, what["value"].as_f64().unwrap_or(100.0) as f32 / 100.0)).is_ok()),
