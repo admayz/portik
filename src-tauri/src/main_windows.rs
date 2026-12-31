@@ -632,6 +632,7 @@ fn main() {
                             }
                             if let Some(w) = ah.get_webview_window("settings") { let _ = w.destroy(); }
                             if let Some(w) = ah.get_webview_window("calendar") { let _ = w.destroy(); }
+                            crate::record::finish();
                             std::env::set_var("PORTIK_RESTARTING", "1");
                             close_single_instance_handles();
 

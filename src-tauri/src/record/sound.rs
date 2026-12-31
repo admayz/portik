@@ -103,6 +103,7 @@ impl Open {
         while self.capture.GetNextPacketSize()? > 0 {
             let (mut data, mut frames, mut flags, mut heard) = (std::ptr::null_mut(), 0u32, 0u32, 0u64);
             self.capture.GetBuffer(&mut data, &mut frames, &mut flags, None, Some(&mut heard))?;
+            // Not the raw counter: Windows hands `heard` over in 100 ns units already, like clock().
             let at = (flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR.0 as u32 == 0).then(|| (heard as i64 - start) * RATE / TICKS);
             let len = frames as usize * 2;
             {

@@ -107,6 +107,7 @@ function useSounds() {
   const toggle = (key: "sound" | "mic") => {
     const next = { ...on, [key]: !on[key] };
     localStorage.setItem(`portik-record-${key}`, String(next[key]));
+    invoke("save_setting", { key: `portik-record-${key}`, value: String(next[key]) }).catch(() => { });
     setOn(next);
     return next;
   };
