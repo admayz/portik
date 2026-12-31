@@ -1,7 +1,7 @@
 [
   {
     "version": "1.0.6",
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "tr": {
       "added": [
         "Yeni hızlı ayarlar: Wi-Fi, Bluetooth ve ses kutucukları bağlı ağın ve cihazın adını yazar, parlaklık ve ses kalın çubuklarla ayarlanır. Dock'taki ağ ve ses simgeleri de aynı paneli açar, her ekranın parlaklığı ayrıdır. Dock ve çentik modu kutucukları artık Ayarlar › Çentik › Denetim Merkezi düzeni'nden eklenir.",
