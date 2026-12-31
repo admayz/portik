@@ -338,6 +338,8 @@ fn main() {
             crate::clipboard::clip_pause,
             crate::clipboard::clip_open,
             crate::clipboard::clip_hide,
+            crate::clipboard::emoji_insert,
+            crate::clipboard::emoji_open,
             crate::nvml::get_nvidia_stats,
             crate::dock_extras::recent_downloads,
             crate::jump_list::jump_list,

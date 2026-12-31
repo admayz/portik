@@ -29,6 +29,7 @@
 | --- | --- |
 | `Alt` + `Space` | Quick search (`Shift` + `Alt` + `Space` when another program has it) |
 | `Alt` + `"` (the key left of 1) | Clipboard history |
+| `Alt` + `Shift` + `E` | Emoji and symbol picker |
 | `Alt` + `Shift` + `S` or `PrtSc` | Screenshot |
 | `Alt` + `Shift` + `V` | Screen recording (again to stop) |
 | `Alt` + `Shift` + `C` | Colour picker |
@@ -201,6 +202,10 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 - **Item menu** (`Ctrl` + `K` or right click): colour as HEX, RGB, HSL; upper/lower case; clean up spaces; one line; format JSON; paste the text of an image; translate; QR code; get a link for a file or image.
 - **Deleting:** `Delete` removes an item, **Clear** leaves pinned items and folders alone. Items stay 30 days, up to 1000 items and 200 images (1 GB).
 - **Privacy:** encrypted on disk (Windows DPAPI). Password managers' "don't keep" mark is respected; you can pause it.
+
+## Emoji and symbol picker
+
+`Alt` + `Shift` + `E` opens it beside the pointer. The emoji you click, or choose with `Enter`, is typed into the program you were in, and your clipboard stays as it was. `Ctrl` + `Enter` only copies it. Search works with English and Turkish names; signs that are not on the keyboard (₺, →, ≠, « », α) have their own tab, what you used last is on the first one, and the hand button at the bottom changes the skin tone.
 
 ## Screenshot
 
