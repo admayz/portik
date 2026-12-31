@@ -10,6 +10,7 @@ mod game_mode;
 mod caldav;
 mod calendar_sync;
 mod local_calendar;
+mod markets;
 mod reminders;
 mod ics;
 mod i18n;

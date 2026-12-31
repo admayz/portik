@@ -16,6 +16,7 @@ pub const TRANSLATE: &str = "translate";
 pub const DOWNLOADS: &str = "downloads";
 pub const DEVTOOLS: &str = "devtools";
 pub const CONVERTER: &str = "converter";
+pub const EMOJI: &str = "emoji";
 /// The screenshot overlay: one whole screen.
 pub const SHOT: &str = "shot";
 
@@ -24,7 +25,7 @@ const ACRYLIC: (u8, u8, u8, u8) = (10, 10, 15, 20);
 
 /// Small windows that float above everything and go away when they lose focus.
 fn is_popup(label: &str) -> bool {
-    label == CLIPBOARD || label == SEARCH || label == TRANSLATE
+    label == CLIPBOARD || label == SEARCH || label == TRANSLATE || label == EMOJI
 }
 
 static SETTINGS_BUILDING: AtomicBool = AtomicBool::new(false);
@@ -38,6 +39,7 @@ static DOWNLOADS_BUILDING: AtomicBool = AtomicBool::new(false);
 static SHOT_BUILDING: AtomicBool = AtomicBool::new(false);
 static DEVTOOLS_BUILDING: AtomicBool = AtomicBool::new(false);
 static CONVERTER_BUILDING: AtomicBool = AtomicBool::new(false);
+static EMOJI_BUILDING: AtomicBool = AtomicBool::new(false);
 static WAITING_FOR_PAINT: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
 
 const PAINT_WAIT: Duration = Duration::from_millis(2500);
@@ -173,6 +175,16 @@ const CONVERTER_SPEC: Spec = Spec {
     min_height: 400.0,
 };
 
+const EMOJI_SPEC: Spec = Spec {
+    label: EMOJI,
+    url: "emoji.html",
+    title: "Portik emoji",
+    width: 390.0,
+    height: 460.0,
+    min_width: 340.0,
+    min_height: 360.0,
+};
+
 fn spec_for(label: &str) -> Option<&'static Spec> {
     match label {
         SETTINGS => Some(&SETTINGS_SPEC),
@@ -186,6 +198,7 @@ fn spec_for(label: &str) -> Option<&'static Spec> {
         DOWNLOADS => Some(&DOWNLOADS_SPEC),
         DEVTOOLS => Some(&DEVTOOLS_SPEC),
         CONVERTER => Some(&CONVERTER_SPEC),
+        EMOJI => Some(&EMOJI_SPEC),
         _ => None,
     }
 }
@@ -203,6 +216,7 @@ fn building_flag(label: &str) -> Option<&'static AtomicBool> {
         DOWNLOADS => Some(&DOWNLOADS_BUILDING),
         DEVTOOLS => Some(&DEVTOOLS_BUILDING),
         CONVERTER => Some(&CONVERTER_BUILDING),
+        EMOJI => Some(&EMOJI_BUILDING),
         _ => None,
     }
 }
@@ -212,7 +226,7 @@ pub fn apply_lite(app: &AppHandle) {
     #[cfg(target_os = "windows")]
     {
         let lite = crate::lite::on(app);
-        for label in [SETTINGS, CALENDAR, CLAUDE_USAGE, ASSISTANT, CLIPBOARD, SEARCH, TRANSLATE, DOWNLOADS, DEVTOOLS, CONVERTER] {
+        for label in [SETTINGS, CALENDAR, CLAUDE_USAGE, ASSISTANT, CLIPBOARD, SEARCH, TRANSLATE, DOWNLOADS, DEVTOOLS, CONVERTER, EMOJI] {
             let Some(win) = app.get_webview_window(label) else { continue };
             let _ = if lite { window_vibrancy::clear_acrylic(&win) } else { window_vibrancy::apply_acrylic(&win, Some(ACRYLIC)) };
         }
@@ -290,7 +304,7 @@ pub fn dismiss(app: &AppHandle, label: &str) {
     }
 }
 
-/// The clipboard opens beside the pointer, the search in the upper middle of the pointer's screen.
+/// The clipboard and the emoji picker open beside the pointer, the search in the upper middle of the pointer's screen.
 fn move_to_cursor(win: &WebviewWindow) {
     let (Ok(at), Ok(size)) = (win.cursor_position(), win.outer_size()) else { return };
     let Ok(Some(monitor)) = win.monitor_from_point(at.x, at.y) else { return };
