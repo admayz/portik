@@ -512,8 +512,8 @@ export const GUIDE: GuideTopic[] = [
         "Sunucundaki görüntü ve dosyalar: kalan süre, kopyala, QR, aç, sil.",
         "Images and files on your server: time left, copy, QR code, open, delete."),
       item("İnternet hızı", "Internet speed",
-        "İndirme, yükleme ve gecikme; hızlı aramada “hız testi”. M-Lab'in en yakın sunucusuyla ölçülür. M-Lab IP adresini, tarihi ve sonucu herkese açık yayımlar; bu yüzden ilk testten önce onayın istenir. Hızlı bağlantıda bir test birkaç yüz MB kullanabilir.",
-        "Download, upload and latency; “speed test” in quick search. Measured with the nearest M-Lab server. M-Lab publishes your IP address, the time and the result, so you are asked to agree before the first test. On a fast line one test can use a few hundred MB."),
+        "İndirme, yükleme ve gecikme; hızlı aramada “hız testi”. M-Lab'in en yakın sunucusuyla ölçülür. M-Lab IP adresini, tarihi ve sonucu herkese açık yayımlar; bu yüzden ilk testten önce onayın istenir. Hızlı bağlantıda bir test birkaç yüz MB, gigabit hızında 1 GB'tan fazla kullanabilir.",
+        "Download, upload and latency; “speed test” in quick search. Measured with the nearest M-Lab server. M-Lab publishes your IP address, the time and the result, so you are asked to agree before the first test. On a fast line one test can use a few hundred MB, over 1 GB at gigabit speed."),
     ],
   },
   {

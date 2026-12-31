@@ -18,7 +18,12 @@ export function SpeedView() {
   const [error, setError] = useState("");
   const [past, setPast] = useState(stored);
   const stop = useRef<AbortController | null>(null);
-  useEffect(() => () => stop.current?.abort(), []); // leaving the tab ends the test
+  // Leaving the tab ends the test, and so does closing or minimising the window.
+  useEffect(() => {
+    const hide = () => { if (document.hidden) { stop.current?.abort(); setRunning(false); } };
+    document.addEventListener("visibilitychange", hide);
+    return () => { document.removeEventListener("visibilitychange", hide); stop.current?.abort(); };
+  }, []);
 
   const start = async () => {
     const mine = (stop.current = new AbortController());
@@ -40,7 +45,7 @@ export function SpeedView() {
   if (!agreed) return (
     <div className="cu-view">
       <p className="as-note">Ölçüm, açık bir internet ölçüm servisi olan M-Lab'in en yakın sunucusuyla yapılır. M-Lab her testin IP adresini, tarihini ve sonucunu herkese açık veri olarak kalıcı yayımlar. Bunu kabul etmiyorsan testi başlatma.</p>
-      <p className="as-note">Bir test hızlı bir bağlantıda birkaç yüz MB veri kullanabilir.</p>
+      <p className="as-note">Hızlı bir bağlantıda bir test birkaç yüz MB, gigabit hızında 1 GB'tan fazla veri kullanabilir.</p>
       <div className="sp-links">
         <button onClick={() => openUrl(POLICY)}>M-Lab gizlilik ilkesi</button>
         <button onClick={() => openUrl(OURS)}>Portik gizlilik notu</button>
@@ -61,7 +66,7 @@ export function SpeedView() {
       </div>
       <button className="as-wide" onClick={() => (running ? (stop.current?.abort(), setRunning(false)) : start())}>{running ? "Durdur" : "Testi başlat"}</button>
       {error && <div className="as-empty">{error}</div>}
-      <p className="as-note">{live.server && <>Sunucu: <span>{live.server}</span>. </>}Ölçüm M-Lab ile yapılır; sonuçlar IP adresinle birlikte herkese açık yayımlanır. Test hızlı bağlantıda birkaç yüz MB veri kullanabilir.</p>
+      <p className="as-note">{live.server && <>Sunucu: <span>{live.server}</span>. </>}Ölçüm M-Lab ile yapılır; sonuçlar IP adresinle birlikte herkese açık yayımlanır. Test hızlı bağlantıda birkaç yüz MB, gigabit hızında 1 GB'tan fazla veri kullanabilir.</p>
       {past.map((r) => (
         <div key={r.t} className="sp-row">
           <time>{new Date(r.t).toLocaleString(uiLocale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</time>

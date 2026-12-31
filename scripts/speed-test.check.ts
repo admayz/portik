@@ -5,7 +5,7 @@ import { speedTest, type Speed } from "../src/speedTest";
 
 let now = 0;
 performance.now = () => now;
-let refuse = false, silent = false;
+let refuse = false, silent = false, slept = false;
 
 class Server {
   static OPEN = 1;
@@ -28,6 +28,7 @@ class Server {
         now += 1000;
         this.onmessage?.({ data: JSON.stringify({ TCPInfo: { BytesReceived: 1_250_000, ElapsedTime: 1_000_000 } }) });
       }
+      if (slept) now += 60_000;
       this.onclose?.();
     });
   }
@@ -47,6 +48,11 @@ assert.deepStrictEqual(seen.at(-1), { phase: "up", mbps: 10, ping: 12, server: "
 refuse = true;
 await assert.rejects(run(), /bağlanılamadı/);
 refuse = false;
+
+// A page that slept through the end of a test must not report what it had.
+slept = true;
+await assert.rejects(run(), /yarıda/);
+slept = false;
 
 status = 204;
 await assert.rejects(run(), /dolu/);

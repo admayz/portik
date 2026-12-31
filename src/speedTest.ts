@@ -33,6 +33,8 @@ function stream({ url, signal, upload, on }: Stream) {
       ws.onclose = ws.onmessage = ws.onopen = null;
       ws.close();
       if (error) return reject(error);
+      // Far past its time means the page was asleep in between, and the figure is not the line's.
+      if (start && performance.now() - start > RUN_MS + 5000) return reject(new Error("Ölçüm yarıda kaldı"));
       if (!speed) return reject(new Error("Ölçüm sunucusuna bağlanılamadı"));
       on(speed, ping);
       resolve(speed);
