@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { Bell, ChevronLeft, Plus, Settings2, X } from "lucide-react";
 import { percent, uiLanguage, uiLocale } from "../i18n";
 import { parsePrice } from "../marketNumbers";
@@ -49,6 +50,16 @@ export function Markets() {
       setQuotes((old) => (b.quotes.length ? b.quotes : old));
     }).catch(() => { });
   }, 60_000, [round]);
+
+  // An alert that rang, or another widget, changed the list: saving the old one would bring it back.
+  useEffect(() => {
+    const un = listen<{ key: string; value: string }>("settings-changed", (e) => {
+      if (e.payload.key !== "portik-markets") return;
+      version.current++;
+      setConfig(JSON.parse(e.payload.value));
+    });
+    return () => { un.then((f) => f()); };
+  }, []);
 
   const save = (next: Config) => {
     version.current++;
