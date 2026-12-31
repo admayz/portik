@@ -8,11 +8,12 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use stitch::{Expected, Frame, Moved, Tall};
 use tauri::{AppHandle, Manager, WebviewWindow};
-use windows::Win32::Foundation::{POINT, RECT};
+use windows::core::w;
+use windows::Win32::Foundation::{COLORREF, HWND, POINT, RECT};
 use windows::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, SendInput, UnregisterHotKey, INPUT, INPUT_0, INPUT_MOUSE, MOD_NOREPEAT, MOUSEEVENTF_WHEEL, MOUSEINPUT, VK_ESCAPE};
 use windows::Win32::Graphics::Gdi::{MonitorFromRect, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
-use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, PeekMessageW, SetCursorPos, SetWindowDisplayAffinity, SystemParametersInfoW, MSG, PM_REMOVE, SPI_GETWHEELSCROLLLINES, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WM_HOTKEY};
+use windows::Win32::UI::WindowsAndMessaging::*;
 
 const LABEL: &str = "long";
 /// About fifteen full screens. The clipboard history takes pictures up to 40 million pixels.
@@ -66,8 +67,10 @@ struct Hands {
     before: POINT,
     /// Over the area, where the wheel is turned.
     over: POINT,
-    /// Away from it, so that nothing in the picture lights up under the pointer. At its edge when it fills the screen.
+    /// Away from it. At its edge when it fills the screen.
     away: POINT,
+    /// Under the pointer while it rests there: a row of the page can be wider than the area and would light up.
+    cover: Option<HWND>,
     taken: bool,
 }
 
@@ -83,8 +86,9 @@ impl Hands {
         // Beside it; never above or below, where the notch and the dock would open.
         let x = if area.right + 12 < screen.right { area.right + 12 } else if area.left - 12 > screen.left { area.left - 12 } else { area.right - 2 };
         let away = POINT { x, y: over.y };
+        let cover = unsafe { cover(away) };
         let _ = unsafe { SetCursorPos(away.x, away.y) };
-        Self { before, over, away, taken: false }
+        Self { before, over, away, cover, taken: false }
     }
 
     /// Turns the wheel down. False when the mouse is not ours any more.
@@ -108,8 +112,11 @@ impl Hands {
     fn stopped(&mut self) -> bool {
         unsafe {
             let mut msg = MSG::default();
-            while PeekMessageW(&mut msg, None, WM_HOTKEY, WM_HOTKEY, PM_REMOVE).as_bool() {
-                stop();
+            while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                if msg.message == WM_HOTKEY {
+                    stop();
+                }
+                DispatchMessageW(&msg);
             }
             let mut at = POINT::default();
             if GetCursorPos(&mut at).is_ok() && (at.x - self.away.x).abs().max((at.y - self.away.y).abs()) > TAKEN {
@@ -125,11 +132,25 @@ impl Drop for Hands {
     fn drop(&mut self) {
         unsafe {
             let _ = UnregisterHotKey(None, ESC);
+            if let Some(cover) = self.cover {
+                let _ = DestroyWindow(cover);
+            }
             if !self.taken {
                 let _ = SetCursorPos(self.before.x, self.before.y);
             }
         }
     }
+}
+
+/// A window of a few pixels that cannot be seen and is not captured, but takes the pointer from the page.
+unsafe fn cover(at: POINT) -> Option<HWND> {
+    const SS_NOTIFY: u32 = 0x100; // without it the pointer goes through
+    let how = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+    let win = CreateWindowExW(how, w!("Static"), None, WS_POPUP | WINDOW_STYLE(SS_NOTIFY), at.x - 6, at.y - 6, 13, 13, None, None, None, None).ok()?;
+    let _ = SetLayeredWindowAttributes(win, COLORREF(0), 1, LWA_ALPHA);
+    let _ = SetWindowDisplayAffinity(win, WDA_EXCLUDEFROMCAPTURE);
+    let _ = ShowWindow(win, SW_SHOWNOACTIVATE);
+    Some(win)
 }
 
 fn look(area: RECT) -> Result<Frame, String> {
@@ -276,6 +297,7 @@ fn show_progress(app: &AppHandle, screen: RECT, run: u32) {
             }
             Err(e) => {
                 crate::diagnostics::log(&format!("long screenshot window: {e}"));
+                crate::shot::toast(&app, "Uzun görüntü alınamadı", "Pencere açılamadı");
                 stop();
             }
         }

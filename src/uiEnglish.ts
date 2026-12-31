@@ -802,6 +802,8 @@ Yükleme başladı. Sonucu çentikteki bildirimde görürsün. ~ The upload has 
 Uzun görüntü alınamadı ~ No long screenshot taken
 Daha büyük bir alan seç ~ Select a larger area
 Ekran bulunamadı ~ Screen not found
+Uzun görüntü alınamadı ~ No long screenshot was taken
+Pencere açılamadı ~ The window could not be opened
 Bu alan kaydırılamadı ~ This area did not scroll
 Sayfanın kayan bölümünü seç. Sayfa zaten sonundaysa önce yukarı çık. ~ Select the part of the page that scrolls. If it is at its end already, go up first.
 Ekran alınamadı ~ The screen could not be captured
