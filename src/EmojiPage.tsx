@@ -104,7 +104,7 @@ function Emoji() {
   }, [query, tab, recent]);
   const toned = (p: Pick) => (tone && p.skins ? p.skins[tone - 1] : p.char);
 
-  useEffect(() => { setAt(0); }, [query, tab]);
+  useEffect(() => { setAt(0); setCopied(false); }, [query, tab]);
   useEffect(() => { selected.current?.scrollIntoView({ block: "nearest" }); }, [at, shown]);
   // Every time the window is shown again it starts clean.
   useEffect(() => {
@@ -124,6 +124,7 @@ function Emoji() {
     if (copy) {
       // The window stays: the first tab follows, and "copied" is only said when it is true.
       setRecent(next);
+      if (!query.trim() && tab === 0) setAt(0); // it moved to the front
       invoke<boolean>("copy_to_clipboard", { text }).then(setCopied).catch(() => { });
     } else {
       invoke("emoji_insert", { text }).catch(() => { });
@@ -133,6 +134,7 @@ function Emoji() {
     const next = (tone + 1) % HANDS.length;
     localStorage.setItem(TONE, String(next));
     setTone(next);
+    setCopied(false);
     input.current?.focus();
   };
   const onKey = (e: React.KeyboardEvent) => {
