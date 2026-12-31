@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { FOCUS_AUTO_KEY, focusOn, setFocus } from "../components/DockMore";
-import { FOCUS_SCHEDULE_KEY, focusStep, focusWanted, parseFocusSchedule, scheduleUsed } from "../focusSchedule";
+import { FOCUS_SCHEDULE_KEY, focusLook, parseFocusSchedule, scheduleUsed } from "../focusSchedule";
 import { EMPTY, type CaldavState } from "./useCaldav";
 
-/** Whether the schedule wanted focus mode at the last look; kept, so an end that passed while Portik was closed counts. */
-const WAS_KEY = "portik-focus-wanted";
+/** Until when the schedule wanted focus mode at the last look, 0 if it did not. */
+const UNTIL_KEY = "portik-focus-until";
 
 /** Runs in one window only (the notch). Looks at the clock every 15 seconds, and only while there is something to do. */
 export function useFocusSchedule(main: boolean, caldav: CaldavState) {
@@ -14,11 +14,10 @@ export function useFocusSchedule(main: boolean, caldav: CaldavState) {
     let timer: ReturnType<typeof setInterval> | undefined;
     const look = () => {
       const schedule = parseFocusSchedule(localStorage.getItem(FOCUS_SCHEDULE_KEY));
-      const was = localStorage.getItem(WAS_KEY) === "1";
-      const wanted = focusWanted(schedule, caldav.events, new Date());
       const on = focusOn();
-      const next = focusStep(wanted, was, on, localStorage.getItem(FOCUS_AUTO_KEY) === "1");
-      if (wanted !== was) localStorage.setItem(WAS_KEY, wanted ? "1" : "0");
+      const last = { until: Number(localStorage.getItem(UNTIL_KEY)) || 0, on, auto: localStorage.getItem(FOCUS_AUTO_KEY) === "1" };
+      const next = focusLook(schedule, caldav.events, new Date(), last);
+      if (next.until !== last.until) localStorage.setItem(UNTIL_KEY, String(next.until));
       if (next.on !== on) setFocus(next.on, next.auto);
       if (!scheduleUsed(schedule)) { clearInterval(timer); timer = undefined; }
       else timer ??= setInterval(look, 15_000);

@@ -43,9 +43,26 @@ function inHours(s: FocusSchedule, now: Date): boolean {
 
 type Meeting = { start: number; end: number; allDay: boolean; link?: string | null };
 
-export function focusWanted(s: FocusSchedule, events: Meeting[], now: Date): boolean {
-  const ms = now.getTime();
-  return inHours(s, now) || (s.meetings !== "off" && events.some((e) => !e.allDay && e.start <= ms && ms < e.end && (s.meetings === "all" || !!e.link)));
+const counts = (s: FocusSchedule, e: Meeting, ms: number) =>
+  s.meetings !== "off" && !e.allDay && e.start <= ms && ms < e.end && (s.meetings === "all" || !!e.link);
+
+/** When the schedule stops wanting focus mode, counting what follows on without a gap. 0 if it does not want it now. */
+export function focusUntil(s: FocusSchedule, events: Meeting[], now: Date): number {
+  let at = now.getTime();
+  // Hours on every day round the clock would never end; a week ahead is as good.
+  for (let i = 0; i < 100; i++) {
+    const t = new Date(at);
+    let end = Math.max(at, ...events.filter((e) => counts(s, e, at)).map((e) => e.end));
+    if (inHours(s, t)) {
+      const stop = new Date(t);
+      stop.setHours(0, minutes(s.to), 0, 0);
+      if (stop.getTime() <= at) stop.setDate(stop.getDate() + 1);
+      end = Math.max(end, stop.getTime());
+    }
+    if (end === at) break;
+    at = end;
+  }
+  return at > now.getTime() ? at : 0;
 }
 
 /**
@@ -56,4 +73,13 @@ export function focusStep(wanted: boolean, was: boolean, on: boolean, auto: bool
   if (wanted && !was && !on) return { on: true, auto: true };
   if (!wanted && was && auto) return { on: false, auto: false };
   return { on, auto };
+}
+
+/** One look at the clock. `until` is what the last look returned: kept, so an end that passed while Portik was closed counts. */
+export function focusLook(s: FocusSchedule, events: Meeting[], now: Date, last: { until: number; on: boolean; auto: boolean }) {
+  const was = last.until > now.getTime();
+  // That stretch is over, even if another one has begun since.
+  const base = last.until && !was ? focusStep(false, true, last.on, last.auto) : last;
+  const until = focusUntil(s, events, now);
+  return { until, ...focusStep(until > 0, was, base.on, base.auto) };
 }
