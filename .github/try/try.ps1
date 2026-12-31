@@ -28,7 +28,7 @@ function Shot($name) {
   $m = New-Object IO.MemoryStream; $small.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg); "@@PIC $name $([Convert]::ToBase64String($m.ToArray()))"
 }
 $exe = (Get-ChildItem src-tauri/target/debug/portik.exe).FullName
-$policy = "HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"; New-Item -Force $policy | Out-Null; Set-ItemProperty $policy 'portik.exe' '--remote-debugging-port=9222'
+foreach ($r in 'HKLM:', 'HKCU:') { $policy = "$r\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"; New-Item -Force $policy | Out-Null; Set-ItemProperty $policy 'portik.exe' '--remote-debugging-port=9222' }
 New-Item -ItemType Directory C:\try | Out-Null; Push-Location C:\try; npm init -y | Out-Null; npm i --silent playwright-core@1.56; Pop-Location
 $env:NODE_PATH = "C:\try\node_modules"
 $portik = Start-Process $exe -PassThru; Start-Sleep 20; node .github/try/seen.cjs; "tour marked: $LASTEXITCODE"
@@ -56,3 +56,4 @@ Front $h | Out-Null; Press; Check "kept again" (OnTop $h)
 
 Get-Content "$env:APPDATA\com.admayz.portik\*.log" -ErrorAction SilentlyContinue | Select-String hotkey
 if ($script:failed) { exit 1 }
+exit 0
