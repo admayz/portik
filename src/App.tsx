@@ -573,12 +573,12 @@ function App() {
   }, [toast]);
 
   useEffect(() => {
-    const unlisten = listen<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string; join?: boolean; reminder?: boolean }>("notification-toast", (event) => {
+    const unlisten = listen<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string; join?: boolean; reminder?: boolean; quiet?: boolean }>("notification-toast", (event) => {
       // Focus mode (toggled from the dock, shared via localStorage): keep the history, skip the card.
       const song = event.payload.app === SONG_APP; // asked for by the user, so focus mode doesn't hide it
       // An event or task alert was asked for too, and a missed meeting costs more than the interruption.
       const reminder = !!event.payload.reminder;
-      if (localStorage.getItem("portik-focus") === "1" && !song && !reminder) {
+      if (localStorage.getItem("portik-focus") === "1" && !song && (!reminder || event.payload.quiet)) {
         setToastHistory((h) => [{ ...event.payload, at: Date.now() }, ...h].slice(0, 20));
         return;
       }

@@ -252,6 +252,7 @@ fn watch(app: AppHandle) {
     let mut fired: HashMap<String, i64> = file.as_ref().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
     let mut alerts = Vec::new();
     let mut built = None;
+    let mut breaks = crate::breaks::Breaks::default();
     loop {
         let today = Local::now().date_naive();
         let dirty = std::mem::take(&mut *DIRTY.lock().unwrap_or_else(|e| e.into_inner()));
@@ -270,6 +271,7 @@ fn watch(app: AppHandle) {
                 let _ = std::fs::write(path, json);
             }
         }
+        breaks.tick(&app, now);
         // The wall clock is compared again each time, so a computer that slept still rings.
         let guard = DIRTY.lock().unwrap_or_else(|e| e.into_inner());
         if !*guard {

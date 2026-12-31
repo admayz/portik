@@ -1,5 +1,6 @@
 import { HolidaysSetting } from "./HolidaysSetting";
 import { EventAlerts } from "./EventAlerts";
+import { BreakReminder } from "./BreakReminder";
 import { FocusSchedule } from "./FocusSchedule";
 import { NotchAlerts, NotchPomodoro } from "./NotchAlerts";
 import { AgentSounds } from "./AgentSounds";
@@ -393,6 +394,7 @@ export function NotchTab({
         )}
 
         <NotchPomodoro />
+        <BreakReminder />
         <SettingRow icon={Timer} label={t("notch.stopwatch")} desc={t("notch.stopwatch.desc")}>
           <label className="toggle-switch">
             <input type="checkbox" checked={stopwatchEnabled} onChange={toggleStopwatchEnabled} />
