@@ -28,9 +28,13 @@ function Shot($name) {
   $m = New-Object IO.MemoryStream; $small.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg); "@@PIC $name $([Convert]::ToBase64String($m.ToArray()))"
 }
 $exe = (Get-ChildItem src-tauri/target/debug/portik.exe).FullName
-$portik = Start-Process $exe -PassThru; Start-Sleep 25
+$policy = "HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"; New-Item -Force $policy | Out-Null; Set-ItemProperty $policy 'portik.exe' '--remote-debugging-port=9222'
+New-Item -ItemType Directory C:\try | Out-Null; Push-Location C:\try; npm init -y | Out-Null; npm i --silent playwright-core@1.56; Pop-Location
+$env:NODE_PATH = "C:\try\node_modules"
+$portik = Start-Process $exe -PassThru; Start-Sleep 20; node .github/try/seen.cjs; "tour marked: $LASTEXITCODE"
+Stop-Process $portik -Force; Start-Sleep 3; $portik = Start-Process $exe -PassThru; Start-Sleep 20
 Check "portik runs" (-not $portik.HasExited)
-Click 670 481; Click 670 222; [W]::SetCursorPos(100, 700) | Out-Null; Start-Sleep 4; Shot "rest"
+Click 670 481; [W]::SetCursorPos(100, 700) | Out-Null; Start-Sleep 4; Shot "rest"
 $form = @'
 Add-Type -AssemblyName System.Windows.Forms
 $f = New-Object Windows.Forms.Form; $f.Text = "deneme"; $f.Width = 800; $f.Height = 500; $f.StartPosition = "CenterScreen"
