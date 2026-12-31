@@ -72,17 +72,27 @@ pub enum Moved {
     Unclear,
 }
 
-/// How many rows `next` is further down than `last`. `expected` is what the scroll should have done, when known: it
-/// decides between equally good answers (a table of equal rows) and where there is nothing to go by (a blank stretch).
-pub fn moved(last: &Frame, next: &Frame, expected: Option<usize>) -> Moved {
+/// What a scroll should have done.
+#[derive(Clone, Copy)]
+pub enum Expected {
+    /// As far as it went before.
+    Known(usize),
+    /// What is usual, before anything has been measured.
+    Guess(usize),
+}
+
+/// How many rows `next` is further down than `last`. `expected` decides between equally good answers (a table of equal
+/// rows) and, when it is known, where there is nothing to go by (a blank stretch).
+pub fn moved(last: &Frame, next: &Frame, expected: Expected) -> Moved {
+    let (Expected::Known(usual) | Expected::Guess(usual)) = expected;
     let (new_edges, old_edges) = (next.moved_edges(last), last.moved_edges(next));
     let same = |a: u8, b: u8| a.abs_diff(b) <= SAME;
     // What has gone under a header or a bottom bar, or into its shadow, cannot be found there.
     let (head, foot) = bars(last, next);
     let shadow = |bar: usize| if bar > 0 { bar + SHADOW } else { 0 };
     let open = shadow(head) + 1..last.h.saturating_sub(shadow(foot));
-    // (share of edges found again, how many, distance)
-    let mut good: Vec<(f32, usize, usize)> = Vec::new();
+    // (share of edges found again, distance)
+    let mut good: Vec<(f32, usize)> = Vec::new();
     for d in 1..last.h.saturating_sub(8) {
         let (mut seen, mut hit) = (0usize, 0usize);
         for &(y, x) in new_edges.iter().take_while(|e| e.0 + d < open.end) {
@@ -94,21 +104,16 @@ pub fn moved(last: &Frame, next: &Frame, expected: Option<usize>) -> Moved {
             hit += (same(last.cell(y, x), next.cell(y - d, x)) && same(last.cell(y - 1, x), next.cell(y - d - 1, x))) as usize;
         }
         if hit >= 16 && hit * 2 >= seen {
-            good.push((hit as f32 / seen as f32, hit, d));
+            good.push((hit as f32 / seen as f32, d));
         }
     }
     let best = good.iter().map(|g| g.0).fold(0.0, f32::max);
-    let close = good.iter().filter(|g| g.0 >= best - 0.03);
-    let found = match expected {
-        Some(e) => close.min_by_key(|g| g.2.abs_diff(e)),
-        None => close.max_by_key(|g| g.1),
-    };
-    if let Some(&(_, _, d)) = found {
+    if let Some(&(_, d)) = good.iter().filter(|g| g.0 >= best - 0.03).min_by_key(|g| g.1.abs_diff(usual)) {
         return Moved::By(d);
     }
     match expected {
         _ if last.still(next) => Moved::No,
-        Some(d) if d > 0 && d < last.h && fits(last, next, d, open) => Moved::By(d),
+        Expected::Known(d) if d > 0 && d < last.h && fits(last, next, d, open) => Moved::By(d),
         _ => Moved::Unclear,
     }
 }
@@ -260,7 +265,7 @@ mod tests {
         let mut last = frames.next().unwrap();
         let mut tall = Tall::new(&last);
         for next in frames {
-            let Moved::By(d) = moved(&last, &next, None) else { panic!("not followed") };
+            let Moved::By(d) = moved(&last, &next, Expected::Guess(100)) else { panic!("not followed") };
             tall.add(&last, &next, d);
             last = next;
         }
@@ -312,10 +317,10 @@ mod tests {
         let a = Frame::new(view(&long, 100), W, H);
         let mut caret = view(&long, 100);
         paint(&mut caret, 200..212, 60..62, 0);
-        assert_eq!(moved(&a, &Frame::new(caret, W, H), None), Moved::No);
-        assert_eq!(moved(&a, &Frame::new(view(&long, 100 + H), W, H), Some(200)), Moved::Unclear);
+        assert_eq!(moved(&a, &Frame::new(caret, W, H), Expected::Guess(100)), Moved::No);
+        assert_eq!(moved(&a, &Frame::new(view(&long, 100 + H), W, H), Expected::Known(200)), Moved::Unclear);
         // Scrolled up, not down.
-        assert_eq!(moved(&a, &Frame::new(view(&long, 0), W, H), None), Moved::Unclear);
+        assert_eq!(moved(&a, &Frame::new(view(&long, 0), W, H), Expected::Guess(100)), Moved::Unclear);
     }
 
     #[test]
@@ -325,14 +330,14 @@ mod tests {
         for line in 0..60 {
             paint(&mut table, line * 20..line * 20 + 6, 0..W, 0);
         }
-        let (a, b) = (Frame::new(view(&table, 0), W, H), Frame::new(view(&table, 110), W, H));
-        assert_eq!(moved(&a, &b, Some(108)), Moved::By(110));
+        let (a, b) = (Frame::new(view(&table, 0), W, H), Frame::new(view(&table, 105), W, H));
+        assert_eq!(moved(&a, &b, Expected::Guess(100)), Moved::By(105));
 
         let mut blank = vec![255u8; W * 1200 * 4];
         paint(&mut blank, 100..140, 50..200, 0);
         paint(&mut blank, 480..500, 50..200, 0);
         let (a, b) = (Frame::new(view(&blank, 0), W, H), Frame::new(view(&blank, 200), W, H));
-        assert_eq!(moved(&a, &b, Some(200)), Moved::By(200));
-        assert_eq!(moved(&a, &b, None), Moved::Unclear);
+        assert_eq!(moved(&a, &b, Expected::Known(200)), Moved::By(200));
+        assert_eq!(moved(&a, &b, Expected::Guess(200)), Moved::Unclear);
     }
 }

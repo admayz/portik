@@ -6,11 +6,13 @@ mod stitch;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use stitch::{Frame, Moved, Tall};
+use stitch::{Expected, Frame, Moved, Tall};
 use tauri::{AppHandle, Manager, WebviewWindow};
 use windows::Win32::Foundation::{POINT, RECT};
 use windows::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, SendInput, UnregisterHotKey, INPUT, INPUT_0, INPUT_MOUSE, MOD_NOREPEAT, MOUSEEVENTF_WHEEL, MOUSEINPUT, VK_ESCAPE};
-use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, PeekMessageW, SetCursorPos, SetWindowDisplayAffinity, MSG, PM_REMOVE, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WM_HOTKEY};
+use windows::Win32::Graphics::Gdi::{MonitorFromRect, MONITOR_DEFAULTTONEAREST};
+use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
+use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, PeekMessageW, SetCursorPos, SetWindowDisplayAffinity, SystemParametersInfoW, MSG, PM_REMOVE, SPI_GETWHEELSCROLLLINES, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WM_HOTKEY};
 
 const LABEL: &str = "long";
 /// About fifteen full screens. The clipboard history takes pictures up to 40 million pixels.
@@ -166,11 +168,12 @@ fn run(area: RECT, screen: RECT) -> Result<(Tall, End), String> {
     ROWS.store(tall.height(), Ordering::Relaxed);
     // How far one turn of the wheel goes here is only known after the first.
     let (mut notches, mut each) = (1, None);
+    let usual = usual_notch(area);
     let end = loop {
-        if !hands.turn(notches) {
+        if hands.stopped() || !hands.turn(notches) {
             break End::User;
         }
-        let expected = each.map(|e: usize| e * notches as usize);
+        let expected = each.map_or(Expected::Guess(usual), |e: usize| Expected::Known(e * notches as usize));
         let Some(mut next) = settled(area, &last, &mut hands)? else { break End::User };
         let mut moved = stitch::moved(&last, &next, expected);
         if !matches!(moved, Moved::By(_)) {
@@ -202,6 +205,17 @@ fn run(area: RECT, screen: RECT) -> Result<(Tall, End), String> {
         }
     };
     Ok((tall, end))
+}
+
+/// How far a page usually goes at one turn of the wheel: browsers take 100 pixels for the three lines Windows is set to.
+fn usual_notch(area: RECT) -> usize {
+    let mut lines = 3u32;
+    let (mut dpi, mut dpi_y) = (96, 96);
+    unsafe {
+        let _ = SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, Some(&mut lines as *mut u32 as *mut _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
+        let _ = GetDpiForMonitor(MonitorFromRect(&area, MONITOR_DEFAULTTONEAREST), MDT_EFFECTIVE_DPI, &mut dpi, &mut dpi_y);
+    }
+    (lines.min(20) * 100 / 3 * dpi / 96) as usize
 }
 
 fn encode(picture: &image::RgbImage) -> Result<Vec<u8>, String> {
@@ -357,12 +371,15 @@ pub fn long_show(window: WebviewWindow) {
     let _ = window.set_focus();
 }
 
-/// `to`: "copy", "save" or "link" (with `days`). The window closes once it worked.
+/// `to`: "copy", "save" or "link" (with `days`). The window closes once it worked. It stays for a link: the upload goes
+/// on in the background, and after a failed one the picture must still be there.
 #[tauri::command(async)]
 pub fn long_done(app: AppHandle, window: WebviewWindow, to: String, days: Option<u32>) -> Result<(), String> {
     let png = done().as_ref().map(|d| d.png.clone()).ok_or("Görüntü artık yok")?;
     crate::shot::deliver(&app, &to, &png, days.unwrap_or(1))?;
-    long_close(window);
+    if to != "link" {
+        long_close(window);
+    }
     Ok(())
 }
 

@@ -20,7 +20,7 @@ export function LongShot() {
   const [done, setDone] = useState<Done | null>(null);
   const [preview, setPreview] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
 
   useEffect(() => {
     if (done) return;
@@ -42,8 +42,9 @@ export function LongShot() {
   const finish = (to: "copy" | "save" | "link", days?: number) => {
     if (busy) return;
     setBusy(true);
-    setError("");
-    invoke("long_done", { to, days }).catch((e) => { setError(String(e)); setBusy(false); });
+    setNote("");
+    // For a link the window stays open: the picture is still needed if the upload fails.
+    invoke("long_done", { to, days }).then(() => { if (to === "link") setNote("Yükleniyor. Bağlantı hazır olunca panoya kopyalanır."); }, (e) => setNote(String(e))).finally(() => setBusy(false));
   };
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export function LongShot() {
         <button title="Kapat (Esc)" aria-label="Kapat" onClick={close}><X size={15} /></button>
       </header>
       <div className="long-picture">{preview && <img src={preview} alt="Uzun ekran görüntüsü" draggable={false} />}</div>
-      {(error || ENDS[done.end]) && <p role="status">{error || ENDS[done.end]}</p>}
+      {(note || ENDS[done.end]) && <p role="status">{note || ENDS[done.end]}</p>}
       <footer>
         <button title="Yükler, bağlantıyı kopyalar (1 gün)" disabled={busy} onClick={() => finish("link", 1)}><Link2 size={14} />1 gün</button>
         <button title="Yükler, bağlantıyı kopyalar (7 gün)" disabled={busy} onClick={() => finish("link", 7)}><Link2 size={14} />7 gün</button>
