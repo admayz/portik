@@ -59,6 +59,15 @@ html, body, #root, .shot { margin: 0; width: 100%; height: 100%; overflow: hidde
 .rec button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: var(--ui-r-s); background: rgba(255, 255, 255, 0.1); color: inherit; font: inherit; font-size: var(--ui-t2); cursor: pointer; }
 .rec button:hover { background: rgba(255, 255, 255, 0.2); }
 .rec button.stop { background: #e5372e; font-weight: 600; }
+/* Beats the plain hint and recording buttons: off is quiet, on is lit, red means Windows does not give the sound. */
+.shot-sounds { display: flex; gap: 6px; margin-right: -8px; }
+.shot-sounds button { margin: 0; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.72); }
+.shot-sounds button:hover { background: rgba(255, 255, 255, 0.2); }
+.shot-sounds button.on { background: #0a84ff; color: #fff; }
+.shot-sounds button.on:hover { background: #2b95ff; }
+.rec button.sound { padding: 0 7px; color: rgba(255, 255, 255, 0.55); }
+.rec button.sound.on { background: #0a84ff; color: #fff; }
+.rec button.sound.bad { background: rgba(229, 55, 46, 0.28); color: #ff8a83; }
 .rec button:disabled { opacity: 0.4; cursor: default; }
 
 /* Each action keeps its own colour, like the rest of Portik. */

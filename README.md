@@ -215,7 +215,7 @@ Alanı sürükleyin, kenarlarından boyutlandırın, işaretleyin, kopyalayın y
 
 ### Ekran kaydı
 
-`Alt` + `Shift` + `V`: alanı seçin, kayıt başlar. Aynı kısayol ya da **Durdur** ile biter; seçmeden `Enter` bütün ekranı kaydeder. Saniyede 20 kare, MP4 olarak `Videolar\Portik` içine kaydedilir; 1 ya da 7 günlük bağlantı alınabilir. **Ses kaydedilmez**, en fazla 5 dakika.
+`Alt` + `Shift` + `V`: alanı seçin, kayıt başlar. Aynı kısayol ya da **Durdur** ile biter; seçmeden `Enter` bütün ekranı kaydeder. **Bilgisayarın sesi** de kaydedilir, istersen **mikrofon** da: ikisi ayrı ayrı, kayıt sürerken bile açılıp kapanır. Saniyede 30 kare, en fazla 1 saat, MP4 olarak `Videolar\Portik` içine; işi varsa ekran kartı yapar. Diskte yer azalırsa kayıt kendisi durur. 100 MB'a kadar olan videolar için 1 ya da 7 günlük bağlantı alınabilir.
 
 ### Renk seçici
 

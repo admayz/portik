@@ -258,5 +258,8 @@ html :is(button, input, select, textarea) { font-family: inherit; }
   :is(.shot-bar, .shot-link, .shot-steps, .rec, .shot-tr) { background: #0f1120; border: 1px solid #2a2e47; }
   .shot-bar { border-radius: 16px; button { border-radius: 9px; } }
   .shot-bar button:is(.on, .go):not(.dot), .shot-hint button, .shot-tr button.copy { color: #0f1120; background: #f1efeb; svg { color: inherit; } }
+  .shot-hint .shot-sounds button:not(.on), .rec button.sound:not(.on, .bad) { color: #a6abc4; background: #262b47; }
+  .shot-hint .shot-sounds button.on:hover { background: #fff; }
+  .rec button.sound.on { color: #0f1120; background: #f1efeb; }
   .shot-hint { background: #0f1120; } .shot-hint-icon { border-radius: var(--k-arch); color: #8cc7d8; background: #262b47; }
 }

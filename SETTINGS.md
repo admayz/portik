@@ -235,6 +235,8 @@ Example:
 | `portik-clipboard-hotkey` | shortcut string | `""` | Clipboard history. Empty = `Alt` and the key left of 1. |
 | `portik-shot-hotkey` | shortcut string | `""` | Screenshot. Empty = `Alt+Shift+S`; `PrtSc` works too. |
 | `portik-record-hotkey` | shortcut string | `""` | Screen recording, start and stop. Empty = `Alt+Shift+V`. |
+| `portik-record-sound` | `"true"` / `"false"` | `"true"` | Whether a screen recording takes what the computer plays. |
+| `portik-record-mic` | `"true"` / `"false"` | `"false"` | Whether a screen recording takes the microphone. |
 | `portik-color-hotkey` | shortcut string | `""` | Colour picker. Empty = `Alt+Shift+C`. |
 | `portik-translate-hotkey` | shortcut string | `""` | Translate from the screen. Empty = `Alt+Shift+T`. |
 | `portik-selection-hotkey` | shortcut string | `""` | Translate the selected text. Empty = `Alt+Shift+D`. |
