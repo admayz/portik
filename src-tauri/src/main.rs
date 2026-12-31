@@ -99,6 +99,7 @@ mod i18n;
 #[cfg(windows)] mod window_layouts;
 #[cfg(windows)] mod shazam;
 #[cfg(windows)] mod usage;
+#[cfg(windows)] mod app_limits;
 #[cfg(windows)] mod input_stats;
 #[cfg(windows)] mod memory_saver;
 #[cfg(windows)] mod webview_args;
