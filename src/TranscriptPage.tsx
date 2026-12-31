@@ -86,7 +86,7 @@ function Transcript() {
   const choose = () => pick({ filters: [{ name: uiLanguage() === "tr" ? "Video ve ses" : "Video and sound", extensions: FILES }] }).then((p) => { if (p) give(p); }).catch(() => { });
   const provider = s && (s.services.includes(picked) && !busy ? picked : s.provider ?? "");
   const service = NAMES[provider ?? ""] ?? provider;
-  const start = () => { setProblem(""); invoke("transcript_start", { provider }).then(refresh).catch((e) => setProblem(String(e))); };
+  const start = () => { setProblem(""); setSumming(false); invoke("transcript_start", { provider }).then(refresh).catch((e) => setProblem(String(e))); };
   const stop = () => invoke("transcript_stop").then(refresh).catch(() => { });
   const summarise = () => {
     setSumming(true);
@@ -100,7 +100,7 @@ function Transcript() {
   const again = s?.state === "failed" || s?.state === "stopped";
   const asking = open && !busy && s?.state !== "done";
   const go = again && s?.text ? "Devam et" : again ? "Yeniden dene" : "Başlat";
-  const error = problem || (s?.state === "failed" ? s.error : s?.summary.error) || "";
+  const errors = [problem, s?.state === "failed" ? s.error : "", s?.summary.error ?? ""].filter(Boolean);
 
   return (
     <div className={`cw fc tr${over ? " over" : ""}`}>
@@ -142,7 +142,7 @@ function Transcript() {
             <div className={`fc-track${s.percent ? "" : " unknown"}`}><i style={{ width: `${s.percent}%` }} /></div>
           </div>}
           {s.state === "stopped" && <p className="fc-note">Durduruldu</p>}
-          {error && <div className="tr-error"><span>{error}</span>{needsSetup(error) && <button onClick={openSetup}>Ayarları aç</button>}</div>}
+          {errors.map((error, i) => <div key={i} className="tr-error"><span>{error}</span>{needsSetup(error) && <button onClick={openSetup}>Ayarları aç</button>}</div>)}
           {(summarising || s.summary.text) && (
             <section className="tr-summary">
               <header><h2>Özet</h2>{s.summary.text && <button onClick={() => copy(s.summary.text)}><Copy size={15} />Kopyala</button>}</header>

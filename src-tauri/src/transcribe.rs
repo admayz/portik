@@ -65,6 +65,23 @@ struct Job {
 }
 
 impl Job {
+    /// Starts, or goes on. A summary of the unfinished text goes, and one still on its way finds another `run`.
+    fn begin(&mut self, provider: &str) {
+        (self.run, self.provider, self.state, self.error) = (fresh(), provider.into(), "busy", String::new());
+        self.summary = Summary::default();
+    }
+
+    fn summed(&mut self, run: u64, done: Result<String, String>) {
+        if self.run != run {
+            return;
+        }
+        self.summary.busy = false;
+        match done {
+            Ok(text) => self.summary.text = text,
+            Err(e) => self.summary.error = e,
+        }
+    }
+
     /// What was said in the part that ends at sample `end`.
     fn add(&mut self, end: u64, said: &str) {
         let said = said.trim();
@@ -285,7 +302,7 @@ pub async fn transcript_start(app: AppHandle, provider: String) -> Result<(), St
             (j.state, j.error) = ("failed", TOO_LONG.into());
             return Ok(());
         }
-        (j.run, j.provider, j.state, j.error) = (fresh(), id.into(), "busy", String::new());
+        j.begin(id);
         (j.run, j.path.clone(), j.next)
     };
     let _ = crate::commands::save_setting(app, KEY_SETTING.into(), json!(id));
@@ -312,19 +329,15 @@ pub fn transcript_stop() {
 /// `text` is what the window shows, with the user's own corrections.
 #[tauri::command]
 pub async fn transcript_summary(app: AppHandle, text: String, language: String) {
-    let id = {
+    let run = {
         let mut now = job();
-        let Some(j) = now.as_mut().filter(|j| !j.summary.busy) else { return };
+        let Some(j) = now.as_mut().filter(|j| !j.summary.busy && j.state != "busy") else { return };
         (j.summary.busy, j.summary.error) = (true, String::new());
-        j.id
+        j.run
     };
     let done = crate::ask::summarise(&app, &text, &language).await;
-    if let Some(j) = job().as_mut().filter(|j| j.id == id) {
-        j.summary.busy = false;
-        match done {
-            Ok(text) => j.summary.text = text,
-            Err(e) => j.summary.error = e,
-        }
+    if let Some(j) = job().as_mut() {
+        j.summed(run, done);
     }
 }
 
@@ -427,6 +440,19 @@ mod tests {
         assert_eq!(wait(hear(&access, "m", b"x", true, &mut false)).unwrap_err().0, 429);
         assert_eq!((job.text.as_str(), job.next, job.percent), ("ilk", 300 * sound::RATE, 50));
         assert_eq!(got.join().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn going_on_drops_the_summary_of_the_unfinished_text() {
+        let mut job = Job { run: fresh(), state: "stopped", text: "yarım".into(), ..Default::default() };
+        let old = job.run;
+        job.summed(old, Ok("yarım özet".into()));
+        assert_eq!(job.summary.text, "yarım özet");
+        job.begin("groq");
+        job.summed(old, Ok("geç gelen özet".into()));
+        assert_eq!((job.summary.text.as_str(), job.text.as_str(), job.state), ("", "yarım", "busy"));
+        job.summed(job.run, Err("olmadı".into()));
+        assert_eq!(job.summary.error, "olmadı");
     }
 
     #[test]
