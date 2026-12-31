@@ -354,7 +354,7 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 
 | Tab | Content |
 | --- | --- |
-| Usage | How long each app was in front; counting stops after 5 minutes without input. You can give an app a daily time limit: a card in the notch when it is used up, the app is not closed |
+| Usage | How long each app was in front; counting stops after 5 minutes without input. You can give an app a daily time limit: a card in the notch when it is used up, the app is not closed. It also shows how long each app with an open window has been running |
 | Summary | Week by week, compared with the one before |
 | Keyboard and mouse | Key heat map and click counts (counts only; what you type is not stored, and counting can be stopped) |
 | Events | Memory jumps, high CPU, slowing down from heat, low disk, FPS drops, with the likely cause |
