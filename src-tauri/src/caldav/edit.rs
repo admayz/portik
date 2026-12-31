@@ -313,8 +313,8 @@ fn repeating(events: &[&mut Event]) -> bool {
 }
 
 /// Whether the series still has an event at `at`.
-fn has_day(ics: &str, master: &Event, at: i64) -> bool {
-    master.has("RDATE") || crate::ics::events_from_ics(ics, "", &None, at - DAY_MS, at + DAY_MS).iter().any(|e| e.repeats == Some(at))
+fn has_day(ics: &str, at: i64) -> bool {
+    crate::ics::events_from_ics(ics, "", &None, at - DAY_MS, at + DAY_MS).iter().any(|e| e.repeats.unwrap_or(e.start) == at)
 }
 
 pub fn create(uid: &str, title: &str, location: &str, times: Times, now: i64) -> Result<String, String> {
@@ -345,7 +345,7 @@ pub fn update(ics: &str, which: Which, change: &Change, now: i64) -> Result<Stri
                 None => {
                     let master = all.iter().find(|e| !e.has("RECURRENCE-ID")).ok_or(CHANGED)?;
                     let mut own = one_day(master, at)?;
-                    if !has_day(ics, master, at) {
+                    if !has_day(ics, at) {
                         return Err(CHANGED.into());
                     }
                     own.apply(change)?;
@@ -451,7 +451,7 @@ pub fn remove(ics: &str, which: Which, now: i64) -> Result<Option<String>, Strin
     match all.iter_mut().find(|e| !e.has("RECURRENCE-ID")) {
         Some(master) => {
             let line = join("EXDATE", &like(&master.start()?.0, at)?);
-            if !own && !has_day(ics, master, at) {
+            if !own && !has_day(ics, at) {
                 return Err(CHANGED.into());
             }
             master.0.insert(1, line);
@@ -587,6 +587,22 @@ mod tests {
         // A day that was moved doesn't come back at its old time.
         let text = remove(WEEKLY, Which::One(ms(9, 21, 7, 0)), NOW).unwrap().unwrap();
         assert_eq!(days(&text), [ms(9, 7, 7, 0), ms(9, 28, 7, 0)]);
+    }
+
+    /// Days and hours without a time zone are the computer's own; run with another TZ to see it hold there.
+    #[test]
+    fn one_day_changes_without_a_time_zone_too() {
+        let local = |d, h| Local.with_ymd_and_hms(2026, 9, d, h, 0, 0).unwrap().timestamp_millis();
+        let series = |start: &str| format!("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:d\r\nSUMMARY:Old\r\nDTSTART{start}\r\nRRULE:FREQ=DAILY;COUNT=4\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+        for (start, hour) in [(";VALUE=DATE:20260907", 0), (":20260907T090000", 9)] {
+            let ics = series(start);
+            assert_eq!(read(&ics)[1].repeats, Some(local(8, hour)));
+            let text = update(&ics, Which::One(local(8, hour)), &title("New"), NOW).unwrap();
+            assert_eq!(read(&text).iter().map(|e| (e.start, e.title.as_str())).collect::<Vec<_>>(), [(local(7, hour), "Old"), (local(8, hour), "New"), (local(9, hour), "Old"), (local(10, hour), "Old")]);
+            let text = remove(&ics, Which::One(local(8, hour)), NOW).unwrap().unwrap();
+            assert_eq!(read(&text).iter().map(|e| e.start).collect::<Vec<_>>(), [local(7, hour), local(9, hour), local(10, hour)]);
+            assert_eq!(update(&ics, Which::One(local(20, hour)), &title("X"), NOW).unwrap_err(), CHANGED);
+        }
     }
 
     #[test]
