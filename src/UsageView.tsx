@@ -6,6 +6,7 @@ import { AppIcon } from "./components/AppIcon";
 
 type App = { name: string; path: string; secs: number };
 type Row = App & { exe: string };
+type Open = Record<string, App>; // here `secs` is how long it has been open
 type History = Record<string, Record<string, App>>;
 
 export const dayKey = (back: number) => {
@@ -70,11 +71,15 @@ export function useDays(recorded: string[], amount: (day: string) => number, sho
 export function UsageView() {
   const [history, setHistory] = useState<History | null>(null);
   const [limits, setLimits] = useState(readLimits);
+  const [open, setOpen] = useState<Open>({});
+  const [byOpen, setByOpen] = useState(false);
   const { days, picked, picker } = useDays(Object.keys(history ?? {}).sort(), (d) => total(history![d]), span);
   useEffect(() => {
     const read = () => {
       setLimits(readLimits());
       invoke<History>("usage_history").then(setHistory).catch(() => setHistory({}));
+      // Looking at every window is only worth it while someone sees the list.
+      if (!document.hidden) invoke<Open>("open_apps").then(setOpen).catch(() => setOpen({}));
     };
     read();
     const t = setInterval(read, 5000);
@@ -95,13 +100,24 @@ export function UsageView() {
   const all = apps.reduce((n, a) => n + a.secs, 0);
   // An app with a limit stays in the list on a day it was not used, so the limit can be seen and taken off.
   const known = sum(history, Object.keys(history));
-  const rows = [...apps, ...known.filter((a) => limits[a.exe] && !apps.some((b) => b.exe === a.exe)).map((a) => ({ ...a, secs: 0 }))];
+  // Open apps are listed too, used in this range or not.
+  const unused = [
+    ...known.filter((a) => (limits[a.exe] || open[a.exe]) && !apps.some((b) => b.exe === a.exe)),
+    ...Object.entries(open).filter(([exe]) => !known.some((b) => b.exe === exe)).map(([exe, a]) => ({ ...a, exe })),
+  ].map((a) => ({ ...a, secs: 0 }));
+  const rows = [...apps, ...unused];
+  if (byOpen) rows.sort((a, b) => (open[b.exe]?.secs ?? -1) - (open[a.exe]?.secs ?? -1));
   const today = history[dayKey(0)] ?? {};
   return (
     <div className="cu-view">
       <div className="as-note">Öndeki uygulamanın süresi sayılır; 5 dakika klavye ve fareye dokunulmazsa (tam ekran hariç) sayaç durur. Yalnızca uygulama adı ve süre, bu bilgisayarda saklanır.</div>
       <div className="as-note">Günlük süre sınırı koyduğun uygulama süresini doldurunca çentikte bir uyarı çıkar. Uygulama kapatılmaz.</div>
+      <div className="as-note">"Açık süresi", penceresi açık uygulamanın çalışmaya başladığından beri geçen zamandır.</div>
       {picker}
+      <div className="cu-ranges">
+        <button className={byOpen ? "" : "on"} onClick={() => setByOpen(false)}>Kullanıma göre</button>
+        <button className={byOpen ? "on" : ""} onClick={() => setByOpen(true)}>Açık süresine göre</button>
+      </div>
       {rows.length === 0
         ? <div className="as-empty">Bu aralıkta kayıt yok.</div>
         : <div className="as-total">{picked ? label(picked) : "Toplam"}: <b>{span(all)}</b></div>}
@@ -109,7 +125,10 @@ export function UsageView() {
         {rows.map((a) => (
           <div key={a.exe} className={`as-mrow as-urow${limits[a.exe] && (today[a.exe]?.secs ?? 0) >= limits[a.exe] * 60 ? " over" : ""}`}>
             <AppIcon path={a.path} name={a.name} size={22} />
-            <span className="as-mname" title={a.path}>{a.name}</span>
+            <span className="as-mname" title={a.path}>
+              {a.name}
+              {open[a.exe] && <small>{`Açık süresi: ${span(open[a.exe].secs)}`}</small>}
+            </span>
             <i><u style={{ width: `${(a.secs / Math.max(1, apps[0]?.secs ?? 0)) * 100}%` }} /></i>
             <b>{span(a.secs)}</b>
             <select value={limits[a.exe] ?? 0} onChange={(e) => limit(a.exe, Number(e.target.value))} title="Günlük süre sınırı" aria-label="Günlük süre sınırı">

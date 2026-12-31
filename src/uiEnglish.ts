@@ -862,6 +862,10 @@ Bu aralıkta kayıt yok. ~ No records in this range.
 Günlük süre sınırı koyduğun uygulama süresini doldurunca çentikte bir uyarı çıkar. Uygulama kapatılmaz. ~ When an app with a daily time limit uses it up, a card comes in the notch. The app is not closed.
 Günlük süre sınırı ~ Daily time limit
 Sınır yok ~ No limit
+"Açık süresi", penceresi açık uygulamanın çalışmaya başladığından beri geçen zamandır. ~ "Open for" is the time since an app with an open window started running.
+Açık süresi: {} ~ Open for {}
+Kullanıma göre ~ By use
+Açık süresine göre ~ By time open
 Az bulutlu ~ Mostly clear
 Parçalı bulutlu ~ Partly cloudy
 Çisenti ~ Drizzle

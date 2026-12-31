@@ -426,6 +426,7 @@ fn main() {
             crate::monitor::monitor_top,
             crate::monitor::monitor_game,
             crate::usage::usage_history,
+            crate::open_apps::open_apps,
             crate::input_stats::input_stats,
             crate::input_stats::input_stats_enable,
             crate::shazam::recognize_song,
