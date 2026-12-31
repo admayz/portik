@@ -663,6 +663,7 @@ fn main() {
         if let tauri::RunEvent::Exit = event {
             crate::diagnostics::clean_exit("event loop ended");
             crate::taskbar_progress::return_tasks();
+            crate::on_top::release_all();
             set_taskbar_visibility(true, true);
             NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
             crate::game_boost::restore(app);

@@ -93,6 +93,7 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 | İnternet | Kesilince ve geri gelince |
 | Kamera, mikrofon, konum | Bir program kullanmaya başlayınca adı; kullanım sürdükçe renkli bir nokta |
 | Mikrofonu kapatma | `Alt+Shift+M` bütün mikrofonları kapatır ve açar; kapalıyken üstü çizili mikrofon |
+| Pencereyi üstte tutma | `Alt+Shift+P` öndeki pencereyi ötekilerin üstünde tutar, yeniden basınca bırakır |
 | Etkinlik ve görev | Etkinlikten 10 dakika önce (ayarlanır), tarihli görevin saatinde; [ayrıntısı](#takvim-ve-zaman) |
 | İndirme | Bitince; karttan aç ya da klasörde göster |
 | Ekran görüntüsü | Yenisi rafa eklenince |

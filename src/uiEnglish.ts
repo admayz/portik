@@ -320,6 +320,11 @@ Mikrofon: {} ~ Microphone: {}
 Konum: {} ~ Location: {}
 Mikrofon bulunamadı ~ No microphone found
 Mikrofonu kapat ~ Mute microphone
+Üstte tut ~ Keep on top
+Öndeki pencere hep üstte ~ The window in front stays above
+Pencere üstte tutuluyor ~ Window kept on top
+Artık üstte değil ~ No longer on top
+Bu pencere üstte tutulamıyor ~ This window cannot be kept on top
 Her programda, tek tuşla ~ In every program, with one key
 {} ve {} dosya daha ~ {} and {} more files
 İndirme ~ Download

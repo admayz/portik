@@ -55,6 +55,8 @@ const TYPED: i32 = 12;
 const ASK: i32 = 13;
 /// Alt+Shift+M: every microphone off, or on again. (14 to 19 are free; 20 up are the Space combinations.)
 const MIC: i32 = 14;
+/// Alt+Shift+P: keeps the window in front above the others, or lets it go. (15 is the emoji picker's.)
+const ON_TOP: i32 = 16;
 
 /// The built-in quick search shortcut that was free, for the shortcuts page. Empty when both were taken.
 static SEARCH_KEYS: Mutex<&str> = Mutex::new(SEARCH_CHOICES[0]);
@@ -103,6 +105,7 @@ fn register_shot(app: &AppHandle) {
     register_or(app, TYPED, "portik-typed-hotkey", "typed translation (Alt+Shift+Y)", alt_shift('Y'));
     register_or(app, ASK, "portik-ask-hotkey", "asking a question (Alt+Shift+A)", alt_shift('A'));
     register_or(app, MIC, "portik-mic-hotkey", "microphone mute (Alt+Shift+M)", alt_shift('M'));
+    register_or(app, ON_TOP, "portik-ontop-hotkey", "keep on top (Alt+Shift+P)", alt_shift('P'));
 }
 
 fn register(app: &AppHandle, id: i32, setting: &str) {
@@ -174,6 +177,7 @@ fn apply(app: &AppHandle) {
     let _ = unsafe { UnregisterHotKey(None, TYPED) };
     let _ = unsafe { UnregisterHotKey(None, ASK) };
     let _ = unsafe { UnregisterHotKey(None, MIC) };
+    let _ = unsafe { UnregisterHotKey(None, ON_TOP) };
     register_shot(app);
 }
 
@@ -213,6 +217,9 @@ pub fn start(app: AppHandle) {
                     }
                     if msg.wParam.0 == MIC as usize {
                         crate::mic::toggle(&app);
+                    }
+                    if msg.wParam.0 == ON_TOP as usize {
+                        crate::on_top::toggle(&app);
                     }
                     if msg.wParam.0 == DOWNLOADS as usize {
                         crate::downloads::show(&app);

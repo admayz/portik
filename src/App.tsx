@@ -547,7 +547,13 @@ function App() {
       clearTimeout(clear);
       clear = setTimeout(() => setHud(null), 1600);
     });
-    return () => { clearTimeout(clear); un1.then((f) => f()); un2.then((f) => f()); un3.then((f) => f()); };
+    // null: the window in front cannot be kept on top.
+    const un4 = listen<boolean | null>("window-on-top", (e) => {
+      setHud({ kind: "ontop", value: e.payload === null ? 0 : 1, muted: e.payload !== true });
+      clearTimeout(clear);
+      clear = setTimeout(() => setHud(null), 1600);
+    });
+    return () => { clearTimeout(clear); un1.then((f) => f()); un2.then((f) => f()); un3.then((f) => f()); un4.then((f) => f()); };
   }, [windowLabel]);
   const [unseenToasts, setUnseenToasts] = useState(false);
   const [downloading, setDownloading] = useState<{ count: number; pct: number }>({ count: 0, pct: 0 });

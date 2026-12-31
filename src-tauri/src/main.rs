@@ -41,6 +41,7 @@ mod i18n;
 #[cfg(windows)] mod launchers;
 #[cfg(windows)] mod hotkeys;
 #[cfg(windows)] mod mic;
+#[cfg(windows)] mod on_top;
 #[cfg(windows)] mod privacy;
 #[cfg(windows)] mod file_search;
 #[cfg(windows)] mod connections;
