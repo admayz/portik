@@ -79,7 +79,7 @@ export function UsageView() {
       setLimits(readLimits());
       invoke<History>("usage_history").then(setHistory).catch(() => setHistory({}));
       // Looking at every window is only worth it while someone sees the list.
-      if (!document.hidden) invoke<Open>("open_apps").then(setOpen).catch(() => setOpen({}));
+      if (!document.hidden) invoke<Open>("open_apps").then((o) => setOpen(o ?? {})).catch(() => setOpen({}));
     };
     read();
     const t = setInterval(read, 5000);
