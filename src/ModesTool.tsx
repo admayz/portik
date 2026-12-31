@@ -129,13 +129,14 @@ export function ModesTool() {
   const [editing, setEditing] = useState("");
   const [error, setError] = useState("");
   const waits = useRef<{ timer: number; modes: Mode[] } | null>(null);
+  const saving = useRef<Promise<unknown>>(Promise.resolve()); // a start waits for the last save to arrive
 
   const save = () => {
-    if (!waits.current) return Promise.resolve();
+    if (!waits.current) return saving.current;
     clearTimeout(waits.current.timer);
     const now = waits.current.modes;
     waits.current = null;
-    return saveModes(now).then(() => setError(""), (e) => { console.error(e); setError("Modlar kaydedilemedi"); });
+    return (saving.current = saveModes(now).then(() => setError(""), (e) => { console.error(e); setError("Modlar kaydedilemedi"); }));
   };
   // Written a moment after the last change, not at every letter.
   const keep = (next: Mode[]) => {
@@ -172,7 +173,7 @@ export function ModesTool() {
         {modes.map((m) => (
           <div key={m.id} className="dt-item">
             <ModeIcon name={m.icon} size={18} />
-            <span><span data-user-text>{m.name}</span><em>{summaryParts(m).map((part, i) => <Fragment key={i}>{i > 0 && " · "}{part}</Fragment>)}</em></span>
+            <span><span data-user-text>{m.name.trim() || "Mod"}</span><em>{summaryParts(m).map((part, i) => <Fragment key={i}>{i > 0 && " · "}{part}</Fragment>)}</em></span>
             <button type="button" onClick={() => start(m.id)}>Başlat</button>
             <button type="button" onClick={() => setEditing(m.id)}>Düzenle</button>
             <Delete onSure={() => keep(modes.filter((x) => x.id !== m.id))} />

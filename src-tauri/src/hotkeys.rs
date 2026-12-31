@@ -87,7 +87,6 @@ fn unregister_modes() {
 }
 
 fn register_modes(app: &AppHandle) {
-    unregister_modes();
     let wanted = crate::modes::shortcuts(app);
     *mode_keys() = MODES.zip(wanted).map(|(n, (id, keys))| {
         let free = register_spec(n, &keys);
@@ -206,6 +205,8 @@ pub fn listen_for_shortcut(on: bool) {
 }
 
 fn apply(app: &AppHandle) {
+    // Let go first: a mode may hold what Portik's own shortcut was just changed to.
+    unregister_modes();
     for (id, setting, _) in HOTKEYS {
         let _ = unsafe { UnregisterHotKey(None, id) };
         register(app, id, setting);
