@@ -346,7 +346,7 @@ pub fn update(ics: &str, which: Which, change: &Change, now: i64) -> Result<Stri
     } else {
         match which {
             Which::Unsaid => return Err(REPEATS.into()),
-            Which::All(opened) => update_all(&mut all, opened, change, now)?,
+            Which::All(opened) => update_all(ics, &mut all, opened, change, now)?,
             Which::One(at) => match all.iter_mut().find(|e| e.recurrence() == Some(at)) {
                 Some(own) => {
                     own.apply(change)?;
@@ -395,7 +395,7 @@ fn length(event: &Event) -> Option<i64> {
     }
 }
 
-fn update_all(all: &mut [&mut Event], opened: i64, change: &Change, now: i64) -> Result<(), String> {
+fn update_all(ics: &str, all: &mut [&mut Event], opened: i64, change: &Change, now: i64) -> Result<(), String> {
     let at = all.iter().position(|e| !e.has("RECURRENCE-ID")).ok_or(SERIES)?;
     let old = all[at].clone();
     let (old_start, _, all_day) = old.start()?;
@@ -412,6 +412,11 @@ fn update_all(all: &mut [&mut Event], opened: i64, change: &Change, now: i64) ->
         let by_hour = ["BYHOUR", "BYMINUTE", "BYSECOND"].iter().any(|n| rule.contains(n));
         if delta.abs() >= DAY_MS || (by_hour && delta != 0) || (rule.contains("BY") && !same_date(&start, &old_start)) {
             return Err(SERIES.into());
+        }
+        // Changed elsewhere since it was opened, or saved before with the answer lost: moving it now would move it wrongly.
+        like(&old_start, opened)?;
+        if !has_day(ics, &old, opened) && !all.iter().any(|e| e.recurrence() == Some(opened)) {
+            return Err(CHANGED.into());
         }
         let old_length = length(&old);
         for event in all.iter_mut() {
@@ -575,6 +580,8 @@ mod tests {
             [(ms(9, 7, 9, 0), 45, "Daily".into()), (ms(9, 22, 8, 0), 30, "Daily".into()), (ms(9, 28, 9, 0), 45, "Long one".into())]
         );
         assert!(text.contains("UNTIL=20260928T090000Z"));
+        // Saving the same again doesn't move it twice.
+        assert_eq!(update(&decode(text.as_bytes()).unwrap(), Which::All(ms(9, 7, 7, 0)), &change, NOW).unwrap_err(), CHANGED);
         // The 28th made an hour long moves too, and stays an hour long.
         let longer = WEEKLY.replace("DTEND:20260928T073000Z", "DTEND:20260928T080000Z");
         let text = update(&longer, Which::All(ms(9, 7, 7, 0)), &change, NOW).unwrap();
