@@ -43,7 +43,7 @@ function useJob<S extends { phase: string }>(command: string) {
     const t = setInterval(read, 500);
     return () => clearInterval(t);
   }, [working, read]);
-  return [state, read] as const;
+  return [state, read, setState] as const;
 }
 
 /** What is picked, at the bottom of the window; moving it asks a second time. */
@@ -106,7 +106,7 @@ function Treemap({ entries, open, show }: { entries: Entry[]; open: (id: number)
 let lastFolder = 0; // where the map was left, for a return to the tab
 
 function MapPart({ busy, setBusy }: Busy) {
-  const [scan, read] = useJob<Scan>("disk_state");
+  const [scan, read, setScan] = useJob<Scan>("disk_state");
   const [drives, setDrives] = useState<Drive[] | null>(null);
   const [id, setId] = useState(lastFolder);
   const [level, setLevel] = useState<Level | null>(null);
@@ -129,6 +129,7 @@ function MapPart({ busy, setBusy }: Busy) {
 
   const start = async (root: string) => {
     setError(""); setRemoved(null); setLevel(null); setId(0); setPicked(new Set());
+    setScan({ phase: "running", root, files: 0, bytes: 0, skipped: 0, error: "" }); // the old map is not asked for any more
     await invoke("disk_scan", { root }).catch((e) => setError(String(e)));
     read();
   };
@@ -243,7 +244,8 @@ function CopiesPart({ busy, setBusy }: Busy) {
 
   const start = async () => {
     setError(""); setRemoved(null); setFound(null); setPicked(new Set());
-    await invoke("copies_scan", { root, minMb: min }).catch((e) => setError(String(e)));
+    // What was found before must not show up under the new folder.
+    await invoke("copies_scan", { root, minMb: min }).catch((e) => { setError(String(e)); return invoke("copies_cancel"); }).catch(() => { });
     read();
   };
   const choose = async () => { const folder = await pick({ directory: true }); if (typeof folder === "string") setRoot(folder); };
