@@ -177,9 +177,12 @@ fn length(path: &Path) -> Result<u64, &'static str> {
     while let Some(dir) = stack.pop() {
         for e in std::fs::read_dir(dir).map_err(|_| BUSY)?.flatten() {
             let (Ok(kind), Ok(meta)) = (e.file_type(), e.metadata()) else { return Err(BUSY) };
+            if kind.is_symlink() {
+                continue;
+            }
             if kind.is_dir() {
                 stack.push(e.path());
-            } else if !kind.is_symlink() {
+            } else {
                 sum += meta.len();
             }
         }
