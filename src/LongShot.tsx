@@ -44,7 +44,7 @@ export function LongShot() {
     setBusy(true);
     setNote("");
     // For a link the window stays open: the picture is still needed if the upload fails.
-    invoke("long_done", { to, days }).then(() => { if (to === "link") setNote("Yükleniyor. Bağlantı hazır olunca panoya kopyalanır."); }, (e) => setNote(String(e))).finally(() => setBusy(false));
+    invoke("long_done", { to, days }).then(() => { if (to === "link") setNote("Yükleme başladı. Sonucu çentikteki bildirimde görürsün."); }, (e) => setNote(String(e))).finally(() => setBusy(false));
   };
 
   useEffect(() => {

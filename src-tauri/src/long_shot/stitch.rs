@@ -108,7 +108,10 @@ pub fn moved(last: &Frame, next: &Frame, expected: Expected) -> Moved {
         }
     }
     let best = good.iter().map(|g| g.0).fold(0.0, f32::max);
-    if let Some(&(_, d)) = good.iter().filter(|g| g.0 >= best - 0.03).min_by_key(|g| g.1.abs_diff(usual)) {
+    // Rows that look alike may still differ a little, as by their numbers, so of these only the most exact count.
+    let close: Vec<(f64, usize)> = good.iter().filter(|g| g.0 >= best - 0.03).map(|g| (off(last, next, g.1, &open), g.1)).collect();
+    let least = close.iter().map(|c| c.0).fold(f64::MAX, f64::min);
+    if let Some(&(_, d)) = close.iter().filter(|c| c.0 <= least * 1.05 + 0.0005).min_by_key(|c| c.1.abs_diff(usual)) {
         return Moved::By(d);
     }
     match expected {
@@ -116,6 +119,18 @@ pub fn moved(last: &Frame, next: &Frame, expected: Expected) -> Moved {
         Expected::Known(d) if d > 0 && d < last.h && fits(last, next, d, open) => Moved::By(d),
         _ => Moved::Unclear,
     }
+}
+
+/// How different the two are on average at this distance, leaving out what did not change in its place.
+fn off(last: &Frame, next: &Frame, d: usize, open: &std::ops::Range<usize>) -> f64 {
+    let rows = open.start..open.end.saturating_sub(d);
+    let cells = (rows.len() * last.across).max(1);
+    let sum: u64 = rows
+        .flat_map(|y| next.row(y).iter().zip(last.row(y + d)).zip(last.row(y)))
+        .filter(|((here, _), before)| here != before)
+        .map(|((here, there), _)| here.abs_diff(*there) as u64)
+        .sum();
+    sum as f64 / cells as f64
 }
 
 /// Rows at the top and at the bottom that show the same in both, up to the last one that has something in it: plain
@@ -332,6 +347,13 @@ mod tests {
         }
         let (a, b) = (Frame::new(view(&table, 0), W, H), Frame::new(view(&table, 105), W, H));
         assert_eq!(moved(&a, &b, Expected::Guess(100)), Moved::By(105));
+
+        // Only a small number tells the rows apart: it decides, also against the expected distance.
+        for line in 0..60 {
+            paint(&mut table, line * 20 + 9..line * 20 + 15, 10 + line * 5..15 + line * 5, 0);
+        }
+        let (a, b) = (Frame::new(view(&table, 0), W, H), Frame::new(view(&table, 120), W, H));
+        assert_eq!(moved(&a, &b, Expected::Known(200)), Moved::By(120));
 
         let mut blank = vec![255u8; W * 1200 * 4];
         paint(&mut blank, 100..140, 50..200, 0);

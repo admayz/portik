@@ -66,7 +66,7 @@ struct Hands {
     before: POINT,
     /// Over the area, where the wheel is turned.
     over: POINT,
-    /// Away from it, so that nothing in the picture lights up under the pointer.
+    /// Away from it, so that nothing in the picture lights up under the pointer. At its edge when it fills the screen.
     away: POINT,
     taken: bool,
 }

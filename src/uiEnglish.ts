@@ -798,7 +798,7 @@ En büyük boya ulaştığı için burada bitti. ~ It ends here because it reach
 Sayfa izlenemeyecek kadar değişti, burada bitti. ~ It ends here because the page changed too much to follow.
 Yükler, bağlantıyı kopyalar (1 gün) ~ Uploads it and copies the link (1 day)
 Yükler, bağlantıyı kopyalar (7 gün) ~ Uploads it and copies the link (7 days)
-Yükleniyor. Bağlantı hazır olunca panoya kopyalanır. ~ Uploading. The link is copied when it is ready.
+Yükleme başladı. Sonucu çentikteki bildirimde görürsün. ~ The upload has started. A notice in the notch shows the result.
 Uzun görüntü alınamadı ~ No long screenshot taken
 Daha büyük bir alan seç ~ Select a larger area
 Ekran bulunamadı ~ Screen not found
