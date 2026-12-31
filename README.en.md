@@ -228,6 +228,8 @@ Drag an area, resize it by its edges, mark it up, copy or save. `Enter` without 
 
 `Alt` + `Shift` + `V`: select an area and recording starts. Same shortcut or **Stop** ends it; `Enter` without a selection records the whole screen. It records **what the computer plays** and, if you want, the **microphone**: each can be turned on or off, even while it records. 30 frames a second, 1 hour at most, saved as MP4 in `Videos\Portik`; the graphics card does the work where it can. It stops by itself when the disk runs low. Videos of up to 100 MB can get a 1 or 7 day link.
 
+**Transcribe:** turns a finished recording (or any video or sound file) into text with your own AI key: Gemini, Groq, Mistral, OpenAI or OpenRouter. Only the sound is sent, only when you press **Start**, never the picture. You can correct the text, save it as `.txt` and have the AI chosen for Ask summarise it.
+
 ### Colour picker
 
 `Alt` + `Shift` + `C`: click a point; the colour code goes to the clipboard.

@@ -228,6 +228,8 @@ Alanı sürükleyin, kenarlarından boyutlandırın, işaretleyin, kopyalayın y
 
 `Alt` + `Shift` + `V`: alanı seçin, kayıt başlar. Aynı kısayol ya da **Durdur** ile biter; seçmeden `Enter` bütün ekranı kaydeder. **Bilgisayarın sesi** de kaydedilir, istersen **mikrofon** da: ikisi ayrı ayrı, kayıt sürerken bile açılıp kapanır. Saniyede 30 kare, en fazla 1 saat, MP4 olarak `Videolar\Portik` içine; işi varsa ekran kartı yapar. Diskte yer azalırsa kayıt kendisi durur. 100 MB'a kadar olan videolar için 1 ya da 7 günlük bağlantı alınabilir.
 
+**Yazıya dök:** biten kaydı (ya da herhangi bir video ve ses dosyasını) kendi yapay zeka anahtarınla yazıya çevirir: Gemini, Groq, Mistral, OpenAI ya da OpenRouter. **Başlat**'a basınca yalnız ses gönderilir, görüntü gönderilmez. Yazıyı düzeltebilir, `.txt` olarak kaydedebilir ve Sor'daki yapay zekaya özetletebilirsin.
+
 ### Renk seçici
 
 `Alt` + `Shift` + `C`: ekranda bir noktaya tıklayın, renk kodu panoya gelir.

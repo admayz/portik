@@ -238,6 +238,7 @@ Example:
 | `portik-record-hotkey` | shortcut string | `""` | Screen recording, start and stop. Empty = `Alt+Shift+V`. |
 | `portik-record-sound` | `"true"` / `"false"` | `"true"` | Whether a screen recording takes what the computer plays. |
 | `portik-record-mic` | `"true"` / `"false"` | `"false"` | Whether a screen recording takes the microphone. |
+| `portik-transcribe-provider` | `"gemini"` / `"groq"` / `"mistral"` / `"openai"` / `"openrouter"` | unset | The service that last turned a recording into text. Unset = the one chosen for Ask if it can, otherwise the first with a key in this order. |
 | `portik-color-hotkey` | shortcut string | `""` | Colour picker. Empty = `Alt+Shift+C`. |
 | `portik-translate-hotkey` | shortcut string | `""` | Translate from the screen. Empty = `Alt+Shift+T`. |
 | `portik-selection-hotkey` | shortcut string | `""` | Translate the selected text. Empty = `Alt+Shift+D`. |

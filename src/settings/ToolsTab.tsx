@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { GalleryVertical, Activity, Camera, ClipboardList, Download, FileOutput, Languages, MessageCircle, MicOff, Pin, Pipette, Search, Smile, TextSelect, Video, Wrench } from "lucide-react";
+import { GalleryVertical, Activity, Camera, ClipboardList, Download, FileOutput, Languages, MessageCircle, MicOff, Pin, Pipette, Search, Smile, TextSelect, Video, Wrench, Captions } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { scene } from "../../site/scene";
@@ -33,6 +33,7 @@ export const TOOLS: Tool[] = [
   { name: "Sistem asistanı", desc: "Kullanım, bellek, paylaşımlar", icon: Activity, color: "#22d3ee", run: () => invoke("open_assistant_window") },
   { name: "Araç kutusu", desc: "JSON, portlar, pencere düzeni", icon: Wrench, color: "#94a3b8", run: () => invoke("open_devtools_window") },
   { name: "Dönüştürücü", desc: "Resim, PDF, video, ses, belge", icon: FileOutput, color: "#34d399", run: () => invoke("converter_open") },
+  { name: "Kaydı yazıya dök", desc: "Sesten yazı ve özet", icon: Captions, color: "#a78bfa", run: () => invoke("transcript_open") },
   { name: "Hızlı arama", desc: "Uygulama, hesap, birim ara", key: "portik-search-hotkey", keys: "Alt+Space", icon: Search, color: "#38bdf8" },
   { name: "Seçili yazıyı çevir", desc: "Her programda seç, çevir", key: "portik-selection-hotkey", keys: "Alt+Shift+D", icon: TextSelect, color: "#fbbf24" },
 ];

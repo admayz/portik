@@ -142,6 +142,14 @@ fn main() {
             crate::record::record_status,
             crate::record::record_share,
             crate::record::record_reveal,
+            crate::record::record_transcript,
+            crate::transcribe::transcript_open,
+            crate::transcribe::transcript_state,
+            crate::transcribe::transcript_start,
+            crate::transcribe::transcript_stop,
+            crate::transcribe::transcript_summary,
+            crate::transcribe::transcript_save,
+            crate::transcribe::transcript_reveal,
             crate::record::record_close,
             crate::timers::timer_add,
             crate::timers::timer_cancel,
@@ -721,6 +729,10 @@ fn refused(window: &str, command: &str) -> bool {
     if command.starts_with("file_search") || command == "file_open" {
         return window != "search";
     }
+    // A transcript is its own window's; others only open it (without a file).
+    if command.starts_with("transcript_") && command != "transcript_open" {
+        return window != "transcript";
+    }
     // What opens with Windows and what is installed changes only from the system assistant.
     if matches!(command, "startup_set" | "program_uninstall") {
         return window != "assistant";
@@ -732,7 +744,7 @@ fn refused(window: &str, command: &str) -> bool {
             "phone_start" | "phone_words" | "phone_desk" | "phone_keep" | "phone_forget" | "phone_input" | "deck_save" | "phone_stop" | "phone_answer" | "phone_send_files" | "phone_send_text" | "phone_take_back" |
             "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "tray_click" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "empty_recycle_bin" | "reset_settings" | "import_settings"
                 | "ai_connect" | "ai_forget" | "chat_connect" | "chat_forget" | "cloudflare_setup"
-                | "shelf_convert" | "converter_run" | "converter_reveal" | "converter_open" | "converter_take" | "converter_look" | "converter_cancel" | "engine_install" | "engine_cancel"
+                | "shelf_convert" | "converter_run" | "converter_reveal" | "converter_open" | "converter_take" | "converter_look" | "converter_cancel" | "engine_install" | "engine_cancel" | "transcript_open"
         )
 }
 
@@ -766,5 +778,10 @@ mod guard_tests {
         assert!(super::refused("pin-3", "engine_install"));
         assert!(!super::refused("dock", "open_app"));
         assert!(!super::refused("translate", "clip_paste_text"));
+        assert!(super::refused("dock", "transcript_start"));
+        assert!(!super::refused("transcript", "transcript_start"));
+        assert!(super::refused("rec", "transcript_open"));
+        assert!(!super::refused("search", "transcript_open"));
+        assert!(!super::refused("rec", "record_transcript"));
     }
 }

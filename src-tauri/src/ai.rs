@@ -233,6 +233,8 @@ pub async fn send(access: &Access, request: reqwest::RequestBuilder, seconds: u6
         ("claude", key) => request.header("x-api-key", key).header("anthropic-version", "2026-10-21"),
         (_, "") => request,
         ("deepl", key) => request.header("authorization", format!("DeepL-Auth-Key {key}")),
+        // Google's native API (transcribe.rs) takes its own header, never a bearer.
+        ("google", key) => request.header("x-goog-api-key", key),
         (_, key) => request.bearer_auth(key),
     };
     let failed = |e: reqwest::Error| Refused {

@@ -79,6 +79,7 @@ mod i18n;
 #[cfg(windows)] mod discord;
 #[cfg(windows)] mod slack;
 #[cfg(windows)] mod record;
+#[cfg(windows)] mod transcribe;
 #[cfg(windows)] mod watchers;
 #[cfg(windows)] mod downloads;
 #[cfg(windows)] mod engine;

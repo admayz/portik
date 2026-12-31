@@ -99,7 +99,7 @@ unsafe fn kind(format: &windows::core::GUID, w: i32, h: i32) -> windows::core::R
     Ok(t)
 }
 
-unsafe fn sound_kind(format: &windows::core::GUID, bytes_per_second: u32) -> windows::core::Result<IMFMediaType> {
+pub(crate) unsafe fn sound_kind(format: &windows::core::GUID, bytes_per_second: u32) -> windows::core::Result<IMFMediaType> {
     let t = MFCreateMediaType()?;
     t.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)?;
     t.SetGUID(&MF_MT_SUBTYPE, format)?;
@@ -110,7 +110,7 @@ unsafe fn sound_kind(format: &windows::core::GUID, bytes_per_second: u32) -> win
     Ok(t)
 }
 
-unsafe fn sample(bytes: &[u8]) -> windows::core::Result<IMFSample> {
+pub(crate) unsafe fn sample(bytes: &[u8]) -> windows::core::Result<IMFSample> {
     let buffer = MFCreateMemoryBuffer(bytes.len() as u32)?;
     let mut to = std::ptr::null_mut();
     buffer.Lock(&mut to, None, None)?;
@@ -240,7 +240,7 @@ fn show_controls(app: &AppHandle, screen: windows::Win32::Foundation::RECT) {
         match built {
             Ok(win) => {
                 let scale = win.scale_factor().unwrap_or(1.0);
-                let (w, h) = ((420.0 * scale) as i32, (56.0 * scale) as i32);
+                let (w, h) = ((540.0 * scale) as i32, (56.0 * scale) as i32);
                 let _ = win.set_size(tauri::PhysicalSize::new(w as u32, h as u32));
                 let _ = win.set_position(tauri::PhysicalPosition::new((screen.left + screen.right - w) / 2, screen.bottom - h - (90.0 * scale) as i32));
                 if let Ok(hwnd) = win.hwnd() {
@@ -345,6 +345,13 @@ pub fn record_reveal() {
     if let Some(path) = finished() {
         use std::os::windows::process::CommandExt;
         let _ = std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{}\"", path.display())).spawn();
+    }
+}
+
+#[tauri::command]
+pub async fn record_transcript(app: AppHandle) {
+    if let Some(path) = finished() {
+        crate::transcribe::open(app, Some(path), false).await;
     }
 }
 

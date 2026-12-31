@@ -16,6 +16,7 @@ pub const TRANSLATE: &str = "translate";
 pub const DOWNLOADS: &str = "downloads";
 pub const DEVTOOLS: &str = "devtools";
 pub const CONVERTER: &str = "converter";
+pub const TRANSCRIPT: &str = "transcript";
 pub const EMOJI: &str = "emoji";
 /// The screenshot overlay: one whole screen.
 pub const SHOT: &str = "shot";
@@ -39,6 +40,7 @@ static DOWNLOADS_BUILDING: AtomicBool = AtomicBool::new(false);
 static SHOT_BUILDING: AtomicBool = AtomicBool::new(false);
 static DEVTOOLS_BUILDING: AtomicBool = AtomicBool::new(false);
 static CONVERTER_BUILDING: AtomicBool = AtomicBool::new(false);
+static TRANSCRIPT_BUILDING: AtomicBool = AtomicBool::new(false);
 static EMOJI_BUILDING: AtomicBool = AtomicBool::new(false);
 static WAITING_FOR_PAINT: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
 
@@ -175,6 +177,16 @@ const CONVERTER_SPEC: Spec = Spec {
     min_height: 400.0,
 };
 
+const TRANSCRIPT_SPEC: Spec = Spec {
+    label: TRANSCRIPT,
+    url: "transcript.html",
+    title: "Portik transcript",
+    width: 720.0,
+    height: 680.0,
+    min_width: 520.0,
+    min_height: 440.0,
+};
+
 const EMOJI_SPEC: Spec = Spec {
     label: EMOJI,
     url: "emoji.html",
@@ -198,6 +210,7 @@ fn spec_for(label: &str) -> Option<&'static Spec> {
         DOWNLOADS => Some(&DOWNLOADS_SPEC),
         DEVTOOLS => Some(&DEVTOOLS_SPEC),
         CONVERTER => Some(&CONVERTER_SPEC),
+        TRANSCRIPT => Some(&TRANSCRIPT_SPEC),
         EMOJI => Some(&EMOJI_SPEC),
         _ => None,
     }
@@ -216,6 +229,7 @@ fn building_flag(label: &str) -> Option<&'static AtomicBool> {
         DOWNLOADS => Some(&DOWNLOADS_BUILDING),
         DEVTOOLS => Some(&DEVTOOLS_BUILDING),
         CONVERTER => Some(&CONVERTER_BUILDING),
+        TRANSCRIPT => Some(&TRANSCRIPT_BUILDING),
         EMOJI => Some(&EMOJI_BUILDING),
         _ => None,
     }
@@ -226,7 +240,7 @@ pub fn apply_lite(app: &AppHandle) {
     #[cfg(target_os = "windows")]
     {
         let lite = crate::lite::on(app);
-        for label in [SETTINGS, CALENDAR, CLAUDE_USAGE, ASSISTANT, CLIPBOARD, SEARCH, TRANSLATE, DOWNLOADS, DEVTOOLS, CONVERTER, EMOJI] {
+        for label in [SETTINGS, CALENDAR, CLAUDE_USAGE, ASSISTANT, CLIPBOARD, SEARCH, TRANSLATE, DOWNLOADS, DEVTOOLS, CONVERTER, TRANSCRIPT, EMOJI] {
             let Some(win) = app.get_webview_window(label) else { continue };
             let _ = if lite { window_vibrancy::clear_acrylic(&win) } else { window_vibrancy::apply_acrylic(&win, Some(ACRYLIC)) };
         }

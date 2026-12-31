@@ -1,0 +1,16 @@
+/* The transcript window: the converter's frame and buttons (ConverterPage.css), and what is its own. */
+.tr .fc-list { gap: 12px; }
+.tr .fc-list > * { flex: none; }
+.tr .fc-row .tr-other { width: auto; height: 32px; padding: 0 14px; box-shadow: inset 0 0 0 1px var(--k-line); color: var(--k-text); }
+.tr-ask { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.tr-ask p { margin: 0; font-size: var(--ui-t3); line-height: 1.5; color: var(--k-soft); }
+.tr-picker { display: flex; width: 240px; }
+.tr-busy { display: flex; flex-direction: column; font-size: var(--ui-t2); color: var(--k-soft); }
+.tr-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--ui-t3); color: #e5484d; }
+.tr-summary { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--k-line); border-radius: 16px; }
+.tr-summary header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tr-summary > div { max-height: 220px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--ui-t3); line-height: 1.55; user-select: text; cursor: text; }
+.tr .fc-list > textarea { flex: 1 0 180px; box-sizing: border-box; width: 100%; padding: 12px 14px; border: 1px solid var(--k-line); border-radius: 16px; outline: none; resize: none; background: var(--k-fill); color: var(--k-text); font: inherit; font-size: var(--ui-t3); line-height: 1.55; user-select: text; }
+.tr .fc-list > textarea:focus { border-color: var(--k-field); }
+.tr .fc-note button { padding: 4px 12px; font-size: var(--ui-t2); }
+.tr footer { flex-wrap: wrap; }
