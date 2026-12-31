@@ -111,7 +111,16 @@ function useSounds() {
     setOn(next);
     return next;
   };
-  return [on, toggle, useCallback(() => setOn(savedSounds()), [])] as const;
+  const read = useCallback(() => {
+    setOn(savedSounds());
+    // The settings file has the last word: it may have been edited or restored.
+    invoke<Record<string, unknown> | null>("load_settings").then((s) => {
+      for (const key of ["portik-record-sound", "portik-record-mic"]) if (s?.[key] !== undefined) localStorage.setItem(key, String(s[key]));
+      setOn(savedSounds());
+    }).catch(() => { });
+  }, []);
+  useEffect(read, [read]);
+  return [on, toggle, read] as const;
 }
 
 /** What can be done before anything is selected. Out of the way at the bottom; only a button in it takes a click. */

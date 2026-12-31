@@ -44,10 +44,10 @@ pub fn stop() {
     STOP.store(true, Ordering::SeqCst);
 }
 
-/// Before Portik closes: an MP4 that is not finished cannot be played.
+/// Before Portik closes: an MP4 that is not finished cannot be played. Usually a moment; 15 s for a slow disk.
 pub fn finish() {
     stop();
-    for _ in 0..100 {
+    for _ in 0..300 {
         if !active() {
             return;
         }
