@@ -117,6 +117,8 @@ fn edit(app: &tauri::AppHandle, change: impl FnOnce(&mut Vec<Layout>) -> Result<
     let path = file(app)?;
     let mut all = read(&path)?;
     change(&mut all)?;
+    // A round under way may be of a layout that was just turned off, deleted or saved anew.
+    RUN.fetch_add(1, Ordering::SeqCst);
     write(&path, &all)?;
     Ok(summary(&all))
 }

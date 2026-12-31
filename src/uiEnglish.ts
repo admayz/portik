@@ -92,8 +92,7 @@ Sil ~ Delete
 Henüz kayıtlı düzen yok ~ No saved layouts yet
 Açık programları kayıtlı yerlerine taşır; kapalı olanları açmaz. ~ Moves open programs to their saved places; closed ones are not started.
 {} pencere ~ {} windows
-{} pencere, 1 ekran ~ {} windows, 1 screen
-{} pencere, {} ekran ~ {} windows, {} screens
+{} pencere, {} ekran ~ {} windows, {}-screen setup
 Kendiliğinden ~ Automatic
 Kendiliğinden: kaydederken takılı olan ekranlar yeniden takılınca ve Portik açılınca pencereler yerine döner. ~ Automatic: the windows go back to their places when the screens it was saved with are connected again and when Portik starts.
 {} / {} pencere yerleştirildi ~ {} / {} windows placed
