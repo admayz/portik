@@ -98,21 +98,29 @@ export function DesktopDots() {
 
 /** Shared with the notch through localStorage (same origin): it skips cards, the dock skips badges. */
 export const focusOn = () => localStorage.getItem("portik-focus") === "1";
+/** Set while the schedule, not a hand, is what turned focus mode on. */
+export const FOCUS_AUTO_KEY = "portik-focus-auto";
+const FOCUS_CHANGED = "portik-focus-changed";
+
+export function setFocus(on: boolean, auto = false) {
+  localStorage.setItem(FOCUS_AUTO_KEY, auto ? "1" : "0");
+  localStorage.setItem("portik-focus", on ? "1" : "0");
+  invoke("set_toasts_enabled", { enabled: !on }).catch(() => { });
+  // `storage` only reaches the other windows.
+  window.dispatchEvent(new Event(FOCUS_CHANGED));
+}
 
 export function useFocus() {
   const [on, setOn] = useState(focusOn);
   // The notch and the dock both show it: follow what the other window did.
   useEffect(() => {
-    const changed = (e: StorageEvent) => { if (e.key === "portik-focus") setOn(focusOn()); };
+    const read = () => setOn(focusOn());
+    const changed = (e: StorageEvent) => { if (e.key === "portik-focus") read(); };
     window.addEventListener("storage", changed);
-    return () => window.removeEventListener("storage", changed);
+    window.addEventListener(FOCUS_CHANGED, read);
+    return () => { window.removeEventListener("storage", changed); window.removeEventListener(FOCUS_CHANGED, read); };
   }, []);
-  const toggle = () => {
-    const next = !focusOn();
-    localStorage.setItem("portik-focus", next ? "1" : "0");
-    invoke("set_toasts_enabled", { enabled: !next }).catch(() => { });
-    setOn(next);
-  };
+  const toggle = () => setFocus(!focusOn());
   return { on, toggle };
 }
 

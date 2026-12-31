@@ -103,7 +103,7 @@ Cards and indicators the notch shows on its own:
 
 **Verification codes:** when a notification holds a sign-in or confirmation code, the card and the Notifications page get a **copy** button. The code stays out of clipboard history, and is not stored or sent anywhere.
 
-While **focus mode** (the dock's tools panel, or Do Not Disturb in the notch) is on, no cards come up and notifications only collect in the list.
+While **focus mode** (the dock's tools panel, or Do Not Disturb in the notch) is on, no cards come up and notifications only collect in the list. It can also turn on by itself during calendar meetings or at set hours (Settings › Notch › Focus mode).
 
 ## Phone
 
