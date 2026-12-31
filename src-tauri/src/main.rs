@@ -62,6 +62,7 @@ mod i18n;
 #[cfg(windows)] mod clipboard;
 #[cfg(windows)] mod clip_store;
 #[cfg(windows)] mod shot;
+#[cfg(windows)] mod long_shot;
 #[cfg(windows)] mod share;
 #[cfg(windows)] mod translate;
 #[cfg(windows)] mod ai;

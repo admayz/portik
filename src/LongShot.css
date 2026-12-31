@@ -1,0 +1,18 @@
+.rec i.scrolls { background: #8cc7d8; }
+.long { position: fixed; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; background: #0f1120; border: 1px solid #2a2e47; color: #fff; font-size: var(--ui-t2); }
+.long header { display: flex; align-items: center; gap: 8px; cursor: move; }
+.long header > :is(svg, b, span) { pointer-events: none; }
+.long header > svg { color: #8cc7d8; }
+.long header b { font-size: var(--ui-t3); font-weight: 600; }
+.long header span { flex: 1; color: rgba(255, 255, 255, 0.65); text-align: right; font-variant-numeric: tabular-nums; }
+.long-picture { flex: 1; min-height: 0; overflow-y: auto; border-radius: 10px; background: #1b1e33; scrollbar-width: thin; scrollbar-color: #4a5075 transparent; }
+.long-picture img { display: block; width: 100%; }
+.long p { margin: 0; color: rgba(255, 255, 255, 0.72); line-height: 1.45; }
+.long footer { display: flex; gap: 6px; }
+.long button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 11px; border: 0; border-radius: 10px; background: #262b47; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.long button:hover:not(:disabled) { background: #343a5e; }
+.long button:disabled { opacity: 0.5; cursor: default; }
+.long button:focus-visible { outline: 2px solid #8cc7d8; outline-offset: 1px; }
+.long header button { width: 26px; height: 26px; padding: 0; }
+.long footer button.go { flex: 1; background: #f1efeb; color: #0f1120; font-weight: 600; }
+.long footer button.go:hover:not(:disabled) { background: #fff; }
