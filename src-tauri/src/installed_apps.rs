@@ -30,8 +30,8 @@ pub struct Program {
 }
 
 /// Portik can't remove itself while it runs, and its windows are drawn by WebView2.
-fn is_needed(key: &str) -> bool {
-    key.eq_ignore_ascii_case("portik") || key.to_lowercase().contains("edgewebview")
+fn is_needed(key: &str, title: &str) -> bool {
+    key.eq_ignore_ascii_case("portik") || key.to_lowercase().contains("edgewebview") || title.to_lowercase().contains("webview2 runtime")
 }
 
 fn is_msi(key: &str) -> bool {
@@ -45,7 +45,7 @@ fn date(text: &str) -> String {
 
 fn read(place: &str, name: &str, key: &Key) -> Option<Program> {
     let title = key.text("DisplayName")?;
-    let hidden = key.number("SystemComponent") == Some(1) || key.number("NoRemove") == Some(1) || key.text("ParentKeyName").is_some() || is_needed(name);
+    let hidden = key.number("SystemComponent") == Some(1) || key.number("NoRemove") == Some(1) || key.text("ParentKeyName").is_some() || is_needed(name, &title);
     let update = key.text("ReleaseType").is_some_and(|r| ["security update", "update rollup", "update", "hotfix", "service pack"].contains(&r.to_lowercase().as_str()));
     if hidden || update {
         return None;
@@ -232,7 +232,8 @@ mod tests {
         assert_eq!(icon_place(r#""C:\a, b\x.exe",-3"#), (r"C:\a, b\x.exe".into(), -3));
         assert_eq!(icon_place(r"C:\a, b\x.ico"), (r"C:\a, b\x.ico".into(), 0));
         assert!(is_msi("{90160000-008C-0000-1000-0000000FF1CE}") && !is_msi("{90160000}") && !is_msi("Portik"));
-        assert!(is_needed("Portik") && is_needed("Microsoft EdgeWebView") && !is_needed("Microsoft Edge"));
+        assert!(is_needed("Portik", "Portik") && is_needed("Microsoft EdgeWebView", "") && !is_needed("Microsoft Edge", "Microsoft Edge"));
+        assert!(is_needed("{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}", "Microsoft Edge WebView2 Runtime"));
         assert!(find(r"user|..\Run").is_none() && find("user|").is_none() && find("nowhere|x").is_none());
     }
 
