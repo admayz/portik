@@ -807,7 +807,22 @@ Sürükleyip taşı ~ Drag to move
 Renk {} ~ Colour {}
 Kalınlık ~ Thickness
 Yazıyı kopyala ~ Copy text
-Bu alanı video kaydet (ses yok) ~ Record this area as video (no sound)
+Bu alanı video kaydet ~ Record this area as video
+Bilgisayar sesi ~ Computer sound
+Mikrofon ~ Microphone
+Bilgisayarda çalan sesi kaydet ~ Record what the computer plays
+Mikrofonu da kaydet ~ Record the microphone too
+Bilgisayar sesi kapalı ~ Computer sound is off
+Bilgisayar sesi alınamıyor ~ Computer sound is not available
+Bilgisayar sesi kaydediliyor ~ Recording computer sound
+Mikrofon kapalı ~ Microphone is off
+Mikrofona ulaşılamıyor ~ The microphone is not available
+Mikrofon kaydediliyor ~ Recording the microphone
+Video 100 MB'tan büyük, bağlantı alınamaz ~ The video is over 100 MB, so it cannot get a link
+Kayıt durdu ve kaydedildi ~ Recording stopped and was saved
+1 saatlik sınır doldu ~ The 1 hour limit was reached
+Diskte yer azaldı ~ The disk is running out of space
+Diskte yer az ~ Not enough space on the disk
 Video kaydet ~ Record video
 Ekrana iğnele ~ Pin to screen
 Bağlantı al (internete yükler) ~ Get a link (uploads to the internet)

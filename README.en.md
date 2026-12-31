@@ -222,7 +222,7 @@ Drag an area, resize it by its edges, mark it up, copy or save. `Enter` without 
 
 ### Screen recording
 
-`Alt` + `Shift` + `V`: select an area and recording starts. Same shortcut or **Stop** ends it; `Enter` without a selection records the whole screen. 20 frames a second, saved as MP4 in `Videos\Portik`; you can get a 1 or 7 day link. **No sound**, 5 minutes at most.
+`Alt` + `Shift` + `V`: select an area and recording starts. Same shortcut or **Stop** ends it; `Enter` without a selection records the whole screen. It records **what the computer plays** and, if you want, the **microphone**: each can be turned on or off, even while it records. 30 frames a second, 1 hour at most, saved as MP4 in `Videos\Portik`; the graphics card does the work where it can. It stops by itself when the disk runs low. Videos of up to 100 MB can get a 1 or 7 day link.
 
 ### Colour picker
 

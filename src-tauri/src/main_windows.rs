@@ -12,6 +12,7 @@ use crate::commands::*;
 
 unsafe extern "system" fn ctrl_handler(ctrl_type: u32) -> BOOL {
     if ctrl_type == CTRL_C_EVENT || ctrl_type == CTRL_BREAK_EVENT || ctrl_type == CTRL_CLOSE_EVENT {
+        crate::record::finish();
         crate::diagnostics::clean_exit(&format!("console control event {ctrl_type}"));
         crate::taskbar_progress::return_tasks();
         set_taskbar_visibility(true, true);
@@ -130,6 +131,7 @@ fn main() {
             crate::phone::phone_take_back,
             crate::record::record_start,
             crate::record::record_stop,
+            crate::record::record_sound,
             crate::record::record_status,
             crate::record::record_share,
             crate::record::record_reveal,
@@ -647,6 +649,7 @@ fn main() {
                             }
                             if let Some(w) = ah.get_webview_window("settings") { let _ = w.destroy(); }
                             if let Some(w) = ah.get_webview_window("calendar") { let _ = w.destroy(); }
+                            crate::record::finish();
                             std::env::set_var("PORTIK_RESTARTING", "1");
                             close_single_instance_handles();
 
@@ -678,6 +681,7 @@ fn main() {
         .expect("error while building tauri application");
     app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
+            crate::record::finish();
             crate::diagnostics::clean_exit("event loop ended");
             crate::taskbar_progress::return_tasks();
             set_taskbar_visibility(true, true);
