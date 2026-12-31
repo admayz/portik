@@ -829,6 +829,28 @@ Kayıt durdu ve kaydedildi ~ Recording stopped and was saved
 Diskte yer azaldı ~ The disk is running out of space
 Diskte yer az ~ Not enough space on the disk
 Video kaydet ~ Record video
+Uzun görüntü ~ Long screenshot
+Uzun ekran görüntüsü ~ Long screenshot
+Sayfayı kaydırarak tek uzun görüntü al ~ Take one long picture by scrolling the page
+Bu alanı kaydırarak uzun görüntü al ~ Scroll this area into one long picture
+Kayan bölümü seç, sayfa kendisi kayar ~ Select the part that scrolls, it scrolls by itself
+Esc'e basınca ya da fareyi oynatınca durur ~ Press Esc or move the mouse to stop
+Sen durdurduğun için burada bitti. ~ It ends here because you stopped it.
+En büyük boya ulaştığı için burada bitti. ~ It ends here because it reached the largest size.
+Sayfa izlenemeyecek kadar değişti, burada bitti. ~ It ends here because the page changed too much to follow.
+Yükler, bağlantıyı kopyalar (1 gün) ~ Uploads it and copies the link (1 day)
+Yükler, bağlantıyı kopyalar (7 gün) ~ Uploads it and copies the link (7 days)
+Yükleme başladı. Sonucu çentikteki bildirimde görürsün. ~ The upload has started. A notice in the notch shows the result.
+Görüntü 20 MB'tan büyük, bağlantı alınamaz ~ The picture is over 20 MB, so it can't get a link
+Uzun görüntü alınamadı ~ No long screenshot taken
+Daha büyük bir alan seç ~ Select a larger area
+Ekran bulunamadı ~ Screen not found
+Pencere açılamadı ~ The window could not be opened
+Bu alan kaydırılamadı ~ This area did not scroll
+Sayfanın kayan bölümünü seç. Sayfa zaten sonundaysa önce yukarı çık. ~ Select the part of the page that scrolls. If it is at its end already, go up first.
+Ekran alınamadı ~ The screen could not be captured
+Görüntü artık yok ~ The picture is gone
+Tek parça uzun resim ~ One long picture
 Ekrana iğnele ~ Pin to screen
 Bağlantı al (internete yükler) ~ Get a link (uploads to the internet)
 Bağlantı al ~ Get link
