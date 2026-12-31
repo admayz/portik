@@ -14,6 +14,7 @@ unsafe extern "system" fn ctrl_handler(ctrl_type: u32) -> BOOL {
     if ctrl_type == CTRL_C_EVENT || ctrl_type == CTRL_BREAK_EVENT || ctrl_type == CTRL_CLOSE_EVENT {
         crate::diagnostics::clean_exit(&format!("console control event {ctrl_type}"));
         crate::taskbar_progress::return_tasks();
+        crate::on_top::release_all();
         set_taskbar_visibility(true, true);
         NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
 
