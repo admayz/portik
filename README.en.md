@@ -369,7 +369,7 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 - **System:** System (click it to open the assistant), Processes, Docker, Game summary (FPS, stutter and temperature of games longer than 2 minutes; FPS needs you to be in the Windows "Performance Log Users" group)
 - **Media:** Music, Identify song, Audio (level and output device)
 - **Productivity:** Note, To-do, Timer (5, 10, 25 minutes)
-- **AI and markets:** AI agent, AI usage, Markets (Bitcoin, Ethereum, dollar and euro in lira)
+- **AI and markets:** AI agent, AI usage, Markets (gold, silver, currencies and coins of your choice, with price alerts)
 
 **AI usage:** the widget lists Claude Code and every service you added a key for; the list scrolls. A click opens a window with limits, balance, and tokens for the last 24 hours, 7, 30 or 90 days by service, model and day. OpenRouter, DeepSeek, Kimi, DeepL and Groq tell how much is left; for the others only the tokens that went through Portik are counted.
 
@@ -478,7 +478,7 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 - **Downloads:** to the sites you download from; the engine is fetched from GitHub the first time; VirusTotal only gets the file hash.
 - **Claude usage:** its widget and window read the Claude Code login token on this computer (`~/.claude/.credentials.json`) and send it only to Anthropic (`api.anthropic.com`) to ask for your limits. The token is not stored.
 - **Weather and air quality:** your location goes to Open-Meteo. Without a chosen city it is found from the IP address, through ipapi.co, freeipapi.com, ipwho.is or get.geojs.io.
-- **Rates and markets:** read from open.er-api.com and CoinGecko.
+- **Rates and markets:** read from xaus.com (gold, silver, dollar), open.er-api.com and CoinGecko.
 - **Calendar sync:** the calendar servers you added.
 - **Connection check:** the internet alert and the ping reading make short connections to 1.1.1.1, 8.8.8.8 and www.msftconnecttest.com; they carry no information.
 - **Stream alerts:** Kick and Twitch are asked only if you listed channels.
