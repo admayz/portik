@@ -1,4 +1,4 @@
-import { Activity, CalendarDays, ChartLine, Clock, Gauge, Keyboard, MemoryStick, Package, Rocket, Share2, Trash2, Zap } from "lucide-react";
+import { Activity, CalendarDays, ChartLine, Clock, Gauge, HardDrive, Keyboard, MemoryStick, Package, Rocket, Share2, Trash2, Zap } from "lucide-react";
 import { percent, uiLocale } from "./i18n";
 import "./uiEnglish";
 import './platform';
@@ -15,6 +15,7 @@ import { UsageView } from "./UsageView";
 import { SummaryView } from "./SummaryView";
 import { SharesView } from "./SharesView";
 import { InputView } from "./InputView";
+import { DiskView } from "./DiskView";
 import { InstalledView, StartupView } from "./ProgramsView";
 import { SpeedView } from "./SpeedView";
 import "./Calendar.css";
@@ -190,7 +191,7 @@ function CleanupView() {
 }
 
 function Assistant() {
-  const [tab, setTab] = useState<"usage" | "week" | "input" | "events" | "charts" | "memory" | "startup" | "programs" | "clean" | "shares" | "speed">("usage");
+  const [tab, setTab] = useState<"usage" | "week" | "input" | "events" | "charts" | "memory" | "startup" | "programs" | "clean" | "disk" | "shares" | "speed">("usage");
   // The quick search can ask for a tab before opening the window.
   useEffect(() => {
     const jump = () => {
@@ -211,18 +212,18 @@ function Assistant() {
     document.addEventListener("contextmenu", prevent);
     return () => document.removeEventListener("contextmenu", prevent);
   }, []);
-  const tabs: [typeof tab, string, typeof Activity][] = [["usage", "Kullanım", Clock], ["week", "Özet", CalendarDays], ["input", "Klavye ve fare", Keyboard], ["events", "Olaylar", Zap], ["charts", "Grafik", ChartLine], ["memory", "Bellek", MemoryStick], ["startup", "Açılış programları", Rocket], ["programs", "Program kaldırma", Package], ["clean", "Temizlik", Trash2], ["shares", "Paylaşımlar", Share2], ["speed", "İnternet hızı", Gauge]];
+  const tabs: [typeof tab, string, typeof Activity][] = [["usage", "Kullanım", Clock], ["week", "Özet", CalendarDays], ["input", "Klavye ve fare", Keyboard], ["events", "Olaylar", Zap], ["charts", "Grafik", ChartLine], ["memory", "Bellek", MemoryStick], ["startup", "Açılış programları", Rocket], ["programs", "Program kaldırma", Package], ["clean", "Temizlik", Trash2], ["disk", "Disk", HardDrive], ["shares", "Paylaşımlar", Share2], ["speed", "İnternet hızı", Gauge]];
   return (
     <div className="cw cu">
       <div className="cw-titlebar" data-tauri-drag-region>
         <span className="cw-title-text" data-tauri-drag-region><span className="ui-tile small"><Activity size={14} /></span>Sistem asistanı</span>
-        <WindowControls />
+        <WindowControls close={() => invoke("popup_hide").catch(() => { })} />
       </div>
       <div className="as-body">
         <nav className="as-nav">{tabs.map(([k, l, Icon]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><Icon size={15} strokeWidth={1.75} />{l}</button>)}</nav>
         <div className="cu-scroll" key={tab}>
           <h1 className="as-title">{tabs.find(([k]) => k === tab)?.[1]}</h1>
-          {tab === "usage" ? <UsageView /> : tab === "week" ? <SummaryView /> : tab === "input" ? <InputView /> : tab === "events" ? <EventsView /> : tab === "charts" ? <ChartsView /> : tab === "memory" ? <MemoryView /> : tab === "startup" ? <StartupView /> : tab === "programs" ? <InstalledView /> : tab === "shares" ? <SharesView /> : tab === "speed" ? <SpeedView /> : <CleanupView />}
+          {tab === "usage" ? <UsageView /> : tab === "week" ? <SummaryView /> : tab === "input" ? <InputView /> : tab === "events" ? <EventsView /> : tab === "charts" ? <ChartsView /> : tab === "memory" ? <MemoryView /> : tab === "startup" ? <StartupView /> : tab === "programs" ? <InstalledView /> : tab === "shares" ? <SharesView /> : tab === "disk" ? <DiskView /> : tab === "speed" ? <SpeedView /> : <CleanupView />}
         </div>
       </div>
     </div>

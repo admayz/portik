@@ -1,5 +1,5 @@
 /** Which parts of localStorage move to another computer. The rest describes this one: its battery, caches, files on the shelf. */
-const STAYS = /^portik-(has-battery$|first-run$|last-version$|app-version$|air-cache$|weather-cached-|weather-ip-location$|rates$|focus$|focus-auto$|focus-until$|tool$|assistant-tab$|shelf-items$|week-notice$|settings-section-|debug-)/;
+const STAYS = /^portik-(has-battery$|first-run$|last-version$|app-version$|air-cache$|weather-cached-|weather-ip-location$|rates$|focus$|focus-auto$|focus-until$|tool$|assistant-tab$|disk-part$|shelf-items$|week-notice$|settings-section-|debug-)/;
 
 export const carried = (key: string) => key.startsWith("portik-") && !STAYS.test(key);
 

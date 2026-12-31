@@ -445,6 +445,19 @@ fn main() {
             crate::installed_apps::program_present,
             crate::installed_apps::program_uninstall,
             crate::installed_apps::program_icon,
+            crate::disk_map::disk_drives,
+            crate::disk_map::disk_scan,
+            crate::disk_map::disk_state,
+            crate::disk_map::disk_cancel,
+            crate::disk_map::disk_level,
+            crate::disk_map::disk_recycle,
+            crate::disk_map::disk_reveal,
+            crate::disk_copies::copies_scan,
+            crate::disk_copies::copies_state,
+            crate::disk_copies::copies_cancel,
+            crate::disk_copies::copies_list,
+            crate::disk_copies::copies_recycle,
+            crate::disk_copies::copies_reveal,
             crate::monitor::open_assistant_window,
             on_demand_windows::open_devtools_window,
             crate::converter::converter_open,
@@ -722,6 +735,10 @@ fn refused(window: &str, command: &str) -> bool {
     if command.starts_with("file_search") || command == "file_open" {
         return window != "search";
     }
+    // The disk tab's commands read the whole disk and move files to the bin: the system assistant's alone.
+    if command.starts_with("disk_") || command.starts_with("copies_") {
+        return window != "assistant";
+    }
     // What opens with Windows and what is installed changes only from the system assistant.
     if matches!(command, "startup_set" | "program_uninstall") {
         return window != "assistant";
@@ -767,5 +784,9 @@ mod guard_tests {
         assert!(super::refused("pin-3", "engine_install"));
         assert!(!super::refused("dock", "open_app"));
         assert!(!super::refused("translate", "clip_paste_text"));
+        assert!(super::refused("dock", "disk_recycle"));
+        assert!(super::refused("search", "copies_scan"));
+        assert!(!super::refused("assistant", "disk_scan"));
+        assert!(!super::refused("assistant", "copies_recycle"));
     }
 }

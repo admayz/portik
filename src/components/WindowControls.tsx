@@ -4,7 +4,8 @@ import { Minus, X } from "lucide-react";
 import { useT } from "../i18n";
 import "./WindowControls.css";
 
-export function WindowControls() {
+/** `close`: for a window that has more to put away than itself. */
+export function WindowControls({ close }: { close?: () => void }) {
   const t = useT();
   const [focused, setFocused] = useState(true);
 
@@ -22,7 +23,7 @@ export function WindowControls() {
       <button className="wc-btn minimize" aria-label={t("window.minimize")} onClick={() => win.minimize().catch(() => {})}>
         <Minus size={15} strokeWidth={1.75} />
       </button>
-      <button className="wc-btn close" aria-label={t("window.close")} onClick={() => win.hide().catch(() => {})}>
+      <button className="wc-btn close" aria-label={t("window.close")} onClick={close ?? (() => win.hide().catch(() => {}))}>
         <X size={15} strokeWidth={1.75} />
       </button>
     </div>
