@@ -349,6 +349,8 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 | Events | Memory jumps, high CPU, slowing down from heat, low disk, FPS drops, with the likely cause |
 | Graph | CPU, GPU, RAM, temperature, clock, download, disk, FPS; last 15 minutes, 1 or 6 hours |
 | Memory | The biggest users; shrink one or all |
+| Startup programs | Programs that start with the computer; turn one off or on again with a switch. The program stays |
+| Uninstall programs | Installed programs and Microsoft Store apps; search, sort by size or date, remove. The program's own uninstaller opens |
 | Cleanup | Temporary files older than 2 days, browser and developer caches, crash dumps, installer leftovers. What you pick is deleted for good, not moved to the Recycle Bin |
 | Shares | Images and files on your server: time left, copy, QR code, open, delete |
 

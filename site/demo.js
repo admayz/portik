@@ -133,6 +133,14 @@
         ["temp", l("Geçici dosyalar", "Temporary files"), l("Programların bıraktığı artıklar", "Left behind by programs"), 1.4 * GB], ["cache", l("Tarayıcı önbelleği", "Browser cache"), l("Siteler yeniden indirir", "Sites download it again"), 860 * MB],
         ["thumbs", l("Küçük resimler", "Thumbnails"), l("Windows yeniden oluşturur", "Windows makes them again"), 210 * MB], ["logs", l("Eski günlükler", "Old logs"), l("30 günden eski kayıtlar", "Older than 30 days"), 96 * MB],
       ].map(([id, label, note, bytes]) => ({ id, label, note, bytes: Math.round(bytes) })),
+      startup_list: [
+        ["chat", l("Sohbet", "Chat"), "C:\\Apps\\chat.exe", true], ["cloud", l("Bulut yedekleme", "Cloud backup"), "C:\\Program Files\\Cloud\\backup.exe", true, true], ["music", l("Müzik", "Music"), "Microsoft Store", false],
+        ["printer", l("Yazıcı yardımcısı", "Printer helper"), "C:\\Program Files\\Printer\\helper.exe", false, true], ["old", l("Eski oyun başlatıcı", "Old game launcher"), "C:\\Games\\launcher.exe", true, false, true],
+      ].map(([id, name, path, on, admin = false, missing = false]) => ({ id, name, path, icon: id, on, admin, missing, locked: false })),
+      programs_list: [
+        ["code", l("Kod düzenleyici", "Code editor"), "Example Software", "1.98.2", 412 * MB, "2027-02-11"], ["photos", l("Fotoğraf stüdyosu", "Photo studio"), "Studio Ltd.", "26.1", 3.4 * GB, "2026-11-03"], ["music", l("Müzik", "Music"), "Example Music", "1.4.0.0", 0, "2027-01-20", true],
+        ["office", l("Ofis paketi", "Office suite"), "The Office Project", "26.2.1", 720 * MB, "2026-12-15"], ["game", l("Yarış oyunu", "Racing game"), "Pixel Games", "2.0", 18.6 * GB, "2026-09-28"], ["zip", l("Arşiv açıcı", "Archive opener"), "Open Tools", "24.09", 6 * MB, "2026-06-02"],
+      ].map(([id, name, publisher, version, bytes, date, store = false]) => ({ id, name, publisher, version, bytes: Math.round(bytes), date, icon: id, store })),
       downloads_list: [
         file("1", "active", l("yaz-tatili-videosu.mp4", "summer-trip-video.mp4"), 1.8 * GB, 1.24 * GB, 21 * MB), file("2", "active", l("belgesel-1080p.mkv", "documentary-1080p.mkv"), 2.6 * GB, 0.7 * GB, 14 * MB, { video: true }),
         file("3", "waiting", l("fotoğraf-arşivi.zip", "photo-archive.zip"), 640 * MB, 0, 0, { queued: 1 }), file("4", "paused", "linux-desktop.iso", 4.1 * GB, 2.9 * GB), file("5", "complete", l("sunum-son.pdf", "slides-final.pdf"), 12 * MB, 12 * MB),
@@ -537,6 +545,9 @@
     trim_memory: async (a) => { await wait(500); const rows = data.monitor_top.ram.filter((r) => !a.name || r.name === a.name), freed = rows.reduce((n, r) => n + r.ram_mb * 0.3, 0); for (const r of rows) r.ram_mb = Math.round(r.ram_mb * 0.7); put("monitor_top"); return Math.round(freed); },
     cleanup_scan: async () => { await wait(500); return data.cleanup_scan; },
     cleanup_run: async (a) => { await wait(900); const c = data.cleanup_scan.find((x) => x.id === a.id), b = c.bytes; c.bytes = 0; put("cleanup_scan"); return b; },
+    startup_set: (a) => { data.startup_list.find((x) => x.id === a.id).on = a.on; put("startup_list"); },
+    program_uninstall: async (a) => { await wait(900); data.programs_list = data.programs_list.filter((x) => x.id !== a.id); put("programs_list"); return true; },
+    program_icon: (a) => data.__apps.find((x) => x.id === a.icon)?.icon ?? null,
     input_stats_enable: (a) => { data.input_stats.enabled = a.on; put("input_stats"); },
     // Clipboard
     clip_list: (a) => {

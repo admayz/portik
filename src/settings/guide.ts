@@ -488,7 +488,7 @@ export const GUIDE: GuideTopic[] = [
   {
     id: "assistant",
     name: ["Sistem asistanı", "System assistant"],
-    about: ["Kullanım, olaylar, bellek ve temizlik", "Usage, events, memory and cleanup"],
+    about: ["Kullanım, bellek, açılış programları ve temizlik", "Usage, memory, startup programs and cleanup"],
     items: [
       item("Kullanım ve Özet", "Usage and Summary",
         "Hangi uygulamanın ne kadar önde kaldığı ve haftanın öncekiyle karşılaştırması. 5 dakika dokunmazsan sayım durur. Yalnız uygulama adı ve süre saklanır.",
@@ -505,6 +505,12 @@ export const GUIDE: GuideTopic[] = [
       item("Bellek", "Memory",
         "En çok bellek kullananlar; birinin ya da hepsinin belleğini küçült.",
         "The apps that use the most memory; shrink one or all of them."),
+      item("Açılış programları", "Startup programs",
+        "Bilgisayarla birlikte açılan programlar. Düğmesini kapattığın program silinmez, yalnız kendiliğinden açılmaz; istediğinde yeniden açarsın. Herkes için kurulu olanlarda Windows izin sorabilir. Hızlı aramaya “açılış” yazarak da açılır.",
+        "The programs that start with the computer. Switching one off doesn't remove it, it only stops opening by itself, and you can switch it on again. Windows may ask for permission for those installed for everyone. Typing “startup” in quick search opens it too."),
+      item("Program kaldırma", "Uninstall programs",
+        "Kurulu programlar ve Microsoft Store uygulamaları. Ara, ada, boyuta ya da tarihe göre sırala. Kaldır düğmesi bir kez daha sorar, sonra programın kendi kaldırma penceresini açar; Store uygulamaları hemen kaldırılır.",
+        "Installed programs and Microsoft Store apps. Search, or sort by name, size or date. Remove asks once more and then opens the program's own uninstaller; Store apps are removed at once."),
       item("Temizlik", "Cleanup",
         "2 günden eski geçici dosyalar, tarayıcı önbellekleri, çökme kayıtları, kurulum artıkları ve geliştirici önbellekleri. Neyin silineceğini sen seçersin; silinenler Geri Dönüşüm Kutusu'na gitmez.",
         "Temporary files older than 2 days, browser caches, crash dumps, installer leftovers and developer caches. You choose what goes; it does not go to the Recycle Bin."),

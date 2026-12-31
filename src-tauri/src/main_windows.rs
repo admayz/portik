@@ -421,6 +421,12 @@ fn main() {
             crate::monitor::trim_memory,
             crate::cleanup::cleanup_scan,
             crate::cleanup::cleanup_run,
+            crate::startup_apps::startup_list,
+            crate::startup_apps::startup_set,
+            crate::installed_apps::programs_list,
+            crate::installed_apps::program_present,
+            crate::installed_apps::program_uninstall,
+            crate::installed_apps::program_icon,
             crate::monitor::open_assistant_window,
             on_demand_windows::open_devtools_window,
             crate::converter::converter_open,
@@ -690,6 +696,10 @@ fn refused(window: &str, command: &str) -> bool {
     if command.starts_with("file_search") || command == "file_open" {
         return window != "search";
     }
+    // What opens with Windows and what is installed changes only from the system assistant.
+    if matches!(command, "startup_set" | "program_uninstall") {
+        return window != "assistant";
+    }
     let shows_only = matches!(window, "shot" | "translate" | "calendar" | "claude-usage" | "rec") || window.starts_with("pin-");
     shows_only
         && matches!(
@@ -724,6 +734,9 @@ mod guard_tests {
         assert!(super::refused("translate", "ai_connect"));
         assert!(super::refused("dock", "transfer_save"));
         assert!(!super::refused("settings", "transfer_save"));
+        assert!(super::refused("dock", "startup_set"));
+        assert!(super::refused("widget-1", "program_uninstall"));
+        assert!(!super::refused("assistant", "program_uninstall"));
         assert!(super::refused("shot", "converter_run"));
         assert!(super::refused("pin-3", "engine_install"));
         assert!(!super::refused("dock", "open_app"));

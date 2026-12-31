@@ -96,7 +96,7 @@ html :is(button, input, select, textarea) { font-family: inherit; }
   .settings-sidebar .sidebar-tab.active :is(svg, .sidebar-tab-icon), :is(.dt, .as-body) nav button.on svg { color: var(--k-on); }
   .as-nav button { &:not(.on):hover { background: var(--k-press); } &:not(.on) svg { color: var(--k-soft); } }
   .cu-scroll:has(> .as-title) { padding: 10px 28px 28px; }
-  :is(.settings-search, .dt-search) { border: 0; border-radius: 12px; background: var(--k-raise); box-shadow: inset 0 0 0 1px var(--k-line); &:focus-within { box-shadow: inset 0 0 0 1px var(--k-main); } }
+  :is(.settings-search, .dt-search, .pg-search) { border: 0; border-radius: 12px; background: var(--k-raise); box-shadow: inset 0 0 0 1px var(--k-line); &:focus-within { box-shadow: inset 0 0 0 1px var(--k-main); } }
 }
 
 /* ── Cards, rows and keys ── */
@@ -124,9 +124,9 @@ html :is(button, input, select, textarea) { font-family: inherit; }
 
 /* ── Buttons: pills, the main one filled ── */
 :root:root {
-  :is(.dl .dl-tools button, .dl .dl-limit button, .dl .dl-box button, .dl .dl-kinds button, .dl .dl-gallery button, .dl .dl-runall button, .dl .dl-grabbar button, .dl .dl-codebox button, .tl footer button, .as-mrow button, .as-crow button, .as-wide,
+  :is(.dl .dl-tools button, .dl .dl-limit button, .dl .dl-box button, .dl .dl-kinds button, .dl .dl-gallery button, .dl .dl-runall button, .dl .dl-grabbar button, .dl .dl-codebox button, .tl footer button, .as-mrow button, .as-crow button, .pg-remove, .as-wide,
     .wk-nav button, .kb-switch, .ai-ready button, .ai-accounts button, .ai-out, .caldav-btn, .cw-nav .cw-today, .cw-manage, .cw-selected-strip button, .dt-item button, .toast-actions button) { border-radius: 999px; }
-  :is(.dl .dl-tools button, .tl footer button, .as-mrow button, .as-crow button, .as-wide, .ai-ready button, .ai-accounts button, .ai-out) { color: var(--k-text); background: transparent; box-shadow: inset 0 0 0 1px var(--k-line); &:hover:not(:disabled) { background: var(--k-press); } }
+  :is(.dl .dl-tools button, .tl footer button, .as-mrow button, .as-crow button, .pg-remove, .as-wide, .ai-ready button, .ai-accounts button, .ai-out) { color: var(--k-text); background: transparent; box-shadow: inset 0 0 0 1px var(--k-line); &:hover:not(:disabled) { background: var(--k-press); } }
   :is(.ask-actions button, .ai-go, .dt .dt-main, .tl footer button.go, .caldav-btn.primary, .cw-primary, .dl .dl-grabbar button.go, .dl .dl-gallery button.go, .dl .dl-rename button) {
     border-radius: 999px; color: var(--k-on); background: var(--k-main); box-shadow: none; font-weight: 600;
     svg { color: inherit; }
@@ -134,16 +134,16 @@ html :is(button, input, select, textarea) { font-family: inherit; }
   }
   :is(.ask-actions button, .ai-go, .dt .dt-main) { padding: 10px 20px; }
   :is(.dl .dl-limit button.on, .dl .dl-box button.on, .dl .dl-kinds button.on) { color: var(--k-on); background: var(--k-main); }
-  .as-crow button.sure, .dt .dt-item button.sure { color: #fff; background: #c93c37; }
+  .as-crow button.sure, .pg-remove.sure, .dt .dt-item button.sure { color: #fff; background: #c93c37; }
   .cw-selected-strip { border: 0; border-radius: 16px; background: var(--k-wall); }
   :is(.cw-manage, .cw-sync-row button, .cw .cw-selected-strip button.cw-primary) { color: var(--k-text); background: var(--k-raise); border-radius: 999px; &:hover:not(:disabled) { background: var(--k-press); } }
 }
 
 /* ── Switches ── */
 :root:root {
-  :is(input:checked + .slider, .dt input[type="checkbox"]:checked, .dl .dl-switch.on) { border-color: transparent; background: var(--k-main); }
-  :is(.slider, .dt input[type="checkbox"], .dl .dl-switch) { border-color: transparent; background: var(--k-field); box-shadow: none; }
-  input:checked + .slider::before, .dt input[type="checkbox"]:checked::before, .dl .dl-switch.on i { background: var(--k-on); box-shadow: none; }
+  :is(input:checked + .slider, .dt input[type="checkbox"]:checked, .dl .dl-switch.on, .as-switch.on) { border-color: transparent; background: var(--k-main); }
+  :is(.slider, .dt input[type="checkbox"], .dl .dl-switch, .as-switch) { border-color: transparent; background: var(--k-field); box-shadow: none; }
+  input:checked + .slider::before, .dt input[type="checkbox"]:checked::before, .dl .dl-switch.on i, .as-switch.on i { background: var(--k-on); box-shadow: none; }
 }
 
 /* ── Segments and tabs ── */
