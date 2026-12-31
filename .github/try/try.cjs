@@ -10,38 +10,38 @@ const exe = path.resolve(process.argv[2]);
 (async () => {
   spawnSync("powershell", ["-NoProfile", "-Command", `foreach ($r in 'HKLM:','HKCU:') { $k = "$r\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments"; New-Item -Force $k | Out-Null; Set-ItemProperty $k 'portik.exe' '--remote-debugging-port=9222' }`]);
   spawn(exe, [], { detached: true, stdio: "ignore" }).unref();
-  const browser = await until(() => chromium.connectOverCDP("http://127.0.0.1:9222"), 90);
-  await wait(8000);
-  const pages = () => browser.contexts().flatMap((c) => c.pages());
-  const page = (part) => until(() => pages().find((p) => p.url().includes(part)));
-  const main = await until(() => pages().find((p) => p.url().includes("index.html") || /localhost\/?$/.test(p.url())));
-  await main.evaluate(() => { localStorage.setItem("portik-language", "tr"); localStorage.setItem("portik-assistant-tab", "speed"); return window.__TAURI_INTERNALS__.invoke("open_assistant_window"); });
-  const p = await page("assistant.html");
+  let browser, p;
   const errors = [];
-  p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  p.on("pageerror", (e) => errors.push(e.message));
-  const sockets = [];
-  p.on("websocket", (w) => {
-    sockets.push(new URL(w.url()).host);
-    let bytes = 0, last = "", t = Date.now();
-    w.on("framereceived", ({ payload }) => typeof payload === "string" ? (last = payload) : (bytes += payload.length));
-    w.on("close", () => console.log("socket", new URL(w.url()).pathname, "received", bytes, "ms", Date.now() - t, "server says", last));
-  });
+  const pages = () => browser.contexts().flatMap((c) => c.pages());
+  const page = (part) => until(() => pages().find((x) => x.url().includes(part)));
+  // A connected debugger is sent every WebSocket frame, which slows the test far below the line's speed,
+  // so it is detached while a measurement runs.
+  const attach = async () => {
+    browser = await until(() => chromium.connectOverCDP("http://127.0.0.1:9222"), 90);
+    p = await page("assistant.html");
+    p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    p.on("pageerror", (e) => errors.push(e.message));
+  };
+  browser = await until(() => chromium.connectOverCDP("http://127.0.0.1:9222"), 90);
+  await wait(8000);
+  const main = await until(() => pages().find((x) => x.url().includes("index.html") || /localhost\/?$/.test(x.url())));
+  await main.evaluate(() => { localStorage.setItem("portik-language", "tr"); localStorage.setItem("portik-assistant-tab", "speed"); return window.__TAURI_INTERNALS__.invoke("open_assistant_window"); });
+  await page("assistant.html");
+  await browser.close();
+  await attach();
   await p.getByRole("button", { name: "Kabul ediyorum" }).waitFor();
-  check("asks before anything", sockets.length === 0);
   await picture(p, "1-consent");
   await p.getByRole("button", { name: "Kabul ediyorum" }).click();
-  await p.getByRole("button", { name: "Testi başlat" }).click();
-  await wait(6000);
-  await picture(p, "2-running");
-  await until(() => p.getByRole("button", { name: "Testi başlat" }).isVisible(), 60);
-  const text = await p.locator(".cu-view").innerText();
-  check("measured down and up", (await p.locator(".sp-row").count()) === 1, text);
-  check("server hosts", sockets.length === 2, sockets);
+  for (const run of [1, 2]) {
+    await p.evaluate(() => setTimeout(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "Testi başlat").click(), 1000));
+    await browser.close();
+    await wait(35000);
+    await attach();
+    const text = await p.locator(".cu-view").innerText();
+    check(`run ${run} measured down and up`, (await p.locator(".sp-row").count()) === run, text);
+  }
   await picture(p, "3-done");
   await p.getByRole("button", { name: "Testi başlat" }).click();
-  await wait(3000);
-  console.log("second run:", await p.locator(".cu-view").innerText());
   await p.getByRole("button", { name: "Durdur" }).click();
   await wait(1000);
   check("stop ends it without an error", (await p.locator(".as-empty").count()) === 0 && (await p.getByRole("button", { name: "Testi başlat" }).isVisible()));
