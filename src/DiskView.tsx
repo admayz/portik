@@ -1,4 +1,4 @@
-/** What fills the disk (a map of folders) and files that are there twice. Removing only ever moves to the recycle bin. */
+/** What fills the disk (a map of folders), files that are there twice, and how the disks are doing. Removing only ever moves to the recycle bin. */
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -6,6 +6,7 @@ import { open as pick } from "@tauri-apps/plugin-dialog";
 import { ChevronRight, File, Folder, HardDrive, Lock } from "lucide-react";
 import { uiLocale } from "./i18n";
 import { squarify } from "./treemap";
+import { DiskHealth } from "./DiskHealth";
 
 type Drive = { root: string; label: string; total: number; free: number };
 type Scan = { phase: "idle" | "running" | "done" | "failed"; root: string; files: number; bytes: number; skipped: number; error: string };
@@ -16,11 +17,11 @@ type Copies = { phase: "idle" | "listing" | "comparing" | "done" | "failed"; roo
 type Copy = { id: number; name: string; folder: string; modified: number };
 type Group = { id: number; bytes: number; files: Copy[] };
 type Found = { groups: Group[]; waste: number; more: number };
-type Part = "map" | "copies";
+type Part = "map" | "copies" | "health";
 type Busy = { busy: boolean; setBusy: Dispatch<SetStateAction<boolean>> };
 
 const appWindow = getCurrentWebviewWindow();
-const PARTS: [Part, string][] = [["map", "Harita"], ["copies", "Kopyalar"]];
+const PARTS: [Part, string][] = [["map", "Harita"], ["copies", "Kopyalar"], ["health", "Sağlık"]];
 const LOCKED = "Windows'un ya da programların klasörü; buradan silinmez";
 
 const num = (n: number) => n.toLocaleString(uiLocale(), { maximumFractionDigits: 1 });
@@ -339,7 +340,7 @@ export function DiskView() {
     });
     return () => { un.then((f) => f()); };
   }, []);
-  const Shown = part === "map" ? MapPart : CopiesPart;
+  const Shown = part === "map" ? MapPart : part === "copies" ? CopiesPart : DiskHealth;
   return (
     <div className="cu-view">
       <fieldset className="dk" disabled={busy}>

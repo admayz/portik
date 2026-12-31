@@ -1412,6 +1412,33 @@ Ağ klasörleri taranamaz ~ Network folders can't be scanned
 Klasör bulunamadı ~ Folder not found
 Klasör okunamadı ~ The folder could not be read
 Her gruptan en az bir kopya kalmalı ~ At least one copy of each group has to stay
+Disk sağlığı ~ Disk health
+Sağlık ~ Health
+İyi ~ Good
+Dikkat ~ Watch
+Riskli ~ At risk
+Bilinmiyor ~ Unknown
+Disk kendisi arıza uyarısı veriyor. Önemli dosyalarını hemen yedekle. ~ The disk itself warns that it is failing. Back up your important files now.
+Disk güvenilirliğinin düştüğünü bildiriyor. Önemli dosyalarını yedekle. ~ The disk reports that it has become less reliable. Back up your important files.
+Disk salt okunur duruma geçmiş, artık üstüne yazılamıyor. ~ The disk has turned read only; nothing can be written to it.
+Diskin elektrik kesintisine karşı yedeği arızalı. ~ The disk's protection against power loss has failed.
+Arızalanan bölümlerin yerine geçecek yedek alan tükeniyor. ~ The spare room that replaces failed cells is running out.
+Disk, yazma ömrünün sonuna yaklaşıyor. ~ The disk is near the end of its rated writes.
+Disk fazla ısınmış. ~ The disk is too hot.
+Disk, okuma ya da yazma hatası kaydetmiş. ~ The disk has recorded read or write errors.
+Arıza uyarısı yok. Bu disk daha fazla ayrıntı vermiyor. ~ No failure warning. This disk tells nothing more.
+Bu diskin sağlık bilgisi okunamıyor. USB kutuları ve bazı diskler bunu yönetici izni olmadan vermez. ~ This disk's health can't be read. USB cases and some disks do not give it without administrator rights.
+Kalan ömür ~ Life left
+Sıcaklık ~ Temperature
+Çalışma (saat) ~ Hours powered on
+Toplam yazılan ~ Written in total
+Açılış sayısı ~ Power cycles
+Beklenmedik kapanma ~ Unexpected shutdowns
+Ortam hatası ~ Media errors
+Yedek alan ~ Spare room
+Hiçbir şeyi değiştirmez; yalnız disklerin kendi bildirdiklerini gösterir. ~ Changes nothing; shows only what the disks report about themselves.
+Disk bulunamadı. ~ No disk found.
+Okunuyor… ~ Reading…
 `;
 
 const exact = new Map<string, string>();

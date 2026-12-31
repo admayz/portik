@@ -95,6 +95,7 @@ mod i18n;
 #[cfg(windows)] mod run_program;
 #[cfg(windows)] mod startup_apps;
 #[cfg(windows)] mod installed_apps;
+#[cfg(windows)] mod disk_health;
 #[cfg(windows)] mod disk_map;
 #[cfg(windows)] mod disk_copies;
 #[cfg(windows)] mod recycle;

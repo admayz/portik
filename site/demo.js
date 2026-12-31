@@ -147,6 +147,11 @@
         [640 * MB, [[l("fotograf-arsivi.zip", "photo-archive.zip"), "Downloads", 200], [l("fotograf-arsivi.zip", "photo-archive.zip"), `Documents\\${l("Yedekler", "Backups")}\\2025\\${l("Telefondan aktarılanlar", "Moved from the phone")}`, 40]]],
         [86 * MB, [[l("sunum-son.pptx", "slides-final.pptx"), "Documents", 30], [l("sunum-son - Kopya.pptx", "slides-final - Copy.pptx"), "Desktop", 2]]],
       ].map(([bytes, files], id) => ({ id, bytes: Math.round(bytes), files: files.map(([name, folder, ago], i) => ({ id: i, name, folder: `C:\\Users\\Deniz\\${folder}`, modified: NOW - ago * DAY })) })),
+      disk_health: [
+        { number: 0, model: "Samsung SSD 990 PRO 1TB", kind: "nvme", bytes: 931.5 * GB, volumes: [{ letter: "C:", total: 476 * GB, free: 64 * GB }], celsius: 41, verdict: "good", reasons: [], nvme: { spare: 100, used: 4, written: 18.6 * 1024 * GB, power_cycles: 812, hours: 3240, unsafe_shutdowns: 7, media_errors: 0 } },
+        { number: 1, model: "WDC WD10EZEX", kind: "hdd", bytes: 931.5 * GB, volumes: [{ letter: "D:", total: 931 * GB, free: 388 * GB }], celsius: 33, verdict: "good", reasons: [], nvme: null },
+        { number: 2, model: "Kingston DataTraveler 3.0", kind: "usb", bytes: 58 * GB, volumes: [{ letter: "E:", total: 58 * GB, free: 41 * GB }], celsius: null, verdict: "unknown", reasons: [], nvme: null },
+      ],
       cleanup_scan: [
         ["temp", l("Geçici dosyalar", "Temporary files"), l("Programların bıraktığı artıklar", "Left behind by programs"), 1.4 * GB], ["cache", l("Tarayıcı önbelleği", "Browser cache"), l("Siteler yeniden indirir", "Sites download it again"), 860 * MB],
         ["thumbs", l("Küçük resimler", "Thumbnails"), l("Windows yeniden oluşturur", "Windows makes them again"), 210 * MB], ["logs", l("Eski günlükler", "Old logs"), l("30 günden eski kayıtlar", "Older than 30 days"), 96 * MB],
@@ -596,6 +601,7 @@
       return { count: gone.length, bytes: gone.reduce((n, e) => n + e.bytes, 0), failed: [] };
     },
     disk_reveal: windows("Klasör", "Folder"),
+    disk_health: async () => { await wait(400); return data.disk_health; },
     copies_scan: (a) => { data.copies_job = { root: a.root ?? "C:\\Users\\Deniz", from: time() }; },
     copies_state: () => {
       const job = data.copies_job, part = job && !opt.now ? Math.min(1, (time() - job.from) / 2000) : 1, total = 3.2 * GB;
