@@ -31,6 +31,8 @@ const flagOf = (char: string) => {
     const tag = letters(points.slice(1, -1), 0xe0061);
     code = tag && `${tag.slice(0, 2)}-${tag.slice(2)}`;
   }
+  // Ascension and Tristan da Cunha are filed under Saint Helena; Ceuta and Melilla fly Spain's.
+  code = ({ ac: "sh-ac", ta: "sh-ta", ea: "es" } as Record<string, string>)[code] ?? code;
   return code ? flags[`../node_modules/flag-icons/flags/4x3/${code}.svg`] : undefined;
 };
 
@@ -62,6 +64,7 @@ const newest = newestDrawn();
 // Skin tones this Windows cannot draw are left off; the emoji itself stays.
 const groups = EMOJI.map((group) => group.filter((p) => p.version <= newest).map((p) => ((p.skinsSince ?? 0) > newest ? { ...p, skins: undefined } : p)));
 const everything = [...groups.flat(), ...SYMBOLS];
+const symbols = new Set(SYMBOLS.map((p) => p.char));
 // Every skin tone too, so a recent one still has its name.
 const byChar = new Map(everything.flatMap((p) => [p.char, ...(p.skins ?? [])].map((char) => [char, p] as const)));
 
@@ -176,7 +179,7 @@ function Emoji() {
           return (
             <button key={p.char} ref={i === at ? selected : null} className={i === at ? "at" : ""} tabIndex={-1} aria-label={turkish ? p.tr : p.en}
               onMouseMove={() => i !== at && setAt(i)} onClick={(e) => use(p, e.ctrlKey)}>
-              {flag ? <img src={flag} alt="" draggable={false} loading="lazy" /> : <span data-user-text>{char}</span>}
+              {flag ? <img src={flag} alt="" draggable={false} loading="lazy" /> : <span className={symbols.has(char) ? "em-sign" : undefined} data-user-text>{symbols.has(char) ? `${char}\uFE0E` : char}</span>}
             </button>
           );
         })}

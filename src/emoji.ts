@@ -178,6 +178,9 @@ const index = (p: Pick) => {
   return found;
 };
 
+// What people most often mean, so "kalp" or "ok" lead with these rather than with whatever is listed first.
+const COMMON = ["❤️", "😂", "😊", "😍", "👍", "🙏", "🔥", "🎉", "✅", "⭐", "→", "←", "↑", "↓", "↔", "👌"];
+
 /** Every word of the query has to start a word of the name or its keywords; names that start with it come first. */
 export function search(picks: Pick[], query: string, max = 160): Pick[] {
   if (!query.trim()) return [];
@@ -192,6 +195,12 @@ export function search(picks: Pick[], query: string, max = 160): Pick[] {
     if (names.some((n) => n.startsWith(q))) return 1;
     return words.every((w) => names.some((n) => ` ${n}`.includes(w))) ? 2 : 3;
   };
-  const found = picks.flatMap((p) => { const r = rank(p); return r === null ? [] : [[r, p] as const]; });
+  const found = picks.flatMap((p) => {
+    const r = rank(p);
+    if (r === null) return [];
+    // A common sign that matches by its name comes before the rest, in the order of the list.
+    const common = r < 3 ? COMMON.indexOf(p.char) : -1;
+    return [[common < 0 ? r : common / COMMON.length - 1, p] as const];
+  });
   return [...exact, ...found.sort((a, b) => a[0] - b[0]).map(([, p]) => p)].slice(0, max);
 }
