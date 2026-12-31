@@ -291,7 +291,7 @@ function CalendarWindow() {
           )}
         </main>
       </div>
-      {editing && <EventEditor draft={editing} state={state} onClose={(said) => { setEditing(null); if (said !== undefined) setNote(said); }} />}
+      {editing && <EventEditor draft={editing} state={state} onClose={(said) => { setEditing(null); setNote(said ?? null); }} />}
     </div>
   );
 }

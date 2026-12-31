@@ -114,7 +114,7 @@ export function EventEditor({ draft, state, onClose }: { draft: EventDraft; stat
     if (!form.date || !form.endDate) return setError(t("events.needDate"));
     if (!form.title.trim()) return setError(t("events.needTitle"));
     const times = timesOf(form);
-    if (times.end < times.start) return setError(t("events.endFirst"));
+    if (times.allDay ? times.end <= times.start : times.end < times.start) return setError(t("events.endFirst"));
     // Synced calendars are only read around today, so an event far away is saved without showing up.
     const far = times.start > Date.now() + SHOWN_AHEAD * DAY || times.end < Date.now() - SHOWN_BACK * DAY;
     const note = (read: boolean) => (!read ? t("events.savedUnread") : far ? t("events.savedFar") : null);
