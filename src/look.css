@@ -134,7 +134,7 @@ html :is(button, input, select, textarea) { font-family: inherit; }
   }
   :is(.ask-actions button, .ai-go, .dt .dt-main) { padding: 10px 20px; }
   :is(.dl .dl-limit button.on, .dl .dl-box button.on, .dl .dl-kinds button.on) { color: var(--k-on); background: var(--k-main); }
-  .as-crow button.sure, .pg-remove.sure, .dt .dt-item button.sure { color: #fff; background: #c93c37; }
+  :is(.as-crow button.sure, .pg-remove.sure, .dt .dt-item button.sure) { &, &:hover:not(:disabled) { color: #fff; background: #c93c37; } }
   .cw-selected-strip { border: 0; border-radius: 16px; background: var(--k-wall); }
   :is(.cw-manage, .cw-sync-row button, .cw .cw-selected-strip button.cw-primary) { color: var(--k-text); background: var(--k-raise); border-radius: 999px; &:hover:not(:disabled) { background: var(--k-press); } }
 }
