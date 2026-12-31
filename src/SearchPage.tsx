@@ -72,6 +72,7 @@ const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["Portlar", "port 3000 kim kullanıyor kapat", <Braces size={18} />, () => toolbox("ports")],
   ["Dosya kilidi", "kim kilitliyor silinemiyor kullanımda", <Braces size={18} />, () => toolbox("lock")],
   ["Pencere düzeni", "layout yerleşim kod oyun", <Braces size={18} />, () => toolbox("layout")],
+  ["İnternet hız testi", "speed test speedtest ping indirme yükleme bağlantı", <Activity size={18} />, () => { localStorage.setItem("portik-assistant-tab", "speed"); return invoke("open_assistant_window"); }],
   ["Sistem asistanı", "özet kullanım bellek temizlik", <Activity size={18} />, () => invoke("open_assistant_window")],
 ];
 
