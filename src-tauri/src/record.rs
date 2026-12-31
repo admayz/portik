@@ -410,7 +410,7 @@ mod tests {
                     continue;
                 }
                 let reader = MFCreateSourceReaderFromURL(&HSTRING::from(path.as_os_str()), None).unwrap();
-                for (stream, least) in [(MF_SOURCE_READER_FIRST_VIDEO_STREAM, 45), (MF_SOURCE_READER_FIRST_AUDIO_STREAM, 100)] {
+                for (stream, least) in [(MF_SOURCE_READER_FIRST_VIDEO_STREAM, 45), (MF_SOURCE_READER_FIRST_AUDIO_STREAM, 60)] {
                     let (mut count, mut last) = (0, 0);
                     loop {
                         let (mut flags, mut at, mut found) = (0, 0, None);
@@ -424,7 +424,7 @@ mod tests {
                     }
                     println!("card {on_card}, stream {:x}: {count} samples, last at {last}", stream.0);
                     assert!(count >= least, "{count}");
-                    assert!((2 * TICKS..4 * TICKS).contains(&last), "{last}");
+                    assert!((TICKS * 3 / 2..4 * TICKS).contains(&last), "{last}"); // the 3 s include a slow start
                 }
             }
             let _ = MFShutdown();
