@@ -97,6 +97,7 @@
       get_audio_devices: [l("Kulaklık", "Headphones"), l("Hoparlör", "Speakers")].map((name, i) => ({ id: String(i), name, is_default: !i })),
       get_audio_sessions: opt.now ? [] : [["music", 0.8], ["browser", 0.55], ["chat", 1]].map(([id, volume], i) => ({ pid: 40 + i, name: apps.find((a) => a.id === id).name, process_path: `C:\\Apps\\${id}.exe`, volume, is_muted: false })),
       get_update_state: { available: false }, system_uses_24h: true, agent_sound_data: null, get_app_icon: null, pointer_over_notch: false, usage_history: usage, input_history: {},
+      open_apps: Object.fromEntries([["browser", 19400], ["code", 17600], ["music", 8200], ["files", 2400]].map(([id, secs]) => [`${id}.exe`, { name: apps.find((a) => a.id === id).name, path: `C:\\Apps\\${id}.exe`, secs }])),
       clip_current: "", share_base: null, desktops: { count: 3, current: 0 }, modes: { dock: "fixed", notch: "fixed" },
       clip_list: {
         total: 148, paused: false, keep_days: 30, folders: [l("Proje", "Project")],
