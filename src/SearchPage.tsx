@@ -71,7 +71,7 @@ const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["Metin karşılaştır", "diff fark", <Braces size={18} />, () => toolbox("diff")],
   ["Portlar", "port 3000 kim kullanıyor kapat", <Braces size={18} />, () => toolbox("ports")],
   ["Dosya kilidi", "kim kilitliyor silinemiyor kullanımda", <Braces size={18} />, () => toolbox("lock")],
-  ["Pencere düzeni", "layout yerleşim kod oyun", <Braces size={18} />, () => toolbox("layout")],
+  ["Pencere düzeni", "layout yerleşim kod oyun monitör ekran monitor screen", <Braces size={18} />, () => toolbox("layout")],
   ["Sistem asistanı", "özet kullanım bellek temizlik", <Activity size={18} />, () => invoke("open_assistant_window")],
 ];
 

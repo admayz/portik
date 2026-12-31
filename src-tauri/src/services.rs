@@ -4337,6 +4337,7 @@ unsafe extern "system" fn display_monitor_proc(
             let now = get_now_ms();
             LAST_DISPLAY_CHANGE_MS.store(now, Ordering::Relaxed);
             if let Some(app_handle) = DISPLAY_MONITOR_HANDLE.get() {
+                crate::window_layouts::screens_changed(app_handle.clone());
                 let ah = app_handle.clone();
                 tauri::async_runtime::spawn(async move {
                     tokio::time::sleep(std::time::Duration::from_millis(400)).await;

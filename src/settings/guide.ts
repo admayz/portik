@@ -456,8 +456,8 @@ export const GUIDE: GuideTopic[] = [
         "Dosya ya da klasörü pencereye bırak, hangi programın kullandığını söyler.",
         "Drop a file or folder on the window to see which program is using it."),
       item("Pencere düzeni", "Window layouts",
-        "Açık pencerelerin yerlerini bir adla kaydet, sonra tek tıkla geri getir.",
-        "Save where your windows are under a name and bring them back with a click."),
+        "Açık pencerelerin yerlerini bir adla kaydet, sonra tek tıkla geri getir. Kendiliğinden açıksa, kaydederken takılı olan ekranlar yeniden takılınca (dizüstünü masaya bağlayınca, monitör uykudan dönünce) ve Portik açılınca pencereler yerine döner; bilgisayar yeni açıldıysa sonradan gelen programları da iki dakika bekler. Aynı ekranlar için tek düzen kendiliğinden gelir. Tam ekran bir oyun ya da film varken pencerelere dokunmaz.",
+        "Save where your windows are under a name and bring them back with a click. With Automatic on, they also go back when the screens it was saved with are connected again (docking a laptop, a monitor waking up) and when Portik starts; after a start it waits two minutes for programs that open later. Only one layout is automatic for the same screens. It leaves windows alone while a game or film is full screen."),
     ],
   },
   {

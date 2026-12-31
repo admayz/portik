@@ -306,7 +306,7 @@ Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'
 | Dönüştür | Zaman damgası, Base64, URL, Renk (HEX/RGB/HSL), Harf biçimi (BÜYÜK, küçük, Baş Harfler, camelCase, snake_case, kebab-case) |
 | İncele | JSON düzenle (girinti, sıkıştırma, anahtar sıralama), JWT aç (süresini gösterir, imzayı doğrulamaz), Karşılaştır (iki metin ya da JSON), Regex, Cron (açıklama ve sonraki zamanlar) |
 | Üret | Hash (MD5, SHA1/256/512), Şifre (uzunluk ve karakter türleri; kopyalanınca geçmişe düşmez), UUID, Lorem Ipsum |
-| Sistem | Portlar (hangi program hangi portu dinliyor, kapat), Dosya kilidi (dosyayı kim kullanıyor), Pencere düzeni (pencere yerlerini kaydet, geri getir) |
+| Sistem | Portlar (hangi program hangi portu dinliyor, kapat), Dosya kilidi (dosyayı kim kullanıyor), Pencere düzeni (pencere yerlerini kaydet, geri getir; istersen monitör takılınca ve Portik açılınca kendiliğinden) |
 
 <table>
 <tr>

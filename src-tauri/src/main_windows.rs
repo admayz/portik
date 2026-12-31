@@ -434,10 +434,11 @@ fn main() {
             crate::toolbox::port_kill,
             crate::toolbox::file_holders,
             crate::toolbox::keep_awake,
-            crate::toolbox::layout_list,
-            crate::toolbox::layout_save,
-            crate::toolbox::layout_delete,
-            crate::toolbox::layout_apply,
+            crate::window_layouts::layout_list,
+            crate::window_layouts::layout_save,
+            crate::window_layouts::layout_delete,
+            crate::window_layouts::layout_apply,
+            crate::window_layouts::layout_auto,
             crate::claude_usage::open_claude_usage_window,
             crate::widgets::add_widget,
             crate::widgets::get_widget_page,
@@ -547,6 +548,7 @@ fn main() {
             watch_webview_processes(app.handle());
             setup_mouse_hook(app.handle().clone());
             diagnostics::watch_main_thread(app.handle().clone());
+            crate::window_layouts::start(app.handle().clone());
             setup_display_change_monitor(app.handle().clone());
             setup_window_change_hook(app.handle().clone());
             crate::taskbar_progress::init(app.handle().clone());

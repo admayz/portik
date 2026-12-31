@@ -76,7 +76,7 @@
       const [volume, outputs, apps] = await Promise.all(["get_volume_state", "get_audio_devices", "get_audio_sessions"].map((c) => ask(c)));
       return { muted: volume.is_muted, mic, outputs, apps: apps.map((a) => ({ pid: a.pid, name: a.name ?? a.display_name, volume: Math.round(a.volume * 100), muted: a.is_muted })) };
     },
-    controls: async () => ({ night, awake: await ask("keep_awake"), desktops: await ask("get_virtual_desktops"), layouts: (await ask("layout_list")).map(([name]) => name) }),
+    controls: async () => ({ night, awake: await ask("keep_awake"), desktops: await ask("get_virtual_desktops"), layouts: (await ask("layout_list")).map((x) => x.name) }),
     day: async () => ({ day: { events, forecast: weather() }, todos: await ask("todo_list"), timers: await ask("timer_list") }),
     ai: async () => ({ agents, limits: await ask("claude_limits") }),
     alerts: () => ({ news: alerts }), pad: () => ({ on: true }), discord: () => discord, slack: () => slack,

@@ -306,7 +306,7 @@ You choose who translates in **Settings › Ask & translate**: the AI under [Ask
 | Convert | Timestamp, Base64, URL, Colour (HEX/RGB/HSL), Letter case (upper, lower, title, camelCase, snake_case, kebab-case) |
 | Inspect | JSON format (indent, compact, sort keys), JWT decode (shows expiry, does not verify the signature), Compare (two texts or JSON), Regex, Cron (description and next runs) |
 | Generate | Hash (MD5, SHA1/256/512), Password (length and character kinds; not kept in clipboard history), UUID, Lorem Ipsum |
-| System | Ports (which program listens where, close it), File lock (who is using a file), Window layouts (save and restore positions) |
+| System | Ports (which program listens where, close it), File lock (who is using a file), Window layouts (save and restore positions; if you like, by itself when a monitor is connected and when Portik starts) |
 
 <table>
 <tr>
