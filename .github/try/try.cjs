@@ -46,17 +46,16 @@ const exe = path.resolve(process.argv[2]);
   await wait(1000);
   check("stop ends it without an error", (await p.locator(".as-empty").count()) === 0 && (await p.getByRole("button", { name: "Testi başlat" }).isVisible()));
   // Closing the window in the middle of a test must end it and save nothing.
-  await p.getByRole("button", { name: "Testi başlat" }).click();
-  await wait(2000);
-  await p.locator(".wc-btn.close").click();
-  await wait(4000);
-  console.log("hidden:", await p.evaluate(() => [document.hidden, document.querySelector(".cu-view").innerText]));
-  await wait(30000);
-  const main2 = pages().find((x) => x.url().includes("index.html") || /localhost\/?$/.test(x.url()));
-  await main2.evaluate(() => window.__TAURI_INTERNALS__.invoke("open_assistant_window"));
-  await wait(3000);
-  const after = await p.evaluate(() => [localStorage.getItem("portik-speed-results"), document.querySelector(".cu-view").innerText]);
-  check("closing the window stops the test and saves nothing", JSON.parse(after[0]).length === 2 && after[1].includes("Testi başlat"), after[1]);
+  await p.evaluate(() => {
+    setTimeout(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "Testi başlat").click(), 1000);
+    setTimeout(() => { window.__speedRunning = document.querySelector(".cu-view").innerText; document.querySelector(".wc-btn.close").click(); }, 4000);
+  });
+  await browser.close();
+  await wait(40000);
+  await attach();
+  const after = await p.evaluate(() => [localStorage.getItem("portik-speed-results"), window.__speedRunning, document.querySelector(".cu-view").innerText, document.hidden]);
+  console.log("at close:", after[1], "hidden:", after[3]);
+  check("closing the window stops the test and saves nothing", JSON.parse(after[0]).length === 2 && after[1].includes("Durdur") && after[2].includes("Testi başlat"), after[2]);
   check("no page errors", errors.length === 0, errors);
   spawnSync("powershell", ["-NoProfile", "-Command", "Get-Process portik | Stop-Process -Force"]);
   process.exit(0);
