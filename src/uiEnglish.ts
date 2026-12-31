@@ -6,6 +6,25 @@
 import { uiLanguage } from "./i18n";
 
 const PAIRS = `
+Emoji ve semboller ~ Emoji and symbols
+Bul, tıkla, yazılsın ~ Find, click, typed for you
+Ara (gülen, kalp, ok, euro…) ~ Search (smile, heart, arrow, euro…)
+Arama sonuçları ~ Search results
+Son kullanılanlar ~ Recently used
+Yüzler ~ Smileys
+İnsanlar ~ People
+Hayvanlar ve doğa ~ Animals and nature
+Yiyecek ve içecek ~ Food and drink
+Yolculuk ve yerler ~ Travel and places
+Etkinlikler ~ Activities
+Nesneler ~ Objects
+İşaretler ~ Signs
+Bayraklar ~ Flags
+Semboller ~ Symbols
+Eşleşen yok. ~ Nothing matches.
+Seçtiklerin burada görünür. ~ What you pick shows up here.
+Enter yazar · Ctrl+Enter kopyalar ~ Enter types · Ctrl+Enter copies
+Ten rengi ~ Skin tone
 Portik'in yapabildiği her şey, ayrıntısıyla ~ Everything Portik can do, in detail
 İndirme, ekran, çeviri ve diğer araçlar ~ Downloads, screen, translation and other tools
 Başlangıç, dil, saat ve bellek ~ Startup, language, clock and memory
@@ -92,6 +111,9 @@ Sil ~ Delete
 Henüz kayıtlı düzen yok ~ No saved layouts yet
 Açık programları kayıtlı yerlerine taşır; kapalı olanları açmaz. ~ Moves open programs to their saved places; closed ones are not started.
 {} pencere ~ {} windows
+{} pencere, {} ekran ~ {} windows, {}-screen setup
+Kendiliğinden ~ Automatic
+Kendiliğinden: kaydederken takılı olan ekranlar yeniden takılınca ve Portik açılınca pencereler yerine döner. ~ Automatic: the windows go back to their places when the screens it was saved with are connected again and when Portik starts.
 {} / {} pencere yerleştirildi ~ {} / {} windows placed
 Kayıtlı düzenler okunamadı ~ Could not read the saved layouts
 Düzene 1-40 harflik bir ad ver ~ Give the layout a name of 1-40 characters
@@ -320,6 +342,11 @@ Mikrofon: {} ~ Microphone: {}
 Konum: {} ~ Location: {}
 Mikrofon bulunamadı ~ No microphone found
 Mikrofonu kapat ~ Mute microphone
+Üstte tut ~ Keep on top
+Öndeki pencere hep üstte ~ The window in front stays above
+Pencere üstte tutuluyor ~ Window kept on top
+Artık üstte değil ~ No longer on top
+Bu pencere üstte tutulamıyor ~ This window cannot be kept on top
 Her programda, tek tuşla ~ In every program, with one key
 {} ve {} dosya daha ~ {} and {} more files
 İndirme ~ Download
@@ -785,7 +812,22 @@ Sürükleyip taşı ~ Drag to move
 Renk {} ~ Colour {}
 Kalınlık ~ Thickness
 Yazıyı kopyala ~ Copy text
-Bu alanı video kaydet (ses yok) ~ Record this area as video (no sound)
+Bu alanı video kaydet ~ Record this area as video
+Bilgisayar sesi ~ Computer sound
+Mikrofon ~ Microphone
+Bilgisayarda çalan sesi kaydet ~ Record what the computer plays
+Mikrofonu da kaydet ~ Record the microphone too
+Bilgisayar sesi kapalı ~ Computer sound is off
+Bilgisayar sesi alınamıyor ~ Computer sound is not available
+Bilgisayar sesi kaydediliyor ~ Recording computer sound
+Mikrofon kapalı ~ Microphone is off
+Mikrofona ulaşılamıyor ~ The microphone is not available
+Mikrofon kaydediliyor ~ Recording the microphone
+Video 100 MB'tan büyük, bağlantı alınamaz ~ The video is over 100 MB, so it cannot get a link
+Kayıt durdu ve kaydedildi ~ Recording stopped and was saved
+1 saatlik sınır doldu ~ The 1 hour limit was reached
+Diskte yer azaldı ~ The disk is running out of space
+Diskte yer az ~ Not enough space on the disk
 Video kaydet ~ Record video
 Uzun görüntü ~ Long screenshot
 Uzun ekran görüntüsü ~ Long screenshot
@@ -1003,6 +1045,32 @@ Emin misin? ~ Are you sure?
 Olaylar ~ Events
 Grafik ~ Graphs
 Temizlik ~ Cleanup
+Açılış programları ~ Startup programs
+Program kaldırma ~ Uninstall programs
+Bilgisayar açılırken başlayan programlar. Kapattığın program silinmez, yalnız kendiliğinden açılmaz; istediğinde yeniden açarsın. Değişiklik bir sonraki açılışta geçerli olur. ~ Programs that start with the computer. Turning one off doesn't remove it, it only stops opening by itself, and you can turn it on again. The change counts from the next start.
+Bilgisayarla birlikte açılan program yok. ~ No program starts with the computer.
+Açılışta başlayan: ~ Start with the computer:
+Programı artık yok, kapatabilirsin ~ Its program is gone, you can turn it off
+Kuruluşunun bir kuralı belirliyor ~ Set by a rule of your organisation
+Bunu kuruluşunun bir kuralı belirliyor. ~ A rule of your organisation decides this.
+Yönetici ~ Administrator
+Bu bilgisayardaki herkes için kurulu. Değiştirirken Windows izin sorabilir. ~ Installed for everyone on this computer. Windows may ask for permission to change it.
+Bu program artık listede yok. ~ This program is no longer in the list.
+Windows bu değişikliği kaydetmedi. ~ Windows did not save this change.
+Windows'un izin sorusu kabul edilmedi. ~ Windows' permission question was not accepted.
+Başlatılamadı: {} ~ Could not start: {}
+Kaldır, programın kendi kaldırma penceresini açar; son onayı orada verirsin. Microsoft Store uygulamaları ikinci tıklamada hemen kaldırılır. ~ Remove opens the program's own uninstaller, where you confirm. Microsoft Store apps are removed at once on the second click.
+Program ara ~ Search programs
+Ad ~ Name
+Tarih ~ Date
+Program bulunamadı. ~ No program found.
+Kaldırılıyor… ~ Removing…
+{} kaldırıldı ~ {} removed
+{} programının kaldırma penceresi açıldı. ~ The uninstaller of {} is open.
+Kaldırılamadı: {} ~ Could not remove: {}
+Bu program artık kurulu değil. ~ This program is no longer installed.
+Bu programın kaldırıcısı yok. ~ This program has no uninstaller.
+Bu programın kaldırıcısı bulunamadı; dosyaları elle silinmiş olabilir. ~ This program's uninstaller was not found; its files may have been deleted by hand.
 Son 24 sa ~ Last 24 h
 Girdi ~ Input
 Toplamlar ~ Totals
@@ -1052,6 +1120,26 @@ Tamamla ~ Complete
 Ajan ~ Agent
 5 saatlik ~ 5 hours
 Piyasa ~ Markets
+Gram altın ~ Gold (gram)
+Ons altın ~ Gold (ounce)
+Gram gümüş ~ Silver (gram)
+Ons gümüş ~ Silver (ounce)
+Liste boş ~ The list is empty
+Fiyat uyarısı kur ~ Set a price alert
+Listeyi düzenle ~ Edit the list
+Liste dolu ~ The list is full
+Coin ara ~ Search a coin
+Aranıyor… ~ Searching…
+Aranamadı, biraz sonra dene ~ Search failed, try again shortly
+Veriler: xaus.com, ExchangeRate-API, CoinGecko ~ Data: xaus.com, ExchangeRate-API, CoinGecko
+Şimdi: {} ~ Now: {}
+Üstüne çıkınca ~ When above
+Altına inince ~ When below
+Uyarıyı sil ~ Delete the alert
+Fiyat (₺) ~ Price (₺)
+Fiyat ($) ~ Price ($)
+Geçerli bir fiyat yaz ~ Type a valid price
+Uyarı bir kez çalar ~ An alert rings once
 Sessiz ~ Muted
 Ajanda ~ Agenda
 Bildirimler ~ Notifications
@@ -1059,11 +1147,12 @@ Bildirimler ~ Notifications
 Windows listesi ~ Windows list
 Konteynerler ~ Containers
 Medya ~ Media
-Kripto, dolar, euro ~ Crypto, dollar, euro
+Altın, döviz, coin, uyarı ~ Gold, currencies, coins, alerts
 Mat cam ~ Matte glass
 Widget'lar ~ Widgets
 Odak modu ~ Focus mode
 Bildirimleri sustur ~ Silence notifications
+Kendiliğinden açık ~ On by itself
 Kilitle ~ Lock
 Uygulamalar ~ Apps
 Denetim Merkezi ~ Control Center
@@ -1280,6 +1369,23 @@ PDF açılamadı; bozuk ya da parolalı olabilir ~ The PDF could not be opened; 
 LibreOffice bu dosyayı açamadı ~ LibreOffice could not open this file
 Microsoft Edge PDF'i yazamadı ~ Microsoft Edge could not write the PDF
 {}: Windows bu resmi açamıyor. Microsoft Store'dan HEIF, HEVC ya da AV1 uzantısı gerekebilir ~ {}: Windows can't open this picture. It may need the HEIF, HEVC or AV1 extension from the Microsoft Store
+İnternet hızı ~ Internet speed
+İnternet hız testi ~ Internet speed test
+Testi başlat ~ Start the test
+Yükleme ~ Upload
+Gecikme ~ Latency
+Sunucu: ~ Server:
+Kabul ediyorum ~ I agree
+M-Lab gizlilik ilkesi ~ M-Lab privacy policy
+Portik gizlilik notu ~ Portik privacy note
+Ölçüm, açık bir internet ölçüm servisi olan M-Lab'in en yakın sunucusuyla yapılır. M-Lab her testin IP adresini, tarihini ve sonucunu herkese açık veri olarak kalıcı yayımlar. Bunu kabul etmiyorsan testi başlatma. ~ The test uses the nearest server of M-Lab, an open internet measurement service. M-Lab publishes the IP address, time and result of every test as open data, for good. If you don't accept that, don't start the test.
+Hızlı bir bağlantıda bir test birkaç yüz MB, gigabit hızında 1 GB'tan fazla veri kullanabilir. ~ On a fast connection one test can use a few hundred MB of data, over 1 GB at gigabit speed.
+Ölçüm M-Lab ile yapılır; sonuçlar IP adresinle birlikte herkese açık yayımlanır. Test hızlı bağlantıda birkaç yüz MB, gigabit hızında 1 GB'tan fazla veri kullanabilir. ~ Measured with M-Lab; results are published openly with your IP address. On a fast connection a test can use a few hundred MB of data, over 1 GB at gigabit speed.
+Ölçüm yarıda kaldı ~ The test was cut short
+Ölçüm sunucusuna bağlanılamadı ~ Could not connect to the test server
+Ölçüm sunucusu bulunamadı ~ No test server found
+Ölçüm sunucuları bu bağlantı için dolu; biraz sonra yeniden dene ~ The test servers are busy for this connection; try again later
+İnternet bağlantısı yok ya da ölçüm sunucusuna ulaşılamıyor ~ No internet connection, or the test server can't be reached
 `;
 
 const exact = new Map<string, string>();

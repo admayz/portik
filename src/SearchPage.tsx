@@ -9,7 +9,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { windowAcrylic } from "./windowAcrylic";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { GalleryVertical, Activity, AlarmClock, Braces, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Bluetooth, Globe, Languages, Link2, Pipette, Sun, Sunset, Volume2, Wifi, QrCode, Search, TextQuote, Trash2, Video, Download, FileOutput, File, FileArchive, FileImage, FileMusic, FileText, FileVideo, Folder } from "lucide-react";
+import { GalleryVertical, Activity, AlarmClock, Braces, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Bluetooth, Globe, Languages, Link2, Pipette, Sun, Sunset, Volume2, Wifi, QrCode, Search, TextQuote, Trash2, Video, Download, FileOutput, File, FileArchive, FileImage, FileMusic, FileText, FileVideo, Folder, Package, Rocket, Smile } from "lucide-react";
 import { AppIcon } from "./components/AppIcon";
 import { initTheme } from "./theme";
 import { readArray } from "./stored";
@@ -56,6 +56,7 @@ function score(name: string, q: string): number | null {
 }
 
 const toolbox = (tool: string) => { localStorage.setItem("portik-tool", tool); return invoke("open_devtools_window"); };
+const assistant = (tab: string) => { localStorage.setItem("portik-assistant-tab", tab); return invoke("open_assistant_window"); };
 const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["Ekran görüntüsü", "ss screenshot", <Camera size={18} />, () => invoke("shot_start")],
   ["Uzun ekran görüntüsü", "ss kaydırarak sayfa long scrolling screenshot", <GalleryVertical size={18} />, () => invoke("shot_start", { mode: "long" })],
@@ -65,15 +66,19 @@ const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["İndirmeler", "indir download torrent", <Download size={18} />, () => invoke("downloads_open")],
   ["Dönüştürücü", "dönüştür convert çevir biçim format pdf jpg png webp heic mp4 mp3 gif word docx", <FileOutput size={18} />, () => invoke("converter_open")],
   ["Pano geçmişi", "clipboard kopyala", <ClipboardList size={18} />, () => invoke("clip_open")],
+  ["Emoji ve semboller", "emoji symbol sembol simge işaret smiley yüz", <Smile size={18} />, () => invoke("emoji_open")],
   ["Dosya paylaş (1 gün)", "bağlantı yükle upload gönder", <FileUp size={18} />, () => invoke("share_pick", { days: 1 })],
   ["Dosya paylaş (7 gün)", "bağlantı yükle upload gönder", <FileUp size={18} />, () => invoke("share_pick", { days: 7 })],
-  ["Paylaşımlarım", "bağlantı link paylaşım", <Link2 size={18} />, () => { localStorage.setItem("portik-assistant-tab", "shares"); return invoke("open_assistant_window"); }],
+  ["Paylaşımlarım", "bağlantı link paylaşım", <Link2 size={18} />, () => assistant("shares")],
   ["Araç kutusu", "geliştirici json base64 jwt hash uuid cron şifre parola lorem timestamp zaman devtools", <Braces size={18} />, () => invoke("open_devtools_window")],
   ["Metin karşılaştır", "diff fark", <Braces size={18} />, () => toolbox("diff")],
   ["Portlar", "port 3000 kim kullanıyor kapat", <Braces size={18} />, () => toolbox("ports")],
   ["Dosya kilidi", "kim kilitliyor silinemiyor kullanımda", <Braces size={18} />, () => toolbox("lock")],
-  ["Pencere düzeni", "layout yerleşim kod oyun", <Braces size={18} />, () => toolbox("layout")],
+  ["Pencere düzeni", "layout yerleşim kod oyun monitör ekran monitor screen", <Braces size={18} />, () => toolbox("layout")],
+  ["İnternet hız testi", "speed test speedtest ping indirme yükleme bağlantı", <Activity size={18} />, () => { localStorage.setItem("portik-assistant-tab", "speed"); return invoke("open_assistant_window"); }],
   ["Sistem asistanı", "özet kullanım bellek temizlik", <Activity size={18} />, () => invoke("open_assistant_window")],
+  ["Açılış programları", "başlangıç otomatik açılan startup autostart boot", <Rocket size={18} />, () => assistant("startup")],
+  ["Program kaldırma", "uygulama sil kaldır yüklü uninstall remove", <Package size={18} />, () => assistant("programs")],
 ];
 
 async function rates(): Promise<Record<string, number>> {

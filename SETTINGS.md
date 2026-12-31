@@ -235,6 +235,8 @@ Example:
 | `portik-clipboard-hotkey` | shortcut string | `""` | Clipboard history. Empty = `Alt` and the key left of 1. |
 | `portik-shot-hotkey` | shortcut string | `""` | Screenshot. Empty = `Alt+Shift+S`; `PrtSc` works too. |
 | `portik-record-hotkey` | shortcut string | `""` | Screen recording, start and stop. Empty = `Alt+Shift+V`. |
+| `portik-record-sound` | `"true"` / `"false"` | `"true"` | Whether a screen recording takes what the computer plays. |
+| `portik-record-mic` | `"true"` / `"false"` | `"false"` | Whether a screen recording takes the microphone. |
 | `portik-color-hotkey` | shortcut string | `""` | Colour picker. Empty = `Alt+Shift+C`. |
 | `portik-translate-hotkey` | shortcut string | `""` | Translate from the screen. Empty = `Alt+Shift+T`. |
 | `portik-selection-hotkey` | shortcut string | `""` | Translate the selected text. Empty = `Alt+Shift+D`. |
@@ -242,6 +244,8 @@ Example:
 | `portik-ask-hotkey` | shortcut string | `""` | Ask. Empty = `Alt+Shift+A`. |
 | `portik-downloads-hotkey` | shortcut string | `""` | Downloads. Empty = `Alt+Shift+I`. |
 | `portik-mic-hotkey` | shortcut string | `""` | Mute and unmute every microphone. Empty = `Alt+Shift+M`. |
+| `portik-ontop-hotkey` | shortcut string | `""` | Keep the window in front on top, and let it go. Empty = `Alt+Shift+P`. |
+| `portik-emoji-hotkey` | shortcut string | `""` | Emoji and symbol picker. Empty = `Alt+Shift+E`. |
 | `portik-ask-provider` | `"opencode"` / `"openrouter"` / `"gemini"` / `"openai"` / `"claude"` / `"groq"` / `"mistral"` / `"nvidia"` / `"deepseek"` / `"moonshot"` / `"minimax"` / `"zai"` / `"ollama"` / `"lmstudio"` / `"custom"` | unset | Who answers in Ask. Unset = OpenCode where it is installed. Keys are not settings: they are in Windows' credential store. Set in Settings > Ask & translate, like the ones below. |
 | `portik-translate-provider` | the same, or `"ask"` / `"cloudflare"` / `"deepl"` | unset | Who translates. `"ask"` = the same as Ask. Unset = the Cloudflare server where it is set up, otherwise Ask. |
 | `portik-ask-model` | OpenCode model name | `"openrouter/deepseek/deepseek-v4.1-flash"` | OpenCode's model for Ask. |

@@ -12,8 +12,10 @@ use crate::commands::*;
 
 unsafe extern "system" fn ctrl_handler(ctrl_type: u32) -> BOOL {
     if ctrl_type == CTRL_C_EVENT || ctrl_type == CTRL_BREAK_EVENT || ctrl_type == CTRL_CLOSE_EVENT {
+        crate::record::finish();
         crate::diagnostics::clean_exit(&format!("console control event {ctrl_type}"));
         crate::taskbar_progress::return_tasks();
+        crate::on_top::release_all();
         set_taskbar_visibility(true, true);
         NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
 
@@ -136,6 +138,7 @@ fn main() {
             crate::phone::phone_take_back,
             crate::record::record_start,
             crate::record::record_stop,
+            crate::record::record_sound,
             crate::record::record_status,
             crate::record::record_share,
             crate::record::record_reveal,
@@ -313,6 +316,9 @@ fn main() {
             updater::get_update_state,
             caldav::caldav_connect,
             caldav::caldav_disconnect,
+            caldav::write::caldav_event_create,
+            caldav::write::caldav_event_edit,
+            caldav::write::caldav_event_delete,
             calendar_sync::caldav_sync_now,
             calendar_sync::caldav_get_cache,
             local_calendar::local_event_save,
@@ -323,6 +329,9 @@ fn main() {
             local_calendar::todo_delete,
             local_calendar::todo_clear_done,
             reminders::reminders_changed,
+            markets::markets_get,
+            markets::markets_save,
+            markets::markets_search,
             ics::ics_add_link,
             ics::ics_remove_link,
             ics::ics_detect,
@@ -341,6 +350,8 @@ fn main() {
             crate::clipboard::clip_pause,
             crate::clipboard::clip_open,
             crate::clipboard::clip_hide,
+            crate::clipboard::emoji_insert,
+            crate::clipboard::emoji_open,
             crate::nvml::get_nvidia_stats,
             crate::dock_extras::recent_downloads,
             crate::jump_list::jump_list,
@@ -427,6 +438,12 @@ fn main() {
             crate::monitor::trim_memory,
             crate::cleanup::cleanup_scan,
             crate::cleanup::cleanup_run,
+            crate::startup_apps::startup_list,
+            crate::startup_apps::startup_set,
+            crate::installed_apps::programs_list,
+            crate::installed_apps::program_present,
+            crate::installed_apps::program_uninstall,
+            crate::installed_apps::program_icon,
             crate::monitor::open_assistant_window,
             on_demand_windows::open_devtools_window,
             crate::converter::converter_open,
@@ -440,10 +457,11 @@ fn main() {
             crate::toolbox::port_kill,
             crate::toolbox::file_holders,
             crate::toolbox::keep_awake,
-            crate::toolbox::layout_list,
-            crate::toolbox::layout_save,
-            crate::toolbox::layout_delete,
-            crate::toolbox::layout_apply,
+            crate::window_layouts::layout_list,
+            crate::window_layouts::layout_save,
+            crate::window_layouts::layout_delete,
+            crate::window_layouts::layout_apply,
+            crate::window_layouts::layout_auto,
             crate::claude_usage::open_claude_usage_window,
             crate::widgets::add_widget,
             crate::widgets::get_widget_page,
@@ -507,6 +525,7 @@ fn main() {
 
             crate::calendar_sync::start_background_sync(app.handle().clone());
             crate::reminders::start(app.handle());
+            crate::markets::start(app.handle());
 
             let window = app.get_webview_window("main").unwrap();
             let dock_win = app.get_webview_window("dock").unwrap();
@@ -553,6 +572,7 @@ fn main() {
             watch_webview_processes(app.handle());
             setup_mouse_hook(app.handle().clone());
             diagnostics::watch_main_thread(app.handle().clone());
+            crate::window_layouts::start(app.handle().clone());
             setup_display_change_monitor(app.handle().clone());
             setup_window_change_hook(app.handle().clone());
             crate::taskbar_progress::init(app.handle().clone());
@@ -636,8 +656,10 @@ fn main() {
                             }
                             if let Some(w) = ah.get_webview_window("settings") { let _ = w.destroy(); }
                             if let Some(w) = ah.get_webview_window("calendar") { let _ = w.destroy(); }
+                            crate::record::finish();
                             std::env::set_var("PORTIK_RESTARTING", "1");
                             close_single_instance_handles();
+                            crate::on_top::release_all();
 
                             ah.restart();
                         }
@@ -667,8 +689,10 @@ fn main() {
         .expect("error while building tauri application");
     app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
+            crate::record::finish();
             crate::diagnostics::clean_exit("event loop ended");
             crate::taskbar_progress::return_tasks();
+            crate::on_top::release_all();
             set_taskbar_visibility(true, true);
             NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
             crate::game_boost::restore(app);
@@ -695,6 +719,10 @@ fn refused(window: &str, command: &str) -> bool {
     // Finding and opening any file is quick search's alone.
     if command.starts_with("file_search") || command == "file_open" {
         return window != "search";
+    }
+    // What opens with Windows and what is installed changes only from the system assistant.
+    if matches!(command, "startup_set" | "program_uninstall") {
+        return window != "assistant";
     }
     let shows_only = matches!(window, "shot" | "translate" | "calendar" | "claude-usage" | "rec" | "long") || window.starts_with("pin-");
     shows_only
@@ -730,6 +758,9 @@ mod guard_tests {
         assert!(super::refused("translate", "ai_connect"));
         assert!(super::refused("dock", "transfer_save"));
         assert!(!super::refused("settings", "transfer_save"));
+        assert!(super::refused("dock", "startup_set"));
+        assert!(super::refused("widget-1", "program_uninstall"));
+        assert!(!super::refused("assistant", "program_uninstall"));
         assert!(super::refused("shot", "converter_run"));
         assert!(super::refused("pin-3", "engine_install"));
         assert!(!super::refused("dock", "open_app"));

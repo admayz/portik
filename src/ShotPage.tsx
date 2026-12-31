@@ -9,7 +9,7 @@ import { Boundary } from "./components/Boundary";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Copy, Download, Droplets, FolderOpen, GalleryVertical, GripVertical, Highlighter, Languages, Link2, MessageCircle, Minus, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, QrCode, ScanText, Square, SquareDashedMousePointer, Type, Undo2, Video, X } from "lucide-react";
+import { Copy, Download, Droplets, FolderOpen, GalleryVertical, GripVertical, Highlighter, Languages, Link2, MessageCircle, Minus, Mic, MicOff, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, QrCode, ScanText, Square, SquareDashedMousePointer, Type, Undo2, Video, Volume2, VolumeX, X } from "lucide-react";
 import { LongShot } from "./LongShot";
 import { shrink } from "./picture";
 import { isLite } from "./lite";
@@ -101,6 +101,29 @@ function draw(ctx: CanvasRenderingContext2D, m: Mark, source: CanvasImageSource)
   ctx.restore();
 }
 
+/** Which sounds a recording takes, remembered. The microphone is off until the user turns it on. */
+const savedSounds = () => ({ sound: localStorage.getItem("portik-record-sound") !== "false", mic: localStorage.getItem("portik-record-mic") === "true" });
+function useSounds() {
+  const [on, setOn] = useState(savedSounds);
+  const toggle = (key: "sound" | "mic") => {
+    const next = { ...on, [key]: !on[key] };
+    localStorage.setItem(`portik-record-${key}`, String(next[key]));
+    invoke("save_setting", { key: `portik-record-${key}`, value: String(next[key]) }).catch(() => { });
+    setOn(next);
+    return next;
+  };
+  const read = useCallback(() => {
+    setOn(savedSounds());
+    // The settings file has the last word: it may have been edited or restored.
+    invoke<Record<string, unknown> | null>("load_settings").then((s) => {
+      for (const key of ["portik-record-sound", "portik-record-mic"]) if (s?.[key] !== undefined) localStorage.setItem(key, String(s[key]));
+      setOn(savedSounds());
+    }).catch(() => { });
+  }, []);
+  useEffect(read, [read]);
+  return [on, toggle, read] as const;
+}
+
 /** What can be done before anything is selected. Out of the way at the bottom; only a button in it takes a click. */
 function Hint({ Icon, title, keys, children }: { Icon: React.ComponentType<{ size?: number }>; title: string; keys: [string, string][]; children?: React.ReactNode }) {
   return (
@@ -144,6 +167,7 @@ function Shot() {
   const [barAt, setBarAt] = useState<{ left: number; top: number } | null>(null); // where the user dragged the toolbar
   const barDrag = useRef<{ dx: number; dy: number } | null>(null);
   const [under, setUnder] = useState<{ x: number; y: number; hex: string } | null>(null); // the pixel being picked
+  const [sounds, toggleSound, readSounds] = useSounds();
   const drag = useRef<{ from: P; sel: Box | null; grip: string | null } | null>(null);
   const scale = () => base.current.width / window.innerWidth;
   const screen = (): Box => ({ x: 0, y: 0, w: base.current.width, h: base.current.height });
@@ -162,6 +186,7 @@ function Shot() {
     reset();
     // This window does not take the theme, so it reads the switch each time it is opened.
     document.documentElement.classList.toggle("lite", isLite());
+    readSounds(); // the recording's own window may have changed them since
     setMode(await invoke<Mode>("shot_mode"));
     setFrame((f) => f + 1);
     // A hidden window draws no frames, so this cannot wait for requestAnimationFrame.
@@ -274,12 +299,12 @@ function Shot() {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [typing, mode, close, finish, copyTranslation]);
+  }, [typing, mode, close, finish, copyTranslation, sounds]);
 
   /** Closes the overlay and records the chosen part until stopped. */
   const record = (area: Box) => {
     close();
-    invoke("record_start", { x: Math.round(area.x), y: Math.round(area.y), w: Math.round(area.w), h: Math.round(area.h) }).catch((e) => emit("notification-toast", { app: "Ekran kaydı", title: "Başlamadı", body: String(e), icon: null, aumid: "" }));
+    invoke("record_start", { x: Math.round(area.x), y: Math.round(area.y), w: Math.round(area.w), h: Math.round(area.h), ...sounds }).catch((e) => emit("notification-toast", { app: "Ekran kaydı", title: "Başlamadı", body: String(e), icon: null, aumid: "" }));
   };
 
   /** Closes the overlay, scrolls the chosen part and joins what it shows. */
@@ -395,7 +420,12 @@ function Shot() {
           <button title="Sayfayı kaydırarak tek uzun görüntü al" onClick={() => setMode("long")}><GalleryVertical size={15} />Uzun görüntü</button>
         </Hint>
       )}
-      {!sel && mode === "record" && <Hint Icon={Video} title="Kaydedilecek alanı seç" keys={[["Enter", "Tüm ekran"], ["Alt+Shift+V", "Kaydı durdurur"], ["Esc", "Kapat"]]} />}
+      {!sel && mode === "record" && <Hint Icon={Video} title="Kaydedilecek alanı seç" keys={[["Enter", "Tüm ekran"], ["Alt+Shift+V", "Kaydı durdurur"], ["Esc", "Kapat"]]}>
+        <span className="shot-sounds">
+          <button className={sounds.sound ? "on" : ""} aria-pressed={sounds.sound} title="Bilgisayarda çalan sesi kaydet" onClick={() => toggleSound("sound")}>{sounds.sound ? <Volume2 size={15} /> : <VolumeX size={15} />}Bilgisayar sesi</button>
+          <button className={sounds.mic ? "on" : ""} aria-pressed={sounds.mic} title="Mikrofonu da kaydet" onClick={() => toggleSound("mic")}>{sounds.mic ? <Mic size={15} /> : <MicOff size={15} />}Mikrofon</button>
+        </span>
+      </Hint>}
       {!sel && mode === "long" && <Hint Icon={GalleryVertical} title="Kayan bölümü seç, sayfa kendisi kayar" keys={[["Enter", "Tüm ekran"], ["Esc", "Kapat"]]} />}
       {!sel && mode === "translate" && <Hint Icon={Languages} title="Çevirmek istediğin yazıyı seç" keys={[["Esc", "Kapat"]]} />}
       {sel && <div className="shot-size" style={{ left: sel.x / scale(), top: Math.max(0, sel.y / scale() - 24) }}>{Math.round(sel.w)} × {Math.round(sel.h)}</div>}
@@ -426,7 +456,7 @@ function Shot() {
           <button title="QR kodu oku" aria-label="QR kodu oku" onClick={() => finish("qr")}><QrCode size={16} /></button>
           <button title="Sor'da bu resmi sor" aria-label="Sor'da bu resmi sor" onClick={askAbout}><MessageCircle size={16} /></button>
           <button title="Bu alanı kaydırarak uzun görüntü al" aria-label="Uzun görüntü" onClick={() => scrollOver(sel!)}><GalleryVertical size={16} /></button>
-          <button title="Bu alanı video kaydet (ses yok)" aria-label="Video kaydet" onClick={() => record(sel!)}><Video size={16} /></button>
+          <button title="Bu alanı video kaydet" aria-label="Video kaydet" onClick={() => record(sel!)}><Video size={16} /></button>
           <button title="Ekrana iğnele" aria-label="Ekrana iğnele" onClick={() => finish("pin")}><Pin size={16} /></button>
           <button className={linking ? "on" : ""} title="Bağlantı al (internete yükler)" aria-label="Bağlantı al" onClick={() => setLinking((l) => !l)}><Link2 size={16} /></button>
           {tool === "step" && !linking && (
@@ -476,7 +506,9 @@ function Pinned() {
 
 /** The small window of a screen recording: time and stop while it runs, then what to do with the file. */
 function Recording() {
-  const [s, setS] = useState<{ seconds: number; file: string | null; error: string | null; size: number }>({ seconds: 0, file: null, error: null, size: 0 });
+  const [s, setS] = useState<{ seconds: number; file: string | null; error: string | null; size: number; soundFailed: boolean; micFailed: boolean }>({ seconds: 0, file: null, error: null, size: 0, soundFailed: false, micFailed: false });
+  const [sounds, toggleSound] = useSounds();
+  const change = (key: "sound" | "mic") => { const next = toggleSound(key); invoke("record_sound", next).catch(() => { }); };
   const [sent, setSent] = useState(false);
   const done = !!(s.file || s.error);
   useEffect(() => {
@@ -486,14 +518,21 @@ function Recording() {
   }, [done]);
   const close = () => invoke("record_close").catch(() => { });
   const time = `${Math.floor(s.seconds / 60)}:${String(s.seconds % 60).padStart(2, "0")}`;
+  const soundName = !sounds.sound ? "Bilgisayar sesi kapalı" : s.soundFailed ? "Bilgisayar sesi alınamıyor" : "Bilgisayar sesi kaydediliyor";
+  const micName = !sounds.mic ? "Mikrofon kapalı" : s.micFailed ? "Mikrofona ulaşılamıyor" : "Mikrofon kaydediliyor";
+  const big = s.size > 100_000_000; // what the share server takes
+  const link = (time: string) => (big ? "Video 100 MB'tan büyük, bağlantı alınamaz" : `Videoyu yükler, bağlantıyı kopyalar (${time})`);
   return (
     <div className="rec">
-      {!done && <><i /><b>{time}</b><span>Kaydediliyor</span><button className="stop" onClick={() => invoke("record_stop")}><Square size={13} fill="currentColor" />Durdur</button></>}
+      {!done && <><i /><b>{time}</b><span>Kaydediliyor</span>
+        <button className={`sound${sounds.sound ? s.soundFailed ? " bad" : " on" : ""}`} aria-pressed={sounds.sound} title={soundName} aria-label={soundName} onClick={() => change("sound")}>{sounds.sound && !s.soundFailed ? <Volume2 size={15} /> : <VolumeX size={15} />}</button>
+        <button className={`sound${sounds.mic ? s.micFailed ? " bad" : " on" : ""}`} aria-pressed={sounds.mic} title={micName} aria-label={micName} onClick={() => change("mic")}>{sounds.mic && !s.micFailed ? <Mic size={15} /> : <MicOff size={15} />}</button>
+        <button className="stop" onClick={() => invoke("record_stop")}><Square size={13} fill="currentColor" />Durdur</button></>}
       {s.error && <><span title={s.error}>Kayıt yapılamadı</span><button aria-label="Kapat" onClick={close}><X size={14} /></button></>}
       {s.file && <>
         <b title={s.file}>{time}</b><span>{s.size >= 1048576 ? `${(s.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(s.size / 1024))} KB`}</span>
-        <button disabled={sent} title="Videoyu yükler, bağlantıyı kopyalar (1 gün)" onClick={() => { setSent(true); invoke("record_share", { days: 1 }).catch(() => setSent(false)); }}><Link2 size={14} />1 gün</button>
-        <button disabled={sent} title="Videoyu yükler, bağlantıyı kopyalar (7 gün)" onClick={() => { setSent(true); invoke("record_share", { days: 7 }).catch(() => setSent(false)); }}><Link2 size={14} />7 gün</button>
+        <button disabled={sent || big} title={link("1 gün")} onClick={() => { setSent(true); invoke("record_share", { days: 1 }).catch(() => setSent(false)); }}><Link2 size={14} />1 gün</button>
+        <button disabled={sent || big} title={link("7 gün")} onClick={() => { setSent(true); invoke("record_share", { days: 7 }).catch(() => setSent(false)); }}><Link2 size={14} />7 gün</button>
         <button title="Klasörde göster" onClick={() => invoke("record_reveal")}><FolderOpen size={14} />Klasör</button>
         <button aria-label="Kapat" onClick={close}><X size={14} /></button>
       </>}

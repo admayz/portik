@@ -214,7 +214,7 @@ fn build(app: &AppHandle) -> Vec<Alert> {
     alerts
 }
 
-fn show(app: &AppHandle, kind: &str, title: &str, body: &str, link: Option<&str>) {
+pub(crate) fn show(app: &AppHandle, kind: &str, title: &str, body: &str, link: Option<&str>) {
     let _ = app.emit(
         "notification-toast",
         serde_json::json!({ "app": crate::i18n::tr(app, kind), "title": title, "body": body, "icon": null, "aumid": "", "reminder": true, "url": link, "join": link.is_some() }),
@@ -235,6 +235,10 @@ fn ring(app: &AppHandle, due: &[&Alert]) {
         let body = tasks.iter().map(|a| a.title.as_str()).collect::<Vec<_>>().join(", ");
         show(app, "tasks.title", &title, &body, None);
     }
+    beep();
+}
+
+pub(crate) fn beep() {
     #[cfg(windows)]
     unsafe {
         let _ = windows::Win32::System::Diagnostics::Debug::MessageBeep(windows::Win32::UI::WindowsAndMessaging::MB_ICONASTERISK);
@@ -312,7 +316,7 @@ mod tests {
     }
 
     fn event(start: i64, all_day: bool) -> CalEvent {
-        CalEvent { uid: "u".into(), calendar: "c".into(), color: None, title: "Standup".into(), location: Some("Room 4".into()), all_day, start, end: start + 30 * MINUTE, link: None }
+        CalEvent { uid: "u".into(), calendar: "c".into(), color: None, title: "Standup".into(), location: Some("Room 4".into()), all_day, start, end: start + 30 * MINUTE, link: None, href: None, repeats: None, guests: false }
     }
 
     #[test]

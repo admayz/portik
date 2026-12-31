@@ -1,14 +1,15 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use chrono::{Duration as Days, Local, NaiveDate, NaiveDateTime, TimeZone, Utc};
+use chrono::{TimeZone, Utc};
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-use crate::calendar_sync::{
-    self, CalEvent, CalInfo, SourceData, ACCOUNT_KEY, LOOKAHEAD_DAYS, LOOKBACK_DAYS,
-};
+use crate::calendar_sync::{self, CalEvent, CalInfo, SourceData, ACCOUNT_KEY};
+
+mod edit;
+pub mod write;
 
 const KEYRING_SERVICE: &str = "Portik CalDAV";
 pub const AUTH_ERROR: &str = "Login failed. Check the username and app password.";
@@ -191,6 +192,25 @@ async fn find_calendars(client: &reqwest::Client, creds: &Creds) -> Result<Vec<R
     Err(first_error.unwrap_or_else(|| "No calendars were found at this address.".to_string()))
 }
 
+/// Addresses come from the server: never send the password over plain http for an https account.
+fn refuse_plain_http(url: &Url, creds: &Creds) -> Result<(), String> {
+    if url.scheme() != "https" && creds.url.trim().to_ascii_lowercase().starts_with("https:") {
+        return Err("The server pointed to an unencrypted address.".to_string());
+    }
+    Ok(())
+}
+
+fn request_error(e: &reqwest::Error, url: &Url) -> String {
+    let detail = error_chain(e);
+    if e.is_timeout() {
+        "The server took too long to respond.".to_string()
+    } else if e.is_connect() {
+        format!("Couldn't connect to {}: {}", url.host_str().unwrap_or("the server"), detail)
+    } else {
+        format!("Request failed: {}", detail)
+    }
+}
+
 async fn dav(
     client: &reqwest::Client,
     method: &str,
@@ -200,10 +220,7 @@ async fn dav(
     body: String,
 ) -> Result<String, String> {
     let method = reqwest::Method::from_bytes(method.as_bytes()).map_err(|e| e.to_string())?;
-    // Addresses come from the server: never send the password over plain http for an https account.
-    if url.scheme() != "https" && creds.url.trim().to_ascii_lowercase().starts_with("https:") {
-        return Err("The server pointed to an unencrypted address.".to_string());
-    }
+    refuse_plain_http(url, creds)?;
     let resp = client
         .request(method, url.clone())
         .basic_auth(&creds.username, Some(&creds.password))
@@ -212,16 +229,7 @@ async fn dav(
         .body(body)
         .send()
         .await
-        .map_err(|e| {
-            let detail = error_chain(&e);
-            if e.is_timeout() {
-                "The server took too long to respond.".to_string()
-            } else if e.is_connect() {
-                format!("Couldn't connect to {}: {}", url.host_str().unwrap_or("the server"), detail)
-            } else {
-                format!("Request failed: {}", detail)
-            }
-        })?;
+        .map_err(|e| request_error(&e, url))?;
     let status = resp.status();
     if status == reqwest::StatusCode::UNAUTHORIZED {
         return Err(AUTH_ERROR.to_string());
@@ -262,7 +270,7 @@ fn href_inside(doc: &roxmltree::Document, parent: &str) -> Option<String> {
 
 const DISCOVERY_BODY: &str = r#"<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:current-user-principal/><c:calendar-home-set/></d:prop></d:propfind>"#;
 
-const LIST_BODY: &str = r#"<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/"><d:prop><d:resourcetype/><d:displayname/><a:calendar-color/><c:supported-calendar-component-set/></d:prop></d:propfind>"#;
+const LIST_BODY: &str = r#"<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/"><d:prop><d:resourcetype/><d:displayname/><a:calendar-color/><c:supported-calendar-component-set/><d:current-user-privilege-set/></d:prop></d:propfind>"#;
 
 async fn discover_home(client: &reqwest::Client, creds: &Creds, base: &Url) -> Result<Url, String> {
     let xml = dav(client, "PROPFIND", base, creds, "0", DISCOVERY_BODY.to_string()).await?;
@@ -291,6 +299,18 @@ struct RemoteCalendar {
     url: Url,
     name: String,
     color: Option<String>,
+    writable: bool,
+}
+
+/// What the account may do in a calendar. A server that doesn't say gets the benefit of the doubt: it refuses the write itself.
+fn may_write(resp: roxmltree::Node) -> bool {
+    let mut rights = resp
+        .descendants()
+        .filter(|n| n.is_element() && n.tag_name().name() == "privilege")
+        .flat_map(|n| n.children().filter(|c| c.is_element()))
+        .map(|n| n.tag_name().name())
+        .peekable();
+    rights.peek().is_none() || rights.any(|r| matches!(r, "all" | "write" | "write-content"))
 }
 
 async fn list_calendars(client: &reqwest::Client, creds: &Creds, home: &Url) -> Result<Vec<RemoteCalendar>, String> {
@@ -326,7 +346,10 @@ fn parse_calendar_list(xml: &str, home: &Url) -> Result<Vec<RemoteCalendar>, Str
         else {
             continue;
         };
-        let Ok(url) = home.join(href.trim()) else { continue };
+        let Ok(mut url) = home.join(href.trim()) else { continue };
+        if !url.path().ends_with('/') {
+            url.set_path(&format!("{}/", url.path()));
+        }
         let text_of = |name: &str| {
             resp.descendants()
                 .find(|n| n.is_element() && n.tag_name().name() == name)
@@ -336,7 +359,7 @@ fn parse_calendar_list(xml: &str, home: &Url) -> Result<Vec<RemoteCalendar>, Str
         };
         let color = text_of("calendar-color").map(|c| if c.starts_with('#') && c.len() == 9 { c.get(..7).map(str::to_string).unwrap_or(c) } else { c });
         let name = text_of("displayname").unwrap_or_else(|| "Calendar".to_string());
-        out.push(RemoteCalendar { url, name, color });
+        out.push(RemoteCalendar { url, name, color, writable: may_write(resp) });
     }
     Ok(out)
 }
@@ -373,122 +396,32 @@ pub fn unescape(s: &str) -> String {
     out
 }
 
-pub fn parse_when(params: &str, value: &str) -> Option<(i64, bool)> {
-    let v = value.trim();
-    let params = params.to_ascii_uppercase();
-    if params.contains("VALUE=DATE") && !params.contains("DATE-TIME") || v.len() == 8 {
-        let date = NaiveDate::parse_from_str(v, "%Y%m%d").ok()?;
-        let local = Local.from_local_datetime(&date.and_hms_opt(0, 0, 0)?).earliest()?;
-        return Some((local.timestamp_millis(), true));
-    }
-    if let Some(utc) = v.strip_suffix('Z') {
-        let naive = NaiveDateTime::parse_from_str(utc, "%Y%m%dT%H%M%S").ok()?;
-        return Some((Utc.from_utc_datetime(&naive).timestamp_millis(), false));
-    }
-    let naive = NaiveDateTime::parse_from_str(v, "%Y%m%dT%H%M%S").ok()?;
-    Some((Local.from_local_datetime(&naive).earliest()?.timestamp_millis(), false))
-}
-
-#[derive(Default)]
-struct RawEvent {
-    uid: String,
-    summary: String,
-    location: Option<String>,
-    /// Lines a meeting address may be written in.
-    about: Vec<String>,
-    status: String,
-    start: Option<(String, String)>,
-    end: Option<(String, String)>,
-}
-
-fn parse_ics(ics: &str, calendar: &str, color: &Option<String>) -> Vec<CalEvent> {
-    let mut events = Vec::new();
-    let mut current: Option<RawEvent> = None;
-    let mut in_alarm = false;
-
-    for line in unfold(ics) {
-        let Some((head, value)) = line.split_once(':') else { continue };
-        let mut parts = head.split(';');
-        let name = parts.next().unwrap_or("").to_ascii_uppercase();
-        let params = parts.collect::<Vec<_>>().join(";");
-
-        match (name.as_str(), value.trim()) {
-            ("BEGIN", "VEVENT") => current = Some(RawEvent::default()),
-            ("BEGIN", "VALARM") => in_alarm = true,
-            ("END", "VALARM") => in_alarm = false,
-            ("END", "VEVENT") => {
-                if let Some(raw) = current.take() {
-                    if let Some(event) = finish_event(raw, calendar, color) {
-                        events.push(event);
-                    }
-                }
-            }
-            _ if in_alarm => {}
-            _ => {
-                if let Some(raw) = current.as_mut() {
-                    match name.as_str() {
-                        "UID" => raw.uid = value.trim().to_string(),
-                        "SUMMARY" => raw.summary = unescape(value),
-                        "LOCATION" => raw.location = Some(unescape(value)).filter(|l| !l.trim().is_empty()),
-                        "URL" | "DESCRIPTION" | "X-GOOGLE-CONFERENCE" | "X-MICROSOFT-SKYPETEAMSMEETINGURL" => raw.about.push(unescape(value)),
-                        "STATUS" => raw.status = value.trim().to_ascii_uppercase(),
-                        "DTSTART" => raw.start = Some((params, value.to_string())),
-                        "DTEND" => raw.end = Some((params, value.to_string())),
-                        _ => {}
-                    }
-                }
-            }
-        }
-    }
-    events
-}
-
-fn finish_event(raw: RawEvent, calendar: &str, color: &Option<String>) -> Option<CalEvent> {
-    if raw.status == "CANCELLED" {
-        return None;
-    }
-    let (start_params, start_value) = raw.start?;
-    let (start, all_day) = parse_when(&start_params, &start_value)?;
-    let end = raw
-        .end
-        .and_then(|(p, v)| parse_when(&p, &v))
-        .map(|(ms, _)| ms)
-        .unwrap_or(if all_day { start + 86_400_000 } else { start });
-    let title = raw.summary.trim().to_string();
-    Some(CalEvent {
-        uid: raw.uid,
-        calendar: calendar.to_string(),
-        color: color.clone(),
-        title: if title.is_empty() { "(No title)".to_string() } else { title },
-        link: crate::reminders::meeting_link(raw.location.iter().chain(&raw.about).map(String::as_str)),
-        location: raw.location,
-        all_day,
-        start,
-        end: end.max(start + 1),
-    })
-}
-
 async fn fetch_events(
     client: &reqwest::Client,
     creds: &Creds,
     cal: &RemoteCalendar,
-    from: &str,
-    to: &str,
+    span: (i64, i64),
 ) -> Result<Vec<CalEvent>, String> {
+    let utc = |ms: i64| Utc.timestamp_millis_opt(ms).single().map(|t| t.format("%Y%m%dT%H%M%SZ").to_string()).unwrap_or_default();
+    let (from, to) = (utc(span.0), utc(span.1));
     let body = format!(
         r#"<?xml version="1.0" encoding="utf-8"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data><c:expand start="{from}" end="{to}"/></c:calendar-data></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="{from}" end="{to}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>"#
     );
     let xml = dav(client, "REPORT", &cal.url, creds, "1", body).await?;
-    parse_report(&xml, &cal.name, &cal.color)
+    parse_report(&xml, cal, span)
 }
 
-fn parse_report(xml: &str, calendar: &str, color: &Option<String>) -> Result<Vec<CalEvent>, String> {
+fn parse_report(xml: &str, cal: &RemoteCalendar, (from, to): (i64, i64)) -> Result<Vec<CalEvent>, String> {
     let doc = roxmltree::Document::parse(xml).map_err(|_| "The server sent an unreadable response.".to_string())?;
     let mut events = Vec::new();
-    for node in doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == "calendar-data") {
-        if let Some(ics) = node.text() {
-            events.extend(parse_ics(ics, calendar, color));
-        }
+    for resp in doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == "response") {
+        let text = |name: &str| resp.descendants().find(|n| n.is_element() && n.tag_name().name() == name).and_then(|n| n.text());
+        let Some(ics) = text("calendar-data") else { continue };
+        // An event's file is always directly inside its calendar, so its name is all that is taken from the server.
+        let file = text("href").and_then(|h| h.trim().rsplit('/').next()).filter(|f| !f.is_empty());
+        let href = file.filter(|_| cal.writable).and_then(|f| cal.url.join(&format!("./{}", f)).ok()).map(String::from);
+        let found = crate::ics::events_from_ics(ics, &cal.name, &cal.color, from, to);
+        events.extend(found.into_iter().map(|e| CalEvent { href: href.clone(), ..e }));
     }
     Ok(events)
 }
@@ -501,16 +434,12 @@ pub async fn fetch_all(creds: &Creds) -> Result<(Vec<CalInfo>, Vec<CalEvent>), S
         .map_err(|e| e.to_string())?;
     let calendars = find_calendars(&client, creds).await?;
 
-    let now = Local::now();
-    let fmt = |t: chrono::DateTime<Local>| t.with_timezone(&Utc).format("%Y%m%dT%H%M%SZ").to_string();
-    let from = fmt(now - Days::days(LOOKBACK_DAYS));
-    let to = fmt(now + Days::days(LOOKAHEAD_DAYS));
-
+    let span = crate::ics::window();
     let mut events = Vec::new();
     let mut succeeded = 0;
     let mut last_error = None;
     for cal in &calendars {
-        match fetch_events(&client, creds, cal, &from, &to).await {
+        match fetch_events(&client, creds, cal, span).await {
             Ok(mut list) => {
                 succeeded += 1;
                 events.append(&mut list);
@@ -527,7 +456,7 @@ pub async fn fetch_all(creds: &Creds) -> Result<(Vec<CalInfo>, Vec<CalEvent>), S
         return Err(last_error.unwrap_or_else(|| "Couldn't read any calendar.".to_string()));
     }
     events.sort_by_key(|e| e.start);
-    let infos = calendars.into_iter().map(|c| CalInfo { name: c.name, color: c.color }).collect();
+    let infos = calendars.into_iter().map(|c| CalInfo { url: c.writable.then(|| c.url.to_string()), ..CalInfo::new(c.name, c.color) }).collect();
     Ok((infos, events))
 }
 
@@ -611,9 +540,13 @@ mod tests {
 
     const ICS: &str = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a1\r\nSUMMARY:Team sync\\, weekly\r\nLOCATION:Room\r\n 4\r\nDTSTART:20260925T140000Z\r\nDTEND:20260925T150000Z\r\nBEGIN:VALARM\r\nSUMMARY:alarm text\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a2\r\nSUMMARY:Holiday\r\nDTSTART;VALUE=DATE:20260926\r\nDTEND;VALUE=DATE:20260928\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a3\r\nSUMMARY:Cancelled\r\nSTATUS:CANCELLED\r\nDTSTART:20260925T160000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 
+    fn day(y: i32, m: u32, d: u32) -> i64 {
+        Utc.with_ymd_and_hms(y, m, d, 0, 0, 0).unwrap().timestamp_millis()
+    }
+
     #[test]
     fn parses_timed_allday_and_skips_cancelled() {
-        let events = parse_ics(ICS, "Work", &Some("#0082c9".to_string()));
+        let events = crate::ics::events_from_ics(ICS, "Work", &Some("#0082c9".to_string()), day(2026, 9, 1), day(2026, 10, 30));
         assert_eq!(events.len(), 2);
 
         let timed = &events[0];
@@ -677,6 +610,7 @@ mod tests {
   <d:propstat><d:prop>
    <d:resourcetype><d:collection/><cal:calendar/></d:resourcetype>
    <d:displayname>Contact birthdays</d:displayname>
+   <d:current-user-privilege-set><d:privilege><d:read/></d:privilege><d:privilege><d:write-properties/></d:privilege></d:current-user-privilege-set>
   </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
  </d:response>
 </d:multistatus>"##;
@@ -690,6 +624,7 @@ mod tests {
         assert_eq!(cals[0].color.as_deref(), Some("#0082c9"));
         assert_eq!(cals[0].url.as_str(), "https://cloud.example.com/remote.php/dav/calendars/alice/personal/");
         assert_eq!(cals[1].color, None);
+        assert_eq!([cals[0].writable, cals[1].writable], [true, false]);
     }
 
     #[test]
@@ -714,7 +649,18 @@ END:VCALENDAR&#13;
   </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
  </d:response>
 </d:multistatus>"##;
-        let events = parse_report(xml, "Personal", &None).unwrap();
+        let mut cal = RemoteCalendar {
+            url: Url::parse("https://cloud.example.com/remote.php/dav/calendars/alice/personal/").unwrap(),
+            name: "Personal".into(),
+            color: None,
+            writable: true,
+        };
+        let span = (day(2026, 9, 1), day(2026, 10, 30));
+        let events = parse_report(xml, &cal, span).unwrap();
+        assert_eq!(events[0].href.as_deref(), Some("https://cloud.example.com/remote.php/dav/calendars/alice/personal/a.ics"));
+        assert_eq!(events[0].repeats, Some(events[0].start));
+        cal.writable = false;
+        assert_eq!(parse_report(xml, &cal, span).unwrap()[0].href, None);
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].title, "Standup");
         assert_eq!(events[0].end - events[0].start, 900_000);

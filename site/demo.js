@@ -133,6 +133,14 @@
         ["temp", l("Geçici dosyalar", "Temporary files"), l("Programların bıraktığı artıklar", "Left behind by programs"), 1.4 * GB], ["cache", l("Tarayıcı önbelleği", "Browser cache"), l("Siteler yeniden indirir", "Sites download it again"), 860 * MB],
         ["thumbs", l("Küçük resimler", "Thumbnails"), l("Windows yeniden oluşturur", "Windows makes them again"), 210 * MB], ["logs", l("Eski günlükler", "Old logs"), l("30 günden eski kayıtlar", "Older than 30 days"), 96 * MB],
       ].map(([id, label, note, bytes]) => ({ id, label, note, bytes: Math.round(bytes) })),
+      startup_list: [
+        ["chat", l("Sohbet", "Chat"), "C:\\Apps\\chat.exe", true], ["cloud", l("Bulut yedekleme", "Cloud backup"), "C:\\Program Files\\Cloud\\backup.exe", true, true], ["music", l("Müzik", "Music"), "Microsoft Store", false],
+        ["printer", l("Yazıcı yardımcısı", "Printer helper"), "C:\\Program Files\\Printer\\helper.exe", false, true], ["old", l("Eski oyun başlatıcı", "Old game launcher"), "C:\\Games\\launcher.exe", true, false, true],
+      ].map(([id, name, path, on, admin = false, missing = false]) => ({ id, name, path, icon: id, on, admin, missing, locked: false })),
+      programs_list: [
+        ["code", l("Kod düzenleyici", "Code editor"), "Example Software", "1.98.2", 412 * MB, "2027-02-11"], ["photos", l("Fotoğraf stüdyosu", "Photo studio"), "Studio Ltd.", "26.1", 3.4 * GB, "2026-11-03"], ["music", l("Müzik", "Music"), "Example Music", "1.4.0.0", 0, "2027-01-20", true],
+        ["office", l("Ofis paketi", "Office suite"), "The Office Project", "26.2.1", 720 * MB, "2026-12-15"], ["game", l("Yarış oyunu", "Racing game"), "Pixel Games", "2.0", 18.6 * GB, "2026-09-28"], ["zip", l("Arşiv açıcı", "Archive opener"), "Open Tools", "24.09", 6 * MB, "2026-06-02"],
+      ].map(([id, name, publisher, version, bytes, date, store = false]) => ({ id, name, publisher, version, bytes: Math.round(bytes), date, icon: id, store })),
       downloads_list: [
         file("1", "active", l("yaz-tatili-videosu.mp4", "summer-trip-video.mp4"), 1.8 * GB, 1.24 * GB, 21 * MB), file("2", "active", l("belgesel-1080p.mkv", "documentary-1080p.mkv"), 2.6 * GB, 0.7 * GB, 14 * MB, { video: true }),
         file("3", "waiting", l("fotoğraf-arşivi.zip", "photo-archive.zip"), 640 * MB, 0, 0, { queued: 1 }), file("4", "paused", "linux-desktop.iso", 4.1 * GB, 2.9 * GB), file("5", "complete", l("sunum-son.pdf", "slides-final.pdf"), 12 * MB, 12 * MB),
@@ -146,7 +154,7 @@
       wifi_scan: [[l("Ev", "Home"), 92, true], [l("Ev 5G", "Home 5G"), 78, false, true], [l("Kafe", "Café"), 54, false], ["Portik", 31, false]].map(([ssid, signal, connected, known]) => ({ ssid, signal, secured: signal !== 54, connected, known: connected || !!known })),
       bluetooth_devices: [[l("Kulaklık", "Headphones"), true, "audio", 80], [l("Fare", "Mouse"), true, "mouse", 55], [l("Hoparlör", "Speaker"), false, "audio", null]].map(([name, connected, kind, battery], i) => ({ id: `b${i}`, name, connected, kind, battery, low_energy: kind === "mouse" })),
       port_list: [[3000, "node.exe", true], [5173, "node.exe", true], [5432, "postgres.exe", false], [8080, "java.exe", true]].map(([port, name, open], i) => ({ port, pid: 4100 + i * 212, name, open })),
-      layout_list: [[l("Kod", "Code"), 3], [l("Toplantı", "Meeting"), 2]],
+      layout_list: [[l("Kod", "Code"), 3, 2, true], [l("Toplantı", "Meeting"), 2, 1, false]].map(([name, windows, screens, auto]) => ({ name, windows, screens, auto })),
       input_stats: { enabled: true, history: Object.fromEntries(Object.keys(usage).map((key, d) => [key, { ...Object.fromEntries([57, 30, 18, 23, 49, 19, 38, 31, 32, 20, 22, 24, 50, 21, 37, 14, 28, 42, 29, 46, 47, 48, 25, 34, 33, 35, 36, 44, 45, 51, 52, 53, 15, 56, 16, 17, 2, 3, 4, 5].map((k, i) => [k, Math.round((2400 / (i / 3 + 1)) * (0.6 + ((d * 5 + i * 3) % 8) / 10))])), left: 2900 - d * 70, right: 310 + d * 9, middle: 60, wheel: 5200 - d * 90, back: 44, forward: 6 }])) },
       get_app_progress: [],
       get_drives: [{ letter: "C", label: "Windows", removable: false }, { letter: "D", label: l("Veri", "Data"), removable: false }],
@@ -432,8 +440,10 @@
   };
 
   // The widgets on the desktop: the dock keeps the list, the page puts them there.
-  const CARD = { weather: [320, 200], system: [450, 270], music: [380, 236], clock: [230, 120], calendar: [270, 270], note: [250, 210], timer: [230, 140], todo: [260, 250], agent: [270, 120], claude: [300, 250], markets: [270, 190], docker: [300, 190], processes: [300, 200], audio: [280, 230], game: [300, 190], shazam: [280, 250] };
+  const CARD = { weather: [320, 200], system: [450, 270], music: [380, 236], clock: [230, 120], calendar: [270, 270], note: [250, 210], timer: [230, 140], todo: [260, 250], agent: [270, 120], claude: [300, 250], markets: [270, 215], docker: [300, 190], processes: [300, 200], audio: [280, 230], game: [300, 190], shazam: [280, 250] };
   let stopped = false;
+  const PRICES = { "gold:gram": { price: 4812.35, currency: "TRY", change: null }, "gold:oz": { price: 3489.2, currency: "USD", change: 0.6 }, "silver:gram": { price: 55.4, currency: "TRY", change: null }, "silver:oz": { price: 40.2, currency: "USD", change: null }, "fx:USD": { price: 44.1, currency: "TRY", change: null }, "fx:EUR": { price: 51.28, currency: "TRY", change: null }, "fx:GBP": { price: 58.8, currency: "TRY", change: null }, "fx:CHF": { price: 55.13, currency: "TRY", change: null }, "coin:bitcoin": { price: 118250, currency: "USD", change: -2.4 }, "coin:ethereum": { price: 4310, currency: "USD", change: 2.1 } };
+  let markets = { items: [["gold:gram", "Gram altın"], ["fx:USD", "USD / TRY"], ["fx:EUR", "EUR / TRY"], ["coin:bitcoin", "Bitcoin"], ["coin:ethereum", "Ethereum"]].map(([id, name]) => ({ id, name })), alerts: [] };
   const USAGE = {
     openrouter: { reports: true, balance: [{ amount: 12.4, currency: "USD" }], spent_today: 0.18, spent_month: 3.75, meters: [], error: null },
     deepl: { reports: true, balance: [], spent_today: null, spent_month: null, meters: [{ kind: "characters", model: null, used: 182400, limit: 500000, resets_at_ms: NOW + 12 * DAY }], error: null },
@@ -489,6 +499,8 @@
     get_dock_mode_for_window: () => data.modes.dock, get_notch_mode_for_window: () => data.modes.notch,
     set_dock_mode_for_window: (a) => { data.modes.dock = a.mode; put("modes"); }, set_notch_mode_for_window: (a) => { data.modes.notch = a.mode; put("modes"); },
     get_widgets: () => data.widgets, get_widget_page: () => widgetPage,
+    markets_get: () => ({ config: markets, quotes: markets.items.map((i) => ({ id: i.id, ...(PRICES[i.id] ?? { price: 0.15, currency: "USD", change: 1.2 }) })) }),
+    markets_save: (a) => { markets = a.config; }, markets_search: () => [{ id: "coin:solana", name: "Solana", symbol: "SOL" }],
     set_widget_page: (a) => { widgetPage = a.page; say({ widgetPage }); },
     add_widget: (a) => {
       const w = { id: `w${time()}`, kind: a.kind, page: widgetPage };
@@ -530,13 +542,17 @@
     pick_program: () => { const a = data.__apps.find((x) => !data.pinned.includes(x.id)); return a ? [a.name, a.path] : null; },
     set_custom_icon: (a) => { data.get_custom_icons[a.cacheKey] = a.iconData; return a.iconData; },
     file_holders: () => [{ pid: 4312, name: l("Kod düzenleyici", "Code editor"), exe: "C:\\Apps\\code.exe" }],
-    layout_save: (a) => { data.layout_list = [...data.layout_list.filter(([n]) => n !== a.name), [a.name, programs().filter((x) => x.is_running).length]]; put("layout_list"); return data.layout_list; },
-    layout_delete: (a) => { data.layout_list = data.layout_list.filter(([n]) => n !== a.name); put("layout_list"); return data.layout_list; },
-    layout_apply: (a) => { const n = data.layout_list.find(([x]) => x === a.name)?.[1] ?? 0; return [n, n]; },
+    layout_save: (a) => { data.layout_list = [...data.layout_list.filter((x) => x.name !== a.name), { name: a.name, windows: programs().filter((x) => x.is_running).length, screens: 1, auto: false }]; put("layout_list"); return data.layout_list; },
+    layout_delete: (a) => { data.layout_list = data.layout_list.filter((x) => x.name !== a.name); put("layout_list"); return data.layout_list; },
+    layout_apply: (a) => { const n = data.layout_list.find((x) => x.name === a.name)?.windows ?? 0; return [n, n]; },
+    layout_auto: (a) => { data.layout_list = data.layout_list.map((x) => x.name === a.name ? { ...x, auto: a.on } : x); put("layout_list"); return data.layout_list; },
     get_system_metrics: () => { const k = tick++; return { ...data.get_system_metrics, cpu: 23 + Math.round(14 * Math.sin(k / 2) + ((k * 7) % 5)), gpu: 18 + Math.round(10 * Math.sin(k / 3 + 1)), ram: 47 + Math.round(3 * Math.sin(k / 5)), net_down: 8.4 * MB * (1 + 0.6 * Math.sin(k / 1.7)) }; },
     trim_memory: async (a) => { await wait(500); const rows = data.monitor_top.ram.filter((r) => !a.name || r.name === a.name), freed = rows.reduce((n, r) => n + r.ram_mb * 0.3, 0); for (const r of rows) r.ram_mb = Math.round(r.ram_mb * 0.7); put("monitor_top"); return Math.round(freed); },
     cleanup_scan: async () => { await wait(500); return data.cleanup_scan; },
     cleanup_run: async (a) => { await wait(900); const c = data.cleanup_scan.find((x) => x.id === a.id), b = c.bytes; c.bytes = 0; put("cleanup_scan"); return b; },
+    startup_set: (a) => { data.startup_list.find((x) => x.id === a.id).on = a.on; put("startup_list"); },
+    program_uninstall: async (a) => { await wait(900); data.programs_list = data.programs_list.filter((x) => x.id !== a.id); put("programs_list"); return true; },
+    program_icon: (a) => data.__apps.find((x) => x.id === a.icon)?.icon ?? null,
     input_stats_enable: (a) => { data.input_stats.enabled = a.on; put("input_stats"); },
     // Clipboard
     clip_list: (a) => {
