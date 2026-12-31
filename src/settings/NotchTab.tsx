@@ -1,5 +1,6 @@
 import { HolidaysSetting } from "./HolidaysSetting";
 import { EventAlerts } from "./EventAlerts";
+import { FocusSchedule } from "./FocusSchedule";
 import { NotchAlerts, NotchPomodoro } from "./NotchAlerts";
 import { AgentSounds } from "./AgentSounds";
 import { AgentIntro } from "./AgentIntro";
@@ -458,6 +459,10 @@ export function NotchTab({
           </>
         )}
 
+      </SettingSection>
+
+      <SettingSection id="notch-focus" title={t("notch.section.focus")}>
+        <FocusSchedule />
       </SettingSection>
 
       <SettingSection id="notch-music" title={t("notch.section.music")}>

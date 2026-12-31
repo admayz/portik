@@ -11,6 +11,8 @@ export interface CalEvent {
   allDay: boolean;
   start: number;
   end: number;
+  /** The online meeting to join, if the event names one. */
+  link?: string | null;
   /** Where the event is on the server, when it can be changed from here. */
   href?: string;
   /** For one day of a repeating event: when that day's event was first meant to start. */
@@ -56,7 +58,8 @@ export interface CaldavState {
   events: CalEvent[];
 }
 
-const EMPTY: CaldavState = { connected: false, syncedAt: null, accounts: [], links: [], calendars: [], events: [] };
+/** What there is until the saved calendar has been read. */
+export const EMPTY: CaldavState = { connected: false, syncedAt: null, accounts: [], links: [], calendars: [], events: [] };
 
 export function useCaldav(): CaldavState {
   const [state, setState] = useState<CaldavState>(EMPTY);

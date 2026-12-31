@@ -582,20 +582,63 @@ pub fn clip_file(id: i64, folder: String) {
     changed();
 }
 
+/// Closes the popup and goes back to the window the user came from. False when it did not come to the front.
+fn back_to_target(app: &AppHandle, label: &str) -> bool {
+    crate::on_demand_windows::dismiss(app, label);
+    let target = TARGET.load(Ordering::Relaxed);
+    if target == 0 {
+        return false;
+    }
+    unsafe {
+        let _ = SetForegroundWindow(HWND(target as _));
+    }
+    std::thread::sleep(Duration::from_millis(90));
+    unsafe { GetForegroundWindow() }.0 as isize == target
+}
+
 /// Closes the popup, goes back to the window the user came from and types Ctrl+V.
 fn paste_into_target(app: &AppHandle) {
-    crate::on_demand_windows::dismiss(app, crate::on_demand_windows::CLIPBOARD);
-    let target = TARGET.load(Ordering::Relaxed);
-    if target != 0 {
-        unsafe {
-            let _ = SetForegroundWindow(HWND(target as _));
-        }
-        std::thread::sleep(Duration::from_millis(90));
-        // Only type if the window really came to the front; otherwise the entry just stays on the clipboard.
-        if unsafe { GetForegroundWindow() }.0 as isize == target {
-            type_paste();
-        }
+    // Only type if the window really came to the front; otherwise the entry just stays on the clipboard.
+    if back_to_target(app, crate::on_demand_windows::CLIPBOARD) {
+        type_paste();
     }
+}
+
+/// Types an emoji or symbol into the program the user came from, as characters, so the clipboard stays as it was.
+/// With no such program it goes on the clipboard instead.
+#[tauri::command]
+pub async fn emoji_insert(app: AppHandle, text: String) {
+    if back_to_target(&app, crate::on_demand_windows::EMOJI) {
+        type_text(&text);
+    } else {
+        copy_to_clipboard(text);
+    }
+}
+
+fn type_text(text: &str) {
+    use windows::Win32::UI::Input::KeyboardAndMouse::*;
+    let keys: Vec<INPUT> = text
+        .encode_utf16()
+        .flat_map(|unit| {
+            [KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP].map(|flags| INPUT {
+                r#type: INPUT_KEYBOARD,
+                Anonymous: INPUT_0 { ki: KEYBDINPUT { wScan: unit, dwFlags: flags, dwExtraInfo: PASTE_MARK, ..Default::default() } },
+            })
+        })
+        .collect();
+    unsafe {
+        SendInput(&keys, std::mem::size_of::<INPUT>() as i32);
+    }
+}
+
+pub fn show_emoji(app: &AppHandle) {
+    remember_target();
+    crate::on_demand_windows::open(app, crate::on_demand_windows::EMOJI);
+}
+
+#[tauri::command]
+pub fn emoji_open(app: AppHandle) {
+    show_emoji(&app);
 }
 
 #[tauri::command]
