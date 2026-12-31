@@ -29,6 +29,7 @@
 | --- | --- |
 | `Alt` + `Space` | Quick search (`Shift` + `Alt` + `Space` when another program has it) |
 | `Alt` + `"` (the key left of 1) | Clipboard history |
+| `Alt` + `Shift` + `E` | Emoji and symbol picker |
 | `Alt` + `Shift` + `S` or `PrtSc` | Screenshot |
 | `Alt` + `Shift` + `V` | Screen recording (again to stop) |
 | `Alt` + `Shift` + `C` | Colour picker |
@@ -103,7 +104,7 @@ Cards and indicators the notch shows on its own:
 
 **Verification codes:** when a notification holds a sign-in or confirmation code, the card and the Notifications page get a **copy** button. The code stays out of clipboard history, and is not stored or sent anywhere.
 
-While **focus mode** (the dock's tools panel, or Do Not Disturb in the notch) is on, no cards come up and notifications only collect in the list.
+While **focus mode** (the dock's tools panel, or Do Not Disturb in the notch) is on, no cards come up and notifications only collect in the list. It can also turn on by itself during calendar meetings or at set hours (Settings › Notch › Focus mode).
 
 ## Phone
 
@@ -201,6 +202,10 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 - **Item menu** (`Ctrl` + `K` or right click): colour as HEX, RGB, HSL; upper/lower case; clean up spaces; one line; format JSON; paste the text of an image; translate; QR code; get a link for a file or image.
 - **Deleting:** `Delete` removes an item, **Clear** leaves pinned items and folders alone. Items stay 30 days, up to 1000 items and 200 images (1 GB).
 - **Privacy:** encrypted on disk (Windows DPAPI). Password managers' "don't keep" mark is respected; you can pause it.
+
+## Emoji and symbol picker
+
+`Alt` + `Shift` + `E` opens it beside the pointer. The emoji you click, or choose with `Enter`, is typed into the program you were in, and your clipboard stays as it was. `Ctrl` + `Enter` only copies it. Search works with English and Turkish names; signs that are not on the keyboard (₺, →, ≠, « », α) have their own tab, what you used last is on the first one, and the hand button at the bottom changes the skin tone.
 
 ## Screenshot
 
@@ -371,7 +376,7 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 - **System:** System (click it to open the assistant), Processes, Docker, Game summary (FPS, stutter and temperature of games longer than 2 minutes; FPS needs you to be in the Windows "Performance Log Users" group)
 - **Media:** Music, Identify song, Audio (level and output device)
 - **Productivity:** Note, To-do, Timer (5, 10, 25 minutes)
-- **AI and markets:** AI agent, AI usage, Markets (Bitcoin, Ethereum, dollar and euro in lira)
+- **AI and markets:** AI agent, AI usage, Markets (gold, silver, currencies and coins of your choice, with price alerts)
 
 **AI usage:** the widget lists Claude Code and every service you added a key for; the list scrolls. A click opens a window with limits, balance, and tokens for the last 24 hours, 7, 30 or 90 days by service, model and day. OpenRouter, DeepSeek, Kimi, DeepL and Groq tell how much is left; for the others only the tokens that went through Portik are counted.
 
@@ -480,7 +485,7 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 - **Downloads:** to the sites you download from; the engine is fetched from GitHub the first time; VirusTotal only gets the file hash.
 - **Claude usage:** its widget and window read the Claude Code login token on this computer (`~/.claude/.credentials.json`) and send it only to Anthropic (`api.anthropic.com`) to ask for your limits. The token is not stored.
 - **Weather and air quality:** your location goes to Open-Meteo. Without a chosen city it is found from the IP address, through ipapi.co, freeipapi.com, ipwho.is or get.geojs.io.
-- **Rates and markets:** read from open.er-api.com and CoinGecko.
+- **Rates and markets:** read from xaus.com (gold, silver, dollar), open.er-api.com and CoinGecko.
 - **Calendar sync:** the calendar servers you added.
 - **Connection check:** the internet alert and the ping reading make short connections to 1.1.1.1, 8.8.8.8 and www.msftconnecttest.com; they carry no information.
 - **Stream alerts:** Kick and Twitch are asked only if you listed channels.

@@ -141,13 +141,28 @@ body { font-family: var(--ui-font); color: #fff; user-select: none; }
 
 /* Markets, processes, Docker */
 .w-markets, .w-procs, .w-docker { display: flex; flex-direction: column; gap: 6px; height: 100%; }
-.w-qrow { display: grid; grid-template-columns: 1fr auto 52px; gap: 10px; align-items: baseline; font-size: var(--ui-t3); }
+.w-qrow { display: grid; grid-template-columns: 1fr auto 46px; gap: 6px; align-items: baseline; font-size: var(--ui-t3); }
 .w-qrow span { opacity: 0.7; }
 .w-qrow b { font-size: var(--ui-t4); font-variant-numeric: tabular-nums; }
 .w-qrow em { font-style: normal; font-size: var(--ui-t1); text-align: right; font-variant-numeric: tabular-nums; }
 .w-qrow em.up { color: #30d158; }
 .w-qrow em.down { color: #ff453a; }
-.w-markets .w-unote { margin-top: auto; }
+.w-markets button, .w-markets input { pointer-events: auto; font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+.w-markets input { cursor: text; user-select: text; flex: 1; min-width: 0; padding: 4px 8px; border-radius: 7px; background: rgba(255, 255, 255, 0.1); font-size: var(--ui-t2); }
+.w-mlist { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+.w-mlist > * { flex: none; }
+.w-markets button.w-qrow { width: 100%; text-align: left; line-height: 1.25; }
+.w-markets .w-mlist { gap: 3px; }
+.w-qrow span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-qrow span svg { display: inline; margin-left: 4px; vertical-align: -1px; }
+.w-mfoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 14px; }
+.w-markets button.w-mback { display: flex; align-items: center; gap: 4px; font-size: var(--ui-t3); font-weight: 600; min-height: 18px; margin-right: 22px; text-align: left; }
+.w-mrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--ui-t2); text-align: left; }
+.w-mrow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-mrow em { font-style: normal; opacity: var(--ui-dim); }
+.w-mchips { display: flex; flex-wrap: wrap; gap: 5px; }
+.w-markets .w-mchips button, .w-markets .w-mform button { display: flex; align-items: center; gap: 3px; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: var(--ui-t1); }
+.w-mform { display: flex; gap: 6px; }
 .w-prow { display: grid; grid-template-columns: 1fr 54px 34px 58px; gap: 8px; align-items: center; font-size: var(--ui-t2); }
 .w-prow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .w-prow i { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }

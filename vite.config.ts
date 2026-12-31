@@ -51,6 +51,7 @@ export default defineConfig(async () => ({
         shot: "shot.html",
         downloads: "downloads.html",
         converter: "converter.html",
+        emoji: "emoji.html",
       },
     },
   },

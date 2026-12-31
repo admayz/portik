@@ -2167,3 +2167,6 @@ input:checked + .slider:before {
 .lite-choices > span { flex-basis: 100%; color: var(--text-muted); }
 .lite-choices label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
 .lite-choices input { accent-color: var(--portik-highlight, currentColor); }
+.focus-hours > div { flex-basis: 100%; display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
+.focus-hours input[type="time"] { font: inherit; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: var(--ui-r-s); padding: 5px 8px; color-scheme: dark; }
+html.light-mode .focus-hours input[type="time"] { color-scheme: light; }
