@@ -117,6 +117,15 @@ fn health_log(log: &[u8]) -> Option<Nvme> {
     })
 }
 
+/// The first sensor of a STORAGE_TEMPERATURE_DATA_DESCRIPTOR. Its header is 24 bytes: Version and Size (4 each), the
+/// critical and warning temperatures and InfoCount (2 each, InfoCount at 12) and 10 reserved. Then the entries, each
+/// starting with Index (2 bytes) and Temperature, so the first temperature is at byte 24 + 2.
+fn temperature(d: &[u8]) -> Option<i32> {
+    let count = u16::from_le_bytes(number(d, 12)?);
+    let value = i16::from_le_bytes(number(d, 24 + 2)?) as i32;
+    (count > 0 && value > 0 && value < 150).then_some(value)
+}
+
 /// One word for the drive, and why. `predicted` is the drive's own "I am about to fail".
 fn judge(nvme: Option<&Nvme>, predicted: Option<bool>) -> (&'static str, Vec<&'static str>) {
     let (mut bad, mut watch) = (Vec::new(), Vec::new());
@@ -250,11 +259,7 @@ fn read(n: u32, volumes: &[(u32, String, u64, u64)]) -> Option<Disk> {
     let nvme = (bus == BUS_NVME).then(|| device.nvme_health()).flatten();
     let predicted = device.ask(PREDICT_FAILURE, &[], 516).and_then(|p| u32_at(&p, 0)).map(|v| v != 0);
     let celsius = nvme.as_ref().and_then(|h| h.celsius).or_else(|| {
-        let t = device.property(TEMPERATURE, 512)?;
-        // InfoCount, then the first TemperatureInfo.Temperature
-        let count = u16::from_le_bytes(number(&t, 12)?);
-        let value = i16::from_le_bytes(number(&t, 26)?) as i32;
-        (count > 0 && value > 0 && value < 150).then_some(value)
+        temperature(&device.property(TEMPERATURE, 512)?)
     });
     let (verdict, reasons) = judge(nvme.as_ref(), predicted);
     let volumes = volumes.iter().filter(|v| v.0 == n).map(|v| Volume { letter: v.1.clone(), total: v.2, free: v.3 }).collect();
@@ -307,6 +312,19 @@ mod tests {
         l[3] = 5;
         l[0] = 0x04;
         assert_eq!(judge(health_log(&l).as_ref(), None), ("bad", vec!["reliability", "spare", "wear"]));
+    }
+
+    #[test]
+    fn reads_the_temperature() {
+        // Laid out as the header file declares it: header, then { Index, Temperature, ... } of 16 bytes each.
+        let mut d = vec![0u8; 40];
+        d[12..14].copy_from_slice(&1u16.to_le_bytes());
+        d[24..26].copy_from_slice(&7u16.to_le_bytes());
+        d[26..28].copy_from_slice(&38i16.to_le_bytes());
+        assert_eq!(temperature(&d), Some(38));
+        d[12] = 0;
+        assert_eq!(temperature(&d), None);
+        assert_eq!(temperature(&d[..20]), None);
     }
 
     #[test]
