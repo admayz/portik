@@ -4,6 +4,7 @@ import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Boundary } from "./components/Boundary";
+import { EngineSetup, useEngine } from "./components/EngineSetup";
 import { FileTile } from "./components/FileTile";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { windowAcrylic } from "./windowAcrylic";
@@ -731,6 +732,8 @@ function Downloads() {
   const [error, setError] = useState("");
   const file = useRef<HTMLInputElement>(null);
   const readError = useRef("");
+  const engine = useEngine();
+  const ready = engine?.installed;
 
   const read = useCallback(
     () => invoke<Item[]>("downloads_list").then((l) => {
@@ -744,6 +747,7 @@ function Downloads() {
   );
   // Once a second, only while the window is on screen: a hidden one must not keep the engine awake.
   useEffect(() => {
+    if (!ready) return;
     let timer: ReturnType<typeof setTimeout>;
     let live = true;
     const tick = async () => {
@@ -752,7 +756,7 @@ function Downloads() {
     };
     tick();
     return () => { live = false; clearTimeout(timer); };
-  }, [read]);
+  }, [read, ready]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") invoke("popup_hide"); };
     window.addEventListener("keydown", key);
@@ -792,6 +796,16 @@ function Downloads() {
   const act = (gid: string, action: string) => invoke("downloads_action", { gid, action }).then(read).catch((e) => setError(String(e)));
   const speed = items?.filter((d) => d.status === "active").reduce((s, d) => s + Number(d.downloadSpeed), 0) ?? 0;
 
+  if (engine && !ready) return (
+    <div className="dl">
+      <div className="dl-head" data-tauri-drag-region>
+        <span className="ui-tile" style={{ ["--tool" as string]: "#5b8cff" }}><Download size={17} /></span>
+        <b data-tauri-drag-region>İndirmeler</b>
+        <button onClick={() => invoke("popup_hide")} title="Kapat (Esc)" aria-label="Kapat"><X size={15} /></button>
+      </div>
+      <EngineSetup engine={engine} />
+    </div>
+  );
   return (
     <div className="dl" onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
       e.preventDefault();

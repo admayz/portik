@@ -67,10 +67,7 @@ if ($NotesFile) {
 Write-Host "`nRelease notes:`n$notes`n"
 
 Invoke-Step "Installing frontend dependencies" { bun install --frozen-lockfile }
-Write-Host "`n==> Getting the download engine" -ForegroundColor Cyan
-& "$PSScriptRoot/get-engine.ps1" -Try
-$engine = Join-Path $root "engine/mdm"
-Invoke-Step "Building Portik (NSIS update installer)" { bun run tauri build --bundles nsis --config src-tauri/tauri.engine.conf.json }
+Invoke-Step "Building Portik (NSIS update installer)" { bun run tauri build --bundles nsis }
 
 $exe = Join-Path $root "src-tauri/target/release/portik.exe"
 $setup = Join-Path $root "src-tauri/target/release/bundle/nsis/portik_${Version}_x64-setup.exe"
@@ -95,20 +92,16 @@ if ($TryUpdate) {
     # doesn't let itself be closed: Windows would otherwise end it, and the update would have nothing to wait for
     $dir = Join-Path $env:LOCALAPPDATA "Programs\Portik Trial"
     $installed = Join-Path $dir "portik.exe"
-    $installedEngine = Join-Path $dir "mdm\misterdownloadmanager.exe"
-    $engineData = Join-Path $env:APPDATA "com.admayz.portik\mdm"
+    # Portik 1.0.4 and 1.0.5 brought the download engine with them; the update must leave it as it is
+    $oldEngine = "mdm\misterdownloadmanager.exe", "mdm\ffmpeg\ffmpeg.zip"
     foreach ($locked in $false, $true) {
         Write-Host "`n==> Trying the update installer$(if ($locked) { ' while portik.exe is locked' })" -ForegroundColor Cyan
-        New-Item -ItemType Directory $dir -Force | Out-Null
+        New-Item -ItemType Directory (Join-Path $dir "mdm\ffmpeg") -Force | Out-Null
+        foreach ($file in $oldEngine) { Set-Content (Join-Path $dir $file) "old engine" }
         Set-Content $installed "old version"
         Set-Content (Join-Path $dir ".install-scope") "user" -NoNewline
         $holder = $null
-        $running = $null
         if ($locked) {
-            # The engine outlives Portik, so an update can meet it at work
-            $running = Start-Process $installedEngine -ArgumentList "--headless", "--data", "`"$engineData`"" -PassThru
-            Start-Sleep 5
-            if ($running.HasExited) { throw "The installed engine did not stay open." }
             $holder = Start-Job -ArgumentList $installed {
                 param($path)
                 $ErrorActionPreference = "Stop"
@@ -154,13 +147,11 @@ if ($TryUpdate) {
         if ($run.ExitCode -ne 0 -or $new.Length -ne (Get-Item $exe).Length -or -not "$($new.VersionInfo.ProductVersion)".StartsWith($Version)) {
             throw "The update did not replace portik.exe (exit code $($run.ExitCode))."
         }
-        if ($running -and -not $running.HasExited) { throw "The update left the old engine running." }
-        foreach ($file in Get-ChildItem $engine -Recurse -File) {
-            $copy = Join-Path $dir "mdm$($file.FullName.Substring((Resolve-Path $engine).Path.Length))"
-            if (-not (Test-Path $copy) -or (Get-FileHash $copy).Hash -ne (Get-FileHash $file.FullName).Hash) { throw "The update did not bring $copy." }
+        foreach ($file in $oldEngine) {
+            if ((Get-Content (Join-Path $dir $file) -ErrorAction SilentlyContinue) -ne "old engine") { throw "The update touched the installed engine's $file." }
         }
         if ((Get-Content (Join-Path $dir ".install-scope")) -ne "user") { throw "The update changed the install scope." }
-        foreach ($left in "uninstall.keep", "portik.exe.old", "mdm\misterdownloadmanager.exe.old") {
+        foreach ($left in "uninstall.keep", "portik.exe.old") {
             if (Test-Path (Join-Path $dir $left)) { throw "The update left $left behind." }
         }
     }
@@ -168,11 +159,11 @@ if ($TryUpdate) {
 
 Write-Host "`n==> Packaging portable build" -ForegroundColor Cyan
 $portable = "portik-$Version-portable-windows-x64.zip"
-Compress-Archive -Path $exe, $engine -DestinationPath (Join-Path $out $portable)
+Compress-Archive -Path $exe -DestinationPath (Join-Path $out $portable)
 
 Write-Host "`n==> Packaging installer payload" -ForegroundColor Cyan
 $payload = Join-Path $root "installer-app/src-tauri/payload.zip"
-Compress-Archive -Path $exe, $engine -DestinationPath $payload -Force
+Compress-Archive -Path $exe -DestinationPath $payload -Force
 
 Push-Location installer-app
 try {

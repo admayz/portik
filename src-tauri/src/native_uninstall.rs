@@ -141,7 +141,7 @@ fn remove_registry(all_users: bool) {
     }
 }
 
-// Portik's own files in the install folder: the payload (portik.exe) and the download engine in `mdm`
+// Portik's own files in the install folder: portik.exe and the download engine that 1.0.4 and 1.0.5 had in `mdm`
 const APP_FILES: &[&str] = &[
     "portik.exe",
     "uninstall.exe",
@@ -161,7 +161,7 @@ const ENGINE_DIRS: &[&str] = &["extension", "ffmpeg", "data"];
 /// Deletes only Portik's own files, then `mdm` and the folder itself if nothing else is left in them. The engine can
 /// outlive Portik and hold its own file, so it is stopped first (only the one running from this folder). Its
 /// folders go only when the engine was really there, and never through a link to somewhere else. The folder arrives in
-/// $env:PORTIK_DIR, so nothing in its name is ever read as script.
+/// $env:PORTIK_DIR, so nothing in its name is ever read as script. The engine fetched on request is Portik's own to remove (engine.rs).
 fn remove_app_files_command(pid: u32, run_once: &str) -> String {
     let names = APP_FILES.iter().map(|f| format!("'{f}'")).collect::<Vec<_>>().join(", ");
     let engine_dirs = ENGINE_DIRS.iter().map(|d| format!("'{d}'")).collect::<Vec<_>>().join(", ");
@@ -219,6 +219,7 @@ pub fn run() {
     }
 
     stop_running_portik();
+    crate::engine::remove();
     restore_taskbar_if_left_hidden();
     remove_logon_task();
     remove_shortcuts(all_users);

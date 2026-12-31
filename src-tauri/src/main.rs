@@ -77,6 +77,7 @@ mod i18n;
 #[cfg(windows)] mod record;
 #[cfg(windows)] mod watchers;
 #[cfg(windows)] mod downloads;
+#[cfg(windows)] mod engine;
 #[cfg(windows)] mod dock_extras;
 #[cfg(windows)] mod widgets;
 #[cfg(windows)] mod lite;

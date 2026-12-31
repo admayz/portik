@@ -1,7 +1,0 @@
-{
-  "bundle": {
-    "resources": {
-      "../engine/mdm/": "mdm/"
-    }
-  }
-}
