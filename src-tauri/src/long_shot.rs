@@ -80,7 +80,9 @@ impl Hands {
         let over = POINT { x: (area.left + area.right) / 2, y: (area.top + area.bottom) / 2 };
         // Beside it; never above or below, where the notch and the dock would open.
         let x = if area.right + 12 < screen.right { area.right + 12 } else if area.left - 12 > screen.left { area.left - 12 } else { area.right - 2 };
-        Self { before, over, away: POINT { x, y: over.y }, taken: false }
+        let away = POINT { x, y: over.y };
+        let _ = unsafe { SetCursorPos(away.x, away.y) };
+        Self { before, over, away, taken: false }
     }
 
     /// Turns the wheel down. False when the mouse is not ours any more.
@@ -157,10 +159,11 @@ fn settled(area: RECT, before: &Frame, hands: &mut Hands) -> Result<Option<Frame
 
 /// Scrolls and joins until there is a reason to stop.
 fn run(area: RECT, screen: RECT) -> Result<(Tall, End), String> {
+    let mut hands = Hands::new(area, screen);
+    std::thread::sleep(Duration::from_millis(150)); // what was under the pointer goes back to normal
     let mut last = look(area)?;
     let mut tall = Tall::new(&last);
     ROWS.store(tall.height(), Ordering::Relaxed);
-    let mut hands = Hands::new(area, screen);
     // How far one turn of the wheel goes here is only known after the first.
     let (mut notches, mut each) = (1, None);
     let end = loop {
@@ -186,8 +189,8 @@ fn run(area: RECT, screen: RECT) -> Result<(Tall, End), String> {
                 ROWS.store(tall.height(), Ordering::Relaxed);
                 if each.is_none() {
                     each = Some(d);
-                    // A bit under half the area each time: the rest is needed to find the place again.
-                    notches = (next.h * 45 / 100 / d).clamp(1, 10) as i32;
+                    // A third of the area each time: the rest is needed to find the place again and to join around what stays.
+                    notches = (next.h / 3 / d).clamp(1, 10) as i32;
                 }
                 last = next;
             }
@@ -247,6 +250,8 @@ fn show_progress(app: &AppHandle, screen: RECT, run: u32) {
                 if let Ok(hwnd) = win.hwnd() {
                     let _ = unsafe { SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE) };
                 }
+                // On its screen first: each screen has its own scale.
+                let _ = win.set_position(tauri::PhysicalPosition::new((screen.left + screen.right) / 2, screen.top));
                 let scale = win.scale_factor().unwrap_or(1.0);
                 place(&win, screen, (440.0 * scale) as i32, (56.0 * scale) as i32, screen.bottom - (146.0 * scale) as i32);
                 let _ = win.show();

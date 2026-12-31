@@ -9,6 +9,7 @@ const SAME: u8 = 6;
 const EDGE: u8 = 14;
 const SAMPLES: usize = 3000;
 const SHADOW: usize = 16;
+const ROOM: usize = 12;
 
 /// One capture: RGBA, and the brightness of its cells.
 pub struct Frame {
@@ -146,11 +147,15 @@ pub struct Tall {
     pub w: usize,
     /// Row of the tall picture where the newest capture starts.
     top: usize,
+    /// Row of the captures where they were last joined.
+    seam: Option<usize>,
+    /// For each cell of the captures, how often it stayed where the page should have moved.
+    held: Vec<u8>,
 }
 
 impl Tall {
     pub fn new(first: &Frame) -> Self {
-        let mut tall = Self { rgb: Vec::new(), w: first.w, top: 0 };
+        let mut tall = Self { rgb: Vec::new(), w: first.w, top: 0, seam: None, held: vec![0; first.cells.len()] };
         tall.push_rows(first, 0);
         tall
     }
@@ -160,14 +165,40 @@ impl Tall {
     }
 
     /// Joins `next`, which is `d` rows further down than `last`, the capture joined before it.
-    /// The seam is in the middle of what both show, so a bar that stays at the top or bottom edge, or a floating
-    /// button, is only kept where the picture begins and ends.
+    /// Every capture gives the `d` rows from the seam down. Of what both show, the seam is put where those rows hold
+    /// the least that stays in place, so a bar or a floating button is not repeated all the way down.
     pub fn add(&mut self, last: &Frame, next: &Frame, d: usize) {
         let h = next.h;
         let (head, foot) = bars(last, next);
-        let middle = (h - d) / 2;
         let lowest = h.saturating_sub(foot + d);
-        let seam = if head <= lowest { middle.clamp(head, lowest) } else { middle };
+        let (from, to) = if head <= lowest { (head, lowest) } else { (0, h - d) };
+        // Cells that have not changed for a while, though the page would have shown something else there at least twice.
+        // Once can be chance, as when lines of text fall on each other's place.
+        let mut stays = vec![0usize; h + 1]; // how many up to each row
+        let same = |a: u8, b: u8| a.abs_diff(b) <= SAME;
+        let before = self.held.clone();
+        for y in 0..h {
+            stays[y + 1] = stays[y];
+            for x in 0..next.across {
+                let (here, held) = (next.cell(y, x), &mut self.held[y * next.across + x]);
+                // The page there is not known where something that stays lies over it.
+                let page = |on: &Frame, at: usize| same(here, on.cell(at, x)) || before[at * next.across + x] >= 2;
+                let scrolled = (y + d < h && page(last, y + d)) || (y >= d && page(next, y - d));
+                *held = match (same(here, last.cell(y, x)), scrolled) {
+                    (false, _) => 0,
+                    (true, true) => *held,
+                    (true, false) => held.saturating_add(1),
+                };
+                stays[y + 1] += (*held >= 2) as usize;
+            }
+        }
+        // It moves only for a clear gain: at every move, what it moves over is kept once more.
+        // With a little room on both sides, for round and soft edges.
+        let cost = |s: usize| stays[(s + d + ROOM).min(h)] - stays[s.saturating_sub(ROOM)];
+        let usual = self.seam.unwrap_or((h - d) / 2).clamp(from, to);
+        let best = (from..=to).min_by_key(|s| (cost(*s), s.abs_diff(usual))).unwrap_or(usual);
+        let seam = if cost(best) + 12 < cost(usual) { best } else { usual };
+        self.seam = Some(seam);
         self.top += d;
         self.rgb.truncate((self.top + seam) * self.w * 3);
         self.push_rows(next, seam);
@@ -259,6 +290,20 @@ mod tests {
         paint(&mut want, 880..910, 270..300, 120);
         paint(&mut want, 925..940, 0..W, 60);
         assert!(tall.rgb == rgb(&want));
+    }
+
+    #[test]
+    fn a_button_halfway_down_is_not_repeated() {
+        let page = page(2100);
+        let tall = join([0, 173, 346, 519, 692, 865, 1038, 1211, 1384, 1557].map(|at| {
+            let mut v = view(&page, at);
+            paint(&mut v, 185..215, 270..300, 120);
+            v
+        }).into());
+        assert_eq!(tall.height(), 1957);
+        // Once before it is known to stay, once where the seam passes it; not at each of the ten captures.
+        let rows = (0..1957).filter(|y| tall.rgb[(y * W + 280) * 3] == 120).count();
+        assert!(rows <= 60, "{rows}");
     }
 
     #[test]
