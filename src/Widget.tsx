@@ -10,6 +10,7 @@ import { Spark } from "./components/SystemPanel";
 import { LyricsPanel } from "./components/ExtraPanels";
 import { AppIcon } from "./components/AppIcon";
 import { MusicCard } from "./components/MusicCard";
+import { Markets } from "./components/Markets";
 import { iconFor, useAudioOutputs } from "./components/AudioOutputs";
 import { SongPanel } from "./components/SongPanel";
 import { agentStep, clock, type AgentActivity } from "./components/AgentStatus";
@@ -25,7 +26,7 @@ const startW = Number(params.get("w") ?? 0);
 const startH = Number(params.get("h") ?? 0);
 
 /** Runs `fn` every `ms`, but only while some of this widget can actually be seen behind the open windows. */
-function useLive(fn: () => void, ms: number, deps: unknown[] = []) {
+export function useLive(fn: () => void, ms: number, deps: unknown[] = []) {
   useEffect(() => {
     let last = 0;
     const tick = () => {
@@ -43,7 +44,7 @@ function useLive(fn: () => void, ms: number, deps: unknown[] = []) {
 }
 
 /** The title line every list-like widget shares: its name in its one colour, a quiet detail on the right. */
-const Head = ({ title, right }: { title: string; right?: React.ReactNode }) => (
+export const Head = ({ title, right }: { title: string; right?: React.ReactNode }) => (
   <div className="w-head"><span>{title}</span>{right && <em>{right}</em>}</div>
 );
 
@@ -460,45 +461,6 @@ function AiUsage() {
   );
 }
 
-type Quote = { label: string; price: string; change: number | null };
-
-function Markets() {
-  const [q, setQ] = useState<Quote[]>([]);
-  useLive(() => {
-    const load = async () => {
-      const out: Quote[] = [];
-      try {
-        const c = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true").then((r) => r.json());
-        for (const [k, label] of [["bitcoin", "Bitcoin"], ["ethereum", "Ethereum"]] as const) {
-          if (c[k]) out.push({ label, price: `$${Math.round(c[k].usd).toLocaleString(uiLocale())}`, change: c[k].usd_24h_change ?? null });
-        }
-      } catch { /* keep the other rows */ }
-      try {
-        const f = await fetch("https://open.er-api.com/v6/latest/USD").then((r) => r.json());
-        const t = f.rates?.TRY, e = f.rates?.EUR;
-        if (t) out.push({ label: "USD / TRY", price: t.toFixed(2).replace(".", ","), change: null });
-        if (t && e) out.push({ label: "EUR / TRY", price: (t / e).toFixed(2).replace(".", ","), change: null });
-      } catch { /* offline */ }
-      if (out.length) setQ(out);
-    };
-    load();
-  }, 60_000);
-  return (
-    <div className="w-markets">
-      <Head title="Piyasa" />
-      {q.length === 0 && <span className="w-tempty">Yükleniyor…</span>}
-      {q.map((x) => (
-        <div key={x.label} className="w-qrow">
-          <span>{x.label}</span>
-          <b>{x.price}</b>
-          <em className={x.change === null ? "" : x.change >= 0 ? "up" : "down"}>{x.change === null ? "" : `${x.change >= 0 ? "+" : "-"}${percent(Math.abs(x.change).toFixed(1))}`}</em>
-        </div>
-      ))}
-      <span className="w-unote">Bilgi amaçlıdır, gecikmeli olabilir</span>
-    </div>
-  );
-}
-
 type Proc = { name: string; cpu: number; mem_mb: number; path: string | null };
 
 function Processes() {
@@ -624,7 +586,7 @@ const BODY: Record<string, (p: { size: number; width: number }) => React.JSX.Ele
 /** Default card size per kind (matches the Rust side); the content of fixed-layout kinds scales from these. */
 const BASE: Record<string, [number, number]> = {
   clock: [230, 120], weather: [320, 200], system: [450, 270], calendar: [270, 270], music: [380, 236], note: [250, 210],
-  timer: [230, 140], todo: [260, 250], agent: [270, 120], claude: [300, 250], markets: [270, 190], docker: [300, 190], processes: [300, 200], audio: [280, 230], game: [300, 190], shazam: [280, 250],
+  timer: [230, 140], todo: [260, 250], agent: [270, 120], claude: [300, 250], markets: [270, 215], docker: [300, 190], processes: [300, 200], audio: [280, 230], game: [300, 190], shazam: [280, 250],
 };
 /** Kinds that show more or less as they are dragged bigger; the others scale. */
 const RICH = new Set(["weather", "system", "music"]);

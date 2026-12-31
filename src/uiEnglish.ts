@@ -6,6 +6,25 @@
 import { uiLanguage } from "./i18n";
 
 const PAIRS = `
+Emoji ve semboller ~ Emoji and symbols
+Bul, tıkla, yazılsın ~ Find, click, typed for you
+Ara (gülen, kalp, ok, euro…) ~ Search (smile, heart, arrow, euro…)
+Arama sonuçları ~ Search results
+Son kullanılanlar ~ Recently used
+Yüzler ~ Smileys
+İnsanlar ~ People
+Hayvanlar ve doğa ~ Animals and nature
+Yiyecek ve içecek ~ Food and drink
+Yolculuk ve yerler ~ Travel and places
+Etkinlikler ~ Activities
+Nesneler ~ Objects
+İşaretler ~ Signs
+Bayraklar ~ Flags
+Semboller ~ Symbols
+Eşleşen yok. ~ Nothing matches.
+Seçtiklerin burada görünür. ~ What you pick shows up here.
+Enter yazar · Ctrl+Enter kopyalar ~ Enter types · Ctrl+Enter copies
+Ten rengi ~ Skin tone
 Portik'in yapabildiği her şey, ayrıntısıyla ~ Everything Portik can do, in detail
 İndirme, ekran, çeviri ve diğer araçlar ~ Downloads, screen, translation and other tools
 Başlangıç, dil, saat ve bellek ~ Startup, language, clock and memory
@@ -1035,6 +1054,26 @@ Tamamla ~ Complete
 Ajan ~ Agent
 5 saatlik ~ 5 hours
 Piyasa ~ Markets
+Gram altın ~ Gold (gram)
+Ons altın ~ Gold (ounce)
+Gram gümüş ~ Silver (gram)
+Ons gümüş ~ Silver (ounce)
+Liste boş ~ The list is empty
+Fiyat uyarısı kur ~ Set a price alert
+Listeyi düzenle ~ Edit the list
+Liste dolu ~ The list is full
+Coin ara ~ Search a coin
+Aranıyor… ~ Searching…
+Aranamadı, biraz sonra dene ~ Search failed, try again shortly
+Veriler: xaus.com, ExchangeRate-API, CoinGecko ~ Data: xaus.com, ExchangeRate-API, CoinGecko
+Şimdi: {} ~ Now: {}
+Üstüne çıkınca ~ When above
+Altına inince ~ When below
+Uyarıyı sil ~ Delete the alert
+Fiyat (₺) ~ Price (₺)
+Fiyat ($) ~ Price ($)
+Geçerli bir fiyat yaz ~ Type a valid price
+Uyarı bir kez çalar ~ An alert rings once
 Sessiz ~ Muted
 Ajanda ~ Agenda
 Bildirimler ~ Notifications
@@ -1042,11 +1081,12 @@ Bildirimler ~ Notifications
 Windows listesi ~ Windows list
 Konteynerler ~ Containers
 Medya ~ Media
-Kripto, dolar, euro ~ Crypto, dollar, euro
+Altın, döviz, coin, uyarı ~ Gold, currencies, coins, alerts
 Mat cam ~ Matte glass
 Widget'lar ~ Widgets
 Odak modu ~ Focus mode
 Bildirimleri sustur ~ Silence notifications
+Kendiliğinden açık ~ On by itself
 Kilitle ~ Lock
 Uygulamalar ~ Apps
 Denetim Merkezi ~ Control Center
@@ -1263,6 +1303,23 @@ PDF açılamadı; bozuk ya da parolalı olabilir ~ The PDF could not be opened; 
 LibreOffice bu dosyayı açamadı ~ LibreOffice could not open this file
 Microsoft Edge PDF'i yazamadı ~ Microsoft Edge could not write the PDF
 {}: Windows bu resmi açamıyor. Microsoft Store'dan HEIF, HEVC ya da AV1 uzantısı gerekebilir ~ {}: Windows can't open this picture. It may need the HEIF, HEVC or AV1 extension from the Microsoft Store
+İnternet hızı ~ Internet speed
+İnternet hız testi ~ Internet speed test
+Testi başlat ~ Start the test
+Yükleme ~ Upload
+Gecikme ~ Latency
+Sunucu: ~ Server:
+Kabul ediyorum ~ I agree
+M-Lab gizlilik ilkesi ~ M-Lab privacy policy
+Portik gizlilik notu ~ Portik privacy note
+Ölçüm, açık bir internet ölçüm servisi olan M-Lab'in en yakın sunucusuyla yapılır. M-Lab her testin IP adresini, tarihini ve sonucunu herkese açık veri olarak kalıcı yayımlar. Bunu kabul etmiyorsan testi başlatma. ~ The test uses the nearest server of M-Lab, an open internet measurement service. M-Lab publishes the IP address, time and result of every test as open data, for good. If you don't accept that, don't start the test.
+Hızlı bir bağlantıda bir test birkaç yüz MB, gigabit hızında 1 GB'tan fazla veri kullanabilir. ~ On a fast connection one test can use a few hundred MB of data, over 1 GB at gigabit speed.
+Ölçüm M-Lab ile yapılır; sonuçlar IP adresinle birlikte herkese açık yayımlanır. Test hızlı bağlantıda birkaç yüz MB, gigabit hızında 1 GB'tan fazla veri kullanabilir. ~ Measured with M-Lab; results are published openly with your IP address. On a fast connection a test can use a few hundred MB of data, over 1 GB at gigabit speed.
+Ölçüm yarıda kaldı ~ The test was cut short
+Ölçüm sunucusuna bağlanılamadı ~ Could not connect to the test server
+Ölçüm sunucusu bulunamadı ~ No test server found
+Ölçüm sunucuları bu bağlantı için dolu; biraz sonra yeniden dene ~ The test servers are busy for this connection; try again later
+İnternet bağlantısı yok ya da ölçüm sunucusuna ulaşılamıyor ~ No internet connection, or the test server can't be reached
 `;
 
 const exact = new Map<string, string>();

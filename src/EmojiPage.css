@@ -1,0 +1,23 @@
+.em { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+.em button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.em-head { display: flex; align-items: center; gap: 10px; padding: 10px 10px 8px 14px; }
+.em-head > svg { opacity: 0.5; flex: none; }
+.em-head input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: var(--ui-t4); }
+.em-head button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; opacity: 0.6; }
+.em-head button:hover { opacity: 1; background: var(--k-press); }
+.em-tabs { display: flex; justify-content: space-between; padding: 0 8px 4px; }
+.em-tabs button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; opacity: 0.6; }
+.em-tabs button:hover { opacity: 1; background: var(--k-press); }
+.em-tabs button.on { opacity: 1; color: var(--k-on); background: var(--k-main); }
+.em-title { padding: 4px 14px 2px; font-size: var(--ui-t1); font-weight: 700; opacity: var(--ui-dim); }
+.em-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(8, 1fr); grid-auto-rows: 40px; align-content: start; gap: 2px; padding: 4px 8px 8px; }
+.em-grid button { display: grid; place-items: center; min-width: 0; padding: 0; border-radius: var(--ui-r-s); font-family: "Segoe UI Emoji", "Segoe UI Symbol", "Segoe UI Variable Text", sans-serif; font-size: 23px; line-height: 1; }
+.em-grid button.at { background: var(--k-press); box-shadow: inset 0 0 0 1px var(--k-main); }
+.em-grid .em-sign { font-family: "Segoe UI Symbol", "Segoe UI Variable Text", sans-serif; }
+.em-grid img { width: 27px; border-radius: 3px; }
+.em-empty { grid-column: 1 / -1; padding-top: 40px; text-align: center; font-size: var(--ui-t3); opacity: var(--ui-dim); }
+.em-foot { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; font-size: var(--ui-t1); border-top: 1px solid var(--k-line); }
+.em-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.em-hint { flex: none; opacity: var(--ui-dim); }
+.em-foot button { flex: none; width: 30px; height: 28px; border-radius: var(--ui-r-s); font-family: "Segoe UI Emoji", sans-serif; font-size: 18px; }
+.em-foot button:hover { background: var(--k-press); }
