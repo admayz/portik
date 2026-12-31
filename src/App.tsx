@@ -2,6 +2,7 @@ import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import { createElement, useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo, memo } from "react";
 import { listen, emit } from "@tauri-apps/api/event";
 import { useFocus } from "./components/DockMore";
+import { useFocusSchedule } from "./hooks/useFocusSchedule";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { UpdateCheckResult } from "./updater";
@@ -1329,6 +1330,7 @@ function App() {
     if (ccView !== 'main' && (!isHovered || portikMode !== 'command-center')) setCcView('main');
   }, [ccView, isHovered, portikMode]);
   const caldav = useCaldav();
+  useFocusSchedule(windowLabel === "main", caldav);
   usePhoneDesk(windowLabel === "main", phone, {
     hour12: !timeFormat24h,
     weather: settingsWeatherEnabled && temperature !== null ? { temp: `${temperature}°`, condition: weatherCondition, city: cityName ?? "" } : null,

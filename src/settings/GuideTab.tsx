@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   Activity, AppWindow, Bot, BellRing, BookOpen, CalendarDays, Camera, ChevronDown, ClipboardList, Download, Gauge, Languages, Link2, MessageCircle,
-  Monitor, Music, Palette, PanelTop, Search, ShieldCheck, FileOutput, Wrench,
+  Monitor, Music, Palette, PanelTop, Search, ShieldCheck, Smile, FileOutput, Wrench,
 } from "lucide-react";
 import { uiLanguage, useT } from "../i18n";
 import { english } from "../uiEnglish";
@@ -14,6 +14,7 @@ const LOOK: Record<string, [icon: typeof Search, color: string]> = {
   cards: [BellRing, "#fb923c"],
   dock: [Monitor, "#34d399"],
   search: [Search, "#38bdf8"],
+  emoji: [Smile, "#facc15"],
   clipboard: [ClipboardList, "#a78bfa"],
   shot: [Camera, "#34d399"],
   share: [Link2, "#2dd4bf"],

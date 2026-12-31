@@ -6,6 +6,25 @@
 import { uiLanguage } from "./i18n";
 
 const PAIRS = `
+Emoji ve semboller ~ Emoji and symbols
+Bul, tıkla, yazılsın ~ Find, click, typed for you
+Ara (gülen, kalp, ok, euro…) ~ Search (smile, heart, arrow, euro…)
+Arama sonuçları ~ Search results
+Son kullanılanlar ~ Recently used
+Yüzler ~ Smileys
+İnsanlar ~ People
+Hayvanlar ve doğa ~ Animals and nature
+Yiyecek ve içecek ~ Food and drink
+Yolculuk ve yerler ~ Travel and places
+Etkinlikler ~ Activities
+Nesneler ~ Objects
+İşaretler ~ Signs
+Bayraklar ~ Flags
+Semboller ~ Symbols
+Eşleşen yok. ~ Nothing matches.
+Seçtiklerin burada görünür. ~ What you pick shows up here.
+Enter yazar · Ctrl+Enter kopyalar ~ Enter types · Ctrl+Enter copies
+Ten rengi ~ Skin tone
 Portik'in yapabildiği her şey, ayrıntısıyla ~ Everything Portik can do, in detail
 İndirme, ekran, çeviri ve diğer araçlar ~ Downloads, screen, translation and other tools
 Başlangıç, dil, saat ve bellek ~ Startup, language, clock and memory
@@ -1030,6 +1049,26 @@ Tamamla ~ Complete
 Ajan ~ Agent
 5 saatlik ~ 5 hours
 Piyasa ~ Markets
+Gram altın ~ Gold (gram)
+Ons altın ~ Gold (ounce)
+Gram gümüş ~ Silver (gram)
+Ons gümüş ~ Silver (ounce)
+Liste boş ~ The list is empty
+Fiyat uyarısı kur ~ Set a price alert
+Listeyi düzenle ~ Edit the list
+Liste dolu ~ The list is full
+Coin ara ~ Search a coin
+Aranıyor… ~ Searching…
+Aranamadı, biraz sonra dene ~ Search failed, try again shortly
+Veriler: xaus.com, ExchangeRate-API, CoinGecko ~ Data: xaus.com, ExchangeRate-API, CoinGecko
+Şimdi: {} ~ Now: {}
+Üstüne çıkınca ~ When above
+Altına inince ~ When below
+Uyarıyı sil ~ Delete the alert
+Fiyat (₺) ~ Price (₺)
+Fiyat ($) ~ Price ($)
+Geçerli bir fiyat yaz ~ Type a valid price
+Uyarı bir kez çalar ~ An alert rings once
 Sessiz ~ Muted
 Ajanda ~ Agenda
 Bildirimler ~ Notifications
@@ -1037,11 +1076,12 @@ Bildirimler ~ Notifications
 Windows listesi ~ Windows list
 Konteynerler ~ Containers
 Medya ~ Media
-Kripto, dolar, euro ~ Crypto, dollar, euro
+Altın, döviz, coin, uyarı ~ Gold, currencies, coins, alerts
 Mat cam ~ Matte glass
 Widget'lar ~ Widgets
 Odak modu ~ Focus mode
 Bildirimleri sustur ~ Silence notifications
+Kendiliğinden açık ~ On by itself
 Kilitle ~ Lock
 Uygulamalar ~ Apps
 Denetim Merkezi ~ Control Center
