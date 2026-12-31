@@ -107,6 +107,8 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 
 **Odak modu** (dock'un araçlar paneli ya da çentikteki Rahatsız Etmeyin) açıkken kart çıkmaz; bildirimler yalnız listede birikir. İstersen takvimindeki toplantılarda ya da seçtiğin saatlerde kendiliğinden açılır (Ayarlar › Çentik › Odak modu).
 
+**Mola hatırlatıcı** (Ayarlar › Çentik; baştan kapalı): seçtiğiniz süre (20 ile 90 dakika arası) boyunca ara vermezseniz sessiz bir kart çıkar. 5 dakika klavyeye ve fareye dokunmamak mola sayılır.
+
 ## Telefon
 
 Telefonunuz masada duran bir panel, kumanda ve dosya aktarma aracı olur. Telefonda uygulama gerekmez; sayfa tarayıcıda açılır, ikisinin aynı ağda olması yeter.
@@ -350,7 +352,7 @@ Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya d
 
 | Sekme | İçerik |
 | --- | --- |
-| Kullanım | Hangi uygulama ne kadar önde kaldı; 5 dakika dokunulmazsa sayım durur |
+| Kullanım | Hangi uygulama ne kadar önde kaldı; 5 dakika dokunulmazsa sayım durur. Uygulamaya günlük süre sınırı koyabilirsiniz: dolunca çentikte uyarı çıkar, uygulama kapatılmaz |
 | Özet | Hafta hafta, öncekiyle karşılaştırmalı |
 | Klavye ve fare | Tuş ısı haritası ve tıklama sayıları (yalnız sayı; yazdıklarınız kaydedilmez, sayım durdurulabilir) |
 | Olaylar | Bellek artışı, yüksek CPU, ısıdan yavaşlama, azalan disk, FPS düşüşü; olası nedeniyle |

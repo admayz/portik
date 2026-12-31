@@ -107,6 +107,8 @@ Cards and indicators the notch shows on its own:
 
 While **focus mode** (the dock's tools panel, or Do Not Disturb in the notch) is on, no cards come up and notifications only collect in the list. It can also turn on by itself during calendar meetings or at set hours (Settings › Notch › Focus mode).
 
+The **break reminder** (Settings › Notch; off to start with) shows a silent card when you have gone the chosen time (20 to 90 minutes) without a pause. 5 minutes without keyboard or mouse counts as a break.
+
 ## Phone
 
 Your phone becomes a panel on the desk, a remote control and a way to move files. It needs no app: the page opens in the browser, and both only have to be on the same network.
@@ -350,7 +352,7 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 
 | Tab | Content |
 | --- | --- |
-| Usage | How long each app was in front; counting stops after 5 minutes without input |
+| Usage | How long each app was in front; counting stops after 5 minutes without input. You can give an app a daily time limit: a card in the notch when it is used up, the app is not closed |
 | Summary | Week by week, compared with the one before |
 | Keyboard and mouse | Key heat map and click counts (counts only; what you type is not stored, and counting can be stopped) |
 | Events | Memory jumps, high CPU, slowing down from heat, low disk, FPS drops, with the likely cause |
