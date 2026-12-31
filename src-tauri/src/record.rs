@@ -123,11 +123,13 @@ unsafe fn sample(bytes: &[u8]) -> windows::core::Result<IMFSample> {
 }
 
 unsafe fn write_sound(writer: &IMFSinkWriter, stream: u32, sound: &mut Sound, until: i64) -> windows::core::Result<()> {
-    let Some((at, data)) = sound.take(until) else { return Ok(()) };
-    let sample = sample(std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2))?;
-    sample.SetSampleTime(at)?;
-    sample.SetSampleDuration(data.len() as i64 / 2 * TICKS / sound::RATE)?;
-    writer.WriteSample(stream, &sample)
+    while let Some((at, data)) = sound.take(until) {
+        let sample = sample(std::slice::from_raw_parts(data.as_ptr() as *const u8, data.len() * 2))?;
+        sample.SetSampleTime(at)?;
+        sample.SetSampleDuration(data.len() as i64 / 2 * TICKS / sound::RATE)?;
+        writer.WriteSample(stream, &sample)?;
+    }
+    Ok(())
 }
 
 /// Why a recording ended by itself.

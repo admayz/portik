@@ -101,15 +101,16 @@ function draw(ctx: CanvasRenderingContext2D, m: Mark, source: CanvasImageSource)
 }
 
 /** Which sounds a recording takes, remembered. The microphone is off until the user turns it on. */
+const savedSounds = () => ({ sound: localStorage.getItem("portik-record-sound") !== "false", mic: localStorage.getItem("portik-record-mic") === "true" });
 function useSounds() {
-  const [on, setOn] = useState(() => ({ sound: localStorage.getItem("portik-record-sound") !== "false", mic: localStorage.getItem("portik-record-mic") === "true" }));
+  const [on, setOn] = useState(savedSounds);
   const toggle = (key: "sound" | "mic") => {
     const next = { ...on, [key]: !on[key] };
     localStorage.setItem(`portik-record-${key}`, String(next[key]));
     setOn(next);
     return next;
   };
-  return [on, toggle] as const;
+  return [on, toggle, useCallback(() => setOn(savedSounds()), [])] as const;
 }
 
 /** What can be done before anything is selected. Out of the way at the bottom; only a button in it takes a click. */
@@ -155,7 +156,7 @@ function Shot() {
   const [barAt, setBarAt] = useState<{ left: number; top: number } | null>(null); // where the user dragged the toolbar
   const barDrag = useRef<{ dx: number; dy: number } | null>(null);
   const [under, setUnder] = useState<{ x: number; y: number; hex: string } | null>(null); // the pixel being picked
-  const [sounds, toggleSound] = useSounds();
+  const [sounds, toggleSound, readSounds] = useSounds();
   const drag = useRef<{ from: P; sel: Box | null; grip: string | null } | null>(null);
   const scale = () => base.current.width / window.innerWidth;
   const screen = (): Box => ({ x: 0, y: 0, w: base.current.width, h: base.current.height });
@@ -174,6 +175,7 @@ function Shot() {
     reset();
     // This window does not take the theme, so it reads the switch each time it is opened.
     document.documentElement.classList.toggle("lite", isLite());
+    readSounds(); // the recording's own window may have changed them since
     setMode(await invoke<Mode>("shot_mode"));
     setFrame((f) => f + 1);
     // A hidden window draws no frames, so this cannot wait for requestAnimationFrame.

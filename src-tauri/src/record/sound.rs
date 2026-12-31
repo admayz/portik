@@ -38,7 +38,9 @@ impl Track {
     fn put(&mut self, at: Option<i64>, mut data: &[i16]) {
         let end = self.from + self.samples.len() as i64 / 2;
         let gap = at.map_or(0, |at| at - end);
-        if gap > SLACK && gap < RATE * 5 {
+        if gap >= RATE * 5 {
+            return; // the computer slept: `mix` has to catch up first
+        } else if gap > SLACK {
             self.samples.extend(std::iter::repeat_n(0, gap as usize * 2));
         } else if gap < -SLACK {
             data = &data[data.len().min(-gap as usize * 2)..];
@@ -170,10 +172,11 @@ impl Sound {
         Self { tracks, over, written: 0 }
     }
 
-    /// The sound from where the last call ended up to `until` (100 ns units), and when it begins. Silence where there was none.
+    /// The sound from where the last call ended up to `until` (100 ns units), a second at most, and when it begins.
+    /// Silence where there was none.
     pub fn take(&mut self, until: i64) -> Option<(i64, Vec<i16>)> {
         let from = self.written;
-        let frames = until * RATE / TICKS - from;
+        let frames = (until * RATE / TICKS - from).min(RATE);
         if frames <= 0 {
             return None;
         }
@@ -240,6 +243,8 @@ mod tests {
         assert!(t.samples.is_empty());
         t.put(Some(48_000), &[6; 4]);
         assert_eq!(heard(&mut t, 48_000, 3), [6, 6, 6, 6, 0, 0]);
+        t.put(Some(RATE * 3600), &[7; 4]);
+        assert!(t.samples.is_empty());
     }
 
     #[test]
@@ -251,5 +256,6 @@ mod tests {
         assert_eq!(s.take(TICKS / 1000).map(|(at, d)| (at, d[0], d[1], d.len())), Some((0, i16::MAX, i16::MIN, 96)));
         assert_eq!(s.take(TICKS / 1000), None);
         assert_eq!(s.take(TICKS / 500).map(|(at, _)| at), Some(TICKS / 1000));
+        assert_eq!(s.take(TICKS * 3600).map(|(_, d)| d.len()), Some(RATE as usize * 2)); // after sleep, in pieces
     }
 }
