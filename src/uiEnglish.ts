@@ -1042,6 +1042,7 @@ Mat cam ~ Matte glass
 Widget'lar ~ Widgets
 Odak modu ~ Focus mode
 Bildirimleri sustur ~ Silence notifications
+Kendiliğinden açık ~ On by itself
 Kilitle ~ Lock
 Uygulamalar ~ Apps
 Denetim Merkezi ~ Control Center

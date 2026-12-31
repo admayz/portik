@@ -103,7 +103,7 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 
 **Doğrulama kodu:** bir bildirimde giriş ya da onay kodu varsa kartta ve Bildirimler sayfasında **kopyala** düğmesi çıkar. Kod pano geçmişine yazılmaz; saklanmaz ve hiçbir yere gönderilmez.
 
-**Odak modu** (dock'un araçlar paneli ya da çentikteki Rahatsız Etmeyin) açıkken kart çıkmaz; bildirimler yalnız listede birikir.
+**Odak modu** (dock'un araçlar paneli ya da çentikteki Rahatsız Etmeyin) açıkken kart çıkmaz; bildirimler yalnız listede birikir. İstersen takvimindeki toplantılarda ya da seçtiğin saatlerde kendiliğinden açılır (Ayarlar › Çentik › Odak modu).
 
 ## Telefon
 

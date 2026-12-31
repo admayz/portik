@@ -145,6 +145,9 @@ export const GUIDE: GuideTopic[] = [
       item("Odak modu", "Focus mode",
         "Dock'un araçlar panelinden ya da çentikteki Rahatsız Etmeyin düğmesinden açılır. Açıkken kartlar çıkmaz, bildirimler yalnız listede birikir.",
         "Turn it on in the dock's tools panel or with Do Not Disturb in the notch. While on, no cards come up and notifications only collect in the list."),
+      item("Kendiliğinden odak", "Focus by itself",
+        "Ayarlar › Çentik › Odak modu: takvimindeki toplantılar sürerken (yalnız çevrimiçi olanlar ya da saatli her etkinlik) veya seçtiğin gün ve saatlerde açılır, bitince kapanır. Elle kapatırsan o süre bitene kadar kapalı kalır; elle açtığın odak kendiliğinden kapanmaz. Etkinlik ve görev uyarıları odakta da çıkar.",
+        "Settings › Notch › Focus mode: it turns on while a meeting in your calendar runs (online ones only, or every timed event) or on the days and hours you choose, and off when they end. Switched off by hand, it stays off until then; one you turned on yourself is never turned off for you. Event and task alerts still come up."),
     ],
   },
   {
