@@ -1242,7 +1242,7 @@ fn is_browser_host_process(path: &str) -> bool {
 }
 
 /// Icon for a shell app id via shell:AppsFolder (SHGetFileInfoW can't do these).
-fn icon_from_aumid(aumid: &str) -> Option<String> {
+pub fn icon_from_aumid(aumid: &str, px: i32) -> Option<String> {
     unsafe {
         use windows::Win32::Foundation::SIZE;
         use windows::Win32::UI::Shell::{IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY};
@@ -1254,7 +1254,7 @@ fn icon_from_aumid(aumid: &str) -> Option<String> {
         let wide: Vec<u16> = parsing_name.encode_utf16().chain(std::iter::once(0)).collect();
         let factory: IShellItemImageFactory = SHCreateItemFromParsingName(windows::core::PCWSTR(wide.as_ptr()), None).ok()?;
 
-        let size = SIZE { cx: 256, cy: 256 };
+        let size = SIZE { cx: px, cy: px };
         let hbitmap = factory.GetImage(size, SIIGBF(SIIGBF_ICONONLY.0 | SIIGBF_BIGGERSIZEOK.0))
             .or_else(|_| factory.GetImage(size, SIIGBF_BIGGERSIZEOK))
             .ok()?;
@@ -1327,7 +1327,7 @@ fn find_aumid_by_family(family: &str) -> Option<String> {
 fn packaged_exe_icon(path: &str) -> Option<String> {
     let family = package_family_from_windows_apps_path(path)?;
     let aumid = find_aumid_by_family(&family)?;
-    icon_from_aumid(&aumid)
+    icon_from_aumid(&aumid, 256)
 }
 
 /// Process command line via WMI, used to spot PWAs inside browser processes.
@@ -1350,7 +1350,7 @@ fn process_command_line(pid: u32) -> Option<String> {
 fn pwa_icon_from_command_line(process_path: &str, command_line: &str) -> Option<String> {
     // Store PWAs from Edge carry their package id here.
     if let Some(aumid) = extract_arg(command_line, "--ip-aumid=") {
-        if let Some(icon) = icon_from_aumid(&aumid) { return Some(icon); }
+        if let Some(icon) = icon_from_aumid(&aumid, 256) { return Some(icon); }
     }
     // Installed web app windows carry the web app id.
     if command_line.contains("--app-id=") {
@@ -1423,7 +1423,7 @@ unsafe fn pwa_icon_for_window(hwnd: HWND, process_path: &str) -> Option<String> 
     // The window's own AUMID is the most reliable, the command line isn't (Edge reuses its browser process).
     match crate::utils::get_window_app_user_model_id(hwnd) {
         Some(id) if id.contains('!') => {
-            if let Some(icon) = icon_from_aumid(&id) { return Some(icon); }
+            if let Some(icon) = icon_from_aumid(&id, 256) { return Some(icon); }
         }
         Some(id) if is_browser_pwa_aumid(&id) => {
             // PWA window: app id from the AUMID, else from the command line.
@@ -1620,7 +1620,7 @@ fn is_generic_icon(icon: &str) -> bool {
     generic_exe_icon().is_some_and(|g| g == icon)
 }
 
-fn icon_from_resource(location: &str) -> Option<String> {
+pub fn icon_from_resource(location: &str) -> Option<String> {
     use windows::Win32::UI::Shell::ExtractIconExW;
     use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, HICON};
 
@@ -1853,7 +1853,7 @@ pub async fn get_app_icon(app: AppHandle, path: String, name: Option<String>, hw
         let result = tauri::async_runtime::spawn_blocking(move || {
             let _ = unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED) };
             let icon = match aumid_opt {
-                Some(aumid) => icon_from_aumid(&aumid),
+                Some(aumid) => icon_from_aumid(&aumid, 256),
                 None => packaged_exe_icon(&path_owned),
             };
             unsafe { windows::Win32::System::Com::CoUninitialize(); }
@@ -1948,7 +1948,7 @@ pub async fn get_app_icon(app: AppHandle, path: String, name: Option<String>, hw
             // UWP shortcuts launch `explorer.exe shell:AppsFolder\<AUMID>`.
             if icon_data.is_none() {
                 if let Some(aumid) = extract_arg(&args, "shell:AppsFolder\\") {
-                    icon_data = icon_from_aumid(&aumid);
+                    icon_data = icon_from_aumid(&aumid, 256);
                 }
             }
 

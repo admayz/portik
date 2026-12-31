@@ -1003,6 +1003,32 @@ Emin misin? ~ Are you sure?
 Olaylar ~ Events
 Grafik ~ Graphs
 Temizlik ~ Cleanup
+Açılış programları ~ Startup programs
+Program kaldırma ~ Uninstall programs
+Bilgisayar açılırken başlayan programlar. Kapattığın program silinmez, yalnız kendiliğinden açılmaz; istediğinde yeniden açarsın. Değişiklik bir sonraki açılışta geçerli olur. ~ Programs that start with the computer. Turning one off doesn't remove it, it only stops opening by itself, and you can turn it on again. The change counts from the next start.
+Bilgisayarla birlikte açılan program yok. ~ No program starts with the computer.
+Açılışta başlayan: ~ Start with the computer:
+Programı artık yok, kapatabilirsin ~ Its program is gone, you can turn it off
+Kuruluşunun bir kuralı belirliyor ~ Set by a rule of your organisation
+Bunu kuruluşunun bir kuralı belirliyor. ~ A rule of your organisation decides this.
+Yönetici ~ Administrator
+Bu bilgisayardaki herkes için kurulu. Değiştirirken Windows izin sorabilir. ~ Installed for everyone on this computer. Windows may ask for permission to change it.
+Bu program artık listede yok. ~ This program is no longer in the list.
+Windows bu değişikliği kaydetmedi. ~ Windows did not save this change.
+Windows'un izin sorusu kabul edilmedi. ~ Windows' permission question was not accepted.
+Başlatılamadı: {} ~ Could not start: {}
+Kaldır, programın kendi kaldırma penceresini açar; son onayı orada verirsin. Microsoft Store uygulamaları ikinci tıklamada hemen kaldırılır. ~ Remove opens the program's own uninstaller, where you confirm. Microsoft Store apps are removed at once on the second click.
+Program ara ~ Search programs
+Ad ~ Name
+Tarih ~ Date
+Program bulunamadı. ~ No program found.
+Kaldırılıyor… ~ Removing…
+{} kaldırıldı ~ {} removed
+{} programının kaldırma penceresi açıldı. ~ The uninstaller of {} is open.
+Kaldırılamadı: {} ~ Could not remove: {}
+Bu program artık kurulu değil. ~ This program is no longer installed.
+Bu programın kaldırıcısı yok. ~ This program has no uninstaller.
+Bu programın kaldırıcısı bulunamadı; dosyaları elle silinmiş olabilir. ~ This program's uninstaller was not found; its files may have been deleted by hand.
 Son 24 sa ~ Last 24 h
 Girdi ~ Input
 Toplamlar ~ Totals

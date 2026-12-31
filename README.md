@@ -354,6 +354,8 @@ Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya d
 | Olaylar | Bellek artışı, yüksek CPU, ısıdan yavaşlama, azalan disk, FPS düşüşü; olası nedeniyle |
 | Grafik | CPU, GPU, RAM, sıcaklık, hız, indirme, disk, FPS; son 15 dakika, 1 ya da 6 saat |
 | Bellek | En çok kullananlar; birinin ya da hepsinin belleğini küçült |
+| Açılış programları | Bilgisayarla birlikte açılan programlar; tek düğmeyle kapat ya da yeniden aç. Program silinmez |
+| Program kaldırma | Kurulu programlar ve Microsoft Store uygulamaları; ara, boyuta ya da tarihe göre sırala, kaldır. Programın kendi kaldırıcısı açılır |
 | Temizlik | 2 günden eski geçici dosyalar, tarayıcı ve geliştirici önbellekleri, çökme kayıtları, kurulum artıkları. Seçtikleriniz kalıcı silinir, Geri Dönüşüm Kutusu'na gitmez |
 | Paylaşımlar | Sunucunuzdaki görüntü ve dosyalar: kalan süre, kopyala, QR kod, aç, sil |
 | İnternet hızı | İndirme, yükleme, gecikme; son 5 sonuç. M-Lab ile ölçülür ([gizlilik](PRIVACY.md)) |
