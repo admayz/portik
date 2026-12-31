@@ -27,7 +27,7 @@ npx tsc --noEmit
 cd src-tauri && cargo test --bin portik
 ```
 
-To try a release build, run `bun run tauri build --no-bundle`. The exe is `src-tauri/target/release/portik.exe`. For Downloads, run `./scripts/get-engine.ps1` and copy `engine/mdm` beside that exe.
+To try a release build, run `bun run tauri build --no-bundle`. The exe is `src-tauri/target/release/portik.exe`. Downloads offers to install its engine the first time.
 
 ## Pull requests
 

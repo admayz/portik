@@ -56,8 +56,7 @@ the user redo the wizard after the UAC prompt.
    ```
 
    This runs `tauri build --no-bundle` on the main app and zips
-   `src-tauri/target/release/portik.exe` and the download engine
-   (`scripts/get-engine.ps1`, the `mdm` folder) into
+   `src-tauri/target/release/portik.exe` into
    `installer-app/src-tauri/payload.zip`. Re-run it whenever the main app
    changes — `payload.zip` is not checked in (it's build output).
 

@@ -653,7 +653,10 @@ pub fn run_cli(args: &[String]) -> Option<i32> {
             return Some(0);
         }
         Some("remove-hooks") => {
+            // Only Setup's uninstaller runs this. An update keeps the uninstaller it finds, and that one may be older than
+            // the engine's place, so the engine goes from here.
             set_hooks(false);
+            crate::engine::remove();
             return Some(0);
         }
         _ => {}

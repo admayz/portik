@@ -12,7 +12,6 @@ dist
 dist-ssr
 *.local
 /release
-/engine/
 
 # Editor directories and files
 .vscode/*

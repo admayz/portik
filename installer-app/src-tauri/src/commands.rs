@@ -130,7 +130,6 @@ pub async fn start_install(
             ProgressEvent { stage: "closing".into(), percent: 0.0, message: "Closing Portik if it is open...".into() },
         );
         crate::uninstall::stop_running_portik();
-        crate::uninstall::stop_engine(&install_path_extract);
         crate::payload::extract(&install_path_extract, |p, msg| {
             let _ = app_extract.emit(
                 "install-progress",
