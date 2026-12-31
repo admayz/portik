@@ -168,6 +168,20 @@ impl Report {
     pub fn text(&self, turkish: bool) -> String {
         let say = |tr: String, en: String| if turkish { tr } else { en };
         let mut parts = Vec::new();
+        // The card has room for two lines, so what went wrong comes first.
+        if !self.missing.is_empty() {
+            let names = self.missing.join(", ");
+            parts.push(say(format!("Bulunamadı: {names}"), format!("Not found: {names}")));
+        }
+        if let Some(name) = &self.no_output {
+            parts.push(say(format!("Ses aygıtı bağlı değil: {name} (ses değiştirilmedi)"), format!("Sound device not connected: {name} (sound left as it is)")));
+        }
+        if self.sound_failed {
+            parts.push(say("Ses ayarlanamadı".into(), "Could not set the sound".into()));
+        }
+        if let Some(name) = &self.no_layout {
+            parts.push(say(format!("Pencere düzeni bulunamadı: {name}"), format!("Window layout not found: {name}")));
+        }
         match (self.starting, self.open) {
             (0, 0) => {}
             (0, _) => parts.push(say("programlar zaten açık".into(), "programs are already open".into())),
@@ -184,19 +198,6 @@ impl Report {
         }
         if let Some(on) = self.focus {
             parts.push(if on { say("odak açık".into(), "focus on".into()) } else { say("odak kapalı".into(), "focus off".into()) });
-        }
-        if !self.missing.is_empty() {
-            let names = self.missing.join(", ");
-            parts.push(say(format!("Bulunamadı: {names}"), format!("Not found: {names}")));
-        }
-        if let Some(name) = &self.no_output {
-            parts.push(say(format!("Ses aygıtı bağlı değil: {name} (ses değiştirilmedi)"), format!("Sound device not connected: {name} (sound left as it is)")));
-        }
-        if self.sound_failed {
-            parts.push(say("Ses ayarlanamadı".into(), "Could not set the sound".into()));
-        }
-        if let Some(name) = &self.no_layout {
-            parts.push(say(format!("Pencere düzeni bulunamadı: {name}"), format!("Window layout not found: {name}")));
         }
         if parts.is_empty() {
             return say("Ayarlanacak bir şey yok".into(), "Nothing to set".into());
@@ -255,8 +256,8 @@ mod tests {
     #[test]
     fn says_what_happened_in_both_languages() {
         let r = Report { starting: 3, layout: true, volume: Some(40), focus: Some(true), missing: vec!["Figma".into()], ..Default::default() };
-        assert_eq!(r.text(true), "3 program açılıyor · pencereler yerleşiyor · ses %40 · odak açık · Bulunamadı: Figma");
-        assert_eq!(r.text(false), "opening 3 programs · placing windows · volume 40% · focus on · Not found: Figma");
+        assert_eq!(r.text(true), "Bulunamadı: Figma · 3 program açılıyor · pencereler yerleşiyor · ses %40 · odak açık");
+        assert_eq!(r.text(false), "Not found: Figma · opening 3 programs · placing windows · volume 40% · focus on");
         assert_eq!(Report::default().text(true), "Ayarlanacak bir şey yok");
     }
 }

@@ -107,7 +107,7 @@ function Editor({ mode, change, saveNow }: { mode: Mode; change: (part: Partial<
     {mode.volume !== null && (
       <label className="mt-range"><input type="range" min={0} max={100} step={5} value={mode.volume} aria-label="Ses düzeyi" onChange={(e) => change({ volume: Number(e.target.value) })} /><span>{`%${mode.volume}`}</span></label>
     )}
-    <Row><Picker fixed label="Ses çıkışı" value={mode.output?.id ?? ""} choices={outputChoices} onChange={(v) => change({ output: v ? { id: v, name: outputChoices.find((c) => c.value === v)!.label } : null })} /></Row>
+    <Row><span className="mt-label">Ses çıkışı</span><Picker fixed label="Ses çıkışı" value={mode.output?.id ?? ""} choices={outputChoices} onChange={(v) => change({ output: v ? { id: v, name: outputChoices.find((c) => c.value === v)!.label } : null })} /></Row>
 
     <h3 className="mt-h">Odak modu</h3>
     <Row>

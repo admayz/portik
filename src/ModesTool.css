@@ -6,6 +6,7 @@
 .mt .dt-item > span { white-space: normal; }
 .mt .dt-item > span em { display: block; }
 .mt-h { margin: 8px 0 -4px; font-size: var(--ui-t2); font-weight: 700; }
+.mt-label { font-size: var(--ui-t2); }
 .mt-icons { display: flex; flex-wrap: wrap; gap: 6px; }
 .dt .mt-icons button { display: grid; place-items: center; width: 38px; height: 34px; }
 .dt .mt-icons button[aria-checked="true"] { color: var(--tool); background: color-mix(in srgb, var(--tool) 20%, transparent); }
