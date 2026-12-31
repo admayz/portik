@@ -48,7 +48,9 @@ const exe = path.resolve(process.argv[2]);
   // Closing the window in the middle of a test must end it and save nothing.
   await p.getByRole("button", { name: "Testi başlat" }).click();
   await wait(2000);
-  p.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:window|close", { label: "assistant" })).catch(() => {});
+  await p.locator(".wc-btn.close").click();
+  await wait(4000);
+  console.log("hidden:", await p.evaluate(() => [document.hidden, document.querySelector(".cu-view").innerText]));
   await wait(30000);
   const main2 = pages().find((x) => x.url().includes("index.html") || /localhost\/?$/.test(x.url()));
   await main2.evaluate(() => window.__TAURI_INTERNALS__.invoke("open_assistant_window"));
