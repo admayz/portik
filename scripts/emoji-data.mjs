@@ -26,8 +26,10 @@ const groups = GROUPS.map((group) => all.filter((e) => e.group === group).map((e
   const name = word.tts[0];
   const words = [...new Set([...(word.default ?? []), ...(e.tags ?? [])])].join(" ");
   // The five plain skin tones; pairs of two different tones are left out.
-  const skins = (e.skins ?? []).filter((s) => typeof s.tone === "number").sort((a, b) => a.tone - b.tone).map((s) => s.emoji);
-  return [e.emoji, name, e.label, words, e.version, ...(skins.length === 5 ? [skins] : [])];
+  const tones = (e.skins ?? []).filter((s) => typeof s.tone === "number" && s.version <= NEWEST).sort((a, b) => a.tone - b.tone);
+  // The tones of an old emoji can be much newer than it (🤝), so their release is kept beside them.
+  const since = Math.max(...tones.map((s) => s.version));
+  return [e.emoji, name, e.label, words, e.version, ...(tones.length === 5 ? [tones.map((s) => s.emoji), ...(since > e.version ? [since] : [])] : [])];
 }));
 writeFileSync(new URL("../src/emojiData.json", import.meta.url), JSON.stringify(groups).replace(/\],\[/g, "],\n[") + "\n");
 console.log(groups.map((g) => g.length).join(" "));

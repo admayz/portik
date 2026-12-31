@@ -2,11 +2,11 @@
 import data from "./emojiData.json";
 
 /** `skins` are the five skin tones, light to dark. */
-export type Pick = { char: string; tr: string; en: string; words: string; version: number; skins?: string[] };
+export type Pick = { char: string; tr: string; en: string; words: string; version: number; skins?: string[]; skinsSince?: number };
 
-type Row = [string, string, string, string, number, string[]?];
+type Row = [string, string, string, string, number, string[]?, number?];
 /** Nine groups: faces, people, nature, food, travel, activities, objects, signs, flags. */
-export const EMOJI: Pick[][] = (data as unknown as Row[][]).map((group) => group.map(([char, tr, en, words, version, skins]) => ({ char, tr, en, words, version, skins })));
+export const EMOJI: Pick[][] = (data as unknown as Row[][]).map((group) => group.map(([char, tr, en, words, version, skins, skinsSince]) => ({ char, tr, en, words, version, skins, skinsSince })));
 
 // Signs that are not on the keyboard: "char Turkish name | English name".
 const SIGNS = `
