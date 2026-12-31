@@ -317,6 +317,9 @@ fn main() {
             local_calendar::todo_delete,
             local_calendar::todo_clear_done,
             reminders::reminders_changed,
+            markets::markets_get,
+            markets::markets_save,
+            markets::markets_search,
             ics::ics_add_link,
             ics::ics_remove_link,
             ics::ics_detect,
@@ -501,6 +504,7 @@ fn main() {
 
             crate::calendar_sync::start_background_sync(app.handle().clone());
             crate::reminders::start(app.handle());
+            crate::markets::start(app.handle());
 
             let window = app.get_webview_window("main").unwrap();
             let dock_win = app.get_webview_window("dock").unwrap();

@@ -29,6 +29,10 @@ const NOW = new Date(2026, 7, 26, 21, 47).getTime(); // August 2026 needs six ro
 const ANSWERS = {
   load_settings: {},
   widget_visible: true,
+  markets_get: {
+    config: { items: [["gold:gram", "Gram altın"], ["fx:USD", "USD / TRY"], ["fx:EUR", "EUR / TRY"], ["coin:bitcoin", "Bitcoin"], ["coin:ethereum", "Ethereum"]].map(([id, name]) => ({ id, name })), alerts: [{ id: "gold:gram", name: "Gram altın", above: true, price: 5000 }] },
+    quotes: [{ id: "gold:gram", price: 4812.35, currency: "TRY", change: null }, { id: "fx:USD", price: 42.91, currency: "TRY", change: null }, { id: "fx:EUR", price: 50.37, currency: "TRY", change: null }, { id: "coin:bitcoin", price: 118540, currency: "USD", change: -2.4 }, { id: "coin:ethereum", price: 4210.5, currency: "USD", change: 11.8 }],
+  },
   get_system_metrics: { cpu: 100, ram: 88, gpu: 100, disk_free_gb: 1284, net_up: 12.4 * 1048576, net_down: 118.6 * 1048576, ram_total_gb: 64 },
   get_nvidia_stats: { temp_c: 71, vram_used_mb: 11264, vram_total_mb: 16384 },
   get_cpu_info: { ghz: 4.85, temp_c: 78 },

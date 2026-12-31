@@ -369,7 +369,7 @@ Masaüstünde duran 16 küçük pencere. **Dock › Araçlar › Widget'lar**'da
 - **Sistem:** Sistem (tıklayınca asistan açılır), İşlemler, Docker, Oyun özeti (2 dakikadan uzun oyunların FPS, takılma ve sıcaklığı; FPS için Windows'ta "Performans Günlüğü Kullanıcıları" grubunda olmanız gerekir)
 - **Medya:** Müzik, Şarkı tanı, Ses (seviye ve çıkış cihazı)
 - **Üretkenlik:** Not, Yapılacaklar, Zamanlayıcı (5, 10, 25 dakika)
-- **Yapay zeka ve piyasa:** Yapay zeka ajanı, Yapay zeka kullanımı, Piyasa (Bitcoin, Ethereum, dolar, euro)
+- **Yapay zeka ve piyasa:** Yapay zeka ajanı, Yapay zeka kullanımı, Piyasa (altın, gümüş, döviz ve seçtiğin coinler, fiyat uyarılarıyla)
 
 **Yapay zeka kullanımı:** widget, Claude Code'u ve anahtarını eklediğiniz her sağlayıcıyı alt alta gösterir; liste kaydırılır. Tıklayınca açılan pencere limitleri, bakiyeyi ve son 24 saat, 7, 30 ya da 90 günün token'larını sağlayıcıya, modele ve güne göre gösterir. OpenRouter, DeepSeek, Kimi, DeepL ve Groq kalan kullanımı bildirir; diğerlerinde yalnız Portik'ten geçen token'lar sayılır.
 
@@ -478,7 +478,7 @@ Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda duru
 - **İndirmeler:** indirdiğiniz sitelere; motor ilk kurulumda GitHub'dan iner; VirusTotal'a yalnız dosya kodu.
 - **Claude kullanımı:** widget'ı ve penceresi, bu bilgisayardaki Claude Code oturum anahtarını (`~/.claude/.credentials.json`) okur ve limitleri sormak için yalnız Anthropic'e (`api.anthropic.com`) gönderir. Anahtar saklanmaz.
 - **Hava durumu ve hava kalitesi:** konumunuz Open-Meteo'ya gider. Şehir seçmediyseniz konum IP adresinden bulunur: ipapi.co, freeipapi.com, ipwho.is ya da get.geojs.io.
-- **Kur ve piyasa:** open.er-api.com ve CoinGecko'dan okunur.
+- **Kur ve piyasa:** xaus.com (altın, gümüş, dolar), open.er-api.com ve CoinGecko'dan okunur.
 - **Takvim eşitleme:** eklediğiniz takvim sunucularına.
 - **Bağlantı denetimi:** internet uyarısı ve ping göstergesi 1.1.1.1, 8.8.8.8 ve www.msftconnecttest.com adreslerine kısa bağlantı kurar; içinde bilgi yoktur.
 - **Yayın uyarısı:** yalnız kanal yazdıysanız Kick ve Twitch'e sorulur.

@@ -322,7 +322,7 @@ const WIDGET_GROUPS: { title: string; items: { kind: string; name: string; desc:
   { title: "Yapay zeka ve piyasa", items: [
     { kind: "agent", name: "Yapay zeka ajanı", desc: "Ne yaptığı, süresi", Icon: Bot },
     { kind: "claude", name: "Yapay zeka kullanımı", desc: "Limitler ve token", Icon: Gauge },
-    { kind: "markets", name: "Piyasa", desc: "Kripto, dolar, euro", Icon: TrendingUp },
+    { kind: "markets", name: "Piyasa", desc: "Altın, döviz, coin, uyarı", Icon: TrendingUp },
   ] },
 ];
 const KIND_NAME = Object.fromEntries(WIDGET_GROUPS.flatMap((g) => g.items.map((i) => [i.kind, i.name])));

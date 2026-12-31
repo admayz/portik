@@ -1030,6 +1030,26 @@ Tamamla ~ Complete
 Ajan ~ Agent
 5 saatlik ~ 5 hours
 Piyasa ~ Markets
+Gram altın ~ Gold (gram)
+Ons altın ~ Gold (ounce)
+Gram gümüş ~ Silver (gram)
+Ons gümüş ~ Silver (ounce)
+Liste boş ~ The list is empty
+Fiyat uyarısı kur ~ Set a price alert
+Listeyi düzenle ~ Edit the list
+Liste dolu ~ The list is full
+Coin ara ~ Search a coin
+Aranıyor… ~ Searching…
+Aranamadı, biraz sonra dene ~ Search failed, try again shortly
+Veriler: xaus.com, ExchangeRate-API, CoinGecko ~ Data: xaus.com, ExchangeRate-API, CoinGecko
+Şimdi: {} ~ Now: {}
+Üstüne çıkınca ~ When above
+Altına inince ~ When below
+Uyarıyı sil ~ Delete the alert
+Fiyat (₺) ~ Price (₺)
+Fiyat ($) ~ Price ($)
+Geçerli bir fiyat yaz ~ Type a valid price
+Uyarı bir kez çalar ~ An alert rings once
 Sessiz ~ Muted
 Ajanda ~ Agenda
 Bildirimler ~ Notifications
@@ -1037,7 +1057,7 @@ Bildirimler ~ Notifications
 Windows listesi ~ Windows list
 Konteynerler ~ Containers
 Medya ~ Media
-Kripto, dolar, euro ~ Crypto, dollar, euro
+Altın, döviz, coin, uyarı ~ Gold, currencies, coins, alerts
 Mat cam ~ Matte glass
 Widget'lar ~ Widgets
 Odak modu ~ Focus mode
