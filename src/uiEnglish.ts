@@ -799,6 +799,7 @@ Sayfa izlenemeyecek kadar değişti, burada bitti. ~ It ends here because the pa
 Yükler, bağlantıyı kopyalar (1 gün) ~ Uploads it and copies the link (1 day)
 Yükler, bağlantıyı kopyalar (7 gün) ~ Uploads it and copies the link (7 days)
 Yükleme başladı. Sonucu çentikteki bildirimde görürsün. ~ The upload has started. A notice in the notch shows the result.
+Görüntü 20 MB'tan büyük, bağlantı alınamaz ~ The picture is over 20 MB, so it can't get a link
 Uzun görüntü alınamadı ~ No long screenshot taken
 Daha büyük bir alan seç ~ Select a larger area
 Ekran bulunamadı ~ Screen not found

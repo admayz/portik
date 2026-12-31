@@ -61,6 +61,8 @@ export function LongShot() {
     return () => window.removeEventListener("keydown", key);
   }); // finish and busy change with every render
 
+  const big = (done?.size ?? 0) > 20 * 1024 * 1024; // what the share server takes for a picture
+  const link = (time: string) => (big ? "Görüntü 20 MB'tan büyük, bağlantı alınamaz" : `Yükler, bağlantıyı kopyalar (${time})`);
   if (!done) return <div className="rec"><i className="scrolls" /><b>{rows} px</b><span>Esc'e basınca ya da fareyi oynatınca durur</span></div>;
   return (
     <div className="long">
@@ -72,8 +74,8 @@ export function LongShot() {
       <div className="long-picture">{preview && <img src={preview} alt="Uzun ekran görüntüsü" draggable={false} />}</div>
       {(note || ENDS[done.end]) && <p role="status">{note || ENDS[done.end]}</p>}
       <footer>
-        <button title="Yükler, bağlantıyı kopyalar (1 gün)" disabled={busy} onClick={() => finish("link", 1)}><Link2 size={14} />1 gün</button>
-        <button title="Yükler, bağlantıyı kopyalar (7 gün)" disabled={busy} onClick={() => finish("link", 7)}><Link2 size={14} />7 gün</button>
+        <button title={link("1 gün")} disabled={busy || big} onClick={() => finish("link", 1)}><Link2 size={14} />1 gün</button>
+        <button title={link("7 gün")} disabled={busy || big} onClick={() => finish("link", 7)}><Link2 size={14} />7 gün</button>
         <button title="Kaydet (Ctrl+S)" disabled={busy} onClick={() => finish("save")}><Download size={14} />Kaydet</button>
         <button className="go" title="Kopyala (Enter)" disabled={busy} onClick={() => finish("copy")}><Copy size={14} />Kopyala</button>
       </footer>
