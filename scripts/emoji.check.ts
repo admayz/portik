@@ -16,6 +16,7 @@ ok(first("türk lirası") === "₺" && first("turk lirasi") === "₺", "symbols,
 ok(search(all, "ok").some((p) => p.char === "→"), "ok finds arrows");
 ok(search(all, "gulen").length > 5, "a word finds several faces");
 ok(first("€") === "€", "a sign finds itself");
+ok(first("e-posta") && first("upside-down") === "🙃", "punctuation in the query");
 ok(search(all, "  ").length === 0 && search(all, "qqqqzz").length === 0, "nothing for nothing");
 ok(search(all, "a").length <= 160, "results are capped");
 console.log(`emoji ok (${EMOJI.flat().length} emoji, ${SYMBOLS.length} symbols)`);

@@ -163,24 +163,28 @@ export const SYMBOLS: Pick[] = SIGNS.trim().split("\n").map((line) => {
 /** Lower case without Turkish letters or accents, so "gulen" finds "gülen". */
 export const fold = (s: string) => s.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").normalize("NFD").replace(/\p{M}/gu, "");
 
+/** Punctuation counts as a space, in names and in what is typed, so "e-posta" and "upside-down" are found. */
+const plain = (s: string) => fold(s).replace(/[-:,()“”"]+/g, " ").replace(/\s+/g, " ").trim();
+
 // Built at the first search, not when the window opens.
 const indexed = new Map<Pick, { names: string[]; all: string }>();
 const index = (p: Pick) => {
   let found = indexed.get(p);
   if (!found) {
-    const names = [fold(p.tr), fold(p.en)];
+    const names = [plain(p.tr), plain(p.en)];
     // A space in front of every word, so a search word only matches the start of one.
-    indexed.set(p, (found = { names, all: ` ${names.join(" ")} ${fold(p.words)}`.replace(/[-:,()“”"]+/g, " ") }));
+    indexed.set(p, (found = { names, all: ` ${names.join(" ")} ${plain(p.words)}` }));
   }
   return found;
 };
 
 /** Every word of the query has to start a word of the name or its keywords; names that start with it come first. */
 export function search(picks: Pick[], query: string, max = 160): Pick[] {
-  const q = fold(query.trim());
-  if (!q) return [];
+  if (!query.trim()) return [];
   const exact = picks.filter((p) => p.char === query.trim());
-  const words = q.split(/\s+/).map((w) => ` ${w}`);
+  const q = plain(query);
+  if (!q) return exact;
+  const words = q.split(" ").map((w) => ` ${w}`);
   const rank = (p: Pick) => {
     const { names, all } = index(p);
     if (!words.every((w) => all.includes(w))) return null;

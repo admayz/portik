@@ -21,33 +21,41 @@ const TONE = "portik-emoji-tone";
 
 // Flag pictures (flag-icons, MIT): Windows draws no flag emoji. Each stays its own file, fetched only when shown.
 const flags = import.meta.glob<string>("../node_modules/flag-icons/flags/4x3/*.svg", { eager: true, query: "?url&no-inline", import: "default" });
-/** A country's flag is two "regional letters"; they spell the file's name. */
+/** The flag-icons file a flag emoji stands for. A country's is two "regional letters"; England, Scotland and Wales are
+ * a black flag followed by invisible "tag" letters. */
 const flagOf = (char: string) => {
-  const points = [...char].map((c) => c.codePointAt(0)! - 0x1f1e6);
-  if (points.length !== 2 || points.some((n) => n < 0 || n > 25)) return undefined;
-  return flags[`../node_modules/flag-icons/flags/4x3/${String.fromCharCode(...points.map((n) => 97 + n))}.svg`];
+  const points = [...char].map((c) => c.codePointAt(0)!);
+  const letters = (from: number[], a: number) => (from.every((n) => n >= a && n < a + 26) ? String.fromCharCode(...from.map((n) => 97 + n - a)) : "");
+  let code = points.length === 2 ? letters(points, 0x1f1e6) : "";
+  if (points[0] === 0x1f3f4 && points[points.length - 1] === 0xe007f) {
+    const tag = letters(points.slice(1, -1), 0xe0061);
+    code = tag && `${tag.slice(0, 2)}-${tag.slice(2)}`;
+  }
+  return code ? flags[`../node_modules/flag-icons/flags/4x3/${code}.svg`] : undefined;
 };
 
-/** An older Windows draws a newer emoji as a black box: try one colourful emoji of each release. */
+/** An older Windows draws a newer emoji as a black box, or a joined one as its separate parts: try one of each release. */
 function newestDrawn(): number {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 24;
   const g = canvas.getContext("2d", { willReadFrequently: true });
   if (!g) return 99;
-  const coloured = (char: string) => {
+  const font = "18px 'Segoe UI Emoji', sans-serif";
+  const drawn = (char: string) => {
     g.clearRect(0, 0, 24, 24);
-    g.font = "18px 'Segoe UI Emoji', sans-serif";
+    g.font = font;
     g.textBaseline = "top";
     g.fillStyle = "#000";
+    if (g.measureText(char).width > g.measureText("😀").width * 1.5) return false;
     g.fillText(char, 0, 0);
     const d = g.getImageData(0, 0, 24, 24).data;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0 && Math.max(d[i], d[i + 1], d[i + 2]) > 60) return true;
     return false;
   };
-  if (!coloured("😀")) return 99; // no colour font at all: hide nothing
-  const probes: [number, string][] = [[13, "🥲"], [14, "🫠"], [15, "🩷"]];
-  const missing = probes.find(([, char]) => !coloured(char));
-  return missing ? missing[0] - 0.1 : 99;
+  if (!drawn("😀")) return 99; // no colour font at all: hide nothing
+  const probes: [number, string][] = [[12.1, "🧑‍🦰"], [13, "🥲"], [13.1, "😮‍💨"], [14, "🫠"], [15, "🩷"], [15.1, "🙂‍↕️"]];
+  const missing = probes.find(([, char]) => !drawn(char));
+  return missing ? missing[0] - 0.05 : 99;
 }
 
 const newest = newestDrawn();
@@ -114,7 +122,9 @@ function Emoji() {
     const next = [text, ...recentChars().filter((c) => c !== text)].slice(0, COLUMNS * 4);
     localStorage.setItem(RECENT, JSON.stringify(next));
     if (copy) {
-      invoke("copy_to_clipboard", { text }).then(() => setCopied(true)).catch(() => { });
+      // The window stays: the first tab follows, and "copied" is only said when it is true.
+      setRecent(next);
+      invoke<boolean>("copy_to_clipboard", { text }).then(setCopied).catch(() => { });
     } else {
       invoke("emoji_insert", { text }).catch(() => { });
     }
