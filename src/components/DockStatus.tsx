@@ -7,6 +7,8 @@ import { useWeather } from "../hooks/useWeather";
 import { percent, useT } from "../i18n";
 import { isLinux } from "../platform";
 import { FOCUS_AUTO_KEY, takeScreenshot } from "./DockMore";
+import { ModeIcon } from "./ModeIcon";
+import { readModes, restoreModes } from "../modes";
 import { iconFor } from "./AudioOutputs";
 import { ConnectionsView } from "./ConnectionsView";
 import { QuickBar, QuickButton, QuickTile, useQuickNames } from "./QuickPanel";
@@ -175,6 +177,8 @@ export function ToolsPopover({ anchor, containerRef, onClose, focus, onPick }: {
   focus: { on: boolean; toggle: () => void }; onPick: (k: ToolKind) => void;
 }) {
   const trash = useTrash();
+  const [modes, setModes] = useState(readModes);
+  useEffect(() => { restoreModes().then(() => setModes(readModes())).catch(() => { }); }, []);
   const [awake, setAwake] = useState(false);
   useEffect(() => { invoke<boolean>("keep_awake", { on: null }).then(setAwake).catch(() => { }); }, []);
   // Emptying can't be undone: the first right click asks on the row, a second one within 4 seconds does it.
@@ -212,6 +216,13 @@ export function ToolsPopover({ anchor, containerRef, onClose, focus, onPick }: {
   ];
   return (
     <DockPop anchor={anchor} containerRef={containerRef} onClose={onClose} className="ds-tools">
+      {modes.length > 0 && (
+        <div className="tl-modes">
+          {modes.map((m) => (
+            <button key={m.id} onClick={() => { invoke("mode_apply", { id: m.id }).catch(() => { }); onClose(); }}><ModeIcon name={m.icon} size={15} /><span data-user-text>{m.name}</span></button>
+          ))}
+        </div>
+      )}
       {rows.map(({ key, label, sub, danger, Icon, on, run, ctx, toggle }) => (
         <button key={key} className={`tl-row${danger ? " sure" : ""}`} onClick={run} onContextMenu={(e) => { e.preventDefault(); ctx?.(); }}>
           <span className="tl-ic"><Icon size={18} strokeWidth={2} fill={key === "focus" && on ? "currentColor" : "none"} /></span>

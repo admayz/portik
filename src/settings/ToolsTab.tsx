@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Activity, Camera, ClipboardList, Download, FileOutput, Languages, MessageCircle, MicOff, Pin, Pipette, Search, Smile, TextSelect, Video, Wrench } from "lucide-react";
+import { Activity, Camera, ClipboardList, Download, FileOutput, Languages, Layers, MessageCircle, MicOff, Pin, Pipette, Search, Smile, TextSelect, Video, Wrench } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { scene } from "../../site/scene";
@@ -31,6 +31,7 @@ export const TOOLS: Tool[] = [
   { name: "Üstte tut", desc: "Öndeki pencere hep üstte", key: "portik-ontop-hotkey", keys: "Alt+Shift+P", icon: Pin, color: "#5b8cff" },
   { name: "Sistem asistanı", desc: "Kullanım, bellek, paylaşımlar", icon: Activity, color: "#22d3ee", run: () => invoke("open_assistant_window") },
   { name: "Araç kutusu", desc: "JSON, portlar, pencere düzeni", icon: Wrench, color: "#94a3b8", run: () => invoke("open_devtools_window") },
+  { name: "Çalışma modları", desc: "Program, düzen, ses ve odak", icon: Layers, color: "#a3e635", run: () => { localStorage.setItem("portik-tool", "modes"); return invoke("open_devtools_window"); } },
   { name: "Dönüştürücü", desc: "Resim, PDF, video, ses, belge", icon: FileOutput, color: "#34d399", run: () => invoke("converter_open") },
   { name: "Hızlı arama", desc: "Uygulama, hesap, birim ara", key: "portik-search-hotkey", keys: "Alt+Space", icon: Search, color: "#38bdf8" },
   { name: "Seçili yazıyı çevir", desc: "Her programda seç, çevir", key: "portik-selection-hotkey", keys: "Alt+Shift+D", icon: TextSelect, color: "#fbbf24" },

@@ -339,15 +339,29 @@ fn bring_back(app: &tauri::AppHandle, run: u64) {
     let Some(layout) = load(app).ok().and_then(|all| mine(all, &screens())) else { return };
     let after_start = START_UNTIL.lock().unwrap_or_else(|e| e.into_inner()).unwrap_or_else(Instant::now);
     let until = after_start.max(Instant::now() + SCREEN_WAIT);
-    let all = layout.windows.len();
-    let mut left = layout.windows;
+    let moved = arrive(&layout, &layout.screens, until, run);
+    crate::diagnostics::log(&format!("window layout came back: {moved} of {} windows", layout.windows.len()));
+}
+
+/// A layout asked for by a work mode: applied to whatever screens are there, waiting `wait` for windows still to open.
+pub fn bring(app: &tauri::AppHandle, name: &str, wait: Duration) -> Result<(), String> {
+    let run = RUN.fetch_add(1, Ordering::SeqCst) + 1;
+    let layout = load(app)?.into_iter().find(|l| l.name == name).ok_or("Düzen bulunamadı")?;
+    arrive(&layout, &screens(), Instant::now() + wait, run);
+    Ok(())
+}
+
+/// Puts the windows of `layout` in place as they turn up, until all are or the time is over; stops when the screens are
+/// no longer `fit` or a newer round starts. Answers how many moved.
+fn arrive(layout: &Layout, fit: &[Screen], until: Instant, run: u64) -> usize {
+    let mut left = layout.windows.clone();
     let mut used: HashSet<isize> = HashSet::new();
     let mut before: Option<HashSet<isize>> = None;
     let mut moved = 0;
     while RUN.load(Ordering::SeqCst) == run {
         let now = screens();
         // Another screen came or went; that starts its own round.
-        if !plan::fits(&layout.screens, &now) {
+        if !plan::fits(fit, &now) {
             break;
         }
         // Not under a game or a film.
@@ -369,7 +383,7 @@ fn bring_back(app: &tauri::AppHandle, run: u64) {
         }
         std::thread::sleep(Duration::from_secs(3));
     }
-    crate::diagnostics::log(&format!("window layout came back: {moved} of {all} windows"));
+    moved
 }
 
 #[cfg(test)]

@@ -1,0 +1,26 @@
+/* Work modes, inside the toolbox window. */
+.mt { display: flex; flex-direction: column; gap: 14px; }
+.mt .dt-item { margin-top: 0; }
+.mt .dt-item + .dt-item { margin-top: -12px; }
+.mt .dt-item > svg { flex: none; color: var(--tool); }
+.mt .dt-item > span { white-space: normal; }
+.mt .dt-item > span em { display: block; }
+.mt-h { margin: 8px 0 -4px; font-size: var(--ui-t2); font-weight: 700; }
+.mt-icons { display: flex; flex-wrap: wrap; gap: 6px; }
+.dt .mt-icons button { display: grid; place-items: center; width: 38px; height: 34px; }
+.dt .mt-icons button[aria-checked="true"] { color: var(--tool); background: color-mix(in srgb, var(--tool) 20%, transparent); }
+.dt .mt .dt-main, .dt .mt-back { display: inline-flex; align-items: center; gap: 6px; }
+.dt .mt-back { padding: 5px 12px; }
+.mt .pk { min-width: 220px; }
+/* The toolbox dresses every button and field in <main>; the drop-down keeps its own look. */
+.dt .mt .pk-list button { background: none; }
+.dt .mt .pk-list button:hover, .dt .mt .pk-list button.on { background: var(--k-press); }
+.dt main .mt .pk-pop input { height: 28px; padding: 0 10px; border: 0; border-radius: var(--ui-r-s); background: var(--k-press); font-family: inherit; }
+.mt-range { display: flex; align-items: center; gap: 12px; font-size: var(--ui-t2); font-variant-numeric: tabular-nums; }
+.dt main .mt .mt-range input { flex: 1; max-width: 320px; padding: 0; border: 0; background: none; box-shadow: none; accent-color: var(--dt-accent); }
+/* The recorder is styled in Settings.css, which this window does not load. */
+.mt .shortcut-recorder { display: flex; align-items: center; gap: 6px; }
+.dt .mt .shortcut-record { min-width: 140px; padding: 7px 12px; border: 1px solid var(--dt-line); text-align: center; }
+.dt .mt .shortcut-record.recording { border-color: var(--dt-accent); }
+.dt .mt .shortcut-clear { display: grid; place-items: center; width: 24px; height: 24px; background: transparent; opacity: 0.55; }
+.dt .mt .shortcut-clear:hover { opacity: 1; }

@@ -1,6 +1,7 @@
 use serde::Serialize;
 use windows::core::{IUnknown, Interface, GUID, HRESULT, PCWSTR};
 use windows::Win32::Foundation::PROPERTYKEY;
+use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{
     eCommunications, eConsole, eMultimedia, eRender, ERole, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
     DEVICE_STATE_ACTIVE,
@@ -63,7 +64,27 @@ fn list_devices() -> Result<Vec<AudioDevice>, String> {
     }
 }
 
-fn set_default(id: &str) -> Result<(), String> {
+/// Whether the output with this id is there now.
+pub(crate) fn is_active(id: &str) -> bool {
+    list_devices().is_ok_and(|all| all.iter().any(|d| d.id == id))
+}
+
+/// The master volume of whatever is the default output at this moment; the media worker may still hold the old one.
+pub(crate) fn set_volume(level: f32) -> Result<(), String> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).map_err(|e| e.to_string())?;
+        let device = enumerator.GetDefaultAudioEndpoint(eRender, eConsole).map_err(|e| e.to_string())?;
+        let volume: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None).map_err(|e| e.to_string())?;
+        volume.SetMasterVolumeLevelScalar(level.clamp(0.0, 1.0), std::ptr::null()).map_err(|e| e.to_string())?;
+        if level > 0.0 {
+            let _ = volume.SetMute(false, std::ptr::null());
+        }
+        Ok(())
+    }
+}
+
+pub(crate) fn set_default(id: &str) -> Result<(), String> {
     type SetDefaultEndpoint = unsafe extern "system" fn(*mut std::ffi::c_void, PCWSTR, ERole) -> HRESULT;
     type Release = unsafe extern "system" fn(*mut std::ffi::c_void) -> u32;
     unsafe {
