@@ -242,6 +242,7 @@ fn volumes() -> Vec<(u32, String, u64, u64)> {
 fn read(n: u32, volumes: &[(u32, String, u64, u64)]) -> Option<Disk> {
     let device = Device::open(&format!(r"\\.\PhysicalDrive{n}"))?;
     let about = device.property(DEVICE, 1024)?;
+    // DISK_GEOMETRY_EX: DiskSize follows DISK_GEOMETRY, which is 8 + 4 * 4 = 24 bytes.
     let bytes = device.ask(GEOMETRY_EX, &[], 256).and_then(|g| u64_at(&g, 24)).unwrap_or(0);
     // An empty card reader slot is not a disk to show.
     if bytes == 0 {
@@ -352,6 +353,8 @@ mod tests {
         assert!(!found.is_empty());
         assert!(found.iter().any(|d| d.volumes.iter().any(|v| v.letter == "C:")));
         for d in &found {
+            // A wrong offset in DISK_GEOMETRY_EX would give a size smaller than what is on the disk.
+            assert!(d.volumes.iter().all(|v| d.bytes >= v.total), "{} bytes on disk {}", d.bytes, d.number);
             println!("{} {} {:?} {} {} {:?} {:?}", d.number, d.model, d.kind, d.bytes, d.verdict, d.celsius, d.nvme);
         }
     }
