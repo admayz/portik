@@ -134,7 +134,6 @@ fn size_on_disk(path: &Path, meta: &std::fs::Metadata) -> u64 {
 struct Node {
     name: Box<str>,
     parent: u32,
-    own: u64,
     bytes: u64,
     files: u64,
     gone: bool,
@@ -180,18 +179,33 @@ impl Tree {
         self.nodes.iter().enumerate().skip(1).filter(|(_, n)| n.parent == id && !n.gone).map(|(i, n)| (&*n.name, i as u32)).collect()
     }
 
-    /// Takes a removed item of `folder` out of the sizes: the subfolder `child`, or a file when there is none.
-    fn take_out(&mut self, folder: u32, child: Option<u32>, bytes: u64, files: u64) {
-        match child {
-            Some(c) => self.nodes[c as usize].gone = true,
-            None => self.nodes[folder as usize].own = self.nodes[folder as usize].own.saturating_sub(bytes),
-        }
+    fn change(&mut self, folder: u32, from: (u64, u64), to: (u64, u64)) {
         for i in self.chain(folder) {
             let n = &mut self.nodes[i as usize];
-            n.bytes = n.bytes.saturating_sub(bytes);
-            n.files = n.files.saturating_sub(files);
+            n.bytes = (n.bytes + to.0).saturating_sub(from.0);
+            n.files = (n.files + to.1).saturating_sub(from.1);
         }
     }
+
+    fn drop_folder(&mut self, id: u32) {
+        let n = &mut self.nodes[id as usize];
+        n.gone = true;
+        let (parent, was) = (n.parent, (n.bytes, n.files));
+        self.change(parent, was, (0, 0));
+    }
+
+    /// Sets what the files right in `folder` take, as read from the disk after some went.
+    fn set_files(&mut self, folder: u32, now: (u64, u64)) {
+        let inside = self.children(folder).into_values().fold((0, 0), |s, i| (s.0 + self.nodes[i as usize].bytes, s.1 + self.nodes[i as usize].files));
+        let n = &self.nodes[folder as usize];
+        self.change(folder, (n.bytes.saturating_sub(inside.0), n.files.saturating_sub(inside.1)), now);
+    }
+}
+
+/// Size and number of the files right in a folder.
+fn files_in(dir: &Path) -> Option<(u64, u64)> {
+    let files = std::fs::read_dir(dir).ok()?.flatten().filter(|e| e.file_type().is_ok_and(|k| !k.is_dir() && !k.is_symlink()));
+    Some(files.filter_map(|e| Some(size_on_disk(&e.path(), &e.metadata().ok()?))).fold((0, 0), |s, b| (s.0 + b, s.1 + 1)))
 }
 
 #[derive(Default)]
@@ -204,7 +218,7 @@ struct Job {
 
 /// None when cancelled, or when the root itself cannot be read.
 fn walk(root: &Path, job: &Job) -> Option<Tree> {
-    let mut nodes = vec![Node { name: root.to_string_lossy().into(), parent: 0, own: 0, bytes: 0, files: 0, gone: false }];
+    let mut nodes = vec![Node { name: root.to_string_lossy().into(), parent: 0, bytes: 0, files: 0, gone: false }];
     let mut stack = vec![(root.to_path_buf(), 0u32)];
     while let Some((dir, id)) = stack.pop() {
         if job.cancel.load(Relaxed) {
@@ -225,14 +239,14 @@ fn walk(root: &Path, job: &Job) -> Option<Tree> {
             }
             if kind.is_dir() {
                 stack.push((e.path(), nodes.len() as u32));
-                nodes.push(Node { name: e.file_name().to_string_lossy().into(), parent: id, own: 0, bytes: 0, files: 0, gone: false });
+                nodes.push(Node { name: e.file_name().to_string_lossy().into(), parent: id, bytes: 0, files: 0, gone: false });
             } else if let Ok(meta) = e.metadata() {
                 own += size_on_disk(&e.path(), &meta);
                 files += 1;
             }
         }
         let n = &mut nodes[id as usize];
-        (n.own, n.bytes, n.files) = (own, own, files);
+        (n.bytes, n.files) = (own, files);
         job.files.fetch_add(files, Relaxed);
         job.bytes.fetch_add(own, Relaxed);
     }
@@ -465,7 +479,6 @@ struct Pick {
     name: String,
     child: Option<u32>,
     bytes: u64,
-    files: u64,
 }
 
 #[tauri::command(async)]
@@ -473,8 +486,7 @@ pub fn disk_recycle(id: u32, names: Vec<String>) -> Result<Removed, String> {
     let (job, dir, folders) = {
         let m = map();
         let tree = found(&m, id)?;
-        let folders: HashMap<String, (u32, u64, u64)> =
-            tree.children(id).into_iter().map(|(name, i)| (name.to_string(), (i, tree.nodes[i as usize].bytes, tree.nodes[i as usize].files))).collect();
+        let folders: HashMap<String, (u32, u64)> = tree.children(id).into_iter().map(|(name, i)| (name.to_string(), (i, tree.nodes[i as usize].bytes))).collect();
         (m.job.clone(), tree.path(id), folders)
     };
     let protected = Protected::of_this_pc();
@@ -497,20 +509,19 @@ pub fn disk_recycle(id: u32, names: Vec<String>) -> Result<Removed, String> {
             removed.fail(name, PROTECTED);
             continue;
         }
-        let (child, bytes, files) = if !meta.is_dir() {
-            (None, size_on_disk(&path, &meta), 1)
-        } else if let Some(&(i, bytes, files)) = folders.get(&name) {
-            (Some(i), bytes, files)
+        let (child, bytes) = if !meta.is_dir() {
+            (None, size_on_disk(&path, &meta))
+        } else if let Some(&(i, bytes)) = folders.get(&name) {
+            (Some(i), bytes)
         } else {
             // Made after the scan, so it is in none of the sizes.
-            let t = walk(&path, &Job::default());
-            let (bytes, files) = t.map_or((0, 0), |t| (t.nodes[0].bytes, t.nodes[0].files));
-            (Some(0), bytes, files)
+            (Some(0), walk(&path, &Job::default()).map_or(0, |t| t.nodes[0].bytes))
         };
-        picks.push(Pick { name, child, bytes, files });
+        picks.push(Pick { name, child, bytes });
         paths.push(path);
     }
     let done = recycle::recycle(paths);
+    let left = files_in(&dir);
     let mut m = map();
     // A newer scan has its own sizes.
     let same = matches!((&m.job, &job), (Some(a), Some(b)) if Arc::ptr_eq(a, b));
@@ -519,12 +530,16 @@ pub fn disk_recycle(id: u32, names: Vec<String>) -> Result<Removed, String> {
             Ok(()) => {
                 removed.count += 1;
                 removed.bytes += pick.bytes;
-                if let (true, Some(tree)) = (same && pick.child != Some(0), m.tree.as_mut()) {
-                    tree.take_out(id, pick.child, pick.bytes, pick.files);
+                // A folder made after the scan (0) is in none of the sizes.
+                if let (true, Some(child), Some(tree)) = (same, pick.child.filter(|c| *c != 0), m.tree.as_mut()) {
+                    tree.drop_folder(child);
                 }
             }
             Err(reason) => removed.fail(pick.name, reason),
         }
+    }
+    if let (true, Some(now), Some(tree)) = (same, left, m.tree.as_mut()) {
+        tree.set_files(id, now);
     }
     Ok(removed)
 }
@@ -586,14 +601,17 @@ mod tests {
         std::fs::write(root.join("a").join("b").join("three"), [0; 30]).unwrap();
         let job = Job::default();
         let mut tree = walk(&root, &job).unwrap();
-        assert_eq!((tree.nodes[0].bytes, tree.nodes[0].files, tree.nodes[0].own), (60, 3, 10));
+        assert_eq!((tree.nodes[0].bytes, tree.nodes[0].files), (60, 3));
         assert_eq!(job.bytes.load(Relaxed), 60);
         let a = tree.children(0)["a"];
         let b = tree.children(a)["b"];
         assert_eq!((tree.nodes[a as usize].bytes, tree.path(b)), (50, root.join("a").join("b")));
-        tree.take_out(a, None, 20, 1);
-        assert_eq!((tree.nodes[0].bytes, tree.nodes[a as usize].bytes, tree.nodes[a as usize].own), (40, 30, 0));
-        tree.take_out(0, Some(a), 30, 1);
+        // One file went and one that the scan never saw is there.
+        std::fs::remove_file(root.join("a").join("two")).unwrap();
+        std::fs::write(root.join("a").join("new"), [0; 5]).unwrap();
+        tree.set_files(a, files_in(&root.join("a")).unwrap());
+        assert_eq!((tree.nodes[0].bytes, tree.nodes[a as usize].bytes, tree.nodes[a as usize].files), (45, 35, 2));
+        tree.drop_folder(a);
         assert_eq!((tree.nodes[0].bytes, tree.nodes[0].files), (10, 1));
         assert!(tree.children(0).is_empty() && !tree.alive(a) && !tree.alive(b) && tree.alive(0));
         job.cancel.store(true, Relaxed);
