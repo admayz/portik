@@ -316,7 +316,7 @@ mod tests {
     }
 
     fn event(start: i64, all_day: bool) -> CalEvent {
-        CalEvent { uid: "u".into(), calendar: "c".into(), color: None, title: "Standup".into(), location: Some("Room 4".into()), all_day, start, end: start + 30 * MINUTE, link: None }
+        CalEvent { uid: "u".into(), calendar: "c".into(), color: None, title: "Standup".into(), location: Some("Room 4".into()), all_day, start, end: start + 30 * MINUTE, link: None, href: None, repeats: None, guests: false }
     }
 
     #[test]

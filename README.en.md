@@ -331,10 +331,10 @@ You choose who translates in **Settings › Ask & translate**: the AI under [Ask
 Open it from the calendar icon or the clock in the dock, the calendar page in the notch, or the tray menu.
 
 - **Views:** day, week, month and agenda. Double click a day to open it; hide calendars you don't want.
-- **Events and tasks:** add, edit and delete events with a title, place and time or for the whole day; tasks with due dates. These stay on this computer only.
+- **Events and tasks:** add, edit and delete events with a title, place and time or for the whole day; tasks with due dates. The Portik calendar and tasks stay on this computer only; a new event can also go to a calendar of your CalDAV account.
 - **Alerts:** a card in the notch before an event (10 minutes to start with; Settings › Notch), with a **Join** button when there is a meeting link. Dated tasks ring at their time (09:00 without one) and can repeat every day, on weekdays, every week, month or year.
 - **Public holidays:** Turkey's public holidays and religious feasts with their eves (until 2030), in red. On from the start in Turkish; turn it on or off in Settings › Notch.
-- **Syncing:** calendar links (ICS) from Google, iCloud, Outlook, Proton and Nextcloud, and several CalDAV accounts (e.g. OpenCloud). Synced events are **read only**. The details are kept in Windows Credential Manager. Settings › Notch › Calendar Sync.
+- **Syncing:** calendar links (ICS) from Google, iCloud, Outlook, Proton and Nextcloud, and several CalDAV accounts (e.g. OpenCloud). Events in CalDAV accounts (Nextcloud, iCloud, OpenCloud, Fastmail…) can be **changed and deleted** in Portik, and the change is written to the calendar server; for a repeating event choose that day alone or all of them. Calendars added by link (Google and Outlook included) are **read only**. The details are kept in Windows Credential Manager. Settings › Notch › Calendar Sync.
 - **Time:** timer, stopwatch, Pomodoro; optional second clock.
 
 ## System assistant
