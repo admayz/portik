@@ -69,16 +69,19 @@ export function useDays(recorded: string[], amount: (day: string) => number, sho
 
 export function UsageView() {
   const [history, setHistory] = useState<History | null>(null);
+  const [limits, setLimits] = useState(readLimits);
   const { days, picked, picker } = useDays(Object.keys(history ?? {}).sort(), (d) => total(history![d]), span);
   useEffect(() => {
-    const read = () => invoke<History>("usage_history").then(setHistory).catch(() => setHistory({}));
+    const read = () => {
+      setLimits(readLimits());
+      invoke<History>("usage_history").then(setHistory).catch(() => setHistory({}));
+    };
     read();
     const t = setInterval(read, 5000);
     return () => clearInterval(t);
   }, []);
-  const [limits, setLimits] = useState(readLimits);
   const limit = (exe: string, minutes: number) => {
-    const next = { ...limits };
+    const next = readLimits(); // an import or a reset may have changed them
     if (minutes) next[exe] = minutes;
     else delete next[exe];
     setLimits(next);
