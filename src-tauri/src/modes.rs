@@ -140,6 +140,8 @@ fn programs(app: &AppHandle, wanted: &[App], report: &mut Report) -> bool {
             continue;
         }
         let windows: Vec<HWND> = open.iter().filter(|(_, w)| plan::same_program(&known, w)).map(|(h, _)| HWND(*h as *mut _)).collect();
+        // A shortcut can outlive its program; Windows would then open a box asking about it.
+        let gone = missing(&want.path) || missing(&known.path);
         seen.push(known);
         if !windows.is_empty() {
             report.open += 1;
@@ -148,7 +150,7 @@ fn programs(app: &AppHandle, wanted: &[App], report: &mut Report) -> bool {
             }
             continue;
         }
-        if missing(&want.path) {
+        if gone {
             report.missing.push(want.name.clone());
             continue;
         }

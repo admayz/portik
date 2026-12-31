@@ -117,7 +117,9 @@ pub fn same_program(want: &App, open: &App) -> bool {
     // A web app is only itself: never another one, never the browser it runs in.
     let (a, b) = (web_app(want.args.as_deref()), web_app(open.args.as_deref()));
     if a.is_some() || b.is_some() {
-        return a == b;
+        // One side can lack the argument; the browser's own app id of a web app says the same.
+        let crx = |p: &str| aumid(p).filter(|id| id.contains("_crx_"));
+        return a == b || crx(&want.path).is_some_and(|id| crx(&open.path) == Some(id));
     }
     let same_family = || family(&want.path).is_some_and(|f| family(&open.path) == Some(f));
     match (aumid(&want.path), aumid(&open.path)) {
@@ -250,6 +252,8 @@ mod tests {
         assert!(same_program(&mail, &mail) && same_program(&browser, &browser));
         assert!(!same_program(&mail, &chat) && !same_program(&browser, &mail) && !same_program(&mail, &browser));
         assert!(same_program(&app("Google Chrome", "Chrome", ""), &browser));
+        assert!(same_program(&app("Mail", "Chrome._crx_aaaa", ""), &app("Mail", "Chrome._crx_aaaa", &one)));
+        assert!(!same_program(&app("Mail", "Chrome._crx_aaaa", ""), &app("Chat", "Chrome._crx_bbbb", &two)));
         assert!(!same_program(&browser, &app("Google Chrome Remote", "chrome.example_abcdefghijklm!App", "")));
     }
 
