@@ -23,5 +23,8 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bun run tauri build --debug --no-bundle -- --locked
+      - name: Compare with M-Lab's own client
+        shell: bash
+        run: go run github.com/m-lab/ndt7-client-go/cmd/ndt7-client@latest -format=json || true
       - name: Try it
         run: node .github/try/try.cjs src-tauri/target/debug/portik.exe
