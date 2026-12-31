@@ -124,3 +124,14 @@
 .as-switch i { position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--k-raise); transition: transform 0.15s, background 0.15s; }
 .as-switch.on i { transform: translateX(18px); }
 .as-switch:disabled { opacity: 0.5; cursor: default; }
+
+/* Internet speed */
+.sp-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sp-tiles div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px 12px; border-radius: var(--ui-r); background: var(--k-fill); box-shadow: inset 0 0 0 1px var(--k-line); }
+.sp-tiles div.on { background: var(--k-press); }
+.sp-tiles span, .sp-tiles em { font-style: normal; font-size: var(--ui-t2); opacity: var(--ui-dim); }
+.sp-tiles b { font-size: 38px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sp-row { display: grid; grid-template-columns: 1fr 90px 90px 70px; gap: 12px; padding: 8px 14px; border-radius: var(--ui-r-s); background: var(--k-fill); font-size: var(--ui-t2); font-variant-numeric: tabular-nums; }
+.sp-row time { opacity: var(--ui-dim); }
+.sp-links { display: flex; gap: 8px; }
+.sp-links button { border: 0; border-radius: var(--ui-r-s); padding: 6px 12px; background: var(--k-press); color: inherit; font: inherit; font-size: var(--ui-t2); cursor: pointer; }

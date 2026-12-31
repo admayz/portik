@@ -358,6 +358,7 @@ Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya d
 | Program kaldırma | Kurulu programlar ve Microsoft Store uygulamaları; ara, boyuta ya da tarihe göre sırala, kaldır. Programın kendi kaldırıcısı açılır |
 | Temizlik | 2 günden eski geçici dosyalar, tarayıcı ve geliştirici önbellekleri, çökme kayıtları, kurulum artıkları. Seçtikleriniz kalıcı silinir, Geri Dönüşüm Kutusu'na gitmez |
 | Paylaşımlar | Sunucunuzdaki görüntü ve dosyalar: kalan süre, kopyala, QR kod, aç, sil |
+| İnternet hızı | İndirme, yükleme, gecikme; son 5 sonuç. M-Lab ile ölçülür ([gizlilik](PRIVACY.md)) |
 
 ## Widget'lar
 
@@ -492,6 +493,7 @@ Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda duru
 - **Yapay zeka kullanımı:** OpenRouter, DeepSeek, Kimi ve DeepL'e bakiyeniz ya da sınırınız kendi anahtarınızla sorulur.
 - **Telefon paneli:** telefonla bilgisayar ev ağınızda doğrudan konuşur. Slack sayfasını bağlarsanız okunmamış mesajlar Slack'ten okunur, Discord ise bilgisayardaki Discord uygulamasından okunur; bağlanırken ve oturum yenilenirken discord.com'a gidilir.
 - **Güncelleme denetimi:** GitHub'daki sürümlere bakılır.
+- **İnternet hız testi:** yalnız siz başlatınca M-Lab'e bağlanır. M-Lab IP adresinizi, tarihi ve sonucu herkese açık yayımlar: [PRIVACY.md](PRIVACY.md).
 
 ## Sorun çıkarsa
 

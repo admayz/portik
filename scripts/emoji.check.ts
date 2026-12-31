@@ -13,7 +13,8 @@ ok(fold("GÜLEN İŞARET ışık") === "gulen isaret isik", "Turkish letters fol
 ok(first("kırmızı kalp") === "❤️", `kırmızı kalp: ${first("kırmızı kalp")}`);
 ok(first("red heart") === "❤️", "English names too");
 ok(first("türk lirası") === "₺" && first("turk lirasi") === "₺", "symbols, with and without Turkish letters");
-ok(search(all, "ok").some((p) => p.char === "→"), "ok finds arrows");
+ok(search(all, "ok").slice(0, 4).map((p) => p.char).join("") === "→←↑↓", "ok leads with the arrows");
+ok(first("kalp") === "❤️" && first("heart") === "❤️", "kalp leads with the red heart");
 ok(search(all, "gulen").length > 5, "a word finds several faces");
 ok(first("€") === "€", "a sign finds itself");
 ok(first("e-posta") && first("upside-down") === "🙃", "punctuation in the query");

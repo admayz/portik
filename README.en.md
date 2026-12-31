@@ -358,6 +358,7 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 | Uninstall programs | Installed programs and Microsoft Store apps; search, sort by size or date, remove. The program's own uninstaller opens |
 | Cleanup | Temporary files older than 2 days, browser and developer caches, crash dumps, installer leftovers. What you pick is deleted for good, not moved to the Recycle Bin |
 | Shares | Images and files on your server: time left, copy, QR code, open, delete |
+| Internet speed | Download, upload, latency; the last 5 results. Measured with M-Lab ([privacy](PRIVACY.md)) |
 
 ## Widgets
 
@@ -492,6 +493,7 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 - **AI usage:** OpenRouter, DeepSeek, Kimi and DeepL are asked for your balance or limit with your own key.
 - **Phone panel:** the phone and the computer talk directly on your home network. If you connect the Slack page, unread messages are read from Slack; Discord is read from the Discord app on the computer, and discord.com is contacted to sign in and renew the session.
 - **Update checks:** the releases on GitHub.
+- **Internet speed test:** contacts M-Lab only when you start it. M-Lab publishes your IP address, the time and the result: [PRIVACY.md](PRIVACY.md).
 
 ## Troubleshooting
 
