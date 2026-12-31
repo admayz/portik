@@ -113,7 +113,7 @@ export const GUIDE: GuideTopic[] = [
     id: "cards",
     name: ["Çentik uyarıları", "Notch alerts"],
     about: ["Kendiliğinden çıkan kartlar ve göstergeler", "Cards and indicators that come up by themselves"],
-    keys: ["portik-mic-hotkey"],
+    keys: ["portik-mic-hotkey", "portik-ontop-hotkey"],
     items: [
       item("Ses ve parlaklık", "Volume and brightness",
         "Değişince çentikte gösterge çıkar, Windows'un kendi göstergesi gizlenir. Ayarlar › Ses ve parlaklık'tan kapatılır.",
@@ -130,6 +130,9 @@ export const GUIDE: GuideTopic[] = [
       item("Mikrofonu kapatma", "Muting the microphone",
         "`Alt+Shift+M` bütün mikrofonları her program için kapatır, yeniden basınca açar. Kapalıyken çentikte üstü çizili mikrofon kalır. Tuş Ayarlar › Kısayollar'dan değişir.",
         "`Alt+Shift+M` mutes every microphone for every program, and unmutes on the next press. While off, a struck microphone stays in the notch. Change the key in Settings › Shortcuts."),
+      item("Pencereyi üstte tutma", "Keeping a window on top",
+        "`Alt+Shift+P` öndeki pencereyi ötekilerin üstünde tutar, yeniden basınca bırakır. Windows 11'de tutulan pencerenin kenarı mavi olur. Yönetici olarak çalışan programlarda işlemez.",
+        "`Alt+Shift+P` keeps the window in front above the others, and lets it go on the next press. On Windows 11 a kept window gets a blue border. It does not work on programs that run as administrator."),
       item("İndirme ve ekran görüntüsü", "Downloads and screenshots",
         "Biten indirmeyi karttan açabilir ya da klasöründe görebilirsin. Yeni ekran görüntüsünün rafa eklendiğini de haber verir.",
         "Open a finished download from its card, or show it in its folder. It also tells you when a new screenshot was put on the shelf."),

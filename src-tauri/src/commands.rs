@@ -3095,6 +3095,7 @@ pub async fn restart_portik(handle: AppHandle) {
 pub fn relaunch_portik(handle: &AppHandle) {
     crate::record::finish();
     SHUTTING_DOWN.store(true, Ordering::Relaxed);
+    crate::on_top::release_all();
     if let Some(w) = handle.get_webview_window("main") { if let Ok(hwnd) = w.hwnd() { unregister_appbar_native(hwnd); } }
     if let Some(w) = handle.get_webview_window("dock") { if let Ok(hwnd) = w.hwnd() { unregister_appbar_native(hwnd); } }
     if let Some(w) = handle.get_webview_window("settings") { let _ = w.destroy(); }

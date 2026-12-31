@@ -15,6 +15,7 @@ unsafe extern "system" fn ctrl_handler(ctrl_type: u32) -> BOOL {
         crate::record::finish();
         crate::diagnostics::clean_exit(&format!("console control event {ctrl_type}"));
         crate::taskbar_progress::return_tasks();
+        crate::on_top::release_all();
         set_taskbar_visibility(true, true);
         NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
 
@@ -652,6 +653,7 @@ fn main() {
                             crate::record::finish();
                             std::env::set_var("PORTIK_RESTARTING", "1");
                             close_single_instance_handles();
+                            crate::on_top::release_all();
 
                             ah.restart();
                         }
@@ -684,6 +686,7 @@ fn main() {
             crate::record::finish();
             crate::diagnostics::clean_exit("event loop ended");
             crate::taskbar_progress::return_tasks();
+            crate::on_top::release_all();
             set_taskbar_visibility(true, true);
             NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
             crate::game_boost::restore(app);

@@ -94,6 +94,7 @@ Cards and indicators the notch shows on its own:
 | Internet | When it drops and when it is back |
 | Camera, microphone, location | Names the program that starts using one; a coloured dot stays while it is in use |
 | Muting the microphone | `Alt+Shift+M` mutes and unmutes every microphone; a struck microphone shows while off |
+| Keeping a window on top | `Alt+Shift+P` keeps the window in front above the others, and lets it go on the next press |
 | Event and task | 10 minutes before an event (adjustable), and at the time of a dated task; [details](#calendar-and-time) |
 | Download | When finished; open it or show it in its folder from the card |
 | Screenshot | When a new one is put on the shelf |

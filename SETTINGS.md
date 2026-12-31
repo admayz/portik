@@ -244,6 +244,7 @@ Example:
 | `portik-ask-hotkey` | shortcut string | `""` | Ask. Empty = `Alt+Shift+A`. |
 | `portik-downloads-hotkey` | shortcut string | `""` | Downloads. Empty = `Alt+Shift+I`. |
 | `portik-mic-hotkey` | shortcut string | `""` | Mute and unmute every microphone. Empty = `Alt+Shift+M`. |
+| `portik-ontop-hotkey` | shortcut string | `""` | Keep the window in front on top, and let it go. Empty = `Alt+Shift+P`. |
 | `portik-emoji-hotkey` | shortcut string | `""` | Emoji and symbol picker. Empty = `Alt+Shift+E`. |
 | `portik-ask-provider` | `"opencode"` / `"openrouter"` / `"gemini"` / `"openai"` / `"claude"` / `"groq"` / `"mistral"` / `"nvidia"` / `"deepseek"` / `"moonshot"` / `"minimax"` / `"zai"` / `"ollama"` / `"lmstudio"` / `"custom"` | unset | Who answers in Ask. Unset = OpenCode where it is installed. Keys are not settings: they are in Windows' credential store. Set in Settings > Ask & translate, like the ones below. |
 | `portik-translate-provider` | the same, or `"ask"` / `"cloudflare"` / `"deepl"` | unset | Who translates. `"ask"` = the same as Ask. Unset = the Cloudflare server where it is set up, otherwise Ask. |

@@ -283,6 +283,8 @@ async fn install_inner(app: &AppHandle) -> Result<(), String> {
             #[cfg(windows)]
             crate::record::finish();
             hook_handle.cleanup_before_exit();
+            #[cfg(windows)]
+            crate::on_top::release_all();
             // The installer asks for the highest rights the account has, so an administrator would get a prompt
             // for a "just me" update that needs none, with Portik already closed behind it.
             if just_me {
