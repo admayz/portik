@@ -307,6 +307,9 @@ fn put_away(win: &WebviewWindow) {
         crate::shot::forget_frame();
     }
     let _ = win.hide();
+    if win.label() == ASSISTANT {
+        crate::disk_map::put_away();
+    }
     set_memory_level(win, true);
     set_suspended(win, true);
     crate::memory_saver::trim_soon();

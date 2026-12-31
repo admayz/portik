@@ -158,9 +158,9 @@ async fn request(access: &Access, model: &str, sound: &[u8], mp3: bool, flash: &
     if access.id == "google" {
         let first = gemini(access, if *flash { FLASH } else { model }, sound, mp3).await;
         return match first {
-            Err((status @ (400 | 404), why)) if !*flash && !why.starts_with("Anahtar kabul edilmedi") => {
+            Err((400 | 404, why)) if !*flash && !why.starts_with("Anahtar kabul edilmedi") => {
                 let second = gemini(access, FLASH, sound, mp3).await;
-                *flash = status == 404 && second.is_ok();
+                *flash = second.is_ok();
                 second
             }
             other => other,

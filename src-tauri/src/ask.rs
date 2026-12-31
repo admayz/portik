@@ -154,7 +154,10 @@ pub async fn summarise(app: &AppHandle, text: &str, language: &str) -> Result<St
         }
         text = shorter.join("\n\n");
     }
-    one(split(&text, max)[0].to_string()).await
+    if text.len() > max {
+        return Err("Özetlenecek yazı boş ya da çok uzun".into());
+    }
+    one(text).await
 }
 
 /// Pieces of at most `max` bytes, ending at a paragraph, a line, a sentence or a word where one is near enough.
