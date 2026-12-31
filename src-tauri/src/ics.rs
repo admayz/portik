@@ -412,7 +412,7 @@ pub fn when(prop: &Prop) -> Option<(i64, bool)> {
     Some((ms, false))
 }
 
-fn parse_duration_ms(value: &str) -> Option<i64> {
+pub fn parse_duration_ms(value: &str) -> Option<i64> {
     let body = value.trim().trim_start_matches('+').strip_prefix('P')?;
     let mut total = 0i64;
     let mut digits = String::new();

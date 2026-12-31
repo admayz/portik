@@ -379,7 +379,10 @@ fn one_day(master: &Event, at: i64) -> Result<Event, String> {
 
 fn length(event: &Event) -> Option<i64> {
     let (_, start, _) = event.start().ok()?;
-    event.get("DTEND").and_then(|e| when(&e)).map(|(end, _)| end - start)
+    match event.get("DTEND") {
+        Some(end) => when(&end).map(|(end, _)| end - start),
+        None => crate::ics::parse_duration_ms(&event.get("DURATION")?.value),
+    }
 }
 
 fn update_all(all: &mut [&mut Event], opened: i64, change: &Change, now: i64) -> Result<(), String> {
@@ -402,11 +405,12 @@ fn update_all(all: &mut [&mut Event], opened: i64, change: &Change, now: i64) ->
         for event in all.iter_mut() {
             if let Some(id) = event.recurrence() {
                 let (own, own_ms, _) = event.start()?;
-                // A day that was moved by hand keeps its own time.
-                if own_ms == id && length(event) == old_length {
+                // A day that was moved by hand keeps its own time, one that was made longer or shorter keeps its length.
+                if own_ms == id {
+                    let own_length = length(event).filter(|l| Some(*l) != old_length).unwrap_or(times.end - times.start);
                     let start = shift(&own, delta)?;
                     let start_ms = when(&start).ok_or(UNREADABLE)?.0;
-                    event.set_times(Times { all_day: false, start: start_ms, end: start_ms + times.end - times.start })?;
+                    event.set_times(Times { all_day: false, start: start_ms, end: start_ms + own_length })?;
                 }
                 event.map("RECURRENCE-ID", |p| shift(p, delta))?;
             }
@@ -559,6 +563,10 @@ mod tests {
             [(ms(9, 7, 9, 0), 45, "Daily".into()), (ms(9, 22, 8, 0), 30, "Daily".into()), (ms(9, 28, 9, 0), 45, "Long one".into())]
         );
         assert!(text.contains("UNTIL=20260928T090000Z"));
+        // The 28th made an hour long moves too, and stays an hour long.
+        let longer = WEEKLY.replace("DTEND:20260928T073000Z", "DTEND:20260928T080000Z");
+        let text = update(&longer, Which::All(ms(9, 7, 7, 0)), &change, NOW).unwrap();
+        assert_eq!(list(&text)[2], (ms(9, 28, 9, 0), 60, "Long one".into()));
         // In a time zone Portik doesn't know, a series keeps its times but takes a new title.
         let unknown = WEEKLY.replace("Europe/Berlin", "Somewhere");
         assert_eq!(update(&unknown, Which::All(ms(9, 7, 7, 0)), &change, NOW).unwrap_err(), ZONE);
