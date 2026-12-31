@@ -460,6 +460,9 @@
     translate_lines: () => LINES.map((x) => x.tr),
     recognize_song: async () => { await wait(2500); const s = SONGS[me().song]; return { title: s.title, artist: s.artist, cover: s.artwork[0], url: null }; },
     set_night_light: (a) => { data.get_night_light = a.on; put("get_night_light"); },
+    file_search: (a) => [[l("tatil planı.docx", "holiday plan.docx"), false], [l("tatil fotoğrafları", "holiday photos"), true], [l("fatura.pdf", "invoice.pdf"), false]]
+      .filter(([name]) => name.toLocaleLowerCase().includes(a.query.trim().toLocaleLowerCase())).map(([name, folder]) => ({ name, path: `C:\\${l("Belgeler", "Documents")}\\${name}`, folder })),
+    file_open: windows("Dosya", "File"),
     get_volume_state: () => me().volume, set_volume: (a) => { loud({ volume: a.volume, is_muted: false }); ding(a.volume); }, toggle_mute: () => loud({ is_muted: !me().volume.is_muted }),
     set_app_volume: (a) => connect("get_audio_sessions", (s) => s.pid === a.pid, () => ({ volume: a.volume, is_muted: false })), set_app_mute: (a) => connect("get_audio_sessions", (s) => s.pid === a.pid, () => ({ is_muted: a.muted })),
     set_default_audio_device: (a) => connect("get_audio_devices", () => true, (d) => ({ is_default: d.id === a.id })),

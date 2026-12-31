@@ -37,6 +37,7 @@
 | `Alt` + `Shift` + `Y` | Yazarak çeviri |
 | `Alt` + `Shift` + `A` | Sor |
 | `Alt` + `Shift` + `I` | İndirmeler |
+| `Alt` + `Shift` + `M` | Bütün mikrofonları kapatır, açar |
 | `Win` + `1` … `9` | Dock'ta o sıradaki uygulama |
 | Dock simgesinde orta tık | Açık uygulamanın pencerelerini kapatır, kapalıysa açar |
 | Dock boşluğunda tekerlek / orta tık | Bilgisayarın sesi / sesi kapatır, açar |
@@ -73,7 +74,7 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 - **Sağ tık menüsü:** çentiğe sağ tıklayınca ayarlar, takvim, çentik modu, yeniden başlatma ve çıkış.
 - **Özet:** saat, hava durumu, pil, 48 saat içindeki sıradaki etkinlik ve hemen yazılabilen bir **hızlı not**.
 - **Sistem:** CPU, ekran kartı, RAM ve ağ, küçük grafikleriyle. NVIDIA kartlarda sıcaklık ve ekran belleği de görünür.
-- **Müzik:** oynat, geç, sar; birden çok kaynaktan birini seç; oynatıcının penceresini aç. Kapağa tıklayınca büyük ve küçük düzen arasında geçer. Müzik başlayınca sayfa kendiliğinden öne gelir, durunca eskisine döner. Şarkı sözleri çalan satırla akar; altında Türkçe çevirisi gösterilebilir.
+- **Müzik:** oynat, geç, sar; birden çok kaynaktan birini seç; oynatıcının penceresini aç. Kapağa tıklayınca büyük ve küçük düzen arasında geçer. Müzik başlayınca sayfa kendiliğinden öne gelir, durunca eskisine döner. Kart Portik'in renginde kalır; kapağın rengini isterseniz Ayarlar › Çentik'ten **Ortam Işığı**'nı açın. Şarkı sözleri çalan satırla akar; altında Türkçe çevirisi gösterilebilir.
 - **Takvim, zamanlayıcı, kronometre:** ay görünümü ve etkinlikler, hazır ya da elle yazılan süreler, Pomodoro, turlu kronometre. Süre işlerken çentiğin altında ilerleme çizgisi vardır.
 - **Raf:** en çok 10 dosya ya da yazı. Çentiğe sürükleyip bırakın, sonra istediğiniz programa sürükleyin. Çift tık dosyayı açar, yazıya tık kopyalar. Yeni ekran görüntüleri kendiliğinden eklenir. Yeniden başlatınca kalması ayardan açılır. **Dönüştür** raftaki resimleri PDF (hepsi tek dosyada), JPG, PNG, WebP ya da ICO yapar, istenirse küçültür; sonuç resmin yanına kaydedilip rafa eklenir, asıl resim değişmez. Başka tür dosyalar varsa hepsi [Dönüştürücü](#dönüştürücü)'de açılır.
 - **Bildirimler, Uygulamalar ve Pano:** son 20 bildirim, dock'a sabitlenen uygulamalar ve son kopyaladıklarınız. Pano sayfasında bir kayda tıklamak onu yeniden kopyalar; yanındaki düğmeler çevirir ya da Sor'a ekler.
@@ -92,6 +93,7 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 | İnternet | Kesilince ve geri gelince |
 | Kamera, mikrofon, konum | Bir program kullanmaya başlayınca adı; kullanım sürdükçe renkli bir nokta |
 | Mikrofonu kapatma | `Alt+Shift+M` bütün mikrofonları kapatır ve açar; kapalıyken üstü çizili mikrofon |
+| Etkinlik ve görev | Etkinlikten 10 dakika önce (ayarlanır), tarihli görevin saatinde; [ayrıntısı](#takvim-ve-zaman) |
 | İndirme | Bitince; karttan aç ya da klasörde göster |
 | Ekran görüntüsü | Yenisi rafa eklenince |
 | Zamanlayıcı, Caps Lock, düşük pil, Windows bildirimleri | Olunca |
@@ -111,7 +113,7 @@ Telefonunuz masada duran bir panel, kumanda ve dosya aktarma aracı olur. Telefo
 
 - **Telefona aktar:** Denetim Merkezi'ndeki telefon düğmesi bir QR kod açar. Telefonun kamerasıyla okutun, iki ekrandaki sayı aynıysa bilgisayardan izin verin; iki yöne de dosya ve yazı gider. Gelen dosyalar İndirilenler'e, yazılar panoya gider. İnternete bir şey yüklenmez, aktarım şifrelidir. Sertifikayı bilgisayarınız ürettiği için telefon ilk açılışta bir kez uyarır.
 - **Telefon kumandası:** aynı sayfada yana kaydırınca saat ve müzik, bilgisayarın yükü (CPU, GPU, RAM), dock'a sabitlenen uygulamalar ve sunum düğmeleri çıkar; şarkı, ses ve parlaklık oradan yönetilir. Slayt düğmeleri öndeki pencereye Page Up, Page Down ve Esc gönderir.
-- **Masa paneli:** telefon bağlıyken **Masa paneli yap** deyince o telefon hatırlanır ve bilgisayar her açıldığında kendiliğinden bağlanır. Saat, hava, sıradaki etkinlik ve müzik hep görünür; yanında başka bir telefon da bağlanabilir, o telefon takvimi görmez. Bilgisayarın ağdaki adresi değişirse kodu yeniden okutmak gerekir.
+- **Masa paneli:** telefon bağlıyken **Masa paneli yap** deyince o telefon hatırlanır ve bilgisayar her açıldığında kendiliğinden bağlanır. Saat, hava, sıradaki etkinlik ve müzik hep görünür (müzikte geçen ve toplam süre yazar, çubuktan şarkının istediğiniz yerine gidilir); yanında başka bir telefon da bağlanabilir, o telefon takvimi görmez. Bilgisayarın ağdaki adresi değişirse kodu yeniden okutmak gerekir.
 
 **Panelin sayfaları**
 
@@ -473,7 +475,7 @@ Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda duru
 - **Şarkı sözü:** şarkının adı ve sanatçısı [LRCLIB](https://lrclib.net)'e gider.
 - **Çeviri:** çevirdiğiniz yazı çeviri için seçtiğiniz hizmete ya da kendi Worker'ınıza gider (görüntü gitmez).
 - **Bağlantı al:** seçtiğiniz görüntü ya da dosya kendi sunucunuza yüklenir; bağlantıyı bilen görebilir.
-- **İndirmeler:** indirdiğiniz sitelere; VirusTotal'a yalnız dosya kodu.
+- **İndirmeler:** indirdiğiniz sitelere; motor ilk kurulumda GitHub'dan iner; VirusTotal'a yalnız dosya kodu.
 - **Claude kullanımı:** widget'ı ve penceresi, bu bilgisayardaki Claude Code oturum anahtarını (`~/.claude/.credentials.json`) okur ve limitleri sormak için yalnız Anthropic'e (`api.anthropic.com`) gönderir. Anahtar saklanmaz.
 - **Hava durumu ve hava kalitesi:** konumunuz Open-Meteo'ya gider. Şehir seçmediyseniz konum IP adresinden bulunur: ipapi.co, freeipapi.com, ipwho.is ya da get.geojs.io.
 - **Kur ve piyasa:** open.er-api.com ve CoinGecko'dan okunur.
