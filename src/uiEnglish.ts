@@ -1298,6 +1298,51 @@ PDF açılamadı; bozuk ya da parolalı olabilir ~ The PDF could not be opened; 
 LibreOffice bu dosyayı açamadı ~ LibreOffice could not open this file
 Microsoft Edge PDF'i yazamadı ~ Microsoft Edge could not write the PDF
 {}: Windows bu resmi açamıyor. Microsoft Store'dan HEIF, HEVC ya da AV1 uzantısı gerekebilir ~ {}: Windows can't open this picture. It may need the HEIF, HEVC or AV1 extension from the Microsoft Store
+Disk haritası ~ Disk map
+Kopya dosyalar ~ Duplicate files
+Harita ~ Map
+Kopyalar ~ Copies
+Windows'un ya da programların klasörü; buradan silinmez ~ A folder of Windows or of programs; it can't be removed here
+{} öğe, {} ~ {} item(s), {}
+Taşınıyor… ~ Moving…
+Geri dönüşüm kutusuna taşı ~ Move to Recycle Bin
+{} öğe geri dönüşüm kutusuna taşındı ({}). Yer, kutu boşaltılınca açılır. ~ {} item(s) moved to the Recycle Bin ({}). The space is freed when the bin is emptied.
+{} öğe daha ~ {} more
+Taranıyor… ~ Scanning…
+{} dosya ~ {} files
+Bir sürücü ya da klasör seç; neyin ne kadar yer kapladığını görürsün. Silmek istediklerin geri dönüşüm kutusuna taşınır, yer kutu boşaltılınca açılır. Windows'un ve programların klasörleri buradan silinmez. ~ Pick a drive or a folder to see what takes up how much. What you remove is moved to the Recycle Bin, and the space is freed when the bin is emptied. Windows and program folders can't be removed here.
+Yerel disk ~ Local disk
+{} boş / {} ~ {} free of {}
+Klasör seç… ~ Choose folder…
+Klasör yolu ~ Folder path
+Yeniden tara ~ Scan again
+Başka disk ~ Another disk
+{} klasör okunamadı; boyutları toplamda yok. ~ {} folder(s) could not be read; not counted in the total.
+Bu klasör boş. ~ This folder is empty.
+Dosyalar listeleniyor… ~ Listing files…
+Dosyalar karşılaştırılıyor… ~ Comparing files…
+İçeriği birebir aynı olan dosyaları bulur. Seçtiklerin geri dönüşüm kutusuna taşınır, yer kutu boşaltılınca açılır; her gruptan en az bir kopya kalır. Windows ve program klasörlerine bakılmaz. Oyun ve proje klasörlerindeki kopyalar gerekli olabilir, işaretlemeden önce bak. ~ Finds files with exactly the same content. What you pick is moved to the Recycle Bin and the space is freed when the bin is emptied; at least one copy of each group stays. Windows and program folders are not searched. Copies in game and project folders may be needed, so look before you tick them.
+Nerede ~ Where
+Kullanıcı klasörüm ~ My user folder
+En küçük boyut ~ Smallest size
+Kopyaları bul ~ Find duplicates
+Kopya dosya bulunamadı. ~ No duplicate files found.
+Boşaltılabilecek toplam: ~ Can be freed in total:
+En eskisi kalsın, diğerlerini işaretle ~ Keep the oldest, tick the others
+Seçimi temizle ~ Clear selection
+{} kopya · her biri {} ~ {} copies · {} each
+En az bir kopya kalmalı ~ At least one copy has to stay
+{} grup daha var; en çok yer kaplayanlar gösteriliyor. ~ {} more group(s) not shown; these take up the most.
+Geri dönüşüm kutusunda yer kalmadı, önce kutuyu boşalt ~ The Recycle Bin is full, empty it first
+Windows aynı dosyayı birkaç klasörde gösterdiğinden toplam, diskteki dolu yerden fazla çıkabilir. ~ Windows shows the same file in several folders, so the total can be more than what is used on the disk.
+Geri dönüşüm kutusuna sığmıyor ya da bu diskte kutu yok ~ Too big for the Recycle Bin, or this disk has none
+Dosya kullanımda ya da izin yok ~ The file is in use, or access is denied
+Artık yerinde değil ~ No longer there
+Korunan klasör ~ Protected folder
+Ağ klasörleri taranamaz ~ Network folders can't be scanned
+Klasör bulunamadı ~ Folder not found
+Klasör okunamadı ~ The folder could not be read
+Her gruptan en az bir kopya kalmalı ~ At least one copy of each group has to stay
 `;
 
 const exact = new Map<string, string>();

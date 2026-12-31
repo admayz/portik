@@ -355,6 +355,7 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 | Graph | CPU, GPU, RAM, temperature, clock, download, disk, FPS; last 15 minutes, 1 or 6 hours |
 | Memory | The biggest users; shrink one or all |
 | Cleanup | Temporary files older than 2 days, browser and developer caches, crash dumps, installer leftovers. What you pick is deleted for good, not moved to the Recycle Bin |
+| Disk | A map of what takes up a drive or folder, and a duplicate file finder. What you pick is moved to the Recycle Bin and the space is freed when the bin is emptied; Windows and program folders can't be removed here |
 | Shares | Images and files on your server: time left, copy, QR code, open, delete |
 
 ## Widgets

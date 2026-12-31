@@ -129,6 +129,24 @@
         { t: NOW - 170 * MIN, kind: "disk", title: l("Disk yoğun çalıştı", "The disk was busy"), detail: l("Dosyalar 6 GB kopyaladı", "Files copied 6 GB") },
       ],
       monitor_top: { cpu: [["code", 14.2], ["browser", 8.1], ["music", 2.4]].map(([id, cpu]) => row(id, cpu)), ram: [["browser", 6.1], ["code", 14.2], ["chat", 0.8], ["mail", 0.6], ["music", 2.4]].map(([id, cpu]) => row(id, cpu)) },
+      disk_drives: [{ root: "C:\\", label: "Windows", total: 476 * GB, free: 64 * GB }, { root: "D:\\", label: l("Arşiv", "Archive"), total: 931 * GB, free: 388 * GB }, { root: "E:\\", label: "", total: 58 * GB, free: 41 * GB }],
+      disk_job: null, copies_job: null,
+      // [parent, name, its own files, locked, what else is in it: bytes and files]
+      disk_tree: [
+        [null, "C:\\", [["pagefile.sys", 8 * GB, true], ["hiberfil.sys", 6.4 * GB, true]], true],
+        [0, "Users", [], true], [0, "Program Files", [], true, [54 * GB, 92000]], [0, "Windows", [], true, [38 * GB, 214000]],
+        [0, l("Oyunlar", "Games"), [], false, [96 * GB, 18400]], [1, "Deniz", [], true],
+        [5, "Videos", [[l("tatil-2025.mp4", "holiday-2025.mp4"), 21 * GB], [l("dugun-cekimi.mov", "wedding.mov"), 17.5 * GB], [l("ekran-kaydi.mp4", "screen-recording.mp4"), 3.1 * GB]], true],
+        [5, "Downloads", [["linux-desktop.iso", 5.8 * GB], [l("kurulum-paketi.zip", "setup-package.zip"), 2.4 * GB], [l("sunum-son.pdf", "slides-final.pdf"), 12 * MB]], true, [6.2 * GB, 310]],
+        [5, "Pictures", [[l("aile-arsivi.zip", "family-archive.zip"), 9.4 * GB]], true, [28 * GB, 7400]],
+        [5, "Documents", [[l("rapor.docx", "report.docx"), 4 * MB]], true, [7.3 * GB, 2100]],
+        [5, "AppData", [], true, [23 * GB, 61000]], [5, l("Eski projeler", "Old projects"), [[l("yedek.7z", "backup.7z"), 11 * GB]], false, [3.5 * GB, 5200]],
+      ].map(([parent, name, files, locked, more]) => ({ parent, name, files, locked, more })),
+      copies: [
+        [21 * GB / 10, [[l("tatil-video.mp4", "holiday-video.mp4"), "Videos", 420], [l("tatil-video (1).mp4", "holiday-video (1).mp4"), "Downloads", 90], [l("tatil-video.mp4", "holiday-video.mp4"), "Desktop", 12]]],
+        [640 * MB, [[l("fotograf-arsivi.zip", "photo-archive.zip"), "Downloads", 200], [l("fotograf-arsivi.zip", "photo-archive.zip"), `Documents\\${l("Yedekler", "Backups")}\\2025\\${l("Telefondan aktarılanlar", "Moved from the phone")}`, 40]]],
+        [86 * MB, [[l("sunum-son.pptx", "slides-final.pptx"), "Documents", 30], [l("sunum-son - Kopya.pptx", "slides-final - Copy.pptx"), "Desktop", 2]]],
+      ].map(([bytes, files], id) => ({ id, bytes: Math.round(bytes), files: files.map(([name, folder, ago], i) => ({ id: i, name, folder: `C:\\Users\\Deniz\\${folder}`, modified: NOW - ago * DAY })) })),
       cleanup_scan: [
         ["temp", l("Geçici dosyalar", "Temporary files"), l("Programların bıraktığı artıklar", "Left behind by programs"), 1.4 * GB], ["cache", l("Tarayıcı önbelleği", "Browser cache"), l("Siteler yeniden indirir", "Sites download it again"), 860 * MB],
         ["thumbs", l("Küçük resimler", "Thumbnails"), l("Windows yeniden oluşturur", "Windows makes them again"), 210 * MB], ["logs", l("Eski günlükler", "Old logs"), l("30 günden eski kayıtlar", "Older than 30 days"), 96 * MB],
@@ -289,6 +307,9 @@
   const loud = (next) => { me().volume = { ...me().volume, ...next }; put("live"); };
   const clips = () => data.clip_list, clipOf = (a) => clips().items.find((i) => i.id === a.id);
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  /** A folder of the made-up disk: its own files and everything below it. */
+  const sizeOf = (node) => data.disk_tree.filter((f) => f.parent !== null && data.disk_tree[f.parent] === node && !f.gone).map(sizeOf)
+    .reduce((all, f) => ({ bytes: all.bytes + f.bytes, files: all.files + f.files }), { bytes: node.files.reduce((n, f) => n + f[1], 0) + (node.more?.[0] ?? 0), files: node.files.length + (node.more?.[1] ?? 0) });
 
   /** Copies for real, and into Portik's clipboard history. */
   const copy = (text, more = {}) => {
@@ -540,6 +561,52 @@
     get_system_metrics: () => { const k = tick++; return { ...data.get_system_metrics, cpu: 23 + Math.round(14 * Math.sin(k / 2) + ((k * 7) % 5)), gpu: 18 + Math.round(10 * Math.sin(k / 3 + 1)), ram: 47 + Math.round(3 * Math.sin(k / 5)), net_down: 8.4 * MB * (1 + 0.6 * Math.sin(k / 1.7)) }; },
     trim_memory: async (a) => { await wait(500); const rows = data.monitor_top.ram.filter((r) => !a.name || r.name === a.name), freed = rows.reduce((n, r) => n + r.ram_mb * 0.3, 0); for (const r of rows) r.ram_mb = Math.round(r.ram_mb * 0.7); put("monitor_top"); return Math.round(freed); },
     cleanup_scan: async () => { await wait(500); return data.cleanup_scan; },
+    // Disk: a made-up C: drive and a few files that are there twice. A scan takes a moment, as a small one does.
+    disk_drives: () => data.disk_drives,
+    disk_scan: (a) => { data.disk_job = { root: a.root, from: time() }; },
+    disk_state: () => {
+      const job = data.disk_job, part = job && !opt.now ? Math.min(1, (time() - job.from) / 1500) : 1;
+      const at = (part < 1 ? "running" : "done"), all = data.disk_tree[0];
+      return job ? { phase: at, root: job.root, files: Math.round(sizeOf(all).files * part), bytes: Math.round(sizeOf(all).bytes * part), skipped: at === "done" ? 3 : 0, error: "" } : { phase: "idle", root: "", files: 0, bytes: 0, skipped: 0, error: "" };
+    },
+    disk_cancel: () => { data.disk_job = null; },
+    disk_level: ({ id }) => {
+      const node = data.disk_tree[id], crumbs = [];
+      for (let i = id; i !== null; i = data.disk_tree[i].parent) crumbs.unshift({ id: i, name: data.disk_tree[i].name });
+      const entries = [
+        ...data.disk_tree.map((f, folder) => ({ f, folder })).filter(({ f }) => f.parent === id && !f.gone).map(({ f, folder }) => ({ folder, name: f.name, ...sizeOf(f), locked: f.locked, rest: 0 })),
+        ...node.files.map(([name, bytes, locked]) => ({ folder: null, name, bytes, files: 1, locked: !!locked, rest: 0 })),
+      ].sort((a, b) => b.bytes - a.bytes);
+      return { id, name: node.name, path: crumbs.map((c) => c.name).join("\\"), ...sizeOf(node), locked: node.locked, crumbs, entries };
+    },
+    disk_recycle: async ({ id, names }) => {
+      await wait(700);
+      const node = data.disk_tree[id], gone = does.disk_level({ id }).entries.filter((e) => names.includes(e.name) && !e.locked);
+      node.files = node.files.filter(([name]) => !names.includes(name));
+      for (const e of gone) if (e.folder !== null) data.disk_tree[e.folder].gone = true;
+      return { count: gone.length, bytes: gone.reduce((n, e) => n + e.bytes, 0), failed: [] };
+    },
+    disk_reveal: windows("Klasör", "Folder"),
+    copies_scan: (a) => { data.copies_job = { root: a.root ?? "C:\\Users\\Deniz", from: time() }; },
+    copies_state: () => {
+      const job = data.copies_job, part = job && !opt.now ? Math.min(1, (time() - job.from) / 2000) : 1, total = 3.2 * GB;
+      if (!job) return { phase: "idle", root: "", files: 0, done: 0, total: 0, error: "" };
+      return { phase: part < 0.3 ? "listing" : part < 1 ? "comparing" : "done", root: job.root, files: Math.round(48213 * Math.min(1, part / 0.3)), done: Math.round(total * Math.max(0, part - 0.3) / 0.7), total, error: "" };
+    },
+    copies_cancel: () => { data.copies_job = null; },
+    copies_list: () => ({ groups: data.copies, waste: data.copies.reduce((n, g) => n + (g.files.length - 1) * g.bytes, 0), more: 0 }),
+    copies_recycle: async ({ picks }) => {
+      await wait(700);
+      let count = 0, bytes = 0;
+      data.copies = data.copies.map((g) => {
+        const files = g.files.filter((f) => !picks.some(([group, file]) => group === g.id && file === f.id));
+        count += g.files.length - files.length;
+        bytes += (g.files.length - files.length) * g.bytes;
+        return { ...g, files };
+      }).filter((g) => g.files.length > 1);
+      return { count, bytes, failed: [] };
+    },
+    copies_reveal: windows("Klasör", "Folder"),
     cleanup_run: async (a) => { await wait(900); const c = data.cleanup_scan.find((x) => x.id === a.id), b = c.bytes; c.bytes = 0; put("cleanup_scan"); return b; },
     input_stats_enable: (a) => { data.input_stats.enabled = a.on; put("input_stats"); },
     // Clipboard
