@@ -164,6 +164,11 @@ pub fn tick() {
     }
 }
 
+/// The apps counted on that day, by exe name.
+pub fn day_apps(day: &str) -> BTreeMap<String, App> {
+    STATE.lock().ok().and_then(|s| s.as_ref()?.history.get(day).cloned()).unwrap_or_default()
+}
+
 #[tauri::command]
 pub fn usage_history() -> History {
     STATE.lock().ok().and_then(|s| s.as_ref().map(|s| s.history.clone())).unwrap_or_default()

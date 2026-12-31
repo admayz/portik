@@ -26,6 +26,10 @@
 
 .as-mem { display: flex; flex-direction: column; gap: 4px; }
 .as-mrow { display: grid; grid-template-columns: 22px 150px 1fr 76px 76px; gap: 12px; align-items: center; padding: 8px 10px; border-radius: var(--ui-r); font-size: var(--ui-t3); }
+.as-urow { grid-template-columns: 22px 150px 1fr 76px 112px; }
+.as-urow select { min-width: 0; border: 0; border-radius: 999px; padding: 5px 8px; background: var(--k-press); color: inherit; font: inherit; font-size: var(--ui-t2); cursor: pointer; }
+.as-urow option { background: var(--k-wall); color: var(--k-text); }
+.as-urow.over b { color: #e5484d; }
 .as-mrow:hover { background: var(--k-fill); }
 .as-mname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .as-mrow i { height: 6px; border-radius: 3px; background: var(--k-press); overflow: hidden; }

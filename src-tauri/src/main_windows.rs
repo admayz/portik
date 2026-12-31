@@ -481,6 +481,7 @@ fn main() {
             crate::timers::start(app.handle());
             crate::widgets::start(&app.handle().clone());
             crate::usage::load(app.path().app_data_dir().ok());
+            crate::app_limits::start(app.handle());
             crate::ai_usage::load(app.path().app_data_dir().ok());
             crate::input_stats::start(app.path().app_data_dir().ok());
             crate::monitor::start(app.path().app_data_dir().ok());

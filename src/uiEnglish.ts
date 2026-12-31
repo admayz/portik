@@ -817,6 +817,9 @@ En yoğun gün: ~ Busiest day:
 Yerine yapıştır ~ Replace selection
 Öndeki uygulamanın süresi sayılır; 5 dakika klavye ve fareye dokunulmazsa (tam ekran hariç) sayaç durur. Yalnızca uygulama adı ve süre, bu bilgisayarda saklanır. ~ Time of the app in front is counted; after 5 minutes without keyboard or mouse (full screen aside) it stops. Only app name and time are kept, on this computer.
 Bu aralıkta kayıt yok. ~ No records in this range.
+Günlük süre sınırı koyduğun uygulama süresini doldurunca çentikte bir uyarı çıkar. Uygulama kapatılmaz. ~ When an app with a daily time limit uses it up, a card comes in the notch. The app is not closed.
+Günlük süre sınırı ~ Daily time limit
+Sınır yok ~ No limit
 Az bulutlu ~ Mostly clear
 Parçalı bulutlu ~ Partly cloudy
 Çisenti ~ Drizzle
