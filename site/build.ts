@@ -191,7 +191,7 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 
 <section class="halves">
 <div class="tile dock"><h2>${t("dock")}</h2><p>${t("dockText")}</p>
-<dl>${DOCK.map(([d, n, x]) => `<div>${icon(d)}<dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl></div>
+<dl>${DOCK.filter(([, , , since]) => has(since)).map(([d, n, x]) => `<div>${icon(d)}<dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl></div>
 <div class="tile widgets">${scene("desk")}<h2>${t("widgets")}</h2><p>${t("widgetsText")}</p>
 <div class="desk" data-desk>${DESK.map(([kind, x, y, w, h, phone]) => img(`widget-${kind}`, lang, "", `loading="lazy" data-kind="${kind}" data-at="${[x, y, w, h]}" data-phone="${phone}" style="left:${(x / 7.86).toFixed(2)}%;top:${(y / 5.52).toFixed(2)}%;width:${(w / 7.86).toFixed(2)}%"`)).join("")}</div></div>
 </section>
