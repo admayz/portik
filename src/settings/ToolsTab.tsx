@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Activity, Camera, ClipboardList, Download, FileOutput, Languages, MessageCircle, MicOff, Pipette, Search, TextSelect, Video, Wrench } from "lucide-react";
+import { GalleryVertical, Activity, Camera, ClipboardList, Download, FileOutput, Languages, MessageCircle, MicOff, Pipette, Search, TextSelect, Video, Wrench } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { scene } from "../../site/scene";
@@ -21,6 +21,7 @@ export const TOOLS: Tool[] = [
   { name: "İndirmeler", desc: "Dosya, video, torrent", key: "portik-downloads-hotkey", keys: "Alt+Shift+I", icon: Download, color: "#5b8cff", run: () => invoke("downloads_open") },
   { name: "Pano geçmişi", desc: "Kopyaladıkların", key: "portik-clipboard-hotkey", keys: "Alt+\"", icon: ClipboardList, color: "#a78bfa", run: () => invoke("clip_open") },
   { name: "Ekran görüntüsü", desc: "Seç, çiz, paylaş", key: "portik-shot-hotkey", keys: "Alt+Shift+S", icon: Camera, color: "#34d399", run: () => shot() },
+  { name: "Uzun ekran görüntüsü", desc: "Tek parça uzun resim", icon: GalleryVertical, color: "#2dd4bf", run: () => shot("long") },
   { name: "Ekran kaydı", desc: "Seçili alanı MP4 yap", key: "portik-record-hotkey", keys: "Alt+Shift+V", icon: Video, color: "#f87171", run: () => shot("record") },
   { name: "Renk seçici", desc: "Ekrandan renk kodu al", key: "portik-color-hotkey", keys: "Alt+Shift+C", icon: Pipette, color: "#f472b6", run: () => shot("color") },
   { name: "Ekrandan çeviri", desc: "Yazıyı seç, çevir", key: "portik-translate-hotkey", keys: "Alt+Shift+T", icon: Languages, color: "#fbbf24", run: () => shot("translate") },

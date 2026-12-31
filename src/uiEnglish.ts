@@ -787,6 +787,25 @@ Kalınlık ~ Thickness
 Yazıyı kopyala ~ Copy text
 Bu alanı video kaydet (ses yok) ~ Record this area as video (no sound)
 Video kaydet ~ Record video
+Uzun görüntü ~ Long screenshot
+Uzun ekran görüntüsü ~ Long screenshot
+Sayfayı kaydırarak tek uzun görüntü al ~ Take one long picture by scrolling the page
+Bu alanı kaydırarak uzun görüntü al ~ Scroll this area into one long picture
+Kayan bölümü seç, sayfa kendisi kayar ~ Select the part that scrolls, it scrolls by itself
+Esc'e basınca ya da fareyi oynatınca durur ~ Press Esc or move the mouse to stop
+Sen durdurduğun için burada bitti. ~ It ends here because you stopped it.
+En büyük boya ulaştığı için burada bitti. ~ It ends here because it reached the largest size.
+Sayfa izlenemeyecek kadar değişti, burada bitti. ~ It ends here because the page changed too much to follow.
+Yükler, bağlantıyı kopyalar (1 gün) ~ Uploads it and copies the link (1 day)
+Yükler, bağlantıyı kopyalar (7 gün) ~ Uploads it and copies the link (7 days)
+Uzun görüntü alınamadı ~ No long screenshot taken
+Daha büyük bir alan seç ~ Select a larger area
+Ekran bulunamadı ~ Screen not found
+Bu alan kaydırılamadı ~ This area did not scroll
+Sayfanın kayan bölümünü seç. Sayfa zaten sonundaysa önce yukarı çık. ~ Select the part of the page that scrolls. If it is at its end already, go up first.
+Ekran alınamadı ~ The screen could not be captured
+Görüntü artık yok ~ The picture is gone
+Tek parça uzun resim ~ One long picture
 Ekrana iğnele ~ Pin to screen
 Bağlantı al (internete yükler) ~ Get a link (uploads to the internet)
 Bağlantı al ~ Get link
