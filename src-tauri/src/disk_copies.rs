@@ -151,26 +151,30 @@ fn ends(file: &mut File, size: u64, buf: &mut [u8]) -> Option<[u8; 32]> {
 
 /// The hash of the whole file; None when it cannot be read, has changed, or the job was cancelled.
 fn whole(copy: &Copy, buf: &mut [u8], job: &Job) -> Option<[u8; 32]> {
-    let mut file = open(&copy.path)?;
-    let mut sha = Sha::new()?;
     let mut read = 0u64;
-    let hash = loop {
-        if job.cancel.load(Relaxed) {
-            break None;
-        }
-        match file.read(buf) {
-            Ok(0) => break sha.finish(),
-            Ok(n) => {
-                sha.add(&buf[..n])?;
-                // A file that grows while it is read must not move the progress past its end.
-                job.done.fetch_add((n as u64).min(copy.size.saturating_sub(read)), Relaxed);
-                read += n as u64;
-            }
-            Err(_) => break None,
-        }
-    };
+    let hash = content(copy, buf, job, &mut read);
     job.done.fetch_add(copy.size.saturating_sub(read), Relaxed);
     hash.filter(|_| read == copy.size && copy.unchanged())
+}
+
+fn content(copy: &Copy, buf: &mut [u8], job: &Job, read: &mut u64) -> Option<[u8; 32]> {
+    let mut file = open(&copy.path)?;
+    let mut sha = Sha::new()?;
+    loop {
+        if job.cancel.load(Relaxed) {
+            return None;
+        }
+        match file.read(buf) {
+            Ok(0) => return sha.finish(),
+            Ok(n) => {
+                // A file that grows while it is read must not move the progress past its end.
+                job.done.fetch_add((n as u64).min(copy.size.saturating_sub(*read)), Relaxed);
+                *read += n as u64;
+                sha.add(&buf[..n])?;
+            }
+            Err(_) => return None,
+        }
+    }
 }
 
 /// The groups of equal files, the most wasteful first. None when cancelled.
@@ -395,13 +399,14 @@ pub fn copies_recycle(picks: Vec<(u32, u32)>) -> Result<Removed, String> {
         }
     }
     let done = recycle::recycle(going.iter().map(|(_, f)| f.path.clone()).collect());
-    let mut gone = Vec::new();
+    let (mut gone, mut folders) = (Vec::new(), BTreeSet::new());
     for ((group, f), result) in going.into_iter().zip(done) {
         match result {
             Ok(()) => {
                 removed.count += 1;
                 removed.bytes += f.size;
                 gone.push((group, f.id));
+                folders.extend(f.path.parent().map(Path::to_path_buf));
             }
             Err(reason) => removed.fail(f.name(), reason),
         }
@@ -410,6 +415,8 @@ pub fn copies_recycle(picks: Vec<(u32, u32)>) -> Result<Removed, String> {
     if matches!((&c.job, &job), (Some(a), Some(b)) if Arc::ptr_eq(a, b)) {
         forget(&mut c.groups, &gone);
     }
+    drop(c);
+    crate::disk_map::read_again(folders);
     Ok(removed)
 }
 
