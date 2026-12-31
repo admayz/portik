@@ -20,7 +20,7 @@ import { TasksPanel } from "./TasksPanel";
 import "./Calendar.css";
 
 const EditEvent = createContext<(e: CalEvent) => void>(() => {});
-const isLocal = (e: CalEvent) => e.uid.startsWith("local:");
+const canEdit = (e: CalEvent) => e.uid.startsWith("local:") || !!e.href;
 
 type View = "day" | "week" | "month" | "agenda";
 
@@ -89,6 +89,7 @@ function CalendarWindow() {
   const [hidden, setHidden] = useState<Set<string>>(readHidden);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [editing, setEditing] = useState<EventDraft | null>(null);
   const hasRemote = state.accounts.length > 0 || state.links.length > 0;
   const hour12 = localStorage.getItem("portik-time-format-24h") !== "true";
@@ -132,6 +133,7 @@ function CalendarWindow() {
   const sync = async () => {
     setSyncing(true);
     setSyncError(null);
+    setNote(null);
     try {
       await invoke("caldav_sync_now");
     } catch (e) {
@@ -220,6 +222,7 @@ function CalendarWindow() {
               </button>
             </div>
             {syncError && <div className="cw-error">{syncError}</div>}
+            {note && <div className="cw-note" role="status">{note}</div>}
             <button className="cw-manage" onClick={manageSources}>
               <SettingsIcon size={12} /> {t("calendar.manageSources")}
             </button>
@@ -288,7 +291,7 @@ function CalendarWindow() {
           )}
         </main>
       </div>
-      {editing && <EventEditor draft={editing} onClose={() => setEditing(null)} />}
+      {editing && <EventEditor draft={editing} state={state} onClose={(said) => { setEditing(null); if (said !== undefined) setNote(said); }} />}
     </div>
   );
 }
@@ -300,12 +303,12 @@ function DayNumber({ day, today, muted }: { day: Date; today: Date; muted?: bool
 function Chip({ event, time, stacked }: { event: CalEvent; time?: (ms: number) => string; stacked?: boolean }) {
   const t = useT();
   const edit = useContext(EditEvent);
-  const local = isLocal(event);
+  const editable = canEdit(event);
   return (
     <div
-      className={`cw-chip${stacked ? " stacked" : ""}${local ? " editable" : ""}`}
+      className={`cw-chip${stacked ? " stacked" : ""}${editable ? " editable" : ""}`}
       style={colorStyle(event)}
-      onClick={local ? (ev) => { ev.stopPropagation(); edit(event); } : undefined}
+      onClick={editable ? (ev) => { ev.stopPropagation(); edit(event); } : undefined}
     >
       {time && <i>{event.allDay ? t("calendar.allDay") : time(event.start)}</i>}
       <span>{event.title}</span>
@@ -491,7 +494,7 @@ function DayView({ day, events, time }: { day: Date; events: CalEvent[]; time: (
       {list.map((e, i) => {
         const live = !e.allDay && e.start <= nowMs && e.end > nowMs;
         return (
-          <div key={`${e.uid}-${e.start}-${i}`} className={`cw-day-event${isLocal(e) ? " editable" : ""}`} style={colorStyle(e)} onClick={isLocal(e) ? () => edit(e) : undefined}>
+          <div key={`${e.uid}-${e.start}-${i}`} className={`cw-day-event${canEdit(e) ? " editable" : ""}`} style={colorStyle(e)} onClick={canEdit(e) ? () => edit(e) : undefined}>
             <span className="cw-day-time">
               {e.allDay ? (
                 <b>{t("calendar.allDay")}</b>

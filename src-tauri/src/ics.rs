@@ -238,9 +238,9 @@ async fn download(url: &Url) -> Result<String, String> {
 }
 
 #[derive(Default, Clone)]
-struct Prop {
-    params: String,
-    value: String,
+pub struct Prop {
+    pub params: String,
+    pub value: String,
 }
 
 #[derive(Default)]
@@ -257,6 +257,7 @@ struct Raw {
     rrules: Vec<String>,
     exdates: Vec<Prop>,
     recurrence_id: Option<Prop>,
+    guests: bool,
 }
 
 fn parse_components(ics: &str) -> Vec<Raw> {
@@ -294,6 +295,7 @@ fn parse_components(ics: &str) -> Vec<Raw> {
                         "DURATION" => raw.duration = Some(value.trim().to_string()),
                         "RRULE" => raw.rrules.push(value.trim().to_string()),
                         "EXDATE" => raw.exdates.push(prop()),
+                        "ATTENDEE" => raw.guests = true,
                         "RECURRENCE-ID" => raw.recurrence_id = Some(prop()),
                         _ => {}
                     }
@@ -363,7 +365,7 @@ fn windows_zone(name: &str) -> Option<&'static str> {
     ZONES.iter().find(|(win, _)| win.eq_ignore_ascii_case(name)).map(|(_, iana)| *iana)
 }
 
-fn resolve_tzid(tzid: &str) -> Option<chrono_tz::Tz> {
+pub fn resolve_tzid(tzid: &str) -> Option<chrono_tz::Tz> {
     let name = tzid.trim().trim_matches('"');
     if let Ok(zone) = chrono_tz::Tz::from_str(name) {
         return Some(zone);
@@ -379,19 +381,19 @@ fn resolve_tzid(tzid: &str) -> Option<chrono_tz::Tz> {
     windows_zone(name).and_then(|iana| chrono_tz::Tz::from_str(iana).ok())
 }
 
-fn param(params: &str, key: &str) -> Option<String> {
+pub fn param(params: &str, key: &str) -> Option<String> {
     params.split(';').find_map(|p| {
         let (k, v) = p.split_once('=')?;
         k.trim().eq_ignore_ascii_case(key).then(|| v.trim().trim_matches('"').to_string())
     })
 }
 
-fn is_date_only(prop: &Prop) -> bool {
+pub fn is_date_only(prop: &Prop) -> bool {
     let params = prop.params.to_ascii_uppercase();
     (params.contains("VALUE=DATE") && !params.contains("DATE-TIME")) || prop.value.trim().len() == 8
 }
 
-fn when(prop: &Prop) -> Option<(i64, bool)> {
+pub fn when(prop: &Prop) -> Option<(i64, bool)> {
     let value = prop.value.trim();
     if is_date_only(prop) {
         let date = NaiveDate::parse_from_str(value, "%Y%m%d").ok()?;
@@ -543,6 +545,7 @@ pub fn events_from_ics(ics: &str, calendar: &str, color: &Option<String>, from: 
         };
 
         let title = raw.summary.trim();
+        let moved_from = raw.recurrence_id.as_ref().and_then(when).map(|(ms, _)| ms);
         for start in starts {
             let end = (start + duration).max(start + 1);
             if start < to && end > from {
@@ -556,6 +559,9 @@ pub fn events_from_ics(ics: &str, calendar: &str, color: &Option<String>, from: 
                     all_day,
                     start,
                     end,
+                    href: None,
+                    repeats: moved_from.or((!raw.rrules.is_empty()).then_some(start)),
+                    guests: raw.guests,
                 });
             }
         }
@@ -564,7 +570,7 @@ pub fn events_from_ics(ics: &str, calendar: &str, color: &Option<String>, from: 
     events
 }
 
-fn window() -> (i64, i64) {
+pub fn window() -> (i64, i64) {
     let now = Local::now();
     (
         (now - Days::days(LOOKBACK_DAYS)).timestamp_millis(),
