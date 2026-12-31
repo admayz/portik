@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefO
 import { useWeather } from "../hooks/useWeather";
 import { percent, useT } from "../i18n";
 import { isLinux } from "../platform";
-import { takeScreenshot } from "./DockMore";
+import { FOCUS_AUTO_KEY, takeScreenshot } from "./DockMore";
 import { iconFor } from "./AudioOutputs";
 import { ConnectionsView } from "./ConnectionsView";
 import { QuickBar, QuickButton, QuickTile, useQuickNames } from "./QuickPanel";
@@ -191,7 +191,7 @@ export function ToolsPopover({ anchor, containerRef, onClose, focus, onPick }: {
     invoke("empty_recycle_bin", { asked: true }).then(() => setTimeout(trash.refresh, 4000)).catch(() => { });
   };
   const rows: { key: string; label: string; sub?: string; danger?: boolean; Icon: typeof Moon; on?: boolean; run: () => void; ctx?: () => void; toggle?: boolean }[] = [
-    { key: "focus", label: "Odak modu", sub: "Bildirimleri sustur", Icon: Moon, on: focus.on, run: focus.toggle, toggle: true },
+    { key: "focus", label: "Odak modu", sub: focus.on && localStorage.getItem(FOCUS_AUTO_KEY) === "1" ? "Kendiliğinden açık" : "Bildirimleri sustur", Icon: Moon, on: focus.on, run: focus.toggle, toggle: true },
     { key: "awake", label: "Uyanık tut", sub: "Bilgisayar uykuya geçmesin", Icon: Coffee, on: awake, run: () => { invoke<boolean>("keep_awake", { on: !awake }).then(setAwake).catch(() => { }); }, toggle: true },
     { key: "widgets", label: "Widget'lar", sub: "Masaüstüne ekle", Icon: LayoutGrid, run: () => onPick("widgets") },
     { key: "song", label: "Şarkı tanı", sub: "Çalan şarkıyı bulur", Icon: AudioLines, run: () => onPick("song") },

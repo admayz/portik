@@ -66,7 +66,7 @@ pub fn system_uses_24h() -> Option<bool> {
     None
 }
 
-fn language(app: &AppHandle) -> String {
+pub(crate) fn language(app: &AppHandle) -> String {
     let preference = crate::utils::get_setting_str(app, "portik-language").unwrap_or_else(|| "system".into());
     let wanted = if preference == "system" { system_language() } else { preference };
     if catalog().contains_key(wanted.as_str()) { wanted } else { "en".into() }

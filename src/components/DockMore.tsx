@@ -98,21 +98,29 @@ export function DesktopDots() {
 
 /** Shared with the notch through localStorage (same origin): it skips cards, the dock skips badges. */
 export const focusOn = () => localStorage.getItem("portik-focus") === "1";
+/** Set while the schedule, not a hand, is what turned focus mode on. */
+export const FOCUS_AUTO_KEY = "portik-focus-auto";
+const FOCUS_CHANGED = "portik-focus-changed";
+
+export function setFocus(on: boolean, auto = false) {
+  localStorage.setItem(FOCUS_AUTO_KEY, auto ? "1" : "0");
+  localStorage.setItem("portik-focus", on ? "1" : "0");
+  invoke("set_toasts_enabled", { enabled: !on }).catch(() => { });
+  // `storage` only reaches the other windows.
+  window.dispatchEvent(new Event(FOCUS_CHANGED));
+}
 
 export function useFocus() {
   const [on, setOn] = useState(focusOn);
   // The notch and the dock both show it: follow what the other window did.
   useEffect(() => {
-    const changed = (e: StorageEvent) => { if (e.key === "portik-focus") setOn(focusOn()); };
+    const read = () => setOn(focusOn());
+    const changed = (e: StorageEvent) => { if (e.key === "portik-focus") read(); };
     window.addEventListener("storage", changed);
-    return () => window.removeEventListener("storage", changed);
+    window.addEventListener(FOCUS_CHANGED, read);
+    return () => { window.removeEventListener("storage", changed); window.removeEventListener(FOCUS_CHANGED, read); };
   }, []);
-  const toggle = () => {
-    const next = !focusOn();
-    localStorage.setItem("portik-focus", next ? "1" : "0");
-    invoke("set_toasts_enabled", { enabled: !next }).catch(() => { });
-    setOn(next);
-  };
+  const toggle = () => setFocus(!focusOn());
   return { on, toggle };
 }
 
@@ -322,7 +330,7 @@ const WIDGET_GROUPS: { title: string; items: { kind: string; name: string; desc:
   { title: "Yapay zeka ve piyasa", items: [
     { kind: "agent", name: "Yapay zeka ajanı", desc: "Ne yaptığı, süresi", Icon: Bot },
     { kind: "claude", name: "Yapay zeka kullanımı", desc: "Limitler ve token", Icon: Gauge },
-    { kind: "markets", name: "Piyasa", desc: "Kripto, dolar, euro", Icon: TrendingUp },
+    { kind: "markets", name: "Piyasa", desc: "Altın, döviz, coin, uyarı", Icon: TrendingUp },
   ] },
 ];
 const KIND_NAME = Object.fromEntries(WIDGET_GROUPS.flatMap((g) => g.items.map((i) => [i.kind, i.name])));
