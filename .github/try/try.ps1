@@ -38,7 +38,7 @@ $f = New-Object Windows.Forms.Form; $f.Text = "deneme"; $f.Width = 800; $f.Heigh
 '@
 Set-Content $env:TEMP\form.ps1 $form
 $other = Start-Process powershell "-NoProfile -WindowStyle Hidden -File $env:TEMP\form.ps1" -PassThru
-for ($i = 0; $i -lt 30 -and -not $other.MainWindowHandle; $i++) { Start-Sleep 1; $other.Refresh() }
+for ($i = 0; $i -lt 30 -and $other.MainWindowHandle -eq [IntPtr]::Zero; $i++) { Start-Sleep 1; $other.Refresh() }
 Start-Sleep 3; $other.Refresh(); $h = $other.MainWindowHandle
 Check "window in front" (Front $h) "$h"
 Check "not on top at first" (-not (OnTop $h))
