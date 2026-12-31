@@ -29,6 +29,7 @@
 | --- | --- |
 | `Alt` + `Boşluk` | Hızlı arama (başka bir program kullanıyorsa `Shift` + `Alt` + `Boşluk`) |
 | `Alt` + `"` (1'in solundaki tuş) | Pano geçmişi |
+| `Alt` + `Shift` + `E` | Emoji ve sembol seçici |
 | `Alt` + `Shift` + `S` veya `PrtSc` | Ekran görüntüsü |
 | `Alt` + `Shift` + `V` | Ekran kaydı (tekrar basınca durur) |
 | `Alt` + `Shift` + `C` | Renk seçici |
@@ -201,6 +202,10 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 - **Kayıt menüsü** (`Ctrl` + `K` ya da sağ tık): rengi HEX, RGB, HSL yap; büyük/küçük harf; boşlukları temizle; tek satır yap; JSON düzenle; resmin yazısını yapıştır; çevir; QR kod; dosya ya da resme bağlantı al.
 - **Silme:** `Delete` kaydı siler, **Temizle** sabitlenen ve klasördekilere dokunmaz. Kayıtlar 30 gün durur; en çok 1000 kayıt ve 200 resim (1 GB) tutulur.
 - **Gizlilik:** kayıtlar diskte şifreli (Windows DPAPI). Parola yöneticilerinin "kaydetme" işaretine uyulur; istediğinizde duraklatılır.
+
+## Emoji ve sembol seçici
+
+`Alt` + `Shift` + `E` ile imlecin yanında açılır. Tıkladığınız ya da `Enter` ile seçtiğiniz emoji, en son kullandığınız programa yazılır; panonuz olduğu gibi kalır. `Ctrl` + `Enter` yalnız kopyalar. Arama Türkçe ve İngilizce adlarla çalışır; klavyede olmayan semboller (₺, →, ≠, « », α) ayrı sekmededir, son kullandıklarınız ilk sekmede durur ve alttaki el düğmesi ten rengini değiştirir.
 
 ## Ekran görüntüsü
 

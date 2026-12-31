@@ -6,6 +6,25 @@
 import { uiLanguage } from "./i18n";
 
 const PAIRS = `
+Emoji ve semboller ~ Emoji and symbols
+Bul, tıkla, yazılsın ~ Find, click, typed for you
+Ara (gülen, kalp, ok, euro…) ~ Search (smile, heart, arrow, euro…)
+Arama sonuçları ~ Search results
+Son kullanılanlar ~ Recently used
+Yüzler ~ Smileys
+İnsanlar ~ People
+Hayvanlar ve doğa ~ Animals and nature
+Yiyecek ve içecek ~ Food and drink
+Yolculuk ve yerler ~ Travel and places
+Etkinlikler ~ Activities
+Nesneler ~ Objects
+İşaretler ~ Signs
+Bayraklar ~ Flags
+Semboller ~ Symbols
+Eşleşen yok. ~ Nothing matches.
+Seçtiklerin burada görünür. ~ What you pick shows up here.
+Enter yazar · Ctrl+Enter kopyalar ~ Enter types · Ctrl+Enter copies
+Ten rengi ~ Skin tone
 Portik'in yapabildiği her şey, ayrıntısıyla ~ Everything Portik can do, in detail
 İndirme, ekran, çeviri ve diğer araçlar ~ Downloads, screen, translation and other tools
 Başlangıç, dil, saat ve bellek ~ Startup, language, clock and memory
