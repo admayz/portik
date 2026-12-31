@@ -218,6 +218,7 @@ Drag an area, resize it by its edges, mark it up, copy or save. `Enter` without 
 
 - Pen, line, arrow, box, highlighter, text, numbered steps, blur; 6 colours, 3 widths.
 - **Numbering:** selects the whole screen and starts numbering; step shape, colour and size are adjustable, the toolbar can be moved.
+- **Long screenshot:** select the part of a page that scrolls; Portik scrolls down from where you are and joins the pieces into one picture. `Esc` or moving the mouse stops it. Up to 30 million pixels (about 15 screens) and 30,000 rows.
 - **Copy text** (OCR) and **read QR code**. **Ask about this picture** adds the selected area to Ask in the notch.
 - **Pin to screen:** the piece floats above everything; `Ctrl` + `C` copies it, double click or `Esc` closes it.
 - **Get link:** uploads to your own Cloudflare server, no domain needed (1 day, 7 days or until deleted). To delete, paste the link into quick search.
@@ -351,7 +352,7 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 
 | Tab | Content |
 | --- | --- |
-| Usage | How long each app was in front; counting stops after 5 minutes without input. You can give an app a daily time limit: a card in the notch when it is used up, the app is not closed |
+| Usage | How long each app was in front; counting stops after 5 minutes without input. You can give an app a daily time limit: a card in the notch when it is used up, the app is not closed. It also shows how long each app with an open window has been running |
 | Summary | Week by week, compared with the one before |
 | Keyboard and mouse | Key heat map and click counts (counts only; what you type is not stored, and counting can be stopped) |
 | Events | Memory jumps, high CPU, slowing down from heat, low disk, FPS drops, with the likely cause |

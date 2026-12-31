@@ -218,6 +218,7 @@ Alanı sürükleyin, kenarlarından boyutlandırın, işaretleyin, kopyalayın y
 
 - Kalem, çizgi, ok, kutu, vurgulayıcı, yazı, numaralı adım, bulanıklaştırma; 6 renk, 3 kalınlık.
 - **Numara:** ekranın tamamını seçip numaralandırmaya başlar. Adımın şekli (daire, kare, baklava, iğne), rengi, boyutu ayarlanır. Araç çubuğu taşınabilir.
+- **Uzun görüntü:** sayfanın kayan bölümünü seçin; Portik bulunduğunuz yerden aşağı kaydırır, parçaları tek resimde birleştirir. `Esc` ya da fareyi oynatmak durdurur. En fazla 30 milyon piksel (yaklaşık 15 ekran) ve 30.000 satır.
 - **Yazıyı kopyala** (OCR) ve **QR kodu oku**. **Sor'da bu resmi sor:** seçilen alan çentikteki Sor'a eklenir.
 - **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur; `Ctrl` + `C` kopyalar, çift tıkla ya da `Esc` ile kapanır.
 - **Bağlantı al:** görüntüyü kendi Cloudflare sunucunuza yükler, alan adı gerekmez (1 gün, 7 gün ya da silene kadar). Silmek için bağlantıyı hızlı aramaya yapıştırın.
@@ -351,7 +352,7 @@ Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya d
 
 | Sekme | İçerik |
 | --- | --- |
-| Kullanım | Hangi uygulama ne kadar önde kaldı; 5 dakika dokunulmazsa sayım durur. Uygulamaya günlük süre sınırı koyabilirsiniz: dolunca çentikte uyarı çıkar, uygulama kapatılmaz |
+| Kullanım | Hangi uygulama ne kadar önde kaldı; 5 dakika dokunulmazsa sayım durur. Uygulamaya günlük süre sınırı koyabilirsiniz: dolunca çentikte uyarı çıkar, uygulama kapatılmaz. Penceresi açık uygulamaların ne kadardır açık olduğu da görünür |
 | Özet | Hafta hafta, öncekiyle karşılaştırmalı |
 | Klavye ve fare | Tuş ısı haritası ve tıklama sayıları (yalnız sayı; yazdıklarınız kaydedilmez, sayım durdurulabilir) |
 | Olaylar | Bellek artışı, yüksek CPU, ısıdan yavaşlama, azalan disk, FPS düşüşü; olası nedeniyle |

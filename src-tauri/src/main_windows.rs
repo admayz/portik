@@ -104,6 +104,12 @@ fn main() {
             crate::shot::shot_color,
             crate::shot::shot_pin_image,
             crate::shot::shot_unpin,
+            crate::long_shot::long_start,
+            crate::long_shot::long_status,
+            crate::long_shot::long_preview,
+            crate::long_shot::long_show,
+            crate::long_shot::long_done,
+            crate::long_shot::long_close,
             crate::share::share_base,
             crate::share::share_delete,
             crate::share::shot_translate,
@@ -426,6 +432,7 @@ fn main() {
             crate::monitor::monitor_top,
             crate::monitor::monitor_game,
             crate::usage::usage_history,
+            crate::open_apps::open_apps,
             crate::input_stats::input_stats,
             crate::input_stats::input_stats_enable,
             crate::shazam::recognize_song,
@@ -722,7 +729,7 @@ fn refused(window: &str, command: &str) -> bool {
     if matches!(command, "startup_set" | "program_uninstall") {
         return window != "assistant";
     }
-    let shows_only = matches!(window, "shot" | "translate" | "calendar" | "claude-usage" | "rec") || window.starts_with("pin-");
+    let shows_only = matches!(window, "shot" | "translate" | "calendar" | "claude-usage" | "rec" | "long") || window.starts_with("pin-");
     shows_only
         && matches!(
             command,

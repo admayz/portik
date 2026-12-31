@@ -108,11 +108,18 @@ fn exe_path(pid: u32) -> Option<String> {
     }
 }
 
-/// Path of the app in front. Store apps sit inside a shared frame window, so their real process is a child's.
+/// Path of the app in front.
 pub fn front_exe() -> Option<String> {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    window_app(unsafe { GetForegroundWindow() }).map(|(_, path)| path)
+}
+
+/// Process id and path of a window's app. Store apps sit inside a shared frame window, so their real
+/// process is a child's.
+pub fn window_app(window: windows::Win32::Foundation::HWND) -> Option<(u32, String)> {
     use windows::core::BOOL;
     use windows::Win32::Foundation::{HWND, LPARAM};
-    use windows::Win32::UI::WindowsAndMessaging::{EnumChildWindows, GetForegroundWindow, GetWindowThreadProcessId};
+    use windows::Win32::UI::WindowsAndMessaging::{EnumChildWindows, GetWindowThreadProcessId};
     unsafe extern "system" fn other(child: HWND, found: LPARAM) -> BOOL {
         let found = &mut *(found.0 as *mut (u32, u32)); // (frame's pid, child's pid)
         let mut pid = 0;
@@ -124,16 +131,15 @@ pub fn front_exe() -> Option<String> {
         true.into()
     }
     unsafe {
-        let window = GetForegroundWindow();
         let mut pid = 0;
         GetWindowThreadProcessId(window, Some(&mut pid));
         let path = exe_path(pid)?;
         if !path.to_lowercase().ends_with("\\applicationframehost.exe") {
-            return Some(path);
+            return Some((pid, path));
         }
         let mut found = (pid, 0u32);
         let _ = EnumChildWindows(Some(window), Some(other), LPARAM(&mut found as *mut _ as isize));
-        exe_path(found.1).or(Some(path))
+        exe_path(found.1).map(|real| (found.1, real)).or(Some((pid, path)))
     }
 }
 
