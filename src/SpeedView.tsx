@@ -2,6 +2,7 @@ import { uiLocale } from "./i18n";
 /** The assistant's speed tab. Nothing runs and nothing is contacted until the button is pressed. */
 import { useEffect, useRef, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { speedTest, type Speed } from "./speedTest";
 
 type Result = { t: number; down: number; up: number; ping?: number; server: string };
@@ -30,6 +31,12 @@ export function SpeedView() {
     setRunning(true);
     setError("");
     setLive({});
+    // The close button only hides the window, which the page is not told about, so it has to ask.
+    const watch = setInterval(async () => {
+      if (await getCurrentWebviewWindow().isVisible().catch(() => true)) return;
+      mine.abort();
+      setRunning(false);
+    }, 500);
     try {
       const r = await speedTest(mine.signal, (s) => setLive((old) => ({ ...old, [s.phase]: s.mbps, ping: s.ping, server: s.server, phase: s.phase })));
       const next = [{ t: Date.now(), ...r }, ...stored()].slice(0, 5);
@@ -39,6 +46,7 @@ export function SpeedView() {
     } catch (e) {
       if (!mine.signal.aborted) setError(e instanceof TypeError ? "İnternet bağlantısı yok ya da ölçüm sunucusuna ulaşılamıyor" : (e as Error).message);
     }
+    clearInterval(watch);
     if (stop.current === mine) setRunning(false);
   };
 
