@@ -70,6 +70,7 @@ Edit `settings.json` with any text editor while Portik is running. Changes are a
 | `portik-notch-edge-delay` | number string (ms) | `"200"` | Smart and peek notch only. How long the cursor has to rest on the top edge before the notch peeks, so sweeping across a maximized window's tabs doesn't trigger it. `0` peeks instantly. Maximum `2000`. Set in Settings > Notch > Edge delay. |
 | `portik-notch-mode` | `"fixed"` / `"smart"` / `"peek"` | `"fixed"` | Notch (top bar) visibility behavior. **fixed** = always visible, never auto-hides (including over fullscreen apps — matches a real hardware notch, which doesn't disappear either). **smart** = hides when overlapped by another window/fullscreen app, reveals on hover. **peek** = hidden until cursor approaches the top edge, a media event, or a notification. Smart/peek reveal and are fully clickable on hover even over a fullscreen app (only a thin strip right at the screen edge stays click-through, so it never steals input meant for another app). Unlike the Dock, the notch never reserves desktop work-area space, so it never leaves a gap above maximized windows' content. |
 | `portik-event-alerts` | `"off"` or minutes, e.g. `"10"` | `"10"` | How long before a calendar event its card shows in the notch. Dated tasks ring at their own time (09:00 without one) unless this is `"off"`. Set in Settings > Notch > Calendar. |
+| `portik-break-reminder` | `"off"` or minutes, e.g. `"45"` | `"off"` | After this long at the computer without a pause (5 minutes without keyboard or mouse, or sleep), a silent card comes up in the notch. Windows only. Set in Settings > Notch. |
 | `portik-notch-timer-progress` | `"true"` / `"false"` | `"true"` | Show an edge progress bar along the bottom of the notch while a timer or Pomodoro session is active. |
 | `portik-notch-scroll-direction` | `"down"` / `"up"` | `"down"` | Which way to scroll over the notch to reach the next panel. `"down"` goes to the next panel when you scroll down; `"up"` reverses it. |
 | `portik-notch-scroll-volume` | `"true"` / `"false"` | `"false"` | Scroll with mouse wheel over the volume, brightness and mixer sliders to adjust them. |
@@ -235,6 +236,8 @@ Example:
 | `portik-clipboard-hotkey` | shortcut string | `""` | Clipboard history. Empty = `Alt` and the key left of 1. |
 | `portik-shot-hotkey` | shortcut string | `""` | Screenshot. Empty = `Alt+Shift+S`; `PrtSc` works too. |
 | `portik-record-hotkey` | shortcut string | `""` | Screen recording, start and stop. Empty = `Alt+Shift+V`. |
+| `portik-record-sound` | `"true"` / `"false"` | `"true"` | Whether a screen recording takes what the computer plays. |
+| `portik-record-mic` | `"true"` / `"false"` | `"false"` | Whether a screen recording takes the microphone. |
 | `portik-color-hotkey` | shortcut string | `""` | Colour picker. Empty = `Alt+Shift+C`. |
 | `portik-translate-hotkey` | shortcut string | `""` | Translate from the screen. Empty = `Alt+Shift+T`. |
 | `portik-selection-hotkey` | shortcut string | `""` | Translate the selected text. Empty = `Alt+Shift+D`. |
@@ -242,6 +245,7 @@ Example:
 | `portik-ask-hotkey` | shortcut string | `""` | Ask. Empty = `Alt+Shift+A`. |
 | `portik-downloads-hotkey` | shortcut string | `""` | Downloads. Empty = `Alt+Shift+I`. |
 | `portik-mic-hotkey` | shortcut string | `""` | Mute and unmute every microphone. Empty = `Alt+Shift+M`. |
+| `portik-ontop-hotkey` | shortcut string | `""` | Keep the window in front on top, and let it go. Empty = `Alt+Shift+P`. |
 | `portik-emoji-hotkey` | shortcut string | `""` | Emoji and symbol picker. Empty = `Alt+Shift+E`. |
 | `portik-ask-provider` | `"opencode"` / `"openrouter"` / `"gemini"` / `"openai"` / `"claude"` / `"groq"` / `"mistral"` / `"nvidia"` / `"deepseek"` / `"moonshot"` / `"minimax"` / `"zai"` / `"ollama"` / `"lmstudio"` / `"custom"` | unset | Who answers in Ask. Unset = OpenCode where it is installed. Keys are not settings: they are in Windows' credential store. Set in Settings > Ask & translate, like the ones below. |
 | `portik-translate-provider` | the same, or `"ask"` / `"cloudflare"` / `"deepl"` | unset | Who translates. `"ask"` = the same as Ask. Unset = the Cloudflare server where it is set up, otherwise Ask. |

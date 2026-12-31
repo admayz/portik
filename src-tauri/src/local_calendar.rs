@@ -88,7 +88,7 @@ fn new_id() -> String {
 }
 
 pub fn calendar_info() -> crate::calendar_sync::CalInfo {
-    crate::calendar_sync::CalInfo { name: CALENDAR_NAME.to_string(), color: Some(CALENDAR_COLOR.to_string()) }
+    crate::calendar_sync::CalInfo::new(CALENDAR_NAME.to_string(), Some(CALENDAR_COLOR.to_string()))
 }
 
 pub fn cal_events(app: &AppHandle) -> Vec<CalEvent> {
@@ -105,6 +105,9 @@ pub fn cal_events(app: &AppHandle) -> Vec<CalEvent> {
             all_day: e.all_day,
             start: e.start,
             end: e.end,
+            href: None,
+            repeats: None,
+            guests: false,
         })
         .collect()
 }

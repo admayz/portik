@@ -6,7 +6,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { motion } from "framer-motion";
-import { MicVocal, type LucideProps, Sun, SunDim, Volume, Volume1, Volume2, VolumeX, BatteryCharging, BatteryMedium, Bell, House, CalendarDays, ClipboardList, Cpu, Inbox, LayoutGrid, Music, SlidersHorizontal, MessageCircle, Languages, Mic, MicOff } from "lucide-react";
+import { MicVocal, type LucideProps, Sun, SunDim, Volume, Volume1, Volume2, VolumeX, BatteryCharging, BatteryMedium, Bell, House, CalendarDays, ClipboardList, Cpu, Inbox, LayoutGrid, Music, SlidersHorizontal, MessageCircle, Languages, Mic, MicOff, Pin, PinOff } from "lucide-react";
 import { takeKeyboard } from "../keyboardHold";
 
 const TAB_ICONS: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
@@ -253,7 +253,7 @@ export function SummaryPanel({ hour12, weather, battery, events }: {
   );
 }
 
-export type Hud = { kind: "volume" | "brightness" | "mic"; value: number; muted: boolean };
+export type Hud = { kind: "volume" | "brightness" | "mic" | "ontop"; value: number; muted: boolean };
 
 export function NotchHud({ hud }: { hud: Hud }) {
   if (hud.kind === "mic") {
@@ -262,6 +262,15 @@ export function NotchHud({ hud }: { hud: Hud }) {
       <div className="hud">
         {hud.muted || !hud.value ? <MicOff size={15} strokeWidth={2.2} color="#ff453a" /> : <Mic size={15} strokeWidth={2.2} />}
         <span>{!hud.value ? "Mikrofon bulunamadı" : hud.muted ? "Mikrofon kapalı" : "Mikrofon açık"}</span>
+      </div>
+    );
+  }
+  if (hud.kind === "ontop") {
+    // value 0: that window cannot be kept on top.
+    return (
+      <div className="hud">
+        {hud.value && !hud.muted ? <Pin size={15} strokeWidth={2.2} /> : <PinOff size={15} strokeWidth={2.2} />}
+        <span>{!hud.value ? "Bu pencere üstte tutulamıyor" : hud.muted ? "Artık üstte değil" : "Pencere üstte tutuluyor"}</span>
       </div>
     );
   }

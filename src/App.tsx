@@ -548,7 +548,13 @@ function App() {
       clearTimeout(clear);
       clear = setTimeout(() => setHud(null), 1600);
     });
-    return () => { clearTimeout(clear); un1.then((f) => f()); un2.then((f) => f()); un3.then((f) => f()); };
+    // null: the window in front cannot be kept on top.
+    const un4 = listen<boolean | null>("window-on-top", (e) => {
+      setHud({ kind: "ontop", value: e.payload === null ? 0 : 1, muted: e.payload !== true });
+      clearTimeout(clear);
+      clear = setTimeout(() => setHud(null), 1600);
+    });
+    return () => { clearTimeout(clear); un1.then((f) => f()); un2.then((f) => f()); un3.then((f) => f()); un4.then((f) => f()); };
   }, [windowLabel]);
   const [unseenToasts, setUnseenToasts] = useState(false);
   const [downloading, setDownloading] = useState<{ count: number; pct: number }>({ count: 0, pct: 0 });
@@ -573,12 +579,12 @@ function App() {
   }, [toast]);
 
   useEffect(() => {
-    const unlisten = listen<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string; join?: boolean; reminder?: boolean }>("notification-toast", (event) => {
+    const unlisten = listen<{ app: string; title: string; body: string; icon?: string; aumid?: string; url?: string; path?: string; join?: boolean; reminder?: boolean; quiet?: boolean }>("notification-toast", (event) => {
       // Focus mode (toggled from the dock, shared via localStorage): keep the history, skip the card.
       const song = event.payload.app === SONG_APP; // asked for by the user, so focus mode doesn't hide it
       // An event or task alert was asked for too, and a missed meeting costs more than the interruption.
       const reminder = !!event.payload.reminder;
-      if (localStorage.getItem("portik-focus") === "1" && !song && !reminder) {
+      if (localStorage.getItem("portik-focus") === "1" && !song && (!reminder || event.payload.quiet)) {
         setToastHistory((h) => [{ ...event.payload, at: Date.now() }, ...h].slice(0, 20));
         return;
       }

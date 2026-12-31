@@ -94,6 +94,7 @@ Cards and indicators the notch shows on its own:
 | Internet | When it drops and when it is back |
 | Camera, microphone, location | Names the program that starts using one; a coloured dot stays while it is in use |
 | Muting the microphone | `Alt+Shift+M` mutes and unmutes every microphone; a struck microphone shows while off |
+| Keeping a window on top | `Alt+Shift+P` keeps the window in front above the others, and lets it go on the next press |
 | Event and task | 10 minutes before an event (adjustable), and at the time of a dated task; [details](#calendar-and-time) |
 | Download | When finished; open it or show it in its folder from the card |
 | Screenshot | When a new one is put on the shelf |
@@ -105,6 +106,8 @@ Cards and indicators the notch shows on its own:
 **Verification codes:** when a notification holds a sign-in or confirmation code, the card and the Notifications page get a **copy** button. The code stays out of clipboard history, and is not stored or sent anywhere.
 
 While **focus mode** (the dock's tools panel, or Do Not Disturb in the notch) is on, no cards come up and notifications only collect in the list. It can also turn on by itself during calendar meetings or at set hours (Settings › Notch › Focus mode).
+
+The **break reminder** (Settings › Notch; off to start with) shows a silent card when you have gone the chosen time (20 to 90 minutes) without a pause. 5 minutes without keyboard or mouse counts as a break.
 
 ## Phone
 
@@ -222,7 +225,7 @@ Drag an area, resize it by its edges, mark it up, copy or save. `Enter` without 
 
 ### Screen recording
 
-`Alt` + `Shift` + `V`: select an area and recording starts. Same shortcut or **Stop** ends it; `Enter` without a selection records the whole screen. 20 frames a second, saved as MP4 in `Videos\Portik`; you can get a 1 or 7 day link. **No sound**, 5 minutes at most.
+`Alt` + `Shift` + `V`: select an area and recording starts. Same shortcut or **Stop** ends it; `Enter` without a selection records the whole screen. It records **what the computer plays** and, if you want, the **microphone**: each can be turned on or off, even while it records. 30 frames a second, 1 hour at most, saved as MP4 in `Videos\Portik`; the graphics card does the work where it can. It stops by itself when the disk runs low. Videos of up to 100 MB can get a 1 or 7 day link.
 
 ### Colour picker
 
@@ -311,7 +314,7 @@ You choose who translates in **Settings › Ask & translate**: the AI under [Ask
 | Convert | Timestamp, Base64, URL, Colour (HEX/RGB/HSL), Letter case (upper, lower, title, camelCase, snake_case, kebab-case) |
 | Inspect | JSON format (indent, compact, sort keys), JWT decode (shows expiry, does not verify the signature), Compare (two texts or JSON), Regex, Cron (description and next runs) |
 | Generate | Hash (MD5, SHA1/256/512), Password (length and character kinds; not kept in clipboard history), UUID, Lorem Ipsum |
-| System | Ports (which program listens where, close it), File lock (who is using a file), Window layouts (save and restore positions) |
+| System | Ports (which program listens where, close it), File lock (who is using a file), Window layouts (save and restore positions; if you like, by itself when a monitor is connected and when Portik starts) |
 
 <table>
 <tr>
@@ -331,10 +334,10 @@ You choose who translates in **Settings › Ask & translate**: the AI under [Ask
 Open it from the calendar icon or the clock in the dock, the calendar page in the notch, or the tray menu.
 
 - **Views:** day, week, month and agenda. Double click a day to open it; hide calendars you don't want.
-- **Events and tasks:** add, edit and delete events with a title, place and time or for the whole day; tasks with due dates. These stay on this computer only.
+- **Events and tasks:** add, edit and delete events with a title, place and time or for the whole day; tasks with due dates. The Portik calendar and tasks stay on this computer only; a new event can also go to a calendar of your CalDAV account.
 - **Alerts:** a card in the notch before an event (10 minutes to start with; Settings › Notch), with a **Join** button when there is a meeting link. Dated tasks ring at their time (09:00 without one) and can repeat every day, on weekdays, every week, month or year.
 - **Public holidays:** Turkey's public holidays and religious feasts with their eves (until 2030), in red. On from the start in Turkish; turn it on or off in Settings › Notch.
-- **Syncing:** calendar links (ICS) from Google, iCloud, Outlook, Proton and Nextcloud, and several CalDAV accounts (e.g. OpenCloud). Synced events are **read only**. The details are kept in Windows Credential Manager. Settings › Notch › Calendar Sync.
+- **Syncing:** calendar links (ICS) from Google, iCloud, Outlook, Proton and Nextcloud, and several CalDAV accounts (e.g. OpenCloud). Events in CalDAV accounts (Nextcloud, iCloud, OpenCloud, Fastmail…) can be **changed and deleted** in Portik, and the change is written to the calendar server; for a repeating event choose that day alone or all of them. Calendars added by link (Google and Outlook included) are **read only**. The details are kept in Windows Credential Manager. Settings › Notch › Calendar Sync.
 - **Time:** timer, stopwatch, Pomodoro; optional second clock.
 
 ## System assistant
@@ -348,15 +351,18 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 
 | Tab | Content |
 | --- | --- |
-| Usage | How long each app was in front; counting stops after 5 minutes without input |
+| Usage | How long each app was in front; counting stops after 5 minutes without input. You can give an app a daily time limit: a card in the notch when it is used up, the app is not closed |
 | Summary | Week by week, compared with the one before |
 | Keyboard and mouse | Key heat map and click counts (counts only; what you type is not stored, and counting can be stopped) |
 | Events | Memory jumps, high CPU, slowing down from heat, low disk, FPS drops, with the likely cause |
 | Graph | CPU, GPU, RAM, temperature, clock, download, disk, FPS; last 15 minutes, 1 or 6 hours |
 | Memory | The biggest users; shrink one or all |
+| Startup programs | Programs that start with the computer; turn one off or on again with a switch. The program stays |
+| Uninstall programs | Installed programs and Microsoft Store apps; search, sort by size or date, remove. The program's own uninstaller opens |
 | Cleanup | Temporary files older than 2 days, browser and developer caches, crash dumps, installer leftovers. What you pick is deleted for good, not moved to the Recycle Bin |
 | Disk | A map of what takes up a drive or folder, and a duplicate file finder. What you pick is moved to the Recycle Bin and the space is freed when the bin is emptied; Windows and program folders can't be removed here |
 | Shares | Images and files on your server: time left, copy, QR code, open, delete |
+| Internet speed | Download, upload, latency; the last 5 results. Measured with M-Lab ([privacy](PRIVACY.md)) |
 
 ## Widgets
 
@@ -491,6 +497,7 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 - **AI usage:** OpenRouter, DeepSeek, Kimi and DeepL are asked for your balance or limit with your own key.
 - **Phone panel:** the phone and the computer talk directly on your home network. If you connect the Slack page, unread messages are read from Slack; Discord is read from the Discord app on the computer, and discord.com is contacted to sign in and renew the session.
 - **Update checks:** the releases on GitHub.
+- **Internet speed test:** contacts M-Lab only when you start it. M-Lab publishes your IP address, the time and the result: [PRIVACY.md](PRIVACY.md).
 
 ## Troubleshooting
 

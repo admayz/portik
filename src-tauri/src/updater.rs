@@ -280,7 +280,11 @@ async fn install_inner(app: &AppHandle) -> Result<(), String> {
         .on_before_exit(move || {
             crate::state::SHUTTING_DOWN.store(true, Ordering::Relaxed);
             let _ = hook_handle.emit("auto-update-status", serde_json::json!({ "status": "installing" }));
+            #[cfg(windows)]
+            crate::record::finish();
             hook_handle.cleanup_before_exit();
+            #[cfg(windows)]
+            crate::on_top::release_all();
             // The installer asks for the highest rights the account has, so an administrator would get a prompt
             // for a "just me" update that needs none, with Portik already closed behind it.
             if just_me {
@@ -301,7 +305,9 @@ async fn install_inner(app: &AppHandle) -> Result<(), String> {
     let progress_handle = app.clone();
     let downloaded = Arc::new(AtomicU64::new(0));
     let downloaded_cb = downloaded.clone();
-    update
+    #[cfg(windows)]
+    crate::window_layouts::update_starts();
+    let installed = update
         .download_and_install(
             move |chunk_len, total| {
                 let current = downloaded_cb.fetch_add(chunk_len as u64, Ordering::Relaxed) + chunk_len as u64;
@@ -317,8 +323,12 @@ async fn install_inner(app: &AppHandle) -> Result<(), String> {
             },
             || {},
         )
-        .await
-        .map_err(|e| e.to_string())?;
+        .await;
+    #[cfg(windows)]
+    if installed.is_err() {
+        crate::window_layouts::update_failed();
+    }
+    installed.map_err(|e| e.to_string())?;
 
     // Windows: `download_and_install` launches the installer and exits inside
     // the plugin, so this is only reached on other platforms.

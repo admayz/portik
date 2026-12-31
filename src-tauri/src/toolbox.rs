@@ -1,24 +1,22 @@
-//! The toolbox window's system helpers: who listens on a port, who holds a file, staying awake, window layouts.
+//! The toolbox window's system helpers: who listens on a port, who holds a file, staying awake.
 use std::collections::HashMap;
 use std::sync::mpsc;
 use std::sync::Mutex;
 
-use windows::core::{BOOL, PCWSTR, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT};
-use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
+use windows::core::{PCWSTR, PWSTR};
+use windows::Win32::Foundation::CloseHandle;
 use windows::Win32::NetworkManagement::IpHelper::{GetExtendedTcpTable, MIB_TCP6ROW_OWNER_PID, MIB_TCPROW_OWNER_PID, TCP_TABLE_OWNER_PID_LISTENER};
 use windows::Win32::Networking::WinSock::{AF_INET, AF_INET6};
 use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
 use windows::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS, ES_SYSTEM_REQUIRED};
 use windows::Win32::System::RestartManager::{RmEndSession, RmGetList, RmRegisterResources, RmStartSession, RM_PROCESS_INFO};
 use windows::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
-use windows::Win32::UI::WindowsAndMessaging::*;
 
-fn wide(s: &[u16]) -> String {
+pub fn wide(s: &[u16]) -> String {
     String::from_utf16_lossy(&s[..s.iter().position(|&c| c == 0).unwrap_or(s.len())])
 }
 
-fn process_names() -> HashMap<u32, String> {
+pub fn process_names() -> HashMap<u32, String> {
     let mut names = HashMap::new();
     unsafe {
         let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return names };
@@ -182,167 +180,6 @@ pub fn keep_awake(on: Option<bool>) -> bool {
     held.is_some()
 }
 
-#[derive(serde::Serialize, serde::Deserialize, Clone)]
-struct Placed {
-    exe: String,
-    title: String,
-    rect: [i32; 4],
-    max: bool,
-}
-
-#[derive(serde::Serialize, serde::Deserialize, Clone)]
-struct Layout {
-    name: String,
-    windows: Vec<Placed>,
-}
-
-unsafe extern "system" fn collect(hwnd: HWND, out: LPARAM) -> BOOL {
-    let out = &mut *(out.0 as *mut Vec<HWND>);
-    out.push(hwnd);
-    true.into()
-}
-
-/// The windows a person would call open: what Alt+Tab shows, without our own and without minimized ones.
-fn open_windows() -> Vec<(HWND, Placed)> {
-    let mut all: Vec<HWND> = Vec::new();
-    unsafe {
-        let _ = EnumWindows(Some(collect), LPARAM(&mut all as *mut _ as isize));
-    }
-    let exes = process_names();
-    all.into_iter()
-        .filter_map(|hwnd| unsafe {
-            let tool = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW.0 != 0;
-            let owned = GetWindow(hwnd, GW_OWNER).is_ok_and(|o| !o.is_invalid());
-            let mut cloaked = 0u32;
-            let _ = DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, (&mut cloaked as *mut u32).cast(), 4);
-            if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() || tool || owned || cloaked != 0 {
-                return None;
-            }
-            let mut title = [0u16; 256];
-            GetWindowTextW(hwnd, &mut title);
-            let mut pid = 0u32;
-            GetWindowThreadProcessId(hwnd, Some(&mut pid));
-            let mut r = RECT::default();
-            if title[0] == 0 || pid == std::process::id() || GetWindowRect(hwnd, &mut r).is_err() {
-                return None;
-            }
-            let exe = exes.get(&pid)?.clone();
-            Some((hwnd, Placed { exe, title: wide(&title), rect: [r.left, r.top, r.right - r.left, r.bottom - r.top], max: IsZoomed(hwnd).as_bool() }))
-        })
-        .collect()
-}
-
-/// Which open window takes which saved place: same program, the same title first.
-fn pair(saved: &[Placed], open: &[Placed]) -> Vec<(usize, usize)> {
-    let mut taken = vec![false; open.len()];
-    let mut done = vec![false; saved.len()];
-    let mut out = Vec::new();
-    for by_title in [true, false] {
-        for (s, want) in saved.iter().enumerate() {
-            if done[s] {
-                continue;
-            }
-            let found = (0..open.len()).find(|&o| !taken[o] && open[o].exe.eq_ignore_ascii_case(&want.exe) && (!by_title || open[o].title == want.title));
-            if let Some(o) = found {
-                taken[o] = true;
-                done[s] = true;
-                out.push((s, o));
-            }
-        }
-    }
-    out
-}
-
-static LAYOUTS: Mutex<()> = Mutex::new(());
-
-fn file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
-    use tauri::Manager;
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Ok(dir.join("layouts.json"))
-}
-
-/// A missing file is an empty list; an unreadable one is an error, so saving never wipes it.
-fn read(path: &std::path::Path) -> Result<Vec<Layout>, String> {
-    match std::fs::read(path) {
-        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|_| "Kayıtlı düzenler okunamadı".to_string()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
-        Err(e) => Err(e.to_string()),
-    }
-}
-
-fn write(path: &std::path::Path, all: &[Layout]) -> Result<(), String> {
-    crate::utils::write_atomic(path, &serde_json::to_string_pretty(all).map_err(|e| e.to_string())?)
-}
-
-fn summary(all: &[Layout]) -> Vec<(String, usize)> {
-    all.iter().map(|l| (l.name.clone(), l.windows.len())).collect()
-}
-
-/// Every layout as (name, number of windows).
-#[tauri::command]
-pub fn layout_list(app: tauri::AppHandle) -> Result<Vec<(String, usize)>, String> {
-    let _held = LAYOUTS.lock().map_err(|e| e.to_string())?;
-    Ok(summary(&read(&file(&app)?)?))
-}
-
-#[tauri::command]
-pub fn layout_save(app: tauri::AppHandle, name: String) -> Result<Vec<(String, usize)>, String> {
-    let name = name.trim().to_string();
-    if name.is_empty() || name.chars().count() > 40 {
-        return Err("Düzene 1-40 harflik bir ad ver".into());
-    }
-    let _held = LAYOUTS.lock().map_err(|e| e.to_string())?;
-    let path = file(&app)?;
-    let mut all = read(&path)?;
-    let windows = open_windows().into_iter().map(|(_, p)| p).collect();
-    all.retain(|l| l.name != name);
-    all.push(Layout { name, windows });
-    write(&path, &all)?;
-    Ok(summary(&all))
-}
-
-#[tauri::command]
-pub fn layout_delete(app: tauri::AppHandle, name: String) -> Result<Vec<(String, usize)>, String> {
-    let _held = LAYOUTS.lock().map_err(|e| e.to_string())?;
-    let path = file(&app)?;
-    let mut all = read(&path)?;
-    all.retain(|l| l.name != name);
-    write(&path, &all)?;
-    Ok(summary(&all))
-}
-
-/// Moves the programs that are open back to their saved places; answers (moved, saved). Starts nothing.
-#[tauri::command(async)]
-pub fn layout_apply(app: tauri::AppHandle, name: String) -> Result<(usize, usize), String> {
-    let saved = {
-        let _held = LAYOUTS.lock().map_err(|e| e.to_string())?;
-        read(&file(&app)?)?.into_iter().find(|l| l.name == name).ok_or("Düzen bulunamadı")?.windows
-    };
-    let open = open_windows();
-    let placed: Vec<Placed> = open.iter().map(|(_, p)| p.clone()).collect();
-    let mut moved = 0;
-    for (s, o) in pair(&saved, &placed) {
-        let (hwnd, want) = (open[o].0, &saved[s]);
-        let [x, y, w, h] = want.rect;
-        unsafe {
-            if windows::Win32::UI::WindowsAndMessaging::IsHungAppWindow(hwnd).as_bool() {
-                continue;
-            }
-            // A maximized window has to be let go before it can change screens.
-            let _ = ShowWindow(hwnd, SW_RESTORE);
-            // Fails for a program running as administrator.
-            if SetWindowPos(hwnd, None, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE).is_ok() {
-                moved += 1;
-            }
-            if want.max {
-                let _ = ShowWindow(hwnd, SW_MAXIMIZE);
-            }
-        }
-    }
-    Ok((moved, saved.len()))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -366,13 +203,5 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         assert!(found.iter().any(|h| h.pid == std::process::id()), "{found:?}");
         assert!(holders("Z:\\no\\such\\file").is_err());
-    }
-
-    #[test]
-    fn saved_places_go_to_the_same_program_title_first() {
-        let w = |exe: &str, title: &str| Placed { exe: exe.into(), title: title.into(), rect: [0; 4], max: false };
-        let saved = [w("code.exe", "a"), w("code.exe", "b"), w("zen.exe", "x")];
-        let open = [w("Code.exe", "b"), w("code.exe", "c")];
-        assert_eq!(pair(&saved, &open), vec![(1, 0), (0, 1)]);
     }
 }
