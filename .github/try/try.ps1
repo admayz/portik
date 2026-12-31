@@ -19,7 +19,7 @@ function Check($name, $ok, $info = "") { if ($ok) { "PASS $name $info" } else { 
 function OnTop($h) { ([W]::GetWindowLongPtrW($h, -20) -band 8) -ne 0 }
 function Press { foreach ($k in 0x12, 0x10, 0x50) { [W]::keybd_event($k, 0, 0, [UIntPtr]::Zero) }; foreach ($k in 0x50, 0x10, 0x12) { [W]::keybd_event($k, 0, 2, [UIntPtr]::Zero) }; Start-Sleep -Milliseconds 600; if ($args[0]) { Shot $args[0] }; Start-Sleep 2 }
 function Click($x, $y) { [W]::SetCursorPos($x, $y) | Out-Null; [W]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2 }
-function Class($h) { $b = New-Object Text.StringBuilder 100; [W]::GetClassNameW($h, $b, 100) | Out-Null; "$b" }
+function WinClass($h) { $b = New-Object Text.StringBuilder 100; [W]::GetClassNameW($h, $b, 100) | Out-Null; "$b" }
 function Front($h) { [W]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); [W]::ShowWindow($h, 9) | Out-Null; [W]::SetForegroundWindow($h) | Out-Null; Start-Sleep 1; [W]::GetForegroundWindow() -eq $h }
 function Shot($name) {
   $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object Drawing.Bitmap $s.Width, $s.Height
@@ -46,7 +46,7 @@ Press "notch-kept"; Check "shortcut puts it on top" (OnTop $h); Shot "kept"
 $note = Start-Process notepad -PassThru; Start-Sleep 4; $note.Refresh(); if ($note.MainWindowHandle) { Front $note.MainWindowHandle | Out-Null }; Shot "another-program-in-front"
 Front $h | Out-Null; Press "notch-let-go"; Check "shortcut again lets it go" (-not (OnTop $h)); Shot "let-go"
 
-(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3; [W]::SetForegroundWindow([W]::GetShellWindow()) | Out-Null; Start-Sleep 1; $d = [W]::GetForegroundWindow(); "front is $(Class $d)"; $was = OnTop $d; Press "notch-desktop"; Check "desktop is left alone" ((OnTop $d) -eq $was)
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3; [W]::SetForegroundWindow([W]::GetShellWindow()) | Out-Null; Start-Sleep 1; $d = [W]::GetForegroundWindow(); "front is $(WinClass $d)"; $was = OnTop $d; Press "notch-desktop"; Check "desktop is left alone" ((OnTop $d) -eq $was)
 Front $h | Out-Null; Press; Check "kept again" (OnTop $h)
 
 
