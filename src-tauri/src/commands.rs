@@ -4359,7 +4359,7 @@ pub fn setup_settings_watcher(app: AppHandle) {
                             (changed, removed)
                         };
                         // Lock dropped — safe to emit without blocking save_setting
-                        if changed.iter().map(|(k, _)| k).chain(&removed).any(|k| k.ends_with("-hotkey")) {
+                        if changed.iter().map(|(k, _)| k).chain(&removed).any(|k| k.ends_with("-hotkey") || k == "portik-modes") {
                             crate::hotkeys::reload();
                         }
                         for (key, value) in &changed {

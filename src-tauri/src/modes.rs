@@ -143,7 +143,10 @@ fn programs(app: &AppHandle, wanted: &[App], report: &mut Report) -> bool {
         // A shortcut can outlive its program; Windows would then open a box asking about it.
         let gone = missing(&want.path) || missing(&known.path);
         seen.push(known);
+        let key = format!("{}\n{}", want.path.to_lowercase(), want.args.as_deref().unwrap_or_default());
         if !windows.is_empty() {
+            // It has arrived; closed after this, it may be started at once.
+            started.retain(|(k, _)| *k != key);
             report.open += 1;
             if windows.iter().all(|&h| unsafe { IsIconic(h) }.as_bool()) {
                 restored |= unsafe { ShowWindowAsync(windows[0], SW_RESTORE) }.0 != 0;
@@ -154,7 +157,6 @@ fn programs(app: &AppHandle, wanted: &[App], report: &mut Report) -> bool {
             report.missing.push(want.name.clone());
             continue;
         }
-        let key = format!("{}\n{}", want.path.to_lowercase(), want.args.as_deref().unwrap_or_default());
         report.starting += 1;
         if started.iter().any(|(k, _)| *k == key) {
             continue;
