@@ -45,6 +45,16 @@ const exe = path.resolve(process.argv[2]);
   await p.getByRole("button", { name: "Durdur" }).click();
   await wait(1000);
   check("stop ends it without an error", (await p.locator(".as-empty").count()) === 0 && (await p.getByRole("button", { name: "Testi başlat" }).isVisible()));
+  // Closing the window in the middle of a test must end it and save nothing.
+  await p.getByRole("button", { name: "Testi başlat" }).click();
+  await wait(2000);
+  p.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:window|close", { label: "assistant" })).catch(() => {});
+  await wait(30000);
+  const main2 = pages().find((x) => x.url().includes("index.html") || /localhost\/?$/.test(x.url()));
+  await main2.evaluate(() => window.__TAURI_INTERNALS__.invoke("open_assistant_window"));
+  await wait(3000);
+  const after = await p.evaluate(() => [localStorage.getItem("portik-speed-results"), document.querySelector(".cu-view").innerText]);
+  check("closing the window stops the test and saves nothing", JSON.parse(after[0]).length === 2 && after[1].includes("Testi başlat"), after[1]);
   check("no page errors", errors.length === 0, errors);
   spawnSync("powershell", ["-NoProfile", "-Command", "Get-Process portik | Stop-Process -Force"]);
   process.exit(0);
