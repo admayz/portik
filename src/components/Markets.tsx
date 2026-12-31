@@ -169,7 +169,7 @@ function AlertEdit({ item, quote, config, save, back }: { item: Item; quote?: Qu
     <div className="w-markets">
       <Back title={item.name} back={back} />
       <div className="w-mlist">
-        {quote && <span className="w-unote">Şimdi: {money(quote.price, quote.currency)}</span>}
+        {quote && <span className="w-unote">{`Şimdi: ${money(quote.price, quote.currency)}`}</span>}
         {mine.map((a) => (
           <div key={String(a.above)} className="w-mrow">
             <span>{a.above ? "Üstüne çıkınca" : "Altına inince"} <em>{money(a.price, currency)}</em></span>

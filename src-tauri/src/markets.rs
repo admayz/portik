@@ -249,7 +249,8 @@ async fn check(app: &AppHandle) {
         }
         due
     };
-    let comma = !matches!(crate::i18n::language(app).as_str(), "en" | "zh" | "ar");
+    // The same signs as the widget, whose `uiLocale()` is Turkish or British English.
+    let comma = crate::i18n::language(app) == "tr";
     for (alert, quote) in due {
         let way = crate::i18n::tr(app, if alert.above { "alerts.priceAbove" } else { "alerts.priceBelow" });
         let body = format!("{} · {}", written(quote.price, quote.currency, comma), way.replace("{price}", &written(alert.price, quote.currency, comma)));
