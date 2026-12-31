@@ -1,6 +1,6 @@
 import "./uiEnglish";
-/** The screen overlay, opened for one of three jobs: a screenshot (drag a region, mark it up, copy, save, read its
- *  text, pin or share it), picking a colour, or translating the text in a region. The same page shows a pinned piece
+/** The screen overlay, opened for one job: a screenshot (drag a region, mark it up, copy, save, read its text, pin or
+ *  share it), picking a colour, translating the text in a region, recording it or scrolling it into a long picture. The same page shows a pinned piece
  *  in its own window. Coordinates are screen pixels. */
 import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
@@ -9,7 +9,8 @@ import { Boundary } from "./components/Boundary";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Copy, Download, Droplets, FolderOpen, GripVertical, Highlighter, Languages, Link2, MessageCircle, Minus, Mic, MicOff, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, QrCode, ScanText, Square, SquareDashedMousePointer, Type, Undo2, Video, Volume2, VolumeX, X } from "lucide-react";
+import { Copy, Download, Droplets, FolderOpen, GalleryVertical, GripVertical, Highlighter, Languages, Link2, MessageCircle, Minus, Mic, MicOff, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, QrCode, ScanText, Square, SquareDashedMousePointer, Type, Undo2, Video, Volume2, VolumeX, X } from "lucide-react";
+import { LongShot } from "./LongShot";
 import { shrink } from "./picture";
 import { isLite } from "./lite";
 import "./lite.css";
@@ -21,7 +22,7 @@ type Shape = "circle" | "square" | "diamond" | "pin";
 type Mark = { tool: Tool; color: string; size: number; points: P[]; text?: string; shape?: Shape };
 type Box = { x: number; y: number; w: number; h: number };
 /** The notch gives this card more room (see App.tsx). */
-type Mode = "shot" | "color" | "translate" | "record";
+type Mode = "shot" | "color" | "translate" | "record" | "long";
 
 /** A "1" in a ring says what the tool does better than any list symbol. */
 const StepIcon = () => <b className="shot-num">1</b>;
@@ -288,6 +289,7 @@ function Shot() {
       if (e.key === "Escape") close();
       else if (mode === "translate" && copy) copyTranslation();
       else if (mode === "record" && copy) record(screen());
+      else if (mode === "long" && copy) scrollOver(screen());
       else if (mode !== "shot") return;
       else if (copy) finish("copy");
       else if (e.ctrlKey && e.key.toLowerCase() === "s") finish("save");
@@ -305,8 +307,15 @@ function Shot() {
     invoke("record_start", { x: Math.round(area.x), y: Math.round(area.y), w: Math.round(area.w), h: Math.round(area.h), ...sounds }).catch((e) => emit("notification-toast", { app: "Ekran kaydı", title: "Başlamadı", body: String(e), icon: null, aumid: "" }));
   };
 
-  // Translating and recording need no button: they start when the selection is let go.
+  /** Closes the overlay, scrolls the chosen part and joins what it shows. */
+  const scrollOver = (area: Box) => {
+    close();
+    invoke("long_start", { x: Math.round(area.x), y: Math.round(area.y), w: Math.round(area.w), h: Math.round(area.h) }).catch((e) => emit("notification-toast", { app: "Ekran görüntüsü", title: "Uzun görüntü alınamadı", body: String(e), icon: null, aumid: "" }));
+  };
+
+  // Translating, recording and scrolling need no button: they start when the selection is let go.
   useEffect(() => {
+    if (mode === "long" && !dragging && sel && sel.w >= 5 && sel.h >= 5) scrollOver(sel);
     if (mode === "record" && !dragging && sel && sel.w >= 5 && sel.h >= 5) record(sel);
     if (mode === "translate" && !dragging && sel && sel.w >= 5 && sel.h >= 5) translate();
   }, [dragging]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -395,7 +404,7 @@ function Shot() {
   // The toolbar sits under the selection, else above it, else (the whole screen is chosen) well clear of the bottom edge.
   const bar = sel && !dragging && mode === "shot" && (() => {
     if (barAt) return barAt;
-    const s = scale(), w = 770;
+    const s = scale(), w = 820;
     const left = Math.max(8, Math.min(window.innerWidth - w - 8, (sel.x + sel.w) / s - w));
     const below = (sel.y + sel.h) / s + 8;
     const above = sel.y / s - 54;
@@ -408,6 +417,7 @@ function Shot() {
       {!sel && mode === "shot" && frame > 0 && (
         <Hint Icon={SquareDashedMousePointer} title="Alanı sürükleyerek seç" keys={[["Enter", "Tüm ekran"], ["Esc", "Kapat"]]}>
           <button title="Tüm ekranı seçip numaralandır" onClick={() => { setSel(screen()); setTool("step"); }}><StepIcon />Numara</button>
+          <button title="Sayfayı kaydırarak tek uzun görüntü al" onClick={() => setMode("long")}><GalleryVertical size={15} />Uzun görüntü</button>
         </Hint>
       )}
       {!sel && mode === "record" && <Hint Icon={Video} title="Kaydedilecek alanı seç" keys={[["Enter", "Tüm ekran"], ["Alt+Shift+V", "Kaydı durdurur"], ["Esc", "Kapat"]]}>
@@ -416,6 +426,7 @@ function Shot() {
           <button className={sounds.mic ? "on" : ""} aria-pressed={sounds.mic} title="Mikrofonu da kaydet" onClick={() => toggleSound("mic")}>{sounds.mic ? <Mic size={15} /> : <MicOff size={15} />}Mikrofon</button>
         </span>
       </Hint>}
+      {!sel && mode === "long" && <Hint Icon={GalleryVertical} title="Kayan bölümü seç, sayfa kendisi kayar" keys={[["Enter", "Tüm ekran"], ["Esc", "Kapat"]]} />}
       {!sel && mode === "translate" && <Hint Icon={Languages} title="Çevirmek istediğin yazıyı seç" keys={[["Esc", "Kapat"]]} />}
       {sel && <div className="shot-size" style={{ left: sel.x / scale(), top: Math.max(0, sel.y / scale() - 24) }}>{Math.round(sel.w)} × {Math.round(sel.h)}</div>}
       {picking && !under && <Hint Icon={Pipette} title="Rengini almak istediğin noktaya tıkla" keys={[["Esc", "Kapat"]]} />}
@@ -444,6 +455,7 @@ function Shot() {
           <button title="Yazıyı kopyala" aria-label="Yazıyı kopyala" onClick={() => finish("text")}><ScanText size={16} /></button>
           <button title="QR kodu oku" aria-label="QR kodu oku" onClick={() => finish("qr")}><QrCode size={16} /></button>
           <button title="Sor'da bu resmi sor" aria-label="Sor'da bu resmi sor" onClick={askAbout}><MessageCircle size={16} /></button>
+          <button title="Bu alanı kaydırarak uzun görüntü al" aria-label="Uzun görüntü" onClick={() => scrollOver(sel!)}><GalleryVertical size={16} /></button>
           <button title="Bu alanı video kaydet" aria-label="Video kaydet" onClick={() => record(sel!)}><Video size={16} /></button>
           <button title="Ekrana iğnele" aria-label="Ekrana iğnele" onClick={() => finish("pin")}><Pin size={16} /></button>
           <button className={linking ? "on" : ""} title="Bağlantı al (internete yükler)" aria-label="Bağlantı al" onClick={() => setLinking((l) => !l)}><Link2 size={16} /></button>
@@ -530,4 +542,4 @@ function Recording() {
 
 const appWindow = getCurrentWebviewWindow();
 document.addEventListener("contextmenu", (e) => e.preventDefault());
-createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><Boundary>{appWindow.label === "rec" ? <Recording /> : appWindow.label.startsWith("pin-") ? <Pinned /> : <Shot />}</Boundary></StrictMode>);
+createRoot(document.getElementById("root") as HTMLElement).render(<StrictMode><Boundary>{appWindow.label === "rec" ? <Recording /> : appWindow.label === "long" ? <LongShot /> : appWindow.label.startsWith("pin-") ? <Pinned /> : <Shot />}</Boundary></StrictMode>);

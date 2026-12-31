@@ -22,7 +22,8 @@ pub const SHOT: u8 = 0;
 pub const COLOR: u8 = 1;
 pub const TRANSLATE: u8 = 2;
 pub const RECORD: u8 = 3;
-const MODES: [&str; 4] = ["shot", "color", "translate", "record"];
+// 4, "long", is only opened from the pages.
+const MODES: [&str; 5] = ["shot", "color", "translate", "record", "long"];
 /// Pinned pictures by window label.
 static PINS: Mutex<BTreeMap<String, Vec<u8>>> = Mutex::new(BTreeMap::new());
 static NEXT_PIN: AtomicU32 = AtomicU32::new(1);
@@ -47,6 +48,15 @@ pub fn monitor_under_pointer() -> Option<RECT> {
 
 fn capture() -> Option<(RECT, Vec<u8>)> {
     let r = monitor_under_pointer()?;
+    let (w, h) = ((r.right - r.left) as u32, (r.bottom - r.top) as u32);
+    let mut out = Vec::with_capacity(8 + (w * h * 4) as usize);
+    out.extend(w.to_le_bytes());
+    out.extend(h.to_le_bytes());
+    grab(r, &mut out).then_some((r, out))
+}
+
+/// Adds what this part of the screen shows now to `out`, as RGBA.
+pub fn grab(r: RECT, out: &mut Vec<u8>) -> bool {
     unsafe {
         let (w, h) = (r.right - r.left, r.bottom - r.top);
         let screen = GetDC(None);
@@ -57,28 +67,24 @@ fn capture() -> Option<(RECT, Vec<u8>)> {
         };
         let mut bits = std::ptr::null_mut();
         let bitmap = CreateDIBSection(Some(screen), &header, DIB_RGB_COLORS, &mut bits, None, 0).ok();
-        let out = bitmap.and_then(|bitmap| {
+        let done = bitmap.is_some_and(|bitmap| {
             let old = SelectObject(memory, bitmap.into());
             let copied = BitBlt(memory, 0, 0, w, h, Some(screen), r.left, r.top, SRCCOPY | CAPTUREBLT).is_ok();
-            let out = copied.then(|| {
-                let len = (w * h * 4) as usize;
-                let mut out = Vec::with_capacity(8 + len);
-                out.extend((w as u32).to_le_bytes());
-                out.extend((h as u32).to_le_bytes());
-                out.extend_from_slice(std::slice::from_raw_parts(bits as *const u8, len));
-                for p in out[8..].chunks_exact_mut(4) {
+            if copied {
+                let from = out.len();
+                out.extend_from_slice(std::slice::from_raw_parts(bits as *const u8, (w * h * 4) as usize));
+                for p in out[from..].chunks_exact_mut(4) {
                     p.swap(0, 2); // BGRA -> RGBA
                     p[3] = 255;
                 }
-                out
-            });
+            }
             SelectObject(memory, old);
             let _ = DeleteObject(bitmap.into());
-            out
+            copied
         });
         let _ = DeleteDC(memory);
         ReleaseDC(None, screen);
-        out.map(|o| (r, o))
+        done
     }
 }
 
@@ -86,6 +92,10 @@ pub fn start(app: &AppHandle, mode: u8) {
     // A second press while the overlay is up must not capture the overlay itself.
     if app.get_webview_window(crate::on_demand_windows::SHOT).is_some_and(|w| w.is_visible().unwrap_or(false)) {
         return;
+    }
+    // While a long screenshot scrolls, the key ends it.
+    if crate::long_shot::active() {
+        return crate::long_shot::stop();
     }
     MODE.store(mode, Ordering::Relaxed);
     let Some((area, frame)) = capture() else {
@@ -121,7 +131,7 @@ pub fn shot_mode() -> &'static str {
     MODES[MODE.load(Ordering::Relaxed) as usize % MODES.len()]
 }
 
-fn toast(app: &AppHandle, title: &str, body: &str) {
+pub fn toast(app: &AppHandle, title: &str, body: &str) {
     let _ = app.emit("notification-toast", serde_json::json!({ "app": "Ekran görüntüsü", "title": title, "body": body, "icon": null, "aumid": "" }));
 }
 
@@ -225,8 +235,13 @@ pub fn shot_done(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<Str
         pin(app, png.clone(), (header("x").parse().unwrap_or(0), header("y").parse().unwrap_or(0)));
         return Ok("pinned".into());
     }
+    deliver(&app, to, png, header("days").parse().unwrap_or(1))
+}
+
+/// Uploads ("link"), saves ("save") or copies a finished picture.
+pub fn deliver(app: &AppHandle, to: &str, png: &[u8], days: u32) -> Result<String, String> {
     if to == "link" {
-        crate::share::upload(app, png.clone(), header("days").parse().unwrap_or(1));
+        crate::share::upload(app.clone(), png.to_vec(), days);
         return Ok("uploading".into());
     }
     if to == "save" {
@@ -234,7 +249,7 @@ pub fn shot_done(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<Str
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let name = format!("Portik_{}.png", chrono::Local::now().format("%Y-%m-%d_%H-%M-%S"));
         std::fs::write(dir.join(&name), png).map_err(|e| e.to_string())?;
-        toast(&app, "Kaydedildi", &name);
+        toast(app, "Kaydedildi", &name);
         return Ok(name);
     }
     // The clipboard history records it like any other copy.

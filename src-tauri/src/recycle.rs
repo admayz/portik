@@ -157,7 +157,12 @@ unsafe fn room_for(path: &Path) -> Result<(), &'static str> {
         return Err(NO_BIN);
     }
     let mut bin = SHQUERYRBINFO { cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32, ..Default::default() };
-    let used = SHQueryRecycleBinW(&root, &mut bin).map_or(0, |_| bin.i64Size.max(0) as u64);
+    let used = match SHQueryRecycleBinW(&root, &mut bin) {
+        Ok(()) => bin.i64Size.max(0) as u64,
+        // A drive on which nothing was ever removed has no bin yet; otherwise the room is not known.
+        Err(_) if !Path::new(&root.to_os_string()).join("$Recycle.Bin").exists() => 0,
+        Err(_) => return Err(BUSY),
+    };
     fits(length(path)?, capacity(&root).ok_or(NO_BIN)?, used)
 }
 

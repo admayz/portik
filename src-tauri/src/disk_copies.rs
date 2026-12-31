@@ -7,7 +7,7 @@ use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
-use std::os::windows::fs::MetadataExt;
+use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::os::windows::io::AsRawHandle;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Security::Cryptography::{BCryptCreateHash, BCryptDestroyHash, BCryptFinishHash, BCryptHashData, BCRYPT_HASH_HANDLE, BCRYPT_SHA256_ALG_HANDLE};
-use windows::Win32::Storage::FileSystem::{GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION};
+use windows::Win32::Storage::FileSystem::{GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, FILE_FLAG_OPEN_NO_RECALL};
 
 const END: u64 = 64 * 1024;
 const PIECE: usize = 1 << 20;
@@ -121,10 +121,14 @@ fn list(root: &Path, min: u64, off_limits: &dyn Fn(&Path) -> bool, job: &Job) ->
 }
 
 /// Opens for reading, sharing with whoever else has the file (Rust's default). Not a file that has meanwhile become
-/// cloud only.
+/// cloud only; the flag keeps opening itself from fetching it.
 fn open(path: &Path) -> Option<File> {
-    let file = File::open(path).ok()?;
-    (file.metadata().ok()?.file_attributes() & CLOUD_ONLY == 0).then_some(file)
+    let local = |m: std::fs::Metadata| m.file_attributes() & CLOUD_ONLY == 0;
+    if !local(path.symlink_metadata().ok()?) {
+        return None;
+    }
+    let file = File::options().read(true).custom_flags(FILE_FLAG_OPEN_NO_RECALL.0).open(path).ok()?;
+    local(file.metadata().ok()?).then_some(file)
 }
 
 /// The same for two names of one file.
