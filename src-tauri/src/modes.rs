@@ -58,7 +58,8 @@ fn run(app: &AppHandle, mode: &Mode) {
         report.no_layout = (!report.layout).then(|| name.clone());
     }
     // Said before the layout waits for the windows, or the answer to a press would come up to 45 seconds late.
-    let body = report.text(crate::i18n::language(app) == "tr");
+    // Every language but English gets the Turkish line: the card translates it like the other notices.
+    let body = report.text(crate::i18n::language(app) != "en");
     let _ = app.emit("notification-toast", serde_json::json!({ "app": "Çalışma modu", "title": mode.name, "body": body, "icon": null, "aumid": "", "asked": true }));
     if let (Some(name), true) = (&mode.layout, report.layout) {
         let wait = if report.starting > 0 { START_WAIT } else if restored { RESTORE_WAIT } else { Duration::ZERO };

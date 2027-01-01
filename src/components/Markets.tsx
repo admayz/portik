@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Bell, ChevronLeft, Plus, Settings2, X } from "lucide-react";
-import { percent, uiLanguage, uiLocale } from "../i18n";
+import { percent, uiLocale } from "../i18n";
+import { shown } from "../uiEnglish";
 import { parsePrice } from "../marketNumbers";
 import { Head, useLive } from "../Widget";
 
@@ -24,8 +25,6 @@ const READY: Item[] = [
   { id: "fx:CHF", name: "CHF / TRY" },
 ];
 const LIMIT = 12;
-/** The alert card is written by the Rust side, which the on-screen translation does not reach. */
-const ENGLISH: Record<string, string> = { "Gram altın": "Gold (gram)", "Ons altın": "Gold (ounce)", "Gram gümüş": "Silver (gram)", "Ons gümüş": "Silver (ounce)" };
 
 function money(price: number, currency: Quote["currency"]): string {
   const digits = price < 1 ? 6 : price >= 10_000 ? 0 : 2;
@@ -161,7 +160,7 @@ function AlertEdit({ item, quote, config, save, back }: { item: Item; quote?: Qu
     const price = parsePrice(text, comma);
     setBad(price === null);
     if (price === null) return;
-    save({ ...config, alerts: [...config.alerts.filter((a) => !(a.id === item.id && a.above === above)), { id: item.id, name: uiLanguage() === "tr" ? item.name : ENGLISH[item.name] ?? item.name, above, price }] });
+    save({ ...config, alerts: [...config.alerts.filter((a) => !(a.id === item.id && a.above === above)), { id: item.id, name: shown(item.name), above, price }] });
     setText("");
   };
   const currency = quote?.currency ?? (item.id.endsWith(":oz") || item.id.startsWith("coin:") ? "USD" : "TRY");

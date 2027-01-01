@@ -1113,5 +1113,6 @@
   "tasks.repeat.weekdays": "Weekdays",
   "tasks.repeat.weekly": "Every week",
   "tasks.repeat.monthly": "Every month",
-  "tasks.repeat.yearly": "Every year"
+  "tasks.repeat.yearly": "Every year",
+  "share.pickFile": "File to share ({days} days, 100 MB at most)"
 }

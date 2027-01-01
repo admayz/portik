@@ -15,7 +15,8 @@ export function holidaysOn(raw: string | null, lang: string): boolean {
 
 /** Turkey's public holidays from 5 years back to 20 ahead, as all-day events. Feasts only for the years whose dates are known. */
 export function holidayEvents(lang: string, calendar: string, now = new Date()): CalEvent[] {
-  const i = lang === "tr" ? 0 : 1;
+  // Turkish everywhere but English: uiEnglish.ts puts those names into the language on screen.
+  const i = lang === "en" ? 1 : 0;
   const days: [Date, string][] = [];
   for (let year = now.getFullYear() - 5; year <= now.getFullYear() + 20; year++) {
     for (const [month, day, ...names] of FIXED) days.push([new Date(year, month - 1, day), names[i]]);

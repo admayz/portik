@@ -7,8 +7,7 @@ import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordi
 import { CSS } from "@dnd-kit/utilities";
 import { AppWindow, ArrowUp, Camera, CircleMinus, Coffee, Copy, Folder, Globe, Hourglass, ImagePlus, Keyboard, LayoutGrid, Lock, MicOff, Monitor, Moon, MoonStar, Play, Plus, SkipBack, SkipForward, Trash2, Type, Volume1, Volume2, VolumeX, X, type LucideIcon } from "lucide-react";
 import { Picker, type Choice } from "../components/Picker";
-import { uiLanguage } from "../i18n";
-import { english } from "../uiEnglish";
+import { shown } from "../uiEnglish";
 import { ShortcutRecorder } from "./ShortcutRecorder";
 
 type Step = { kind: string; value: string; args: string | null; name: string };
@@ -52,7 +51,7 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 const id = () => crypto.randomUUID();
-const own = (text: string) => (uiLanguage() === "tr" ? text : english(text));
+const own = shown;
 const isPicture = (icon: string) => icon.startsWith("data:");
 const actionOf = (step: Step) => (step.kind === "do" ? `do:${step.value}` : step.kind);
 const lastPart = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;

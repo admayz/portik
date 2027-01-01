@@ -1,4 +1,4 @@
-import "./uiEnglish";
+import { shown } from "./uiEnglish";
 /** The speech of a recording as text, and a summary of it. transcribe.rs does the work; nothing is sent before Başlat. */
 import './platform';
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
@@ -83,7 +83,7 @@ function Transcript() {
   }, [busy, summarising, refresh]);
   useEffect(() => { if (busy && box.current) box.current.scrollTop = box.current.scrollHeight; }, [busy, text]);
 
-  const choose = () => pick({ filters: [{ name: uiLanguage() === "tr" ? "Video ve ses" : "Video and sound", extensions: FILES }] }).then((p) => { if (p) give(p); }).catch(() => { });
+  const choose = () => pick({ filters: [{ name: shown("Video ve ses"), extensions: FILES }] }).then((p) => { if (p) give(p); }).catch(() => { });
   const provider = s && (s.services.includes(picked) && !busy ? picked : s.provider ?? "");
   const service = NAMES[provider ?? ""] ?? provider;
   const start = () => { setProblem(""); setSumming(false); invoke("transcript_start", { provider }).then(refresh).catch((e) => setProblem(String(e))); };

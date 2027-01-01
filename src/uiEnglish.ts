@@ -1,9 +1,10 @@
 /**
- * The screens added to Portik are written in Turkish. In any other language this swaps what reaches the screen
- * for English, whether it came from React or from a Rust message. `{}` stands for a part that changes.
- * ponytail: matches whole text nodes; a new Turkish string needs a line here.
+ * The screens added to Portik are written in Turkish. In any other language this swaps what reaches the screen,
+ * whether it came from React or from a Rust message. `{}` stands for a part that changes.
+ * The pairs below are the English; locales/screens/*.json hold the other languages, by the same Turkish line.
+ * ponytail: matches whole text nodes; a new Turkish string needs a line here and in each of those files.
  */
-import { uiLanguage } from "./i18n";
+import { onLanguageChange, screenWords, uiLanguage } from "./i18n";
 
 const PAIRS = `
 Emoji ve semboller ~ Emoji and symbols
@@ -350,7 +351,6 @@ Cloudflare sunucun kurulu değil. Ayarlar › Sor ve çeviri ~ Your Cloudflare s
 Çeviri gelmedi ~ No translation came back
 Paylaşılamadı ~ Could not share
 {}: klasör, boş ya da 100 MB'tan büyük ~ {}: a folder, empty, or over 100 MB
-Paylaşılacak dosya ({} gün, en fazla 100 MB) ~ File to share ({} days, 100 MB at most)
 Paylaşım kurulu değil. Ayarlar › Sor ve çeviri ~ Sharing is not set up. Settings › Ask & translate
 Bu paylaşım sunucuna ait değil ~ This share is not on your server
 Paylaşım silindi ~ Share deleted
@@ -551,6 +551,7 @@ Dosya boyutu ~ File size
 Hız ~ Speed
 Kalan süre ~ Time left
 Sunucu ~ Server
+yaklaşık {} ms ({}) ~ about {} ms ({})
 · yaklaşık {} ms ({}) ~ · about {} ms ({})
 yakın ~ near
 orta ~ medium
@@ -1442,6 +1443,98 @@ PDF açılamadı; bozuk ya da parolalı olabilir ~ The PDF could not be opened; 
 LibreOffice bu dosyayı açamadı ~ LibreOffice could not open this file
 Microsoft Edge PDF'i yazamadı ~ Microsoft Edge could not write the PDF
 {}: Windows bu resmi açamıyor. Microsoft Store'dan HEIF, HEVC ya da AV1 uzantısı gerekebilir ~ {}: Windows can't open this picture. It may need the HEIF, HEVC or AV1 extension from the Microsoft Store
+Sözleri Türkçeye çevir ~ Translate the lyrics into Turkish
+Sözleri çevir ~ Translate lyrics
+Sözleri aç ~ Open lyrics
+“{}” klasörüne taşı ~ Move to “{}”
+Yalnız ses ~ Audio only
+En uyumlu ~ Most compatible
+{}. akış ~ Stream {}
+{} saatinde başlayacak · ~ Starts at {} ·
+{} dosya · {} indir ~ Download {} files · {}
+dosya ~ files
+indir ~ download
+/sn ~ /s
+%{} · 30 saniyedir %90'ın üzerinde ~ {}% · above 90% for 30 seconds
+Yalnızca kaç kez basıldığı sayılır; sıra ve yazılan metin kaydedilmez. ~ Only how often each key is pressed is counted; the order and what you type are not saved.
+{} tuş ~ {} keys
+{} · {} kaldı ~ {} · {} left
+{} gün kaldı ~ {} days left
+{} saat kaldı ~ {} hours left
+Tıkla, yeni tuşlara bas ~ Click and press the new keys
+Alınamadı ~ Could not capture
+Başlamadı ~ Did not start
+Okunuyor… ~ Reading…
+Algıla ~ Detect
+Türkçe ~ Turkish
+İngilizce ~ English
+Almanca ~ German
+Fransızca ~ French
+İspanyolca ~ Spanish
+İtalyanca ~ Italian
+Rusça ~ Russian
+Arapça ~ Arabic
+Japonca ~ Japanese
+Korece ~ Korean
+Çince ~ Chinese
+Portekizce ~ Portuguese
+Felemenkçe ~ Dutch
+Lehçe ~ Polish
+İsveççe ~ Swedish
+Yunanca ~ Greek
+Ukraynaca ~ Ukrainian
+Farsça ~ Persian
+Hintçe ~ Hindi
+Endonezce ~ Indonesian
+Azerice ~ Azerbaijani
+Kürtçe ~ Kurdish
+Sor (Alt+Shift+A) ~ Ask (Alt+Shift+A)
+Dilleri değiştir ~ Swap languages
+Sohbeti temizle ~ Clear the conversation
+Çeviri (Alt+Shift+Y) ~ Translation (Alt+Shift+Y)
+Bu sayfada ( ~ On this page (
+Kamera ~ Camera
+Mikrofon ~ Microphone
+Konum ~ Location
+Her saniye ~ Every second
+Her dakika ~ Every minute
+saniye: {} ~ second: {}
+dakika: {} ~ minute: {}
+saat: {} ~ hour: {}
+gün: {} ~ day: {}
+ay: {} ~ month: {}
+haftanın günü: {} ~ weekday: {}
+hepsi ~ all
+{} adımda bir ~ every {}
+5 ya da 6 bölüm olmalı ~ It needs 5 or 6 parts
+Geçersiz değer: {} ~ Invalid value: {}
+Geçersiz aralık: {} ~ Invalid range: {}
+JWT üç bölümden oluşur ~ A JWT has three parts
+Kullanılacak karakter kalmadı ~ No characters are left to use
+Her programda seç, çevir ~ Select and translate in any program
+Uygulama, hesap, birim ara ~ Search apps, sums, units
+Temiz: {} motorun hiçbiri bir şey bulmadı ~ Clean: none of the {} engines found anything
+rastgele sayı üretilemedi ~ Could not make a random number
+Dosya seçilmedi ~ No file was chosen
+Dosya İndirilenler klasörüne taşınamadı; Portik'in video klasöründe duruyor ~ The file could not be moved to Downloads; it is still in Portik's video folder
+Bu bir video adresi değil ~ This is not a video address
+Parola yalnızca aynı sitedeki adreslerle kullanılabilir ~ The password can only be used with addresses on the same site
+bilinmeyen işlem ~ unknown action
+Bağlantı kurulamadı ~ Could not connect
+Yazı kopyalandı ~ Text copied
+Cumhuriyet Bayramı ~ Republic Day
+Yılbaşı ~ New Year's Day
+Ulusal Egemenlik ve Çocuk Bayramı ~ National Sovereignty and Children's Day
+Emek ve Dayanışma Günü ~ Labour and Solidarity Day
+Atatürk'ü Anma, Gençlik ve Spor Bayramı ~ Commemoration of Atatürk, Youth and Sports Day
+Demokrasi ve Millî Birlik Günü ~ Democracy and National Unity Day
+Zafer Bayramı ~ Victory Day
+Arife (öğleden sonra): Cumhuriyet Bayramı ~ Eve (afternoon): Republic Day
+Ramazan Bayramı ~ Eid al-Fitr
+Kurban Bayramı ~ Eid al-Adha
+Arife (öğleden sonra): {} ~ Eve (afternoon): {}
+Ramazan Bayramı {}. gün ~ Eid al-Fitr, day {}
+Kurban Bayramı {}. gün ~ Eid al-Adha, day {}
 İnternet hızı ~ Internet speed
 İnternet hız testi ~ Internet speed test
 Testi başlat ~ Start the test
@@ -1531,58 +1624,86 @@ Yedek alan ~ Spare room
 Hiçbir şeyi değiştirmez; yalnız disklerin kendi bildirdiklerini gösterir. ~ Changes nothing; shows only what the disks report about themselves.
 Disk bulunamadı. ~ No disk found.
 Okunuyor… ~ Reading…
+Bulunamadı: {} ~ Not found: {}
+Ses aygıtı bağlı değil: {} (ses değiştirilmedi) ~ Sound device not connected: {} (sound left as it is)
+Ses ayarlanamadı ~ Could not set the sound
+Pencere düzeni bulunamadı: {} ~ Window layout not found: {}
+programlar zaten açık ~ programs are already open
+{} program açılıyor ~ opening {} program(s)
+pencereler yerleşiyor ~ placing windows
+ses çıkışı: {} ~ sound output: {}
+Ayarlanacak bir şey yok ~ Nothing to set
+Mod ~ Mode
+Video ve ses ~ Video and sound
+Film ~ Movie
+Gecikme {} ms ~ Latency {} ms
+Disk ~ Disk
 `;
 
 const exact = new Map<string, string>();
-const patterns: [RegExp, string[]][] = [];
+const patterns: [RegExp, string][] = [];
 for (const line of PAIRS.split("\n")) {
   const at = line.indexOf(" ~ ");
   if (at < 0) continue;
   const from = line.slice(0, at);
-  const to = line.slice(at + 3);
-  if (!from.includes("{}")) exact.set(from, to);
-  else {
+  exact.set(from, line.slice(at + 3));
+  if (from.includes("{}")) {
     const source = from.split("{}").map((part) => part.replace(/[.*+?^$()|[\]{}\\]/g, "\\$&")).join("(.+?)");
-    patterns.push([new RegExp(`^${source}$`, "s"), to.split("{}")]);
+    patterns.push([new RegExp(`^${source}$`, "s"), from]);
   }
 }
 // The most specific pattern wins.
 patterns.sort((a, b) => b[0].source.length - a[0].source.length);
 
-export function english(text: string, depth = 0): string {
+type Words = Record<string, string> | undefined;
+
+function convert(text: string, words: Words, depth: number): string {
   const trimmed = text.trim();
   if (!trimmed) return text;
-  let out = exact.get(trimmed);
+  const pick = (key: string) => words?.[key] ?? exact.get(key)!;
+  let out = trimmed.includes("{}") || !exact.has(trimmed) ? undefined : pick(trimmed);
   if (out === undefined && depth < 2) {
-    for (const [regex, parts] of patterns) {
+    for (const [regex, key] of patterns) {
       const m = regex.exec(trimmed);
       if (!m) continue;
-      out = parts.reduce((all, part, i) => all + english(m[i], depth + 1) + part);
+      out = pick(key).split("{}").reduce((all, part, i) => all + (i ? convert(m[i], words, depth + 1) : "") + part, "");
       break;
     }
+    // Lines put together from several messages: "dakika: 5 · saat: hepsi".
+    if (out === undefined && trimmed.includes(" · ")) out = trimmed.split(" · ").map((part) => convert(part, words, depth + 1)).join(" · ");
   }
   // Speeds and percentages (%62) sit inside longer lines.
   return (out === undefined ? text : text.replace(trimmed, () => out)).replace(/([KMG]?B)\/sn\b/g, "$1/s").replace(/(?<![\w%/=&?])%(\d+(?:[.,]\d+)?)(?!\w)/g, "$1%");
 }
 
+export const english = (text: string) => convert(text, undefined, 0);
+
+/** A Turkish line in the language on screen, for what doesn't pass through the page. */
+export function shown(text: string): string {
+  const lang = uiLanguage();
+  return lang === "tr" ? text : convert(text, screenWords(lang), 0);
+}
+
 const ATTRIBUTES = ["title", "placeholder", "aria-label", "alt"];
 
-const turkishNow = () => uiLanguage() === "tr";
-let turkish = turkishNow();
-/** What each swapped text or attribute was before and after, so switching back to Turkish can restore it. */
+const now = () => `${uiLanguage()}:${screenWords(uiLanguage()) ? 1 : 0}`;
+let current = now();
+/** What each swapped text or attribute was before and after, so another language can start from the Turkish. */
 const swapped = new WeakMap<Node, Map<string, [string, string]>>();
+
+/** Most windows are laid out left to right: the isolate makes an Arabic sentence still read from the right. */
+export const fromRight = (text: string) => (uiLanguage() === "ar" && /\p{Script=Arabic}/u.test(text) ? `\u2067${text}\u2069` : text);
 
 function swap(node: Node, slot: string, value: string): string {
   let slots = swapped.get(node);
-  if (turkish) {
-    const seen = slots?.get(slot);
-    return seen && seen[1] === value ? seen[0] : value;
-  }
-  const next = english(value);
-  if (next !== value) {
+  const seen = slots?.get(slot);
+  const original = seen && seen[1] === value ? seen[0] : value;
+  let next = shown(original);
+  if (next !== original) next = fromRight(next);
+  if (next !== original) {
     if (!slots) swapped.set(node, (slots = new Map()));
-    slots.set(slot, [value, next]);
-  }
+    slots.set(slot, [original, next]);
+  } else slots?.delete(slot);
   return next;
 }
 
@@ -1606,18 +1727,19 @@ function translate(node: Node) {
 
 /** Windows are kept alive, so what is already on screen has to follow a change of language. */
 function followLanguage() {
-  if (turkish === turkishNow()) return;
-  turkish = !turkish;
+  if (current === now()) return;
+  current = now();
   translate(document.documentElement);
 }
 
-window.addEventListener("storage", followLanguage);
+onLanguageChange(followLanguage);
 
 new MutationObserver((changes) => {
   followLanguage();
-  if (turkish) return;
+  if (uiLanguage() === "tr") return;
   for (const change of changes) {
     if (change.type === "childList") change.addedNodes.forEach(translate);
     else translate(change.target);
   }
 }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES });
+translate(document.documentElement);

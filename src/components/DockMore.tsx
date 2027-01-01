@@ -25,7 +25,7 @@ export function WeatherPopover({ f, anchor, containerRef, onClose }: { f: Foreca
       {!f ? <div className="ds-empty">Tahmin yükleniyor…</div> : (
         <>
           {f.rainSoon > 0 && (
-            <div className="wx-alert"><Droplets size={14} /> Önümüzdeki saatlerde yağmur bekleniyor (%{f.rainSoon})</div>
+            <div className="wx-alert"><Droplets size={14} /> {`Önümüzdeki saatlerde yağmur bekleniyor (%${f.rainSoon})`}</div>
           )}
           <div className="wx-hours">
             {f.hours.map((h, i) => {
@@ -392,7 +392,7 @@ export function WidgetsPopover({ anchor, containerRef, onClose }: { anchor: DOMR
 
       {here.length > 0 && (
         <div className="wl-group">
-          <div className="wl-label">Bu sayfada ({here.length})</div>
+          <div className="wl-label">{`Bu sayfada (${here.length})`}</div>
           <div className="wl-placed">
             {here.map((w) => (
               <span key={w.id} className="wl-chip">
