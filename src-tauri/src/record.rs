@@ -399,18 +399,28 @@ mod tests {
             MFStartup(MF_VERSION, MFSTARTUP_FULL).unwrap();
             for on_card in [true, false] {
                 STOP.store(false, Ordering::SeqCst);
-                std::thread::spawn(|| {
-                    std::thread::sleep(Duration::from_secs(3));
+                SECONDS.store(0, Ordering::SeqCst);
+                // 3 s of recording, however long a busy machine takes to begin.
+                let (over, ended) = std::sync::mpsc::channel::<()>();
+                let stopper = std::thread::spawn(move || {
+                    let begun = std::time::Instant::now();
+                    while SECONDS.load(Ordering::SeqCst) < 3 && begun.elapsed() < Duration::from_secs(60) {
+                        if ended.recv_timeout(Duration::from_millis(50)) != Err(std::sync::mpsc::RecvTimeoutError::Timeout) {
+                            return;
+                        }
+                    }
                     stop();
                 });
-                if let Err(e) = record(&path, (0, 0, 640, 360), on_card) {
+                let done = record(&path, (0, 0, 640, 360), on_card);
+                drop(over);
+                stopper.join().unwrap();
+                if let Err(e) = done {
                     assert!(on_card, "{e}");
                     println!("no recording on this machine's graphics card: {e}");
-                    std::thread::sleep(Duration::from_secs(3)); // the other thread's stop
                     continue;
                 }
                 let reader = MFCreateSourceReaderFromURL(&HSTRING::from(path.as_os_str()), None).unwrap();
-                for (stream, least) in [(MF_SOURCE_READER_FIRST_VIDEO_STREAM, 45), (MF_SOURCE_READER_FIRST_AUDIO_STREAM, 60)] {
+                for (stream, least) in [(MF_SOURCE_READER_FIRST_VIDEO_STREAM, 45), (MF_SOURCE_READER_FIRST_AUDIO_STREAM, 100)] {
                     let (mut count, mut last) = (0, 0);
                     loop {
                         let (mut flags, mut at, mut found) = (0, 0, None);
@@ -424,7 +434,7 @@ mod tests {
                     }
                     println!("card {on_card}, stream {:x}: {count} samples, last at {last}", stream.0);
                     assert!(count >= least, "{count}");
-                    assert!((TICKS * 3 / 2..4 * TICKS).contains(&last), "{last}"); // the 3 s include a slow start
+                    assert!((2 * TICKS..4 * TICKS).contains(&last), "{last}");
                 }
             }
             let _ = MFShutdown();
