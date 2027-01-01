@@ -242,7 +242,9 @@
     "portik-language": tr ? "tr" : "en", "portik-weather-lat": "38.4", "portik-weather-lon": "27.1", "portik-weather-city": l("İzmir", "Lisbon"), "portik-time-format-24h": "true",
     "portik-tour-seen": "1", "portik-first-run": "false", "portik-whats-new-seen": "9.9.9", "portik-auto-panels": "false", "portik-dock-mode": "fixed", "portik-notch-mode": "fixed",
     "portik-media-layout": "compact", "portik-lyrics-tr": "true", "portik-lyrics-open": String(opt.small !== "1"), "portik-tool": "json",
-    [`portik-widget-todo-${opt.id ?? "t"}`]: JSON.stringify(data.todo_list.map((t) => ({ t: t.text, done: t.done }))), ...opt.store,
+    [`portik-widget-todo-${opt.id ?? "t"}`]: JSON.stringify(data.todo_list.map((t) => ({ t: t.text, done: t.done }))),
+    // The note on the page's small desktop has something written on it; one added from the dock starts empty, as in Portik.
+    ...(opt.id === "d-note" ? { "portik-widget-note-d-note": l("Süt ve ekmek al.\nRaporu cumaya kadar gönder.", "Buy milk and bread.\nSend the report by Friday.") } : {}), ...opt.store,
   }));
   const store = { getItem: (k) => kept.get(String(k)) ?? null, setItem: (k, v) => void kept.set(String(k), String(v)), removeItem: (k) => void kept.delete(String(k)), clear: () => kept.clear(), key: (i) => [...kept.keys()][i] ?? null, get length() { return kept.size; } };
   // A setting changed in one window counts in all of them, as in Portik.
@@ -270,6 +272,7 @@
       return json({ ...sky, current: { ...now, temperature_2m: now.temperature_2m[0] }, hourly: warm(sky.hourly), daily: warm(sky.daily) });
     }
     if (to.includes("open-meteo")) return json(WEATHER);
+    if (to.includes("coingecko")) return json({ bitcoin: { usd: 118250, usd_24h_change: -2.4 }, ethereum: { usd: 4310, usd_24h_change: 2.1 } });
     if (to.includes("er-api")) return json({ rates: { USD: 1, TRY: 44.1, EUR: 0.86, GBP: 0.75, JPY: 151, CHF: 0.8, RUB: 81 } });
     if (to.includes("lrclib")) return json({ syncedLyrics: LINES.map((x) => stamp(x.t) + x.en).join("\n"), plainLyrics: "" });
     if (/^https?:/.test(to) && !to.startsWith(location.origin)) throw new TypeError("This page does not go online");
@@ -647,6 +650,13 @@
     clip_delete: (a) => { clips().items = clips().items.filter((x) => x.id !== a.id); clips().total--; put("clip_list"); },
     clear_clipboard_history: () => { clips().items = clips().items.filter((x) => x.pinned); clips().total = clips().items.length; put("clip_list"); },
     clip_pause: (a) => { clips().paused = a.on; put("clip_list"); },
+    // The assistant that asked for permission goes on, then finishes.
+    agent_answer: (a) => {
+      const who = { name: "Claude Code", project: l("web-sitesi", "website"), ask: null };
+      if (a.allow) agentLater = setTimeout(() => emit("agent-activity", { ...who, state: "done" }), 4000);
+      else emit("agent-activity", { ...who, state: "done" });
+    },
+    focus_agent_window: windows("Terminal", "Terminal"),
     copy_to_clipboard: (a) => { copy(a.text); if (name === "search") { say({ close: true }); toast(l("Pano", "Clipboard"), l("Kopyalandı", "Copied"), a.text); } return true; }, copy_secret: (a) => { navigator.clipboard?.writeText(a.text).catch(() => {}); return true; },
     clip_paste: (a) => { const i = clipOf(a); data.clip_current = i?.text ?? ""; paste(i?.text || l("Resim", "Picture")); }, clip_paste_text: (a) => paste(a.text), snippet_paste: (a) => paste(a.text),
     qr_show: (a) => { say({ close: true, card: { title: l("Telefonunla okut", "Scan with your phone"), text: a.text, qr: true } }); },
@@ -797,10 +807,11 @@
         if (/maximize$/.test(what)) say({ grow: true });
         return what === "is_visible" ? true : what === "scale_factor" ? 1 : /_size$/.test(what) ? { width: innerWidth, height: innerHeight } : /_position$/.test(what) ? { x: 0, y: 0 } : null;
       }
-      if (cmd === "plugin:opener|open_url") return card(l("Tarayıcıda açılır", "Opens in the browser"), String(args.url).slice(0, 120));
+      if (cmd === "plugin:opener|open_url") return dismissing ? null : card(l("Tarayıcıda açılır", "Opens in the browser"), String(args.url).slice(0, 120));
       if (cmd === "plugin:app|version") return version;
       if (cmd.startsWith("plugin:dialog|")) return /ask|confirm/.test(cmd) ? true : null;
       await others;
+      if (dismissing && /^(open_app|open_download)$/.test(cmd)) return null;
       if (does[cmd]) return structuredClone(await does[cmd](args, options) ?? null);
       if (!(cmd in data)) window.__asked[cmd] = 1;
       return structuredClone(data[cmd] ?? null);
@@ -853,7 +864,8 @@
       dispatchEvent(new StorageEvent("storage", { key: k, newValue: v }));
     }
     if (e.data.dark !== undefined) { dark = e.data.dark; scheme.dispatchEvent(new Event("change")); }
-    if (e.data.page !== undefined) showPage(e.data.page);
+    if (e.data.page !== undefined) { quietAlerts(); showPage(e.data.page); }
+    if (e.data.alert) ring(e.data.alert);
     if (e.data.type !== undefined) typeText(e.data.type);
     if (e.data.press) document.querySelector(e.data.press)?.click();
     if (e.data.away) { emit("dock-outside-click"); dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); if (name === "index") hover(false); }
@@ -869,8 +881,55 @@
   // A finger can't hover: the first tap opens the notch.
   addEventListener("click", (e) => {
     const el = document.querySelector(".portik");
-    if (el?.contains(e.target) && !el.classList.contains("expanded")) { e.stopPropagation(); hover(true); }
+    // A card on the closed notch is not that: its buttons work at once.
+    if (el?.contains(e.target) && !el.classList.contains("expanded") && !e.target.closest(".toast-panel")) { e.stopPropagation(); hover(true); }
   }, true);
+  // ── The alerts the visitor can ask for, each as Portik itself sends it (reminders.rs, watchers.rs, timers.rs, agent_api.rs) ──
+  const notice = (app, title, body, more) => emit("notification-toast", { app, title, body, icon: null, aumid: "", ...more });
+  const inUse = (names) => emit("privacy-use", { mic: names, camera: names, location: [], muted: false });
+  const soonAt = () => new Date(Date.now() + 10 * MIN).toLocaleTimeString(tr ? "tr-TR" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+  const ALERTS = {
+    meeting: () => notice(l("Takvim", "Calendar"), l("Haftalık toplantı", "Weekly meeting"), `${soonAt()} · ${l("Toplantı odası 2", "Meeting room 2")}`, { reminder: true, url: "https://meet.example.com/weekly", join: true }),
+    code: () => notice(l("Mesajlar", "Messages"), l("Doğrulama kodu", "Verification code"), l("Giriş için doğrulama kodunuz: 482913", "Your sign-in code is 482913"), { aumid: l("Mesajlar", "Messages") }),
+    download: () => notice("İndirme", "İndirme bitti", l("sunum-son.pdf", "slides-final.pdf"), { path: `C:\\Downloads\\${l("sunum-son.pdf", "slides-final.pdf")}` }),
+    timer: () => notice("Zamanlayıcı", l("Çay", "Tea"), "Süre doldu"),
+    privacy: () => {
+      const app = l("Görüntülü görüşme", "Video call");
+      inUse([app]);
+      notice("Gizlilik", "Kamera kullanılıyor", app);
+      privacyLater = setTimeout(inUse, 20_000, []); // the dots stay after the card, as long as the program uses them
+    },
+    offline: () => notice("Ağ", "İnternet bağlantısı koptu", "Bağlantı geri gelince haber vereceğim"),
+    agent: () => {
+      emit("agent-activity", { state: "needs_input", name: "Claude Code", project: l("web-sitesi", "website"), ask: { id: id++, tool: "Bash", detail: "npm run build" } });
+      agentLater = setTimeout(hover, 150, true); // opened, the notch shows the question and its buttons
+    },
+  };
+  let agentLater = 0, privacyLater = 0, alertLater = 0, alerted = false;
+  /** Takes back what an earlier alert left: the assistant's question, the privacy dots. */
+  function quietAlerts() {
+    clearTimeout(alertLater);
+    clearTimeout(agentLater);
+    clearTimeout(privacyLater);
+    if (!alerted) return;
+    alerted = false;
+    emit("agent-activity", null);
+    inUse([]);
+  }
+  /** One alert at a time: the notch closes, the card that is up goes, then the new one comes. */
+  function ring(kind) {
+    if (!ALERTS[kind]) return;
+    quietAlerts();
+    clearInterval(going);
+    hover(false);
+    alertLater = setTimeout(() => {
+      // Portik closes a card on a click, and would also open what it is about: that click opens nothing here.
+      dismissing = true;
+      document.querySelector(".toast-panel")?.click();
+      alertLater = setTimeout(() => { dismissing = false; alerted = true; ALERTS[kind](); }, 150);
+    }, 450);
+  }
+  let dismissing = false;
   /** `icon` is the name of the page's icon: the pages change places when music starts or stops. */
   let going = 0;
   function showPage(icon) {
@@ -957,6 +1016,8 @@
     // A part that broke leaves an empty window: the page starts it again.
     let empty = 0;
     if (!opt.now && document.getElementById("root")) setInterval(() => { empty = document.getElementById("root")?.children.length ? 0 : empty + 1; if (empty === 3) say({ broken: true }); }, 700);
+    // The assistant's widget shows it at work, not an empty card.
+    if (name === "widget" && opt.kind === "agent" && opt.id === "d-agent") setTimeout(() => emit("agent-activity", { state: "tool", name: "Claude Code", project: l("web-sitesi", "website"), detail: "Edit · App.tsx" }), 600);
     if (name === "index" || name === "widget") setInterval(() => me().playing && emit("audio-visualization", { frequencies: [0, 1, 2, 3, 4].map((i) => 0.3 + 0.7 * Math.abs(Math.sin(Date.now() / (260 + i * 70) + i))) }), 130);
   });
 })();
