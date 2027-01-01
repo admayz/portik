@@ -1071,5 +1071,6 @@
   "tasks.repeat.weekdays": "Hafta içi",
   "tasks.repeat.weekly": "Her hafta",
   "tasks.repeat.monthly": "Her ay",
-  "tasks.repeat.yearly": "Her yıl"
+  "tasks.repeat.yearly": "Her yıl",
+  "share.pickFile": "Paylaşılacak dosya ({days} gün, en fazla 100 MB)"
 }

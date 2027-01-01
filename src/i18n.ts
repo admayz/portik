@@ -35,6 +35,18 @@ const LAZY_LOCALES: Record<string, () => Promise<{ default: Messages }>> = {
   zh: () => import("./locales/zh.json"),
 };
 
+/** The Turkish-written screens in the other languages; see uiEnglish.ts. English is there itself. */
+const SCREEN_LOCALES: Record<string, () => Promise<{ default: Messages }>> = {
+  de: () => import("./locales/screens/de.json"),
+  ar: () => import("./locales/screens/ar.json"),
+  es: () => import("./locales/screens/es.json"),
+  fr: () => import("./locales/screens/fr.json"),
+  pl: () => import("./locales/screens/pl.json"),
+  zh: () => import("./locales/screens/zh.json"),
+};
+const screens: Record<string, Messages> = {};
+export const screenWords = (lang: string): Messages | undefined => screens[lang];
+
 const loaded: Record<string, Messages> = { en: en as Messages };
 let loadedVersion = 0;
 
@@ -42,9 +54,10 @@ function loadIfNeeded(lang: string) {
   applyDirection(lang);
   if (loaded[lang] || !LAZY_LOCALES[lang]) return;
   loaded[lang] = {};
-  LAZY_LOCALES[lang]()
-    .then((mod) => {
+  Promise.all([LAZY_LOCALES[lang](), SCREEN_LOCALES[lang]?.()])
+    .then(([mod, screen]) => {
       loaded[lang] = mod.default as Messages;
+      if (screen) screens[lang] = screen.default;
       loadedVersion++;
       listeners.forEach((l) => l());
     })
@@ -124,7 +137,7 @@ export function timeAgo(ms: number | null, translate: (key: string, params?: Rec
     : translate("common.ago.days", { count: Math.round(hours / 24) });
 }
 
-function subscribe(listener: () => void) {
+export function onLanguageChange(listener: () => void) {
   listeners.add(listener);
   loadIfNeeded(resolve(readPreference()));
   // Other windows change the setting through localStorage.
@@ -143,7 +156,7 @@ function subscribe(listener: () => void) {
 
 /** Re-renders the calling component when the language changes; returns the translate function. */
 export function useT() {
-  useSyncExternalStore(subscribe, () => `${readPreference()}:${loadedVersion}`);
+  useSyncExternalStore(onLanguageChange, () => `${readPreference()}:${loadedVersion}`);
   return t;
 }
 
@@ -156,5 +169,6 @@ export function uiLanguage(): string {
 
 /** For dates and numbers in the screens that don't go through t(). */
 export function uiLocale(): string {
-  return uiLanguage() === "tr" ? "tr-TR" : "en-GB";
+  const lang = uiLanguage();
+  return lang === "tr" ? "tr-TR" : lang === "en" ? "en-GB" : lang;
 }

@@ -1,5 +1,5 @@
 import { uiLocale } from "./i18n";
-import "./uiEnglish";
+import { shown } from "./uiEnglish";
 /** The toolbox: converters, generators and a few system helpers. Nothing leaves the computer. */
 import './platform';
 import { StrictMode, useEffect, useRef, useState } from "react";
@@ -190,6 +190,7 @@ function DevTools() {
   const seen = useRef("");
   const [query, setQuery] = useState("");
   const q = query.trim().toLocaleLowerCase("tr-TR");
+  const matches = (label: string) => label.toLocaleLowerCase("tr-TR").includes(q) || shown(label).toLocaleLowerCase(uiLocale()).includes(query.trim().toLocaleLowerCase(uiLocale()));
   const [, title, Icon, color, about] = TOOLS.find(([k]) => k === tool) ?? TOOLS[0];
   const text = (k: Tool | "diff2"): Text => ({ value: inputs[k] ?? "", set: (v) => setInputs((all) => ({ ...all, [k]: v })) });
 
@@ -242,13 +243,13 @@ function DevTools() {
       <div className="dt-body">
         <nav>
           <label className="dt-search"><Search size={14} /><input value={query} placeholder="Araç ara" spellCheck={false} onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => { const hit = TOOLS.find(([, l]) => l.toLocaleLowerCase("tr-TR").includes(q)); if (e.key === "Enter" && hit) { setTool(hit[0]); setQuery(""); } }} /></label>
+            onKeyDown={(e) => { const hit = TOOLS.find(([, l]) => matches(l)); if (e.key === "Enter" && hit) { setTool(hit[0]); setQuery(""); } }} /></label>
           {GROUPS.map(([group, tools]) => {
-            const shown = tools.filter(([, l]) => l.toLocaleLowerCase("tr-TR").includes(q));
-            return shown.length > 0 && (
+            const found = tools.filter(([, l]) => matches(l));
+            return found.length > 0 && (
               <div key={group} className="dt-group">
                 <h2>{group}</h2>
-                {shown.map(([k, l, I, c]) => (
+                {found.map(([k, l, I, c]) => (
                   <button key={k} className={tool === k ? "on" : ""} style={{ ["--tool" as string]: c }} onClick={() => setTool(k)}><I size={15} strokeWidth={1.75} /><span>{l}</span></button>
                 ))}
               </div>

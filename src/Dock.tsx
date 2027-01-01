@@ -1557,7 +1557,7 @@ const Dock = memo(function Dock() {
           <div className="menu-divider" />
           {folders.folders.map((f) => (
             <div key={f.id} className="menu-item" onClick={() => addToFolder(app, f.id)}>
-              “{f.name}” klasörüne taşı
+              {`“${f.name}” klasörüne taşı`}
             </div>
           ))}
           <div className="menu-item" onClick={() => addToFolder(app, null)}>

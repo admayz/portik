@@ -153,7 +153,7 @@ pub fn share_clip(app: AppHandle, id: i64, days: u32) {
 pub fn share_pick(app: AppHandle, days: u32) {
     use tauri_plugin_dialog::DialogExt;
     let handle = app.clone();
-    app.dialog().file().set_title(format!("Paylaşılacak dosya ({days} gün, en fazla 100 MB)")).pick_file(move |file| {
+    app.dialog().file().set_title(crate::i18n::tr(&app, "share.pickFile").replace("{days}", &days.to_string())).pick_file(move |file| {
         if let Some(path) = file.and_then(|f| f.into_path().ok()) {
             upload_files(handle, vec![path], days);
         }

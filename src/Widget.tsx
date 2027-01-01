@@ -1,4 +1,4 @@
-import { percent, uiLanguage, uiLocale } from "./i18n";
+import { percent, uiLanguage, uiLocale, weekdayNames } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -76,6 +76,12 @@ function Clock() {
   );
 }
 
+/** Monday first, short enough for a column of the small calendar. */
+function weekHeads() {
+  const lang = uiLanguage();
+  if (lang === "tr") return ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"];
+  return weekdayNames(lang === "ar" || lang === "zh" ? "narrow" : "short", 1).map((d) => (lang === "zh" ? d : d.slice(0, 2)));
+}
 const day = (d: string) => new Date(d).toLocaleDateString(uiLocale(), { weekday: "short" });
 
 /** Open-Meteo weather code -> the sky the card is painted with. */
@@ -217,7 +223,7 @@ function Calendar() {
         </div>
       </div>
       <div className="w-cgrid">
-        {(uiLanguage() === "tr" ? ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"] : ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]).map((d) => <em key={d}>{d}</em>)}
+        {weekHeads().map((d, i) => <em key={i} data-user-text>{d}</em>)}
         {cells.map((c, i) => <span key={i} className={c.getMonth() !== mo ? "out" : c.getDate() === now.getDate() ? "today" : i % 7 > 4 ? "end" : ""}>{c.getDate()}</span>)}
       </div>
     </div>
