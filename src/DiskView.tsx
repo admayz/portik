@@ -46,10 +46,9 @@ function useJob<S extends { phase: string }>(command: string) {
   return [state, read, setState] as const;
 }
 
-/** What is picked, at the bottom of the window; moving it asks a second time. */
+/** What is picked, at the bottom of the window; moving it asks a second time. Its key is the selection, so another one is asked about anew. */
 function Bar({ count, bytes, busy, run }: { count: number; bytes: number; busy: boolean; run: () => void }) {
   const [sure, setSure] = useState(false);
-  useEffect(() => setSure(false), [count, bytes]);
   useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 4000); return () => clearTimeout(t); }, [sure]);
   if (!count) return null;
   return (
@@ -220,7 +219,7 @@ function MapPart({ busy, setBusy }: Busy) {
           ))}
         </div>
       </>}
-      <Bar count={chosen.length} bytes={chosen.reduce((n, e) => n + e.bytes, 0)} busy={busy} run={move} />
+      <Bar key={chosen.map((e) => e.name).join("/")} count={chosen.length} bytes={chosen.reduce((n, e) => n + e.bytes, 0)} busy={busy} run={move} />
     </>
   );
 }
@@ -320,7 +319,7 @@ function CopiesPart({ busy, setBusy }: Busy) {
         })}
         {found.more > 0 && <div className="as-note">{`${num(found.more)} grup daha var; en çok yer kaplayanlar gösteriliyor.`}</div>}
       </>}
-      <Bar count={chosen.length} bytes={chosen.reduce((n, c) => n + c.bytes, 0)} busy={busy} run={move} />
+      <Bar key={chosen.map((c) => c.pick.join(":")).join()} count={chosen.length} bytes={chosen.reduce((n, c) => n + c.bytes, 0)} busy={busy} run={move} />
     </>
   );
 }
