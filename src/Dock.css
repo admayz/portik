@@ -2325,6 +2325,11 @@ body {
   background: transparent; color: var(--k-text); font: inherit; text-align: left; cursor: pointer;
 }
 .tl-row:hover { background: var(--k-press); }
+/* Work modes, one press each. */
+.tl-modes { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 2px 6px; }
+.tl-modes button { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 10px; border: 0; border-radius: var(--ui-r); background: var(--k-press); color: var(--k-text); font: inherit; font-size: var(--ui-t2); font-weight: 600; cursor: pointer; }
+.tl-modes button:hover { filter: brightness(1.25); }
+.tl-modes span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tl-row.sure, .tl-row.sure:hover { background: rgba(255, 69, 58, 0.22); }
 .tl-row.sure .tl-tx em { color: #ff8a82; }
 .tl-ic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--ui-r); }

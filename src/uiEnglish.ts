@@ -70,6 +70,45 @@ Harf biçimi ~ Letter case
 Portlar ~ Ports
 Dosya kilidi ~ File lock
 Pencere düzeni ~ Window layouts
+Çalışma modları ~ Work modes
+Çalışma modu ~ Work mode
+Çalışma modu · Enter: başlat ~ Work mode · Enter: start
+Programlar, pencereler, ses ve odak tek basışta ~ Programs, windows, sound and focus in one press
+Program, düzen, ses ve odak ~ Programs, layout, sound and focus
+Bir mod hiçbir programı kapatmaz; yalnız seçtiklerini açar ve ayarlar. ~ A mode never closes a program; it only opens and sets what you chose.
+Modlar ~ Modes
+Modlar kaydedilemedi ~ Could not save the modes
+Mod bulunamadı ~ Mode not found
+Yeni mod ~ New mode
+Başlat ~ Start
+Düzenle ~ Edit
+Modun adı ~ Mode name
+İş · Oyun ~ Work · Game
+Simge ~ Icon
+İş ~ Work
+Oyun ~ Game
+Ders ~ Study
+Toplantı ~ Meeting
+Ev ~ Home
+Programlar ~ Programs
+Program eklenmedi ~ No programs added
+Program ekle ~ Add a program
+Açık programları ekle ~ Add the open programs
+Değiştirme ~ Leave as is
+Sesi ayarla ~ Set the volume
+bağlı değil ~ not connected
+Odağı aç ~ Turn on
+Odağı kapat ~ Turn off
+Kısayol ~ Shortcut
+Bu kısayolu başka bir program kullanıyor ~ Another program uses this shortcut
+Henüz bir şey seçilmedi ~ Nothing chosen yet
+1 program açar ~ opens 1 program
+{} program açar ~ opens {} programs
+düzen: {} ~ layout: {}
+ses %{} ~ volume %{}
+çıkış: {} ~ output: {}
+odak açık ~ focus on
+odak kapalı ~ focus off
 İlk metin ~ First text
 İkinci metin ~ Second text
 Fark yok ~ No differences

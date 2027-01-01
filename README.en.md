@@ -181,7 +181,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/img/search-dark-en.webp" /><img src="site/img/search-en.webp" width="560" alt="Quick search" /></picture>
 
-- **Apps:** part of the name or its initials is enough, and the ones you use most come first. Portik's tools, and the toolbox's Compare, Ports, File lock and Window layouts, open by name too.
+- **Apps:** part of the name or its initials is enough, and the ones you use most come first. Portik's tools, and the toolbox's Compare, Ports, File lock and Window layouts, open by name too; a work mode is found by its name and starts with Enter.
 - **Files and folders:** type at least 3 letters of the name. `Enter` opens it, `Ctrl` + `Enter` shows it in its folder. Windows' own search index answers, so Portik never scans the disk: only places Windows indexes are found (your user folder by default; for other drives, **Settings › Privacy & security › Searching Windows**).
 - **Sums:** `12*(3+1)`, `200*18%`, `2^10`. `Enter` copies the result.
 - **Units:** `10 km mi`, `100 c f`, `5 gb mb`. Length (mm, cm, m, km, mi, ft, in), weight (g, kg, ton, lb, oz), volume (ml, l, gal), data (kb, mb, gb, tb), speed (km/h, mph), temperature (c, f, k).
@@ -308,14 +308,14 @@ You choose who translates in **Settings › Ask & translate**: the AI under [Ask
 
 ## Toolbox
 
-**Settings › Tools › Toolbox** or the dock's tools panel. 17 tools with a search box; everything runs on your computer. With JSON, a JWT or a timestamp on the clipboard it opens on that tool.
+**Settings › Tools › Toolbox** or the dock's tools panel. 18 tools with a search box; everything runs on your computer. With JSON, a JWT or a timestamp on the clipboard it opens on that tool.
 
 | Group | Tools |
 | --- | --- |
 | Convert | Timestamp, Base64, URL, Colour (HEX/RGB/HSL), Letter case (upper, lower, title, camelCase, snake_case, kebab-case) |
 | Inspect | JSON format (indent, compact, sort keys), JWT decode (shows expiry, does not verify the signature), Compare (two texts or JSON), Regex, Cron (description and next runs) |
 | Generate | Hash (MD5, SHA1/256/512), Password (length and character kinds; not kept in clipboard history), UUID, Lorem Ipsum |
-| System | Ports (which program listens where, close it), File lock (who is using a file), Window layouts (save and restore positions; if you like, by itself when a monitor is connected and when Portik starts) |
+| System | Ports (which program listens where, close it), File lock (who is using a file), Work modes (Work, Game…: programs, window layout, sound and focus in one press; from the tools panel, quick search or a shortcut; never closes a program), Window layouts (save and restore positions; if you like, by itself when a monitor is connected and when Portik starts) |
 
 <table>
 <tr>

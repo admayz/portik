@@ -102,6 +102,7 @@ mod i18n;
 #[cfg(windows)] mod recycle;
 #[cfg(windows)] mod toolbox;
 #[cfg(windows)] mod window_layouts;
+#[cfg(windows)] mod modes;
 #[cfg(windows)] mod shazam;
 #[cfg(windows)] mod usage;
 #[cfg(windows)] mod app_limits;

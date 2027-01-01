@@ -681,7 +681,7 @@ pub async fn open_app(app: AppHandle, window: Window, app_name: String, args: Op
 
 // The dock never activates, and an elevation prompt asked for by a background process
 // opens minimised on the taskbar, which Portik hides.
-fn take_foreground(window: &Window) {
+pub(crate) fn take_foreground(window: &Window) {
     use windows::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT};
     let Ok(hwnd) = window.hwnd() else { return };
     // An empty mouse event makes this process the last to send input, which lets it take the foreground.
@@ -765,7 +765,7 @@ fn web_app_shortcut(path: &str, args: Option<&str>) -> Option<String> {
 }
 
 /// Opens a path, shortcut or shell app id through the shell.
-fn launch_path(path: &str, args: Option<&str>) {
+pub(crate) fn launch_path(path: &str, args: Option<&str>) {
     if let Some(lnk) = web_app_shortcut(path, args) {
         return launch_path(&lnk, None);
     }
@@ -874,6 +874,15 @@ fn only_this_monitor(app: &AppHandle, window: &Window) -> Option<isize> {
     Some(monitor_of(window.hwnd().ok()?.0 as isize))
 }
 
+/// One entry for every window a taskbar would show, minimized ones too. Needs COM.
+pub(crate) fn window_list() -> Vec<AppInfo> {
+    let mut apps: Vec<AppInfo> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(Some(enum_windows_proc), LPARAM(&mut apps as *mut Vec<AppInfo> as isize));
+    }
+    apps
+}
+
 #[tauri::command]
 pub async fn get_active_windows(app: AppHandle, window: Window) -> Vec<AppInfo> {
     let only_monitor = only_this_monitor(&app, &window);
@@ -883,10 +892,7 @@ pub async fn get_active_windows(app: AppHandle, window: Window) -> Vec<AppInfo> 
         // COM is needed here, each window's AppUserModelID comes from the shell property store.
         let com_initialized = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).is_ok() };
 
-        let mut apps: Vec<AppInfo> = Vec::new();
-        unsafe {
-            let _ = EnumWindows(Some(enum_windows_proc), LPARAM(&mut apps as *mut Vec<AppInfo> as isize));
-        }
+        let mut apps = window_list();
 
         if let Some(monitor) = only_monitor {
             apps.retain(|app| app.hwnd.is_none_or(|h| monitor_of(h) == monitor));
@@ -3365,6 +3371,8 @@ fn apply_side_effects(app: &AppHandle, keys: &[&str], settings: &HashMap<String,
 
     if keys.iter().any(|k| k.ends_with("-hotkey")) {
         crate::hotkeys::reload();
+    } else if keys.contains(&"portik-modes") && crate::hotkeys::modes_changed(app) {
+        crate::hotkeys::reload();
     }
 
     if keys.contains(&"portik-language") {
@@ -4351,7 +4359,7 @@ pub fn setup_settings_watcher(app: AppHandle) {
                             (changed, removed)
                         };
                         // Lock dropped — safe to emit without blocking save_setting
-                        if changed.iter().map(|(k, _)| k).chain(&removed).any(|k| k.ends_with("-hotkey")) {
+                        if changed.iter().map(|(k, _)| k).chain(&removed).any(|k| k.ends_with("-hotkey") || k == "portik-modes") {
                             crate::hotkeys::reload();
                         }
                         for (key, value) in &changed {

@@ -253,6 +253,7 @@ Example:
 | `portik-ask-model-<provider>` | model name | the service's own default | Model for Ask with that service. |
 | `portik-translate-model-<provider>` | model name | a quick model of that service | Model for translation when that service is chosen for it. |
 | `portik-snippets` | JSON array of `{"name","text"}` | `[]` | Texts saved in quick search with `+name`. Kept when settings are reset. |
+| `portik-modes` | JSON string, a list of at most 12 `{"id","name","icon","apps":[{"name","path","args","exe"}],"layout","volume","output":{"id","name"},"focus","shortcut"}` | unset | Work modes, edited in the toolbox. `icon`: `work`, `game`, `study`, `film`, `meeting` or `home`. `null` (for `shortcut`, `""`) leaves that part as it is; `apps` holds at most 20. |
 | `portik-widget-style` | `"clear"` / `"blur"` / `"matte"` / `"liquid"` / `"solid"` | `"matte"` | Look of the desktop widgets. Set in the dock's widget panel. |
 | `portik-streams` | JSON string, e.g. `"[\"kick:name\",\"twitch:name\"]"` | unset | Channels checked once a minute; the notch shows a card when one goes live. No screen for it in Settings. |
 

@@ -477,6 +477,9 @@ fn main() {
             crate::window_layouts::layout_delete,
             crate::window_layouts::layout_apply,
             crate::window_layouts::layout_auto,
+            crate::modes::mode_apply,
+            crate::modes::mode_open_apps,
+            crate::hotkeys::mode_keys_taken,
             crate::claude_usage::open_claude_usage_window,
             crate::widgets::add_widget,
             crate::widgets::get_widget_page,
@@ -749,7 +752,7 @@ fn refused(window: &str, command: &str) -> bool {
         && matches!(
             command,
             "phone_start" | "phone_words" | "phone_desk" | "phone_keep" | "phone_forget" | "phone_input" | "deck_save" | "phone_stop" | "phone_answer" | "phone_send_files" | "phone_send_text" | "phone_take_back" |
-            "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "tray_click" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "empty_recycle_bin" | "reset_settings" | "import_settings"
+            "open_app" | "mode_apply" | "launch_new_instance" | "jump_list" | "jump_list_open" | "tray_click" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "empty_recycle_bin" | "reset_settings" | "import_settings"
                 | "ai_connect" | "ai_forget" | "chat_connect" | "chat_forget" | "cloudflare_setup"
                 | "shelf_convert" | "converter_run" | "converter_reveal" | "converter_open" | "converter_take" | "converter_look" | "converter_cancel" | "engine_install" | "engine_cancel"
         )
@@ -773,6 +776,8 @@ mod guard_tests {
     fn viewers_cannot_start_programs_but_the_dock_can() {
         assert!(super::refused("pin-3", "open_app"));
         assert!(super::refused("shot", "end_task"));
+        assert!(super::refused("shot", "mode_apply"));
+        assert!(!super::refused("dock", "mode_apply"));
         assert!(super::refused("shot", "jump_list_open"));
         assert!(super::refused("shot", "tray_click"));
         assert!(super::refused("translate", "ai_connect"));

@@ -59,6 +59,40 @@ const MIC: i32 = 14;
 const EMOJI: i32 = 15;
 /// Alt+Shift+P: keeps the window in front above the others, or lets it go. (17 to 19 are free; 20 up are the Space combinations.)
 const ON_TOP: i32 = 16;
+/// Work modes with a shortcut of their own, one id each.
+const MODES: std::ops::Range<i32> = 40..52;
+
+/// The mode shortcuts last registered, and whether each was free.
+static MODE_KEYS: Mutex<Vec<(String, String, bool)>> = Mutex::new(Vec::new());
+
+fn mode_keys() -> std::sync::MutexGuard<'static, Vec<(String, String, bool)>> {
+    MODE_KEYS.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Modes whose shortcut another program (or Portik itself) holds.
+#[tauri::command]
+pub fn mode_keys_taken() -> Vec<String> {
+    mode_keys().iter().filter(|k| !k.2).map(|k| k.0.clone()).collect()
+}
+
+/// Whether a saved change to the modes touches their shortcuts.
+pub fn modes_changed(app: &AppHandle) -> bool {
+    !crate::modes::shortcuts(app).iter().map(|(id, keys)| (id, keys)).eq(mode_keys().iter().map(|k| (&k.0, &k.1)))
+}
+
+fn unregister_modes() {
+    for id in MODES {
+        let _ = unsafe { UnregisterHotKey(None, id) };
+    }
+}
+
+fn register_modes(app: &AppHandle) {
+    let wanted = crate::modes::shortcuts(app);
+    *mode_keys() = MODES.zip(wanted).map(|(n, (id, keys))| {
+        let free = register_spec(n, &keys);
+        (id, keys, free)
+    }).collect();
+}
 
 /// The built-in quick search shortcut that was free, for the shortcuts page. Empty when both were taken.
 static SEARCH_KEYS: Mutex<&str> = Mutex::new(SEARCH_CHOICES[0]);
@@ -112,10 +146,16 @@ fn register_shot(app: &AppHandle) {
 }
 
 fn register(app: &AppHandle, id: i32, setting: &str) {
-    let Some(spec) = crate::utils::get_setting_str(app, setting).filter(|s| !s.trim().is_empty()) else { return };
-    let Some((modifiers, key)) = crate::launchers::parse_shortcut(&spec) else {
+    if let Some(spec) = crate::utils::get_setting_str(app, setting).filter(|s| !s.trim().is_empty()) {
+        register_spec(id, &spec);
+    }
+}
+
+/// Says whether it worked.
+fn register_spec(id: i32, spec: &str) -> bool {
+    let Some((modifiers, key)) = crate::launchers::parse_shortcut(spec) else {
         crate::diagnostics::log(&format!("hotkey: could not read \"{spec}\""));
-        return;
+        return false;
     };
     let mut mods = MOD_NOREPEAT;
     for m in modifiers {
@@ -127,9 +167,11 @@ fn register(app: &AppHandle, id: i32, setting: &str) {
             _ => HOT_KEY_MODIFIERS(0),
         };
     }
-    if let Err(e) = unsafe { RegisterHotKey(None, id, mods, key.0 as u32) } {
+    let done = unsafe { RegisterHotKey(None, id, mods, key.0 as u32) };
+    if let Err(e) = &done {
         crate::diagnostics::log(&format!("hotkey: could not register \"{spec}\": {e}"));
     }
+    done.is_ok()
 }
 
 /// Windows opens the window menu on Alt+Space, so the settings page never sees these: caught here while it listens.
@@ -151,6 +193,7 @@ fn listen_for_space(app: &AppHandle, on: bool) {
     for id in [SEARCH.0, HOTKEYS[0].0, HOTKEYS[1].0] {
         let _ = unsafe { UnregisterHotKey(None, id) };
     }
+    unregister_modes();
     for (id, mods, _) in SPACE_COMBOS {
         let _ = unsafe { RegisterHotKey(None, id, mods | MOD_NOREPEAT, VK_SPACE.0 as u32) };
     }
@@ -162,6 +205,8 @@ pub fn listen_for_shortcut(on: bool) {
 }
 
 fn apply(app: &AppHandle) {
+    // Let go first: a mode may hold what Portik's own shortcut was just changed to.
+    unregister_modes();
     for (id, setting, _) in HOTKEYS {
         let _ = unsafe { UnregisterHotKey(None, id) };
         register(app, id, setting);
@@ -183,6 +228,8 @@ fn apply(app: &AppHandle) {
     let _ = unsafe { UnregisterHotKey(None, EMOJI) };
     let _ = unsafe { UnregisterHotKey(None, ON_TOP) };
     register_shot(app);
+    // Last, so Portik's own shortcuts win.
+    register_modes(app);
 }
 
 pub fn start(app: AppHandle) {
@@ -237,6 +284,12 @@ pub fn start(app: AppHandle) {
                     }
                     if msg.wParam.0 == CLIPBOARD.0 as usize {
                         crate::clipboard::show(&app);
+                    }
+                    if MODES.contains(&(msg.wParam.0 as i32)) {
+                        let id = mode_keys().get(msg.wParam.0 - MODES.start as usize).map(|k| k.0.clone());
+                        if let Some(Err(e)) = id.map(|id| crate::modes::apply(&app, &id)) {
+                            crate::diagnostics::log(&format!("hotkey: work mode: {e}"));
+                        }
                     }
                     if let Some((_, _, spec)) = SPACE_COMBOS.iter().find(|(id, _, _)| *id as usize == msg.wParam.0) {
                         let _ = app.emit("shortcut-recorded", *spec);

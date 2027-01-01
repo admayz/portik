@@ -467,7 +467,7 @@ export const GUIDE: GuideTopic[] = [
   {
     id: "toolbox",
     name: ["Araç kutusu", "Toolbox"],
-    about: ["17 küçük araç, hepsi bu bilgisayarda", "17 small tools, all on this computer"],
+    about: ["18 küçük araç, hepsi bu bilgisayarda", "18 small tools, all on this computer"],
     items: [
       item("Açma", "Opening",
         "Dock'un araçlar paneli, Ayarlar › Araçlar ya da hızlı aramada aracın adı. Panoda JSON, JWT ya da zaman damgası varsa doğrudan ilgili araçla açılır.",
@@ -487,6 +487,9 @@ export const GUIDE: GuideTopic[] = [
       item("Dosya kilidi", "File lock",
         "Dosya ya da klasörü pencereye bırak, hangi programın kullandığını söyler.",
         "Drop a file or folder on the window to see which program is using it."),
+      item("Çalışma modları", "Work modes",
+        "Bir düğmeyle (İş, Oyun…) seçtiğin programlar açılır, pencereler kayıtlı düzene yerleşir, ses çıkışı ve düzeyi ayarlanır, odak modu açılır ya da kapanır; her biri isteğe bağlı. Araç kutusundan, dock'un araçlar panelinden, hızlı aramadan ya da moda verdiğin kısayoldan başlatılır. Açık program yeniden açılmaz, hiçbir program ya da pencere kapatılmaz. Seçtiğin ses aygıtı bağlı değilse sese dokunulmaz.",
+        "One button (Work, Game…) opens the programs you chose, puts the windows in a saved layout, sets the sound output and volume and turns focus mode on or off; each part is optional. Start one from the toolbox, the dock's tools panel, quick search or a shortcut of its own. A program that is open is not opened again, and no program or window is ever closed. When the chosen sound device is not connected, the sound is left as it is."),
       item("Pencere düzeni", "Window layouts",
         "Açık pencerelerin yerlerini bir adla kaydet, sonra tek tıkla geri getir. Kendiliğinden açıksa, kaydederken takılı olan ekranlar yeniden takılınca (dizüstünü masaya bağlayınca, monitör uykudan dönünce) ve Portik açılınca pencereler yerine döner; bilgisayar yeni açıldıysa sonradan gelen programları da iki dakika bekler. Aynı ekranlar için tek düzen kendiliğinden gelir. Tam ekran bir oyun ya da film varken pencerelere dokunmaz.",
         "Save where your windows are under a name and bring them back with a click. With Automatic on, they also go back when the screens it was saved with are connected again (docking a laptop, a monitor waking up) and when Portik starts; after a start it waits two minutes for programs that open later. Only one layout is automatic for the same screens. It leaves windows alone while a game or film is full screen."),
