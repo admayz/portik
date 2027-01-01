@@ -22,8 +22,7 @@
         "Mola hatırlatıcı (Ayarlar › Çentik, başta kapalı): bilgisayar başında ara vermeden seçtiğin süre geçince sessiz bir kart çıkar.",
         "Uygulama süre sınırı (Sistem asistanı › Kullanım): her uygulamaya günlük sınır koy, dolunca çentikte kart çıkar. Hiçbir şey kapatılmaz.",
         "Pencereyi üstte tut: Alt+Shift+P öndeki pencereyi diğerlerinin üstünde tutar, yeniden basınca bırakır.",
-        "Sistem asistanı › Kullanım, penceresi olan her uygulamanın ne kadar açık kaldığını gösterir ve buna göre sıralar.",
-        "Portik'e eklenen ekranlar (indirmeler, pano, ekran alıntısı, dönüştürücü, araç kutusu, sistem asistanı, takvim ve diğerleri) artık Türkçe ve İngilizcenin yanında Almanca, Arapça, İspanyolca, Fransızca, Lehçe ve Çince de konuşur."
+        "Sistem asistanı › Kullanım, penceresi olan her uygulamanın ne kadar açık kaldığını gösterir ve buna göre sıralar."
       ],
       "fixed": [
         "Kayıt sürerken Portik kapanır ya da güncellenirse video artık bozulmaz."
@@ -49,7 +48,6 @@
         "Disk health: Disk › Health in the system assistant shows how each disk is doing and its temperature, and for NVMe the life left and the total written. Read only.",
         "Transcribe a recording: turn the speech of a finished screen recording, or of any video or sound file, into text with your own AI key, and have the AI chosen for Ask summarise it. Only the sound is sent, and only when you press Start.",
         "Work modes: one press opens your programs, puts the windows in place and sets sound and focus. Make them in the toolbox; start them from the dock, quick search or a shortcut. Nothing is closed.",
-        "The screens added to Portik (downloads, clipboard, screenshot tool, converter, toolbox, system assistant, calendar and the rest) now speak German, Arabic, Spanish, French, Polish and Chinese too, not only Turkish and English.",
         "Internet speed test: System assistant › Internet speed (\"speed test\" in quick search). Download, upload and latency, measured with M-Lab; it asks before the first test."
       ],
       "fixed": [
