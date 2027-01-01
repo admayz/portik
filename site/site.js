@@ -52,6 +52,29 @@ function frame(into, page, w, h, options, on) {
   return el;
 }
 const tell = (el, message) => el.contentWindow?.postMessage(message, "*");
+/** The sample weather becomes that of the visitor's city, found from their address on the internet. Without an answer the sample stays. */
+(async () => {
+  try {
+    const get = async (url) => { const r = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(5000) }); if (!r.ok) throw r.status; return r.json(); };
+    const at = await get("https://get.geojs.io/v1/ip/geo.json");
+    if (!at.city || !Number(at.latitude)) return;
+    const [lat, lon] = [at.latitude, at.longitude].map((n) => Number(n).toFixed(1)); // the area is enough
+    const near = (p) => Math.hypot(p.latitude - lat, p.longitude - lon) < 1;
+    const [sky, named] = await Promise.all([
+      get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`),
+      // The city as it is written in this language: İzmir, not Izmir.
+      get(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(at.city)}&count=5&language=${lang}&format=json`).catch(() => null),
+    ]);
+    if (!sky.current || !sky.hourly || !sky.daily) return;
+    world.sky = sky;
+    others(null, { share: { sky } });
+    for (const [k, v] of Object.entries({ "portik-weather-lat": lat, "portik-weather-lon": lon, "portik-weather-city": named?.results?.find(near)?.name ?? at.city })) {
+      settings[k] = v;
+      others(null, { store: [k, v] });
+      others(null, { emit: ["settings-changed", { key: k, value: v }] });
+    }
+  } catch { /* no connection, or a blocker in between */ }
+})();
 /** The toolbox opens on JSON: something to format. */
 const greet = (page, el) => { if (page === "devtools") tell(el, { type: '{"name":"Portik","version":"1.0.2","shortcuts":{"search":"Alt+Space","ask":"Alt+Shift+A"},"widgets":16}' }); };
 /** Shrinks what is drawn `w` wide to the width it has here. */
