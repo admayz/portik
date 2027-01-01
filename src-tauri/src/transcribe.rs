@@ -310,7 +310,7 @@ pub async fn transcript_start(app: AppHandle, provider: String) -> Result<(), St
         let done = work(run, &path, from, &access, model);
         if let Some(j) = job().as_mut().filter(|j| j.run == run) {
             match done {
-                Ok(()) if j.text.is_empty() => (j.state, j.error, j.next) = ("failed", "Kayıtta konuşma duyulmadı".into(), 0),
+                Ok(()) if j.text.is_empty() => (j.state, j.error, j.next, j.percent) = ("failed", "Kayıtta konuşma duyulmadı".into(), 0, 0),
                 Ok(()) => (j.state, j.percent) = ("done", 100),
                 Err(e) => (j.state, j.error) = ("failed", e),
             }

@@ -181,7 +181,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/img/search-dark-tr.webp" /><img src="site/img/search-tr.webp" width="560" alt="Hızlı arama" /></picture>
 
-- **Uygulama:** adın bir parçası ya da baş harfleri yeter, çok kullandıklarınız önce gelir. Portik'in araçları ve araç kutusundan Metin karşılaştır, Portlar, Dosya kilidi, Pencere düzeni de adıyla açılır.
+- **Uygulama:** adın bir parçası ya da baş harfleri yeter, çok kullandıklarınız önce gelir. Portik'in araçları ve araç kutusundan Metin karşılaştır, Portlar, Dosya kilidi, Pencere düzeni de adıyla açılır; çalışma modlarınız adıyla bulunup Enter ile başlar.
 - **Dosya ve klasör:** adından en az 3 harf yazın. `Enter` açar, `Ctrl` + `Enter` klasöründe gösterir. Windows'un kendi arama dizinine sorulur, Portik diski taramaz: yalnız Windows'un dizine aldığı yerler bulunur (varsayılan olarak kullanıcı klasörünüz; başka sürücüler için **Ayarlar › Gizlilik ve güvenlik › Windows'ta arama**).
 - **Hesap:** `12*(3+1)`, `200*18%`, `2^10`. `Enter` sonucu kopyalar.
 - **Birim:** `10 km mil`, `100 c f`, `5 gb mb`. Uzunluk (mm, cm, m, km, mil, ft, in), ağırlık (g, kg, ton, lb, oz), hacim (ml, l, gal), veri (kb, mb, gb, tb), hız (km/h, mph), sıcaklık (c, f, k).
@@ -310,14 +310,14 @@ Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'
 
 ## Araç kutusu
 
-**Ayarlar › Araçlar › Araç kutusu** ya da dock'un araçlar paneli. Kenarda arama ile 17 araç; hepsi bu bilgisayarda çalışır. Panoda JSON, JWT ya da zaman damgası varsa doğrudan o araçla açılır.
+**Ayarlar › Araçlar › Araç kutusu** ya da dock'un araçlar paneli. Kenarda arama ile 18 araç; hepsi bu bilgisayarda çalışır. Panoda JSON, JWT ya da zaman damgası varsa doğrudan o araçla açılır.
 
 | Grup | Araçlar |
 | --- | --- |
 | Dönüştür | Zaman damgası, Base64, URL, Renk (HEX/RGB/HSL), Harf biçimi (BÜYÜK, küçük, Baş Harfler, camelCase, snake_case, kebab-case) |
 | İncele | JSON düzenle (girinti, sıkıştırma, anahtar sıralama), JWT aç (süresini gösterir, imzayı doğrulamaz), Karşılaştır (iki metin ya da JSON), Regex, Cron (açıklama ve sonraki zamanlar) |
 | Üret | Hash (MD5, SHA1/256/512), Şifre (uzunluk ve karakter türleri; kopyalanınca geçmişe düşmez), UUID, Lorem Ipsum |
-| Sistem | Portlar (hangi program hangi portu dinliyor, kapat), Dosya kilidi (dosyayı kim kullanıyor), Pencere düzeni (pencere yerlerini kaydet, geri getir; istersen monitör takılınca ve Portik açılınca kendiliğinden) |
+| Sistem | Portlar (hangi program hangi portu dinliyor, kapat), Dosya kilidi (dosyayı kim kullanıyor), Çalışma modları (İş, Oyun…: programlar, pencere düzeni, ses ve odak tek basışta; araçlar panelinden, hızlı aramadan ya da kısayolla; hiçbir programı kapatmaz), Pencere düzeni (pencere yerlerini kaydet, geri getir; istersen monitör takılınca ve Portik açılınca kendiliğinden) |
 
 <table>
 <tr>
@@ -363,7 +363,7 @@ Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya d
 | Açılış programları | Bilgisayarla birlikte açılan programlar; tek düğmeyle kapat ya da yeniden aç. Program silinmez |
 | Program kaldırma | Kurulu programlar ve Microsoft Store uygulamaları; ara, boyuta ya da tarihe göre sırala, kaldır. Programın kendi kaldırıcısı açılır |
 | Temizlik | 2 günden eski geçici dosyalar, tarayıcı ve geliştirici önbellekleri, çökme kayıtları, kurulum artıkları. Seçtikleriniz kalıcı silinir, Geri Dönüşüm Kutusu'na gitmez |
-| Disk | Sürücü ya da klasörde neyin yer kapladığının haritası ve kopya dosya bulucu. Seçtikleriniz Geri Dönüşüm Kutusu'na taşınır, yer kutu boşaltılınca açılır; Windows ve program klasörleri buradan silinmez |
+| Disk | Sürücü ya da klasörde neyin yer kapladığının haritası, kopya dosya bulucu ve disklerin sağlık durumu (yalnız okur). Seçtikleriniz Geri Dönüşüm Kutusu'na taşınır, yer kutu boşaltılınca açılır; Windows ve program klasörleri buradan silinmez |
 | Paylaşımlar | Sunucunuzdaki görüntü ve dosyalar: kalan süre, kopyala, QR kod, aç, sil |
 | İnternet hızı | İndirme, yükleme, gecikme; son 5 sonuç. M-Lab ile ölçülür ([gizlilik](PRIVACY.md)) |
 

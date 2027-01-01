@@ -224,3 +224,14 @@ button.dk-name:hover { text-decoration: underline; }
 .dk .dk-bar > button.sure { background: #c93c37; color: #fff; }
 .dk .dk-bar > button:hover:not(:disabled) { filter: brightness(1.08); background: var(--k-main); }
 .dk .dk-bar > button.sure:hover:not(:disabled) { background: #c93c37; }
+
+/* Disk health */
+.dk-disks { display: flex; flex-direction: column; gap: 10px; }
+.dk-disks .dk-drive em { margin-left: auto; flex: none; padding: 3px 10px; border-radius: 999px; background: var(--k-press); color: var(--k-text); font-size: var(--ui-t2); font-weight: 600; }
+.dk-disks .dk-drive em.good { background: rgba(48, 209, 88, 0.18); }
+.dk-disks .dk-drive em.watch { background: rgba(255, 159, 10, 0.22); }
+.dk-disks .dk-drive em.bad { background: rgba(255, 69, 58, 0.28); }
+.dk-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 14px; margin: 0; font-variant-numeric: tabular-nums; }
+.dk-facts dt { font-size: var(--ui-t1); color: var(--k-soft); }
+.dk-facts dd { margin: 0; font-size: var(--ui-t3); font-weight: 600; }
+.dk-volume { display: grid; grid-template-columns: 28px minmax(40px, 1fr) auto; gap: 10px; align-items: center; color: var(--k-soft); }

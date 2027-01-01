@@ -1,4 +1,4 @@
-/** What fills the disk (a map of folders) and files that are there twice. Removing only ever moves to the recycle bin. */
+/** What fills the disk (a map of folders), files that are there twice, and how the disks are doing. Removing only ever moves to the recycle bin. */
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -6,6 +6,7 @@ import { open as pick } from "@tauri-apps/plugin-dialog";
 import { ChevronRight, File, Folder, HardDrive, Lock } from "lucide-react";
 import { uiLocale } from "./i18n";
 import { squarify } from "./treemap";
+import { DiskHealth } from "./DiskHealth";
 
 type Drive = { root: string; label: string; total: number; free: number };
 type Scan = { phase: "idle" | "running" | "done" | "failed"; root: string; files: number; bytes: number; skipped: number; error: string };
@@ -16,11 +17,11 @@ type Copies = { phase: "idle" | "listing" | "comparing" | "done" | "failed"; roo
 type Copy = { id: number; name: string; folder: string; modified: number };
 type Group = { id: number; bytes: number; files: Copy[] };
 type Found = { groups: Group[]; waste: number; more: number };
-type Part = "map" | "copies";
+type Part = "map" | "copies" | "health";
 type Busy = { busy: boolean; setBusy: Dispatch<SetStateAction<boolean>> };
 
 const appWindow = getCurrentWebviewWindow();
-const PARTS: [Part, string][] = [["map", "Harita"], ["copies", "Kopyalar"]];
+const PARTS: [Part, string][] = [["map", "Harita"], ["copies", "Kopyalar"], ["health", "Sağlık"]];
 const LOCKED = "Windows'un ya da programların klasörü; buradan silinmez";
 
 const num = (n: number) => n.toLocaleString(uiLocale(), { maximumFractionDigits: 1 });
@@ -46,10 +47,9 @@ function useJob<S extends { phase: string }>(command: string) {
   return [state, read, setState] as const;
 }
 
-/** What is picked, at the bottom of the window; moving it asks a second time. */
+/** What is picked, at the bottom of the window; moving it asks a second time. Its key is the selection, so another one is asked about anew. */
 function Bar({ count, bytes, busy, run }: { count: number; bytes: number; busy: boolean; run: () => void }) {
   const [sure, setSure] = useState(false);
-  useEffect(() => setSure(false), [count, bytes]);
   useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 4000); return () => clearTimeout(t); }, [sure]);
   if (!count) return null;
   return (
@@ -220,7 +220,7 @@ function MapPart({ busy, setBusy }: Busy) {
           ))}
         </div>
       </>}
-      <Bar count={chosen.length} bytes={chosen.reduce((n, e) => n + e.bytes, 0)} busy={busy} run={move} />
+      <Bar key={chosen.map((e) => e.name).join("/")} count={chosen.length} bytes={chosen.reduce((n, e) => n + e.bytes, 0)} busy={busy} run={move} />
     </>
   );
 }
@@ -320,7 +320,7 @@ function CopiesPart({ busy, setBusy }: Busy) {
         })}
         {found.more > 0 && <div className="as-note">{`${num(found.more)} grup daha var; en çok yer kaplayanlar gösteriliyor.`}</div>}
       </>}
-      <Bar count={chosen.length} bytes={chosen.reduce((n, c) => n + c.bytes, 0)} busy={busy} run={move} />
+      <Bar key={chosen.map((c) => c.pick.join(":")).join()} count={chosen.length} bytes={chosen.reduce((n, c) => n + c.bytes, 0)} busy={busy} run={move} />
     </>
   );
 }
@@ -341,7 +341,7 @@ export function DiskView() {
     });
     return () => { un.then((f) => f()); };
   }, []);
-  const Shown = part === "map" ? MapPart : CopiesPart;
+  const Shown = part === "map" ? MapPart : part === "copies" ? CopiesPart : DiskHealth;
   return (
     <div className="cu-view">
       <fieldset className="dk" disabled={busy}>

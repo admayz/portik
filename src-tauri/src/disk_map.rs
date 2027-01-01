@@ -175,6 +175,15 @@ impl Tree {
         path
     }
 
+    /// The number of a folder that is still there.
+    fn find(&self, path: &Path) -> Option<u32> {
+        let mut id = 0;
+        for name in path.strip_prefix(&self.root).ok()?.components() {
+            id = *self.children(id).get(&*name.as_os_str().to_string_lossy())?;
+        }
+        Some(id)
+    }
+
     fn children(&self, id: u32) -> HashMap<&str, u32> {
         self.nodes.iter().enumerate().skip(1).filter(|(_, n)| n.parent == id && !n.gone).map(|(i, n)| (&*n.name, i as u32)).collect()
     }
@@ -544,6 +553,21 @@ pub fn disk_recycle(id: u32, names: Vec<String>) -> Result<Removed, String> {
     Ok(removed)
 }
 
+/// Files went from these folders by another way than the map, whose sizes must follow.
+pub fn read_again(folders: impl IntoIterator<Item = PathBuf>) {
+    if map().tree.is_none() {
+        return;
+    }
+    let read: Vec<_> = folders.into_iter().filter_map(|f| files_in(&f).map(|now| (f, now))).collect();
+    if let Some(tree) = map().tree.as_mut() {
+        for (folder, now) in read {
+            if let Some(id) = tree.find(&folder) {
+                tree.set_files(id, now);
+            }
+        }
+    }
+}
+
 #[tauri::command(async)]
 pub fn disk_reveal(id: u32, name: String) -> Result<(), String> {
     if !plain_name(&name) {
@@ -606,6 +630,7 @@ mod tests {
         let a = tree.children(0)["a"];
         let b = tree.children(a)["b"];
         assert_eq!((tree.nodes[a as usize].bytes, tree.path(b)), (50, root.join("a").join("b")));
+        assert_eq!((tree.find(&root), tree.find(&root.join("a").join("b")), tree.find(&root.join("x"))), (Some(0), Some(b), None));
         // One file went and one that the scan never saw is there.
         std::fs::remove_file(root.join("a").join("two")).unwrap();
         std::fs::write(root.join("a").join("new"), [0; 5]).unwrap();
