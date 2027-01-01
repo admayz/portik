@@ -6,7 +6,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Clipboard, Languages, Trash2, X } from "lucide-react";
 import { Picker } from "./Picker";
 import { takeKeyboard } from "../keyboardHold";
-import { english, shown } from "../uiEnglish";
+import { english, shown, fromRight } from "../uiEnglish";
 import { fromDataUrl, shrink } from "../picture";
 import "./AskPanel.css";
 
@@ -53,7 +53,7 @@ const told = () => {
 };
 
 // Failures from Rust are Turkish, and the panel's text is not translated because the rest of it is the user's.
-const say = (e: unknown) => shown(String(e));
+const say = (e: unknown) => fromRight(shown(String(e)));
 const SETUP = "Ayarlar › Sor ve çeviri";
 const needsSetup = (text?: string) => !!text && (text.includes(SETUP) || text.includes(english(SETUP)) || text.includes(shown(SETUP)));
 const openSetup = async () => {

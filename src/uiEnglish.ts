@@ -1691,13 +1691,15 @@ let current = now();
 /** What each swapped text or attribute was before and after, so another language can start from the Turkish. */
 const swapped = new WeakMap<Node, Map<string, [string, string]>>();
 
+/** Most windows are laid out left to right: the isolate makes an Arabic sentence still read from the right. */
+export const fromRight = (text: string) => (uiLanguage() === "ar" && /\p{Script=Arabic}/u.test(text) ? `\u2067${text}\u2069` : text);
+
 function swap(node: Node, slot: string, value: string): string {
   let slots = swapped.get(node);
   const seen = slots?.get(slot);
   const original = seen && seen[1] === value ? seen[0] : value;
   let next = shown(original);
-  // Most windows are laid out left to right: the isolate makes an Arabic sentence still read from the right.
-  if (next !== original && uiLanguage() === "ar" && /\p{Script=Arabic}/u.test(next)) next = `\u2067${next}\u2069`;
+  if (next !== original) next = fromRight(next);
   if (next !== original) {
     if (!slots) swapped.set(node, (slots = new Map()));
     slots.set(slot, [original, next]);
