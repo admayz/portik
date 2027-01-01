@@ -136,6 +136,16 @@ const notice = (what) => {
   document.body.append(box);
   setTimeout(() => box.remove(), what.qr ? 15000 : 5000);
 };
+/** The docks on the page, each with the width of its screen. Wide and edge to edge reach that screen's sides; on a phone the whole dock is shrunk into it. */
+const docks = new Map();
+const widen = () => {
+  const broad = /^(wide|full)$/.test(settings["portik-dock-width"]) && settings["portik-legacy-mode"] !== "true";
+  for (const [el, across] of docks) {
+    el.style.width = `${broad && !small ? across() : 1460}px`;
+    el.style.scale = broad && small ? across() / 1460 : "";
+    el.style.transformOrigin = "50% 100%";
+  }
+};
 let looks = () => {}, modes = () => {}, tellNotch = () => {}, room = () => {}, hear = () => {}, seen = false; // what the first screen does with a window's words, and whether it is in view
 
 const SIZE = { search: [640, 420], clipboard: [420, 560], downloads: [820, 560], calendar: [980, 600], devtools: [900, 580], assistant: [900, 580], settings: [820, 580], "claude-usage": [760, 560], converter: [620, 640] };
@@ -252,6 +262,7 @@ if (screen) {
     if (!more) return;
     glass.style.width = `${W}px`;
     if (notch) notch.style.width = `${W}px`;
+    widen();
     desk.wide(W);
     for (const w of widgets.values()) w.put(w.x + w.w / 2 > (W - more) / 2 ? w.x + more : w.x, w.y); // those on the right stay at the right
   }).observe(screen);
@@ -403,6 +414,8 @@ if (screen) {
     // On a phone the middle of the dock shows, with the apps in it.
     dock = frame(glass, "dock", 1460, small ? 420 : 600, { trap: 1 }, swap(".on-dock"));
     dock.className = "f-dock";
+    docks.set(dock, () => W);
+    widen();
     if (small) return; // no room for widgets at first
     put({ id: "t", kind: "weather", page: 0, w: 320, h: 200 }, 40, 280);
     put({ id: "todo", kind: "todo", page: 0, w: 230, h: 200 }, W - 280, 280);
@@ -469,7 +482,7 @@ if (board) {
 const model = document.querySelector("[data-model]");
 if (model) {
   const panel = document.querySelector("[data-look]"), size = panel.querySelector("input"), reset = panel.querySelector(".reset");
-  const colours = [...panel.querySelectorAll("[data-theme-of]")], values = [...panel.querySelectorAll("[data-set]")], flips = [...panel.querySelectorAll("[data-flip]")];
+  const colours = [...panel.querySelectorAll("[data-theme-of]")], values = [...document.querySelectorAll("#design [data-set]")], flips = [...panel.querySelectorAll("[data-flip]")];
   const theme = (b) => {
     if (b.dataset.themeOf === "coast") return { mode: "coast", accent: "mono" };
     const [color, saturation, brightness, accent] = b.dataset.themeOf.split(",");
@@ -483,6 +496,7 @@ if (model) {
   for (const b of flips) first[b.dataset.flip] = b.ariaPressed;
   first["portik-theme-opacity"] = opaque;
   const now = (k) => settings[k] ?? first[k];
+  let draw = () => {}; // the dock's layout editor
   const set = (some) => {
     for (const [k, v] of Object.entries(some)) {
       if (now(k) === v) continue;
@@ -502,6 +516,8 @@ if (model) {
     for (const b of flips) b.ariaPressed = now(b.dataset.flip);
     size.value = Math.round(now("portik-scale") * 100);
     panel.querySelector("label output").value = say(`%${size.value}`, `${size.value}%`);
+    draw();
+    widen();
     reset.disabled = Object.keys(first).every((k) => now(k) === first[k]);
   };
   for (const b of colours) b.addEventListener("click", () => set(Object.fromEntries(Object.entries(theme(b)).map(([k, v]) => [`portik-theme-${k}`, v]))));
@@ -510,6 +526,110 @@ if (model) {
   for (const b of flips) b.addEventListener("click", () => set({ [b.dataset.flip]: String(b.ariaPressed !== "true") }));
   size.addEventListener("input", () => set({ "portik-scale": String(size.value / 100) }));
   reset.addEventListener("click", () => { set(first); colours[0].focus({ preventScroll: true }); });
+  // The dock's parts, dragged between its three areas as in Settings › Dock, by the app's own rules (window.dockLayout).
+  const editor = document.querySelector("[data-parts]");
+  if (editor) {
+    const { DOCK_ZONES, defaultDockLayout, parseDockLayout, zoneOf, placePart, moveApps } = window.dockLayout;
+    const KEY = "portik-dock-layout", chips = new Map([...editor.querySelectorAll("[data-part]")].map((c) => [c.dataset.part, c]));
+    const lists = Object.fromEntries([...editor.querySelectorAll("[data-zone]")].map((z) => [z.dataset.zone, z.querySelector("ul")]));
+    const apps = [...editor.querySelectorAll("[data-apps]")], status = editor.querySelector("[role=status]");
+    first[KEY] = JSON.stringify(defaultDockLayout());
+    for (const c of chips.values()) if (c.dataset.switch) first[c.dataset.switch] = c.dataset.usual;
+    const layout = () => parseDockLayout(now(KEY));
+    const own = (id) => chips.get(id).dataset.switch;
+    const shown = (l, id) => !l.off.includes(id) && (!own(id) || now(own(id)) !== "false");
+    // A drive has a button only once one is picked, in Portik's settings.
+    const known = (id) => { if (id !== "drives") return true; try { return JSON.parse(now("portik-dock-drives") || "[]").length > 0; } catch { return false; } };
+    draw = () => {
+      const l = layout(), held = editor.contains(document.activeElement) ? document.activeElement : null;
+      const all = [...DOCK_ZONES.flatMap((z) => l[z]), ...l.off];
+      const fill = (list, ids) => list.replaceChildren(...ids.map((id) => chips.get(id)));
+      for (const zone of DOCK_ZONES) fill(lists[zone], l[zone].filter((id) => known(id) && shown(l, id)));
+      fill(lists.off, all.filter((id) => known(id) && !shown(l, id)));
+      if (held?.isConnected) held.focus({ preventScroll: true });
+      for (const b of apps) b.ariaPressed = String(zoneOf(l, "apps") === b.dataset.apps);
+      editor.hidden = now("portik-legacy-mode") === "true"; // that dock has no layout of its own
+    };
+    /** Puts a part into an area before the part `before`, or takes it out ("off"). Without an area it goes back to its own. */
+    const move = (id, zone, before) => {
+      if (zone === "off" && id === "apps") return;
+      let l = layout();
+      const some = {}, setting = own(id);
+      if (zone === "off") { if (setting) some[setting] = "false"; else l = placePart(l, id, "off"); } else {
+        const to = zone ?? zoneOf(l, id) ?? zoneOf(defaultDockLayout(), id), at = l[to].filter((x) => x !== id).indexOf(before);
+        if (zone || l.off.includes(id)) l = placePart(l, id, to, at < 0 ? Infinity : at);
+        if (setting) some[setting] = "true";
+      }
+      set({ ...some, [KEY]: JSON.stringify(l) });
+      const chip = chips.get(id), list = chip.parentElement;
+      status.textContent = (zone === "off" ? editor.dataset.out : editor.dataset.moved).replace("{part}", chip.dataset.name).replace("{zone}", list.getAttribute("aria-label")).replace("{n}", [...list.children].indexOf(chip) + 1);
+    };
+    for (const b of apps) b.addEventListener("click", () => set({ [KEY]: JSON.stringify(moveApps(layout(), b.dataset.apps)) }));
+
+    const mark = document.createElement("li");
+    mark.className = "mark";
+    mark.ariaHidden = "true";
+    let drag = null, dragged = false;
+    const end = () => {
+      drag?.ghost?.remove();
+      drag?.chip.classList.remove("lifted");
+      mark.remove();
+      for (const z of editor.querySelectorAll(".over")) z.classList.remove("over");
+      drag = null;
+    };
+    for (const [id, chip] of chips) {
+      const grab = chip.querySelector(".grab"), out = chip.querySelector(".out");
+      const home = () => chip.parentElement === lists.off;
+      const takeOut = () => { move(id, "off"); grab.focus({ preventScroll: true }); };
+      out?.addEventListener("click", takeOut);
+      grab.addEventListener("click", () => { if (!dragged && home()) { move(id); grab.focus({ preventScroll: true }); } });
+      grab.addEventListener("keydown", (e) => {
+        if (home()) return;
+        if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); return takeOut(); }
+        const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const zone = chip.parentElement.closest("[data-zone]").dataset.zone, row = [...chip.parentElement.children].map((c) => c.dataset.part), i = row.indexOf(id);
+        const other = DOCK_ZONES[DOCK_ZONES.indexOf(zone) + step];
+        if (row[i + step]) move(id, zone, step < 0 ? row[i - 1] : row[i + 2]);
+        else if (other) move(id, other, step < 0 ? undefined : lists[other].firstElementChild?.dataset.part);
+      });
+      grab.addEventListener("pointerdown", (e) => {
+        dragged = false;
+        if (e.button) return;
+        grab.setPointerCapture(e.pointerId);
+        drag = { chip, x: e.clientX, y: e.clientY };
+      });
+      grab.addEventListener("pointermove", (e) => {
+        if (!drag || (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6)) return;
+        if (!drag.ghost) {
+          drag.ghost = chip.cloneNode(true);
+          drag.ghost.classList.add("ghost");
+          drag.ghost.ariaHidden = "true";
+          editor.append(drag.ghost);
+          chip.classList.add("lifted");
+          dragged = true;
+        }
+        drag.ghost.style.left = `${e.clientX}px`;
+        drag.ghost.style.top = `${e.clientY}px`;
+        if (e.clientY < 70 || e.clientY > innerHeight - 50) scrollBy({ top: e.clientY < 70 ? -12 : 12, behavior: "instant" });
+        const zone = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-zone]");
+        for (const z of editor.querySelectorAll("[data-zone]")) z.classList.toggle("over", z === zone && !(id === "apps" && z.dataset.zone === "off"));
+        if (!zone?.classList.contains("over")) return mark.remove();
+        const next = [...zone.querySelectorAll(".part")].find((c) => { const r = c.getBoundingClientRect(); return c !== chip && (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)); });
+        zone.querySelector("ul").insertBefore(mark, next ?? null);
+      });
+      grab.addEventListener("pointerup", () => {
+        const zone = mark.parentElement?.parentElement.dataset.zone;
+        let next = mark.nextElementSibling;
+        if (next === chip) next = next.nextElementSibling;
+        const moved = !!drag?.ghost && !!zone;
+        end();
+        if (moved) move(id, zone, next?.dataset.part);
+      });
+      grab.addEventListener("pointercancel", end);
+    }
+  }
   looks();
   soon(model, () => {
     const W = small ? 480 : 1460, glass = document.createElement("div");
@@ -520,7 +640,10 @@ if (model) {
     fit(model, glass, W);
     const on = (m) => { if (m.card) notice(m.card); if (m.open) far(m); afar(m); };
     frame(glass, "index", W, 460, { page: "music" }, on).className = "f-notch";
-    frame(glass, "dock", 1460, small ? 420 : 600, {}, on).className = "f-dock";
+    const dock = frame(glass, "dock", 1460, small ? 420 : 600, {}, on);
+    dock.className = "f-dock";
+    docks.set(dock, () => W);
+    widen();
   });
 }
 
@@ -556,22 +679,32 @@ if (stage) {
     tell(notch, { page: tab });
     if (tab === "languages") setTimeout(() => tell(notch, { type: say("Toplantı saat kaçta başlıyor?", "What time does the meeting start?") }), 900);
   };
+  let alert = null; // one asked for before the notch is there
   const wake = (tab) => {
     if (notch) return;
     stage.append(glass);
     glass.style.width = `${W}px`;
     fit(stage, glass, W);
-    notch = frame(glass, "index", W, 460, { page: tab }, (m) => {
+    notch = frame(glass, "index", W, 460, tab ? { page: tab } : {}, (m) => {
       if (m.card) notice(m.card);
       if (m.open) far(m);
       afar(m);
       if (!m.ready) return;
       ready = true;
       for (const s of shots) s.remove();
-      turn(picks.find((p) => p.ariaPressed === "true").dataset.tab);
+      if (alert) tell(notch, { alert });
+      else turn(picks.find((p) => p.ariaPressed === "true").dataset.tab);
     });
   };
+  const ring = (kind) => {
+    alert = kind;
+    wake();
+    if (ready) tell(notch, { alert });
+    stage.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+  for (const b of document.querySelectorAll("[data-alert]")) b.addEventListener("click", () => ring(b.dataset.alert));
   for (const pick of picks) pick.addEventListener("click", () => {
+    alert = null;
     for (const p of picks) p.ariaPressed = String(p === pick);
     for (const x of lines) x.hidden = x.dataset.line !== pick.dataset.page;
     if (shots.some((s) => s.dataset.shot === pick.dataset.page)) for (const s of shots) s.hidden = s.dataset.shot !== pick.dataset.page;
@@ -580,6 +713,13 @@ if (stage) {
     if (ready) turn(pick.dataset.tab);
   });
   soon(stage, () => wake("sliders-horizontal"));
+  // From the feature list: a page of the notch, or an alert.
+  const asked = new URLSearchParams(location.search);
+  const page = picks.find((p) => p.dataset.page === asked.get("page")), kind = asked.get("alert");
+  if (page || kind) setTimeout(() => {
+    if (page) page.click(); else ring(kind);
+    stage.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 300);
 }
 
 // A few widgets on a desktop of their own: they are dragged and resized as on the real one.
@@ -618,37 +758,75 @@ if (phone) soon(phone, () => {
 });
 
 const table = document.querySelector("[data-desk]");
-if (table) soon(table, () => {
+if (table) {
   const W = small ? 460 : 786, H = small ? 700 : 552, glass = document.createElement("div");
-  let top = 1;
+  const pics = [...table.querySelectorAll("[data-kind]")], keys = [...document.querySelectorAll("[data-widget]")], open = new Map();
+  let top = 1, made = false;
   glass.className = "glass";
   glass.style.width = `${W}px`;
   glass.style.height = `${H}px`;
-  table.append(glass);
-  fit(table, glass, W);
-  for (const pic of table.querySelectorAll("[data-kind]")) {
-    const at = small ? pic.dataset.phone : pic.dataset.at;
-    if (!at) continue;
-    let [x, y, w, h] = at.split(",").map(Number);
+  const press = (kind, on) => { for (const k of keys) if (k.dataset.widget === kind) k.ariaPressed = String(on); };
+  const remove = (kind) => { open.get(kind)?.el.remove(); open.delete(kind); press(kind, false); };
+  /** A widget's own window on the desk: where its picture was, or where there is room. */
+  const add = (kind, w, h, x, y, pic) => {
+    const box = { x, y, w, h };
+    if (x === undefined) {
+      // The spot where the fewest are in the way, the oldest first; those go, so that none lies on another.
+      const list = [...open], hit = (tx, ty) => list.filter(([, o]) => tx < o.x + o.w + 8 && o.x < tx + w + 8 && ty < o.y + o.h + 8 && o.y < ty + h + 8);
+      let best = Infinity, gone = [];
+      find: for (let ty = 0; ty <= H - h; ty += 8) for (let tx = 0; tx <= W - w; tx += 8) {
+        const now = hit(tx, ty), cost = now.reduce((sum, one) => sum + 1 + list.indexOf(one) / 100, 0);
+        if (cost < best) [best, gone, box.x, box.y] = [cost, now, tx, ty];
+        if (!cost) break find;
+      }
+      for (const [k] of gone) remove(k);
+    }
     const put = () => {
-      x = Math.max(0, Math.min(W - w, x));
-      y = Math.max(0, Math.min(H - h, y));
-      el.style.cssText += `;left:${x - 10}px;top:${y - 10}px;width:${w + 20}px;height:${h + 20}px`;
+      box.x = Math.max(0, Math.min(W - box.w, box.x));
+      box.y = Math.max(0, Math.min(H - box.h, box.y));
+      el.style.cssText += `;left:${box.x - 10}px;top:${box.y - 10}px;width:${box.w + 20}px;height:${box.h + 20}px`;
     };
-    const { kind } = pic.dataset, el = frame(glass, "widget", w + 20, h + 20, { kind, id: `d-${kind}`, w, h, label: `widget-d-${kind}` }, (m) => {
-      if (m.ready) pic.remove();
+    const el = frame(glass, "widget", w + 20, h + 20, { kind, id: `d-${kind}`, w, h, label: `widget-d-${kind}` }, (m) => {
+      if (m.ready) pic?.remove();
       if (m.front) el.style.zIndex = ++top;
-      if (m.move) { const k = table.clientWidth / W; x += m.move[0] / k; y += m.move[1] / k; put(); }
-      if (m.size) { [w, h] = m.size; put(); }
-      if (m.unwidget) el.remove();
+      if (m.move) { const k = table.clientWidth / W; box.x += m.move[0] / k; box.y += m.move[1] / k; put(); }
+      if (m.size) { [box.w, box.h] = m.size; put(); }
+      if (m.unwidget) remove(kind);
       if (m.card) notice(m.card);
       if (m.open) far(m);
       afar(m);
     });
+    box.el = el;
+    open.set(kind, box);
+    press(kind, true);
     el.className = "f-widget";
+    el.style.zIndex = ++top;
     put();
-  }
-});
+  };
+  /** The windows are made only once the desk is near, or a widget is asked for. */
+  const make = () => {
+    if (made) return;
+    made = true;
+    table.append(glass);
+    fit(table, glass, W);
+    for (const pic of pics) {
+      const at = small ? pic.dataset.phone : pic.dataset.at;
+      if (!at) continue;
+      const [x, y, w, h] = at.split(",").map(Number);
+      add(pic.dataset.kind, w, h, x, y, pic);
+    }
+  };
+  for (const pic of pics) if (small && !pic.dataset.phone) press(pic.dataset.kind, false);
+  const toggle = (key) => {
+    make();
+    if (open.has(key.dataset.widget)) return remove(key.dataset.widget);
+    add(key.dataset.widget, ...key.dataset.size.split(",").map(Number));
+  };
+  for (const key of keys) key.addEventListener("click", () => toggle(key));
+  soon(table, make);
+  const asked = keys.find((k) => k.dataset.widget === new URLSearchParams(location.search).get("widget")); // from the feature list
+  if (asked) setTimeout(() => { make(); if (!open.has(asked.dataset.widget)) toggle(asked); table.scrollIntoView({ behavior: "smooth", block: "center" }); }, 300);
+}
 
 // The feature list and the release notes: one topic at a time, or everything that holds the words in the search box.
 const find = document.getElementById("find");
