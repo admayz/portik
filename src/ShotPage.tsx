@@ -9,7 +9,7 @@ import { Boundary } from "./components/Boundary";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { Copy, Download, Droplets, FolderOpen, GalleryVertical, GripVertical, Highlighter, Languages, Link2, MessageCircle, Minus, Mic, MicOff, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, QrCode, ScanText, Square, SquareDashedMousePointer, Type, Undo2, Video, Volume2, VolumeX, X } from "lucide-react";
+import { Captions, Copy, Download, Droplets, FolderOpen, GalleryVertical, GripVertical, Highlighter, Languages, Link2, MessageCircle, Minus, Mic, MicOff, MousePointer2, MoveUpRight, Pencil, Pin, Pipette, QrCode, ScanText, Square, SquareDashedMousePointer, Type, Undo2, Video, Volume2, VolumeX, X } from "lucide-react";
 import { LongShot } from "./LongShot";
 import { shrink } from "./picture";
 import { isLite } from "./lite";
@@ -534,6 +534,7 @@ function Recording() {
         <button disabled={sent || big} title={link("1 gün")} onClick={() => { setSent(true); invoke("record_share", { days: 1 }).catch(() => setSent(false)); }}><Link2 size={14} />1 gün</button>
         <button disabled={sent || big} title={link("7 gün")} onClick={() => { setSent(true); invoke("record_share", { days: 7 }).catch(() => setSent(false)); }}><Link2 size={14} />7 gün</button>
         <button title="Klasörde göster" onClick={() => invoke("record_reveal")}><FolderOpen size={14} />Klasör</button>
+        <button title="Kaydın sesini yazıya dök" onClick={() => invoke("record_transcript")}><Captions size={14} />Yazıya dök</button>
         <button aria-label="Kapat" onClick={close}><X size={14} /></button>
       </>}
     </div>

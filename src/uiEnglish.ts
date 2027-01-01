@@ -1359,6 +1359,33 @@ Cloudflare'e ulaşılamadı: {} ~ Could not reach Cloudflare: {}
 Cloudflare anahtarı kabul etmedi: tam kopyalandığını denetle ~ Cloudflare did not accept the token: check that all of it was copied
 Anahtarın izinleri eksik: 3. adımdaki düğmeyle yenisini oluştur ~ The token lacks permissions: make a new one with the button in step 3
 Anahtar üretilemedi ~ Could not make a key
+Yazıya dökme ~ Transcript
+Kaydı yazıya dök ~ Transcribe a recording
+Sesten yazı ve özet ~ Speech to text and summary
+Yazıya dök ~ Transcribe
+Kaydın sesini yazıya dök ~ Turn the recording's speech into text
+Hangi kaydı yazıya dökelim? ~ Which recording shall we transcribe?
+Video ya da ses dosyası. Buraya bırak ya da seç. ~ A video or sound file. Drop it here or choose it.
+Sen Başlat'a basmadan hiçbir yere bir şey gönderilmez. ~ Nothing is sent anywhere before you press Start.
+Başka dosya ~ Another file
+Hizmet ~ Service
+Başlat'a basınca kaydın sesi {} hizmetine gönderilir. Görüntü gönderilmez. ~ When you press Start, the recording's sound is sent to {}. The picture is not sent.
+Devam et'e basınca kalan ses {} hizmetine gönderilir. Görüntü gönderilmez. ~ When you press Resume, the rest of the sound is sent to {}. The picture is not sent.
+Ücretsiz planda gönderdiklerin hizmetin geliştirilmesinde kullanılabilir. ~ On a free plan, what you send may be used to improve the service.
+Yazıya dökmek için kendi yapay zeka anahtarın gerekir: Gemini, Groq, Mistral, OpenAI ya da OpenRouter. ~ Transcribing needs your own AI key: Gemini, Groq, Mistral, OpenAI or OpenRouter.
+Yazıya dökülüyor… %{} ~ Transcribing… {}%
+Özetleniyor… ~ Summarising…
+Özeti {} yazar: yazı oraya gönderilir. ~ {} writes the summary: the text is sent there.
+Özet için Ayarlar › Sor ve çeviri'den bir yapay zeka seç. ~ For a summary, choose an AI in Settings › Ask & translate.
+Kaydet (.txt) ~ Save (.txt)
+Özetle ~ Summarise
+Yeniden dene ~ Try again
+Başlat ~ Start
+En çok 3 saatlik dosya yazıya dökülür ~ Files of at most 3 hours can be transcribed
+Bu dosya okunamadı ~ This file could not be read
+Kayıtta konuşma duyulmadı ~ No speech was heard in the recording
+Hizmet beklenmedik bir cevap verdi ~ The service gave an unexpected answer
+Özetlenecek yazı boş ya da çok uzun ~ The text to summarise is empty or too long
 Dönüştürücü ~ Converter
 Resim, PDF, video, ses, belge ~ Pictures, PDF, video, sound, documents
 Ne dönüştürelim? ~ What shall we convert?
