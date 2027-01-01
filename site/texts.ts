@@ -103,6 +103,12 @@ export const T = {
   gap: ["Dock'un altındaki boşluk", "Space below the dock"],
   buttons: ["Dock'taki düğmeler", "Buttons on the dock"],
   reset: ["Başa döndür", "Start over"],
+  partsHead: ["Dock'un düzeni", "Dock layout"],
+  partsText: ["Parçaları sürükleyerek yerlerini değiştir, istemediklerini × ile kaldır.", "Drag the parts to move them around, and remove the ones you don't want with ×."],
+  partKeys: ["Ok tuşlarıyla taşıyabilir, Delete tuşuyla kaldırabilirsin.", "Move it with the arrow keys, remove it with Delete."],
+  partMoved: ["{part} taşındı: {zone}, {n}. sıra.", "{part} moved: {zone}, position {n}."],
+  partOut: ["{part} dock'tan kaldırıldı.", "{part} was removed from the dock."],
+  alerts: ["Kendiliğinden çıkan uyarılar", "Alerts that come up by themselves"],
   designNote: ["Aynı seçenekler Portik'te Ayarlar › Görünüm ve Ayarlar › Dock bölümlerinde bulunur.", "In Portik these are in Settings › Appearance and Settings › Dock."],
   designLook: ["Portik rengindeyken pencereler Windows'un açık ya da koyu görünümüne uyar. Bu sayfada bunu yukarıdaki güneş ve ay düğmesiyle deneyebilirsin.", "With the Portik colour, windows follow the light or dark look of Windows. On this page, try it with the sun and moon button at the top."],
 
@@ -189,6 +195,43 @@ export const PAGES: [string, string, Pair, Pair, string][] = [
   ["notch-ask", "message-circle", ["Sor", "Ask"], ["Bir şey sor ya da resim ekle, cevabı çentikte oku. Yapay zekayı sen seçersin.", "Ask something, add a picture if you like, and read the answer in the notch. You choose the AI."], "M12 4a8 8 0 0 0-6.9 12L4 20l4-1.1A8 8 0 1 0 12 4z"],
   ["notch-translate", "languages", ["Çeviri", "Translate"], ["Yazarken çevirir. Seçtiğin yapay zeka ya da DeepL ile çalışır.", "Translates as you type, with the AI you chose or DeepL."], "M4 6h9M8.5 4v2M11 6c-1 4-4 7-7 8M6 9c1 2 3 4 5.5 5M12 20l4.5-10L21 20M13.5 17h6"],
 ];
+
+/** The alerts of the notch to try (demo.js has what each one says): name, button, and the file it came with. */
+export const ALERTS: [kind: string, name: Pair, since: string][] = [
+  ["meeting", ["Toplantı başlıyor", "Meeting about to start"], "src-tauri/src/reminders.rs"],
+  ["code", ["Doğrulama kodu", "Verification code"], "src/loginCode.ts"],
+  ["download", ["İndirme bitti", "Download finished"], "src-tauri/src/watchers.rs"],
+  ["timer", ["Süre doldu", "Timer finished"], "src-tauri/src/timers.rs"],
+  ["privacy", ["Mikrofon ve kamera açıldı", "Microphone and camera in use"], "src/components/PrivacyMarks.tsx"],
+  ["offline", ["İnternet koptu", "Internet lost"], "src-tauri/src/watchers.rs"],
+  ["agent", ["Yapay zeka izin istiyor", "AI agent asks permission"], "src-tauri/src/agent_api.rs"],
+];
+
+/** The drawing of each part of the dock (DockPart in src/dockLayout.ts). */
+export const PARTS: Record<string, string> = {
+  power: "M12 3v8M7 6a8 8 0 1 0 10 0",
+  weather: "M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11.5 3.3 3.3 0 0 0 7 18z",
+  desktops: "M8 8h12v12H8zM4 16V4h12",
+  start: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5",
+  calendar: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 11h16M8 3v4M16 3v4",
+  "tray-icon": "M7 14l5-5 5 5",
+  taskview: "M8 6h8v12H8zM4 8v8M20 8v8",
+  drives: "M4 13l2.5-8h11L20 13v6H4zM4 13h16M16 16h1",
+  recycle: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13",
+  apps: "M4 5h16v14H4zM4 9h16",
+  folders: "M4 7a2 2 0 0 1 2-2h4l2 3h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z",
+  tools: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6",
+  tray: "M7 14l5-5 5 5",
+  status: "M4 10v4h3l5 4V6l-5 4zM16 9a4 4 0 0 1 0 6",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  notifications: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4",
+};
+/** Parts with a switch of their own (DockTab.tsx): the setting, and how Portik ships it (defaultLook.ts, Dock.tsx). */
+export const SWITCHES: Record<string, [setting: string, usual: boolean]> = {
+  search: ["portik-dock-search-enabled", true], calendar: ["portik-dock-calendar-enabled", false], "tray-icon": ["portik-dock-tray-enabled", false],
+  taskview: ["portik-dock-taskview-enabled", true], recycle: ["portik-dock-recycle-enabled", false],
+};
 
 /** What the dock does: drawing, name, one line. */
 export const DOCK: [drawing: string, name: Pair, text: Pair, since?: string][] = [
@@ -331,27 +374,27 @@ export const DESK: [string, number, number, number, number, string][] = [
   ["music", 336, 286, 380, 236, ""],
 ];
 
-/** The topics of the full list, by their name in the app's guide: drawing, picture, and the window to try on the front page. */
-export const TOPICS: Record<string, [icon: string, picture?: string, tool?: string]> = {
-  start: ["M5 21V4M5 5h12l-2.5 4L17 13H5", "notch-summary", "settings"],
-  notch: ["M3 5h18M7 5v4a3 3 0 0 0 3 3h4a3 3 0 0 0 3-3V5", "notch-music"],
-  cards: ["M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4", "notch-control"],
-  dock: ["M5 14h14a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2zM8 17h.01M12 17h.01M16 17h.01", "dock"],
-  search: ["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5", "search", "search"],
-  clipboard: ["M9 4h6v3H9zM9 5.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5a2 2 0 0 0-2-2h-2M9 12h6M9 16h4", "clipboard", "clipboard"],
-  shot: ["M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", "shot", "shot"],
+/** The topics of the full list, by their name in the app's guide: drawing, picture, and where on the front page it can be tried. */
+export const TOPICS: Record<string, [icon: string, picture?: string, at?: string]> = {
+  start: ["M5 21V4M5 5h12l-2.5 4L17 13H5", "notch-summary", "?try=settings#tools"],
+  notch: ["M3 5h18M7 5v4a3 3 0 0 0 3 3h4a3 3 0 0 0 3-3V5", "notch-music", "#notch"],
+  cards: ["M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4", "notch-control", "#alerts"],
+  dock: ["M5 14h14a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2zM8 17h.01M12 17h.01M16 17h.01", "dock", "#design"],
+  search: ["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5", "search", "?try=search#tools"],
+  clipboard: ["M9 4h6v3H9zM9 5.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5a2 2 0 0 0-2-2h-2M9 12h6M9 16h4", "clipboard", "?try=clipboard#tools"],
+  shot: ["M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", "shot", "?try=shot#tools"],
   share: ["M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"],
-  downloads: ["M12 4v11M7 11l5 5 5-5M5 20h14", "downloads", "downloads"],
-  translate: ["M4 6h9M8.5 4v2M11 6c-1 4-4 7-7 8M6 9c1 2 3 4 5.5 5M12 20l4.5-10L21 20M13.5 17h6", "notch-translate"],
-  ask: ["M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"],
-  converter: ["M4 9h13l-3-3M20 15H7l3 3", undefined, "converter"],
-  toolbox: ["M9 7l-5 5 5 5M15 7l5 5-5 5", "toolbox", "devtools"],
-  calendar: ["M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4", "calendar", "calendar"],
-  assistant: ["M4 20V10M10 20V4M16 20v-7M21 20H3", "assistant", "assistant"],
-  widgets: ["M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z", "widget-system"],
-  song: ["M9 18V6l10-2v12M6.5 15.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM16.5 13.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", "widget-music"],
-  agents: ["M7 8h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 8V4M9 13v1M15 13v1"],
-  look: ["M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.6-1.5.4-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10zM7.5 12h.01M10 7.5h.01M15 7.5h.01"],
-  system: ["M12 4a9 9 0 0 0-7.8 13.5h15.6A9 9 0 0 0 12 4zM12 14l4-4", "notch-system", "settings"],
+  downloads: ["M12 4v11M7 11l5 5 5-5M5 20h14", "downloads", "?try=downloads#tools"],
+  translate: ["M4 6h9M8.5 4v2M11 6c-1 4-4 7-7 8M6 9c1 2 3 4 5.5 5M12 20l4.5-10L21 20M13.5 17h6", "notch-translate", "?page=notch-translate#notch"],
+  ask: ["M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", undefined, "?page=notch-ask#notch"],
+  converter: ["M4 9h13l-3-3M20 15H7l3 3", undefined, "?try=converter#tools"],
+  toolbox: ["M9 7l-5 5 5 5M15 7l5 5-5 5", "toolbox", "?try=devtools#tools"],
+  calendar: ["M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4", "calendar", "?try=calendar#tools"],
+  assistant: ["M4 20V10M10 20V4M16 20v-7M21 20H3", "assistant", "?try=assistant#tools"],
+  widgets: ["M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z", "widget-system", "#widgets"],
+  song: ["M9 18V6l10-2v12M6.5 15.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM16.5 13.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", "widget-music", "?widget=shazam#widgets"],
+  agents: ["M7 8h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 8V4M9 13v1M15 13v1", undefined, "?alert=agent#notch"],
+  look: ["M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.6-1.5.4-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10zM7.5 12h.01M10 7.5h.01M15 7.5h.01", undefined, "#design"],
+  system: ["M12 4a9 9 0 0 0-7.8 13.5h15.6A9 9 0 0 0 12 4zM12 14l4-4", "notch-system", "?try=settings#tools"],
   privacy: ["M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"],
 };

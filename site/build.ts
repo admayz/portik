@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GuideTopic } from "../src/settings/guide";
 import { scene } from "./scene";
-import { ASK, BUTTONS, COMPARE, DESK, DOCK, FAQ, GAPS, KEYBOARD, KEYS, NEEDS, PAGES, PHONE, STYLES, T, THEMES, TOOLS as ALL_TOOLS, TOPICS } from "./texts";
+import { ALERTS, ASK, BUTTONS, COMPARE, DESK, DOCK, FAQ, GAPS, KEYBOARD, KEYS, NEEDS, PAGES, PARTS, PHONE, STYLES, SWITCHES, T, THEMES, TOOLS as ALL_TOOLS, TOPICS } from "./texts";
 
 const REPO = "admayz/portik", GITHUB = `https://github.com/${REPO}`, SITE = "https://admayz.github.io/portik/";
 const HERE = import.meta.dir, OUT = join(HERE, "dist");
@@ -50,6 +50,42 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const keys = (s: string) => s.split("+").map((k) => `<kbd>${esc(k)}</kbd>`).join("");
 /** `code` in a guide text is a key or something to type. */
 const rich = (s: string) => esc(s).replace(/`([^`]+)`/g, "<kbd>$1</kbd>");
+
+/** The app's own words for the dock's settings, in both languages. */
+const LOCALES = ["tr", "en"].map((l) => JSON.parse(atRelease(`src/locales/${l}.json`)) as Record<string, string>);
+
+/** The widgets of the dock's library: kind, its name in both languages, and its size (widgets.rs). */
+function widgetKinds(): [kind: string, name: [string, string], size: string][] {
+  if (!has("src/components/DockMore.tsx")) return [];
+  const english = new Map(atRelease("src/uiEnglish.ts").split("\n").map((l) => l.split(" ~ ") as [string, string]));
+  const rust = atRelease("src-tauri/src/widgets.rs");
+  const size = new Map([...rust.matchAll(/"(\w+)" => (?:Some\(\[\([^)]*\), )?\((\d+)\.0, (\d+)\.0\)/g)].map(([, kind, w, h]) => [kind, `${w},${h}`]));
+  return [...atRelease("src/components/DockMore.tsx").matchAll(/\{ kind: "(\w+)", name: "([^"]+)"/g)]
+    .filter(([, kind]) => size.has(kind)).map(([, kind, tr]) => [kind, [tr, english.get(tr) ?? tr], size.get(kind)!]);
+}
+const WIDGETS = widgetKinds();
+
+/** The dock's layout editor. The rules are the app's own src/dockLayout.ts, made into a script the page can run. */
+function dockParts(lang: Lang) {
+  const t = (k: keyof typeof T) => esc(T[k][lang]), word = (k: string) => esc(LOCALES[lang][k]);
+  const ts = new Bun.Transpiler({ loader: "ts" }), source = atRelease("src/dockLayout.ts");
+  const logic = `window.dockLayout = (() => {\n${ts.transformSync(source).replace(/^export /gm, "")}return { ${ts.scan(source).exports.join(", ")} };\n})();`;
+  const chip = ([id, d]: [string, string]) => {
+    const name = word(`dock.part.${id}`), own = SWITCHES[id];
+    return `<li class="part" data-part="${id}" data-name="${name}"${own ? ` data-switch="${own[0]}" data-usual="${own[1]}"` : ""}><button type="button" class="grab" aria-describedby="part-keys">${icon(d)}<span>${name}</span></button>${id === "apps" ? "" : `<button type="button" class="out" aria-label="${word("widgets.remove")}: ${name}" title="${word("widgets.remove")}">×</button>`}</li>`;
+  };
+  const zone = (id: string, name: string, more = "") => `<div class="zone ${id}" data-zone="${id}"><b>${name}</b><ul aria-label="${name}">${more}</ul></div>`;
+  const pair = (legend: string, buttons: string) => `<fieldset><legend>${legend}</legend><div class="pair">${buttons}</div></fieldset>`;
+  return `<div class="tile parts" data-parts data-moved="${t("partMoved")}" data-out="${t("partOut")}">
+<div><h3>${t("partsHead")}</h3><p>${t("partsText")}</p></div>
+<div class="ways">${pair(word("dock.width"), ["auto", "wide", "full"].map((v) => `<button type="button" data-set="portik-dock-width" data-value="${v}" aria-pressed="${v === "auto"}">${word(`dock.width.${v}`)}</button>`).join(""))}
+${pair(word("dock.appsAt"), ["left", "middle"].map((z) => `<button type="button" data-apps="${z}" aria-pressed="${z === "middle"}">${word(`dock.zone.${z}`)}</button>`).join(""))}</div>
+<div class="zones">${["left", "middle", "right"].map((z) => zone(z, word(`dock.zone.${z}`))).join("")}</div>
+${zone("off", word("dock.layout.off"), Object.entries(PARTS).map(chip).join(""))}
+<span class="sr" id="part-keys">${t("partKeys")}</span><span class="sr" role="status"></span>
+</div>
+<script>${logic}</script>`;
+}
 
 /** Width and height out of a WebP file's header. */
 function size(path: string): [number, number] {
@@ -182,18 +218,20 @@ ${img("notch-music", lang, T.heroAlt[lang], 'class="on-notch" fetchpriority="hig
 <div class="about" aria-live="polite">${TOOLS.map(([page, , , , x], i) => `<div data-about="${page}"${i ? " hidden" : ""}><p>${esc(x[lang])}</p>${page === "search" ? `<p class="ask"><span>${t("type")}</span>${ASK.map(([q, a]) => `<button type="button" data-type="${esc(q[lang])}" title="${esc(a[lang])}">${esc(q[lang])}</button>`).join("")}</p>` : ""}</div>`).join("")}</div>
 </section>
 
-<section class="notch">
+<section class="notch" id="notch">
 <div class="head"><h2>${t("notch")}</h2><p>${t("notchText")}</p></div>
 <div class="stage">${scene("stage")}<div class="hang" data-stage>${PAGES.filter(([id]) => existsSync(join(HERE, `img/${id}-tr.webp`))).map(([id, , name, line], i) => img(id, lang, `${name[lang]}: ${line[lang]}`, `data-shot="${id}"${i === 0 ? "" : " hidden"}`)).join("")}</div>
 <div class="turn">${PAGES.map(([id, , , line], i) => `<p data-line="${id}"${i ? " hidden" : ""}>${esc(line[lang])}</p>`).join("")}
 <div class="picks">${PAGES.map(([id, tab, name, , d], i) => `<button type="button" data-page="${id}" data-tab="${tab}" aria-pressed="${i === 0}">${icon(d)}${esc(name[lang])}</button>`).join("")}</div></div></div>
+<div class="tile alerts" id="alerts"><h3>${t("alerts")}</h3><div class="chips">${ALERTS.filter(([, , since]) => has(since)).map(([kind, name]) => `<button type="button" data-alert="${kind}">${esc(name[lang])}</button>`).join("")}</div></div>
 </section>
 
 <section class="halves">
 <div class="tile dock"><h2>${t("dock")}</h2><p>${t("dockText")}</p>
 <dl>${DOCK.filter(([, , , since]) => has(since)).map(([d, n, x]) => `<div>${icon(d)}<dt>${esc(n[lang])}</dt><dd>${esc(x[lang])}</dd></div>`).join("")}</dl></div>
-<div class="tile widgets">${scene("desk")}<h2>${t("widgets")}</h2><p>${t("widgetsText")}</p>
-<div class="desk" data-desk>${DESK.map(([kind, x, y, w, h, phone]) => img(`widget-${kind}`, lang, "", `loading="lazy" data-kind="${kind}" data-at="${[x, y, w, h]}" data-phone="${phone}" style="left:${(x / 7.86).toFixed(2)}%;top:${(y / 5.52).toFixed(2)}%;width:${(w / 7.86).toFixed(2)}%"`)).join("")}</div></div>
+<div class="tile widgets" id="widgets">${scene("desk")}<h2>${t("widgets")}</h2><p>${t("widgetsText")}</p>
+<div class="desk" data-desk>${DESK.map(([kind, x, y, w, h, phone]) => img(`widget-${kind}`, lang, "", `loading="lazy" data-kind="${kind}" data-at="${[x, y, w, h]}" data-phone="${phone}" style="left:${(x / 7.86).toFixed(2)}%;top:${(y / 5.52).toFixed(2)}%;width:${(w / 7.86).toFixed(2)}%"`)).join("")}</div>
+<div class="chips" role="group" aria-label="${t("widgets")}">${WIDGETS.map(([kind, name, size]) => `<button type="button" data-widget="${kind}" data-size="${size}" aria-pressed="${DESK.some(([k]) => k === kind)}">${icon("M5 12.5l4.5 4.5L19 7.5")}${esc(name[lang])}</button>`).join("")}</div></div>
 </section>
 
 ${has("src-tauri/src/phone_desk.rs") ? phone(lang) : ""}
@@ -203,10 +241,11 @@ ${has("src-tauri/src/phone_desk.rs") ? phone(lang) : ""}
 <fieldset><legend>${t("colour")}<output>${has("src/look.css") ? "Portik" : esc(THEMES[0][0][lang])}</output></legend><div class="swatches">${has("src/look.css") ? `<button type="button" data-theme-of="coast" aria-pressed="true" aria-label="Portik" title="Portik" style="--back:#0f1120;--dot:#8cc7d8"></button>` : ""}${THEMES.map(([n, color, s, b, accent], i) => `<button type="button" data-theme-of="${[color, s, b, accent]}" aria-pressed="${i === 0 && !has("src/look.css")}" aria-label="${esc(n[lang])}" title="${esc(n[lang])}" style="--back:hsl(from ${color} h ${s * 100} ${b * 100});--dot:${accent}"></button>`).join("")}</div></fieldset>
 ${([["surface", "portik-theme-style", STYLES, "material"], ["gap", "portik-dock-float-gap", GAPS, "16"]] as const).map(([name, setting, values, first]) => `<fieldset><legend>${t(name)}</legend><div class="pair">${values.map(([v, n]) => `<button type="button" data-set="${setting}" data-value="${v}" aria-pressed="${v === first}">${esc(n[lang])}</button>`).join("")}</div></fieldset>`).join("\n")}
 <label>${t("size")}<output>${lang ? "100%" : "%100"}</output><input type="range" min="80" max="130" step="10" value="100"></label>
-<fieldset><legend>${t("buttons")}</legend><div class="chips">${BUTTONS.map(([setting, on, n]) => `<button type="button" data-flip="${setting}" aria-pressed="${on}">${icon("M5 12.5l4.5 4.5L19 7.5")}${esc(n[lang])}</button>`).join("")}</div></fieldset>
+${has("src/dockLayout.ts") ? "" : `<fieldset><legend>${t("buttons")}</legend><div class="chips">${BUTTONS.map(([setting, on, n]) => `<button type="button" data-flip="${setting}" aria-pressed="${on}">${icon("M5 12.5l4.5 4.5L19 7.5")}${esc(n[lang])}</button>`).join("")}</div></fieldset>`}
 <button type="button" class="reset" disabled>${t("reset")}</button>
 </div>
 <div class="board" data-model>${scene("model")}</div>
+${has("src/dockLayout.ts") ? dockParts(lang) : ""}
 <p class="aside">${t("designNote")}${has("src/look.css") ? ` ${t("designLook")}` : ""}</p>
 </section>
 
@@ -259,9 +298,11 @@ function features(lang: Lang) {
   const topics = GUIDE.map((g) => ({ ...g, items: g.items.filter((i) => !(g.id === "start" && i.name[1] === "Shortcuts")) }));
   const draw = (id: string) => icon(TOPICS[id]?.[0] ?? "M12 5v14M5 12h14"); // a topic newer than this page still shows
   const topic = (g: (typeof topics)[number], i: number) => {
-    const [, picture, tool] = TOPICS[g.id] ?? [], next = topics[(i + 1) % topics.length];
+    const [, picture, link] = TOPICS[g.id] ?? [], next = topics[(i + 1) % topics.length];
+    // Not every version has the widget a link would put on the desktop.
+    const asked = link?.match(/widget=(\w+)/)?.[1], at = asked && !WIDGETS.some(([kind]) => kind === asked) ? "" : link;
     return `<section id="${g.id}"><header>${scene(`t${i}`)}<div>${draw(g.id)}<h2>${esc(g.name[lang])}</h2><p>${esc(g.about[lang])}</p>
-${tool ? `<a class="button" href="${HOME[lang]}?try=${tool}#tools">${t("tryIt")}</a>` : ""}</div>${picture ? img(picture, lang, "") : ""}</header>
+${at ? `<a class="button" href="${HOME[lang]}${at}">${t("tryIt")}</a>` : ""}</div>${picture ? img(picture, lang, "") : ""}</header>
 <dl>${g.items.map((i) => `<div><dt>${esc(i.name[lang])}</dt><dd>${rich(i.text[lang])}</dd></div>`).join("")}</dl>
 <a class="next" href="#${next.id}"><span>${t("next")}</span><b>${esc(next.name[lang])}</b>${icon("M5 12h14M13 6l6 6-6 6")}</a></section>`;
   };
