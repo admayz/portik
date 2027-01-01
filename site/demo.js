@@ -97,6 +97,7 @@
       get_audio_devices: [l("Kulaklık", "Headphones"), l("Hoparlör", "Speakers")].map((name, i) => ({ id: String(i), name, is_default: !i })),
       get_audio_sessions: opt.now ? [] : [["music", 0.8], ["browser", 0.55], ["chat", 1]].map(([id, volume], i) => ({ pid: 40 + i, name: apps.find((a) => a.id === id).name, process_path: `C:\\Apps\\${id}.exe`, volume, is_muted: false })),
       get_update_state: { available: false }, system_uses_24h: true, agent_sound_data: null, get_app_icon: null, pointer_over_notch: false, usage_history: usage, input_history: {},
+      open_apps: Object.fromEntries([["browser", 19400], ["code", 17600], ["music", 8200], ["files", 2400]].map(([id, secs]) => [`${id}.exe`, { name: apps.find((a) => a.id === id).name, path: `C:\\Apps\\${id}.exe`, secs }])),
       clip_current: "", share_base: null, desktops: { count: 3, current: 0 }, modes: { dock: "fixed", notch: "fixed" },
       clip_list: {
         total: 148, paused: false, keep_days: 30, folders: [l("Proje", "Project")],
@@ -129,10 +130,41 @@
         { t: NOW - 170 * MIN, kind: "disk", title: l("Disk yoğun çalıştı", "The disk was busy"), detail: l("Dosyalar 6 GB kopyaladı", "Files copied 6 GB") },
       ],
       monitor_top: { cpu: [["code", 14.2], ["browser", 8.1], ["music", 2.4]].map(([id, cpu]) => row(id, cpu)), ram: [["browser", 6.1], ["code", 14.2], ["chat", 0.8], ["mail", 0.6], ["music", 2.4]].map(([id, cpu]) => row(id, cpu)) },
+      disk_drives: [{ root: "C:\\", label: "Windows", total: 476 * GB, free: 64 * GB }, { root: "D:\\", label: l("Arşiv", "Archive"), total: 931 * GB, free: 388 * GB }, { root: "E:\\", label: "", total: 58 * GB, free: 41 * GB }],
+      disk_job: null, copies_job: null,
+      // [parent, name, its own files, locked, what else is in it: bytes and files]
+      disk_tree: [
+        [null, "C:\\", [["pagefile.sys", 8 * GB, true], ["hiberfil.sys", 6.4 * GB, true]], true],
+        [0, "Users", [], true], [0, "Program Files", [], true, [54 * GB, 92000]], [0, "Windows", [], true, [38 * GB, 214000]],
+        [0, l("Oyunlar", "Games"), [], false, [96 * GB, 18400]], [1, "Deniz", [], true],
+        [5, "Videos", [[l("tatil-2025.mp4", "holiday-2025.mp4"), 21 * GB], [l("dugun-cekimi.mov", "wedding.mov"), 17.5 * GB], [l("ekran-kaydi.mp4", "screen-recording.mp4"), 3.1 * GB]], true],
+        [5, "Downloads", [["linux-desktop.iso", 5.8 * GB], [l("kurulum-paketi.zip", "setup-package.zip"), 2.4 * GB], [l("sunum-son.pdf", "slides-final.pdf"), 12 * MB]], true, [6.2 * GB, 310]],
+        [5, "Pictures", [[l("aile-arsivi.zip", "family-archive.zip"), 9.4 * GB]], true, [28 * GB, 7400]],
+        [5, "Documents", [[l("rapor.docx", "report.docx"), 4 * MB]], true, [7.3 * GB, 2100]],
+        [5, "AppData", [], true, [23 * GB, 61000]], [5, l("Eski projeler", "Old projects"), [[l("yedek.7z", "backup.7z"), 11 * GB]], false, [3.5 * GB, 5200]],
+      ].map(([parent, name, files, locked, more]) => ({ parent, name, files, locked, more })),
+      copies: [
+        [21 * GB / 10, [[l("tatil-video.mp4", "holiday-video.mp4"), "Videos", 420], [l("tatil-video (1).mp4", "holiday-video (1).mp4"), "Downloads", 90], [l("tatil-video.mp4", "holiday-video.mp4"), "Desktop", 12]]],
+        [640 * MB, [[l("fotograf-arsivi.zip", "photo-archive.zip"), "Downloads", 200], [l("fotograf-arsivi.zip", "photo-archive.zip"), `Documents\\${l("Yedekler", "Backups")}\\2025\\${l("Telefondan aktarılanlar", "Moved from the phone")}`, 40]]],
+        [86 * MB, [[l("sunum-son.pptx", "slides-final.pptx"), "Documents", 30], [l("sunum-son - Kopya.pptx", "slides-final - Copy.pptx"), "Desktop", 2]]],
+      ].map(([bytes, files], id) => ({ id, bytes: Math.round(bytes), files: files.map(([name, folder, ago], i) => ({ id: i, name, folder: `C:\\Users\\Deniz\\${folder}`, modified: NOW - ago * DAY })) })),
+      disk_health: [
+        { number: 0, model: "Samsung SSD 990 PRO 1TB", kind: "nvme", bytes: 931.5 * GB, volumes: [{ letter: "C:", total: 476 * GB, free: 64 * GB }], celsius: 41, verdict: "good", reasons: [], nvme: { spare: 100, used: 4, written: 18.6 * 1024 * GB, power_cycles: 812, hours: 3240, unsafe_shutdowns: 7, media_errors: 0 } },
+        { number: 1, model: "WDC WD10EZEX", kind: "hdd", bytes: 931.5 * GB, volumes: [{ letter: "D:", total: 931 * GB, free: 388 * GB }], celsius: 33, verdict: "good", reasons: [], nvme: null },
+        { number: 2, model: "Kingston DataTraveler 3.0", kind: "usb", bytes: 58 * GB, volumes: [{ letter: "E:", total: 58 * GB, free: 41 * GB }], celsius: null, verdict: "unknown", reasons: [], nvme: null },
+      ],
       cleanup_scan: [
         ["temp", l("Geçici dosyalar", "Temporary files"), l("Programların bıraktığı artıklar", "Left behind by programs"), 1.4 * GB], ["cache", l("Tarayıcı önbelleği", "Browser cache"), l("Siteler yeniden indirir", "Sites download it again"), 860 * MB],
         ["thumbs", l("Küçük resimler", "Thumbnails"), l("Windows yeniden oluşturur", "Windows makes them again"), 210 * MB], ["logs", l("Eski günlükler", "Old logs"), l("30 günden eski kayıtlar", "Older than 30 days"), 96 * MB],
       ].map(([id, label, note, bytes]) => ({ id, label, note, bytes: Math.round(bytes) })),
+      startup_list: [
+        ["chat", l("Sohbet", "Chat"), "C:\\Apps\\chat.exe", true], ["cloud", l("Bulut yedekleme", "Cloud backup"), "C:\\Program Files\\Cloud\\backup.exe", true, true], ["music", l("Müzik", "Music"), "Microsoft Store", false],
+        ["printer", l("Yazıcı yardımcısı", "Printer helper"), "C:\\Program Files\\Printer\\helper.exe", false, true], ["old", l("Eski oyun başlatıcı", "Old game launcher"), "C:\\Games\\launcher.exe", true, false, true],
+      ].map(([id, name, path, on, admin = false, missing = false]) => ({ id, name, path, icon: id, on, admin, missing, locked: false })),
+      programs_list: [
+        ["code", l("Kod düzenleyici", "Code editor"), "Example Software", "1.98.2", 412 * MB, "2027-02-11"], ["photos", l("Fotoğraf stüdyosu", "Photo studio"), "Studio Ltd.", "26.1", 3.4 * GB, "2026-11-03"], ["music", l("Müzik", "Music"), "Example Music", "1.4.0.0", 0, "2027-01-20", true],
+        ["office", l("Ofis paketi", "Office suite"), "The Office Project", "26.2.1", 720 * MB, "2026-12-15"], ["game", l("Yarış oyunu", "Racing game"), "Pixel Games", "2.0", 18.6 * GB, "2026-09-28"], ["zip", l("Arşiv açıcı", "Archive opener"), "Open Tools", "24.09", 6 * MB, "2026-06-02"],
+      ].map(([id, name, publisher, version, bytes, date, store = false]) => ({ id, name, publisher, version, bytes: Math.round(bytes), date, icon: id, store })),
       downloads_list: [
         file("1", "active", l("yaz-tatili-videosu.mp4", "summer-trip-video.mp4"), 1.8 * GB, 1.24 * GB, 21 * MB), file("2", "active", l("belgesel-1080p.mkv", "documentary-1080p.mkv"), 2.6 * GB, 0.7 * GB, 14 * MB, { video: true }),
         file("3", "waiting", l("fotoğraf-arşivi.zip", "photo-archive.zip"), 640 * MB, 0, 0, { queued: 1 }), file("4", "paused", "linux-desktop.iso", 4.1 * GB, 2.9 * GB), file("5", "complete", l("sunum-son.pdf", "slides-final.pdf"), 12 * MB, 12 * MB),
@@ -146,7 +178,7 @@
       wifi_scan: [[l("Ev", "Home"), 92, true], [l("Ev 5G", "Home 5G"), 78, false, true], [l("Kafe", "Café"), 54, false], ["Portik", 31, false]].map(([ssid, signal, connected, known]) => ({ ssid, signal, secured: signal !== 54, connected, known: connected || !!known })),
       bluetooth_devices: [[l("Kulaklık", "Headphones"), true, "audio", 80], [l("Fare", "Mouse"), true, "mouse", 55], [l("Hoparlör", "Speaker"), false, "audio", null]].map(([name, connected, kind, battery], i) => ({ id: `b${i}`, name, connected, kind, battery, low_energy: kind === "mouse" })),
       port_list: [[3000, "node.exe", true], [5173, "node.exe", true], [5432, "postgres.exe", false], [8080, "java.exe", true]].map(([port, name, open], i) => ({ port, pid: 4100 + i * 212, name, open })),
-      layout_list: [[l("Kod", "Code"), 3], [l("Toplantı", "Meeting"), 2]],
+      layout_list: [[l("Kod", "Code"), 3, 2, true], [l("Toplantı", "Meeting"), 2, 1, false]].map(([name, windows, screens, auto]) => ({ name, windows, screens, auto })),
       input_stats: { enabled: true, history: Object.fromEntries(Object.keys(usage).map((key, d) => [key, { ...Object.fromEntries([57, 30, 18, 23, 49, 19, 38, 31, 32, 20, 22, 24, 50, 21, 37, 14, 28, 42, 29, 46, 47, 48, 25, 34, 33, 35, 36, 44, 45, 51, 52, 53, 15, 56, 16, 17, 2, 3, 4, 5].map((k, i) => [k, Math.round((2400 / (i / 3 + 1)) * (0.6 + ((d * 5 + i * 3) % 8) / 10))])), left: 2900 - d * 70, right: 310 + d * 9, middle: 60, wheel: 5200 - d * 90, back: 44, forward: 6 }])) },
       get_app_progress: [],
       get_drives: [{ letter: "C", label: "Windows", removable: false }, { letter: "D", label: l("Veri", "Data"), removable: false }],
@@ -289,6 +321,9 @@
   const loud = (next) => { me().volume = { ...me().volume, ...next }; put("live"); };
   const clips = () => data.clip_list, clipOf = (a) => clips().items.find((i) => i.id === a.id);
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  /** A folder of the made-up disk: its own files and everything below it. */
+  const sizeOf = (node) => data.disk_tree.filter((f) => f.parent !== null && data.disk_tree[f.parent] === node && !f.gone).map(sizeOf)
+    .reduce((all, f) => ({ bytes: all.bytes + f.bytes, files: all.files + f.files }), { bytes: node.files.reduce((n, f) => n + f[1], 0) + (node.more?.[0] ?? 0), files: node.files.length + (node.more?.[1] ?? 0) });
 
   /** Copies for real, and into Portik's clipboard history. */
   const copy = (text, more = {}) => {
@@ -432,8 +467,10 @@
   };
 
   // The widgets on the desktop: the dock keeps the list, the page puts them there.
-  const CARD = { weather: [320, 200], system: [450, 270], music: [380, 236], clock: [230, 120], calendar: [270, 270], note: [250, 210], timer: [230, 140], todo: [260, 250], agent: [270, 120], claude: [300, 250], markets: [270, 190], docker: [300, 190], processes: [300, 200], audio: [280, 230], game: [300, 190], shazam: [280, 250] };
+  const CARD = { weather: [320, 200], system: [450, 270], music: [380, 236], clock: [230, 120], calendar: [270, 270], note: [250, 210], timer: [230, 140], todo: [260, 250], agent: [270, 120], claude: [300, 250], markets: [270, 215], docker: [300, 190], processes: [300, 200], audio: [280, 230], game: [300, 190], shazam: [280, 250] };
   let stopped = false;
+  const PRICES = { "gold:gram": { price: 4812.35, currency: "TRY", change: null }, "gold:oz": { price: 3489.2, currency: "USD", change: 0.6 }, "silver:gram": { price: 55.4, currency: "TRY", change: null }, "silver:oz": { price: 40.2, currency: "USD", change: null }, "fx:USD": { price: 44.1, currency: "TRY", change: null }, "fx:EUR": { price: 51.28, currency: "TRY", change: null }, "fx:GBP": { price: 58.8, currency: "TRY", change: null }, "fx:CHF": { price: 55.13, currency: "TRY", change: null }, "coin:bitcoin": { price: 118250, currency: "USD", change: -2.4 }, "coin:ethereum": { price: 4310, currency: "USD", change: 2.1 } };
+  let markets = { items: [["gold:gram", "Gram altın"], ["fx:USD", "USD / TRY"], ["fx:EUR", "EUR / TRY"], ["coin:bitcoin", "Bitcoin"], ["coin:ethereum", "Ethereum"]].map(([id, name]) => ({ id, name })), alerts: [] };
   const USAGE = {
     openrouter: { reports: true, balance: [{ amount: 12.4, currency: "USD" }], spent_today: 0.18, spent_month: 3.75, meters: [], error: null },
     deepl: { reports: true, balance: [], spent_today: null, spent_month: null, meters: [{ kind: "characters", model: null, used: 182400, limit: 500000, resets_at_ms: NOW + 12 * DAY }], error: null },
@@ -489,6 +526,8 @@
     get_dock_mode_for_window: () => data.modes.dock, get_notch_mode_for_window: () => data.modes.notch,
     set_dock_mode_for_window: (a) => { data.modes.dock = a.mode; put("modes"); }, set_notch_mode_for_window: (a) => { data.modes.notch = a.mode; put("modes"); },
     get_widgets: () => data.widgets, get_widget_page: () => widgetPage,
+    markets_get: () => ({ config: markets, quotes: markets.items.map((i) => ({ id: i.id, ...(PRICES[i.id] ?? { price: 0.15, currency: "USD", change: 1.2 }) })) }),
+    markets_save: (a) => { markets = a.config; }, markets_search: () => [{ id: "coin:solana", name: "Solana", symbol: "SOL" }],
     set_widget_page: (a) => { widgetPage = a.page; say({ widgetPage }); },
     add_widget: (a) => {
       const w = { id: `w${time()}`, kind: a.kind, page: widgetPage };
@@ -530,13 +569,64 @@
     pick_program: () => { const a = data.__apps.find((x) => !data.pinned.includes(x.id)); return a ? [a.name, a.path] : null; },
     set_custom_icon: (a) => { data.get_custom_icons[a.cacheKey] = a.iconData; return a.iconData; },
     file_holders: () => [{ pid: 4312, name: l("Kod düzenleyici", "Code editor"), exe: "C:\\Apps\\code.exe" }],
-    layout_save: (a) => { data.layout_list = [...data.layout_list.filter(([n]) => n !== a.name), [a.name, programs().filter((x) => x.is_running).length]]; put("layout_list"); return data.layout_list; },
-    layout_delete: (a) => { data.layout_list = data.layout_list.filter(([n]) => n !== a.name); put("layout_list"); return data.layout_list; },
-    layout_apply: (a) => { const n = data.layout_list.find(([x]) => x === a.name)?.[1] ?? 0; return [n, n]; },
+    layout_save: (a) => { data.layout_list = [...data.layout_list.filter((x) => x.name !== a.name), { name: a.name, windows: programs().filter((x) => x.is_running).length, screens: 1, auto: false }]; put("layout_list"); return data.layout_list; },
+    layout_delete: (a) => { data.layout_list = data.layout_list.filter((x) => x.name !== a.name); put("layout_list"); return data.layout_list; },
+    layout_apply: (a) => { const n = data.layout_list.find((x) => x.name === a.name)?.windows ?? 0; return [n, n]; },
+    layout_auto: (a) => { data.layout_list = data.layout_list.map((x) => x.name === a.name ? { ...x, auto: a.on } : x); put("layout_list"); return data.layout_list; },
     get_system_metrics: () => { const k = tick++; return { ...data.get_system_metrics, cpu: 23 + Math.round(14 * Math.sin(k / 2) + ((k * 7) % 5)), gpu: 18 + Math.round(10 * Math.sin(k / 3 + 1)), ram: 47 + Math.round(3 * Math.sin(k / 5)), net_down: 8.4 * MB * (1 + 0.6 * Math.sin(k / 1.7)) }; },
     trim_memory: async (a) => { await wait(500); const rows = data.monitor_top.ram.filter((r) => !a.name || r.name === a.name), freed = rows.reduce((n, r) => n + r.ram_mb * 0.3, 0); for (const r of rows) r.ram_mb = Math.round(r.ram_mb * 0.7); put("monitor_top"); return Math.round(freed); },
     cleanup_scan: async () => { await wait(500); return data.cleanup_scan; },
+    // Disk: a made-up C: drive and a few files that are there twice. A scan takes a moment, as a small one does.
+    disk_drives: () => data.disk_drives,
+    disk_scan: (a) => { data.disk_job = { root: a.root, from: time() }; },
+    disk_state: () => {
+      const job = data.disk_job, part = job && !opt.now ? Math.min(1, (time() - job.from) / 1500) : 1;
+      const at = (part < 1 ? "running" : "done"), all = data.disk_tree[0];
+      return job ? { phase: at, root: job.root, files: Math.round(sizeOf(all).files * part), bytes: Math.round(sizeOf(all).bytes * part), skipped: at === "done" ? 3 : 0, error: "" } : { phase: "idle", root: "", files: 0, bytes: 0, skipped: 0, error: "" };
+    },
+    disk_cancel: () => { data.disk_job = null; },
+    disk_level: ({ id }) => {
+      const node = data.disk_tree[id], crumbs = [];
+      for (let i = id; i !== null; i = data.disk_tree[i].parent) crumbs.unshift({ id: i, name: data.disk_tree[i].name });
+      const entries = [
+        ...data.disk_tree.map((f, folder) => ({ f, folder })).filter(({ f }) => f.parent === id && !f.gone).map(({ f, folder }) => ({ folder, name: f.name, ...sizeOf(f), locked: f.locked, rest: 0 })),
+        ...node.files.map(([name, bytes, locked]) => ({ folder: null, name, bytes, files: 1, locked: !!locked, rest: 0 })),
+      ].sort((a, b) => b.bytes - a.bytes);
+      return { id, name: node.name, path: crumbs.map((c) => c.name).join("\\"), ...sizeOf(node), locked: node.locked, crumbs, entries };
+    },
+    disk_recycle: async ({ id, names }) => {
+      await wait(700);
+      const node = data.disk_tree[id], gone = does.disk_level({ id }).entries.filter((e) => names.includes(e.name) && !e.locked);
+      node.files = node.files.filter(([name]) => !names.includes(name));
+      for (const e of gone) if (e.folder !== null) data.disk_tree[e.folder].gone = true;
+      return { count: gone.length, bytes: gone.reduce((n, e) => n + e.bytes, 0), failed: [] };
+    },
+    disk_reveal: windows("Klasör", "Folder"),
+    disk_health: async () => { await wait(400); return data.disk_health; },
+    copies_scan: (a) => { data.copies_job = { root: a.root ?? "C:\\Users\\Deniz", from: time() }; },
+    copies_state: () => {
+      const job = data.copies_job, part = job && !opt.now ? Math.min(1, (time() - job.from) / 2000) : 1, total = 3.2 * GB;
+      if (!job) return { phase: "idle", root: "", files: 0, done: 0, total: 0, error: "" };
+      return { phase: part < 0.3 ? "listing" : part < 1 ? "comparing" : "done", root: job.root, files: Math.round(48213 * Math.min(1, part / 0.3)), done: Math.round(total * Math.max(0, part - 0.3) / 0.7), total, error: "" };
+    },
+    copies_cancel: () => { data.copies_job = null; },
+    copies_list: () => ({ groups: data.copies, waste: data.copies.reduce((n, g) => n + (g.files.length - 1) * g.bytes, 0), more: 0 }),
+    copies_recycle: async ({ picks }) => {
+      await wait(700);
+      let count = 0, bytes = 0;
+      data.copies = data.copies.map((g) => {
+        const files = g.files.filter((f) => !picks.some(([group, file]) => group === g.id && file === f.id));
+        count += g.files.length - files.length;
+        bytes += (g.files.length - files.length) * g.bytes;
+        return { ...g, files };
+      }).filter((g) => g.files.length > 1);
+      return { count, bytes, failed: [] };
+    },
+    copies_reveal: windows("Klasör", "Folder"),
     cleanup_run: async (a) => { await wait(900); const c = data.cleanup_scan.find((x) => x.id === a.id), b = c.bytes; c.bytes = 0; put("cleanup_scan"); return b; },
+    startup_set: (a) => { data.startup_list.find((x) => x.id === a.id).on = a.on; put("startup_list"); },
+    program_uninstall: async (a) => { await wait(900); data.programs_list = data.programs_list.filter((x) => x.id !== a.id); put("programs_list"); return true; },
+    program_icon: (a) => data.__apps.find((x) => x.id === a.icon)?.icon ?? null,
     input_stats_enable: (a) => { data.input_stats.enabled = a.on; put("input_stats"); },
     // Clipboard
     clip_list: (a) => {

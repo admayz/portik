@@ -48,7 +48,7 @@ fn card_size(kind: &str, size: u32) -> Option<(f64, f64)> {
         "todo" => (260.0, 250.0),
         "agent" => (270.0, 120.0),
         "claude" => (300.0, 250.0),
-        "markets" => (270.0, 190.0),
+        "markets" => (270.0, 215.0),
         "docker" => (300.0, 190.0),
         "processes" => (300.0, 200.0),
         "audio" => (280.0, 230.0),

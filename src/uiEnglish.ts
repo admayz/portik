@@ -7,6 +7,25 @@
 import { onLanguageChange, screenWords, uiLanguage } from "./i18n";
 
 const PAIRS = `
+Emoji ve semboller ~ Emoji and symbols
+Bul, tıkla, yazılsın ~ Find, click, typed for you
+Ara (gülen, kalp, ok, euro…) ~ Search (smile, heart, arrow, euro…)
+Arama sonuçları ~ Search results
+Son kullanılanlar ~ Recently used
+Yüzler ~ Smileys
+İnsanlar ~ People
+Hayvanlar ve doğa ~ Animals and nature
+Yiyecek ve içecek ~ Food and drink
+Yolculuk ve yerler ~ Travel and places
+Etkinlikler ~ Activities
+Nesneler ~ Objects
+İşaretler ~ Signs
+Bayraklar ~ Flags
+Semboller ~ Symbols
+Eşleşen yok. ~ Nothing matches.
+Seçtiklerin burada görünür. ~ What you pick shows up here.
+Enter yazar · Ctrl+Enter kopyalar ~ Enter types · Ctrl+Enter copies
+Ten rengi ~ Skin tone
 Portik'in yapabildiği her şey, ayrıntısıyla ~ Everything Portik can do, in detail
 İndirme, ekran, çeviri ve diğer araçlar ~ Downloads, screen, translation and other tools
 Başlangıç, dil, saat ve bellek ~ Startup, language, clock and memory
@@ -52,6 +71,45 @@ Harf biçimi ~ Letter case
 Portlar ~ Ports
 Dosya kilidi ~ File lock
 Pencere düzeni ~ Window layouts
+Çalışma modları ~ Work modes
+Çalışma modu ~ Work mode
+Çalışma modu · Enter: başlat ~ Work mode · Enter: start
+Programlar, pencereler, ses ve odak tek basışta ~ Programs, windows, sound and focus in one press
+Program, düzen, ses ve odak ~ Programs, layout, sound and focus
+Bir mod hiçbir programı kapatmaz; yalnız seçtiklerini açar ve ayarlar. ~ A mode never closes a program; it only opens and sets what you chose.
+Modlar ~ Modes
+Modlar kaydedilemedi ~ Could not save the modes
+Mod bulunamadı ~ Mode not found
+Yeni mod ~ New mode
+Başlat ~ Start
+Düzenle ~ Edit
+Modun adı ~ Mode name
+İş · Oyun ~ Work · Game
+Simge ~ Icon
+İş ~ Work
+Oyun ~ Game
+Ders ~ Study
+Toplantı ~ Meeting
+Ev ~ Home
+Programlar ~ Programs
+Program eklenmedi ~ No programs added
+Program ekle ~ Add a program
+Açık programları ekle ~ Add the open programs
+Değiştirme ~ Leave as is
+Sesi ayarla ~ Set the volume
+bağlı değil ~ not connected
+Odağı aç ~ Turn on
+Odağı kapat ~ Turn off
+Kısayol ~ Shortcut
+Bu kısayolu başka bir program kullanıyor ~ Another program uses this shortcut
+Henüz bir şey seçilmedi ~ Nothing chosen yet
+1 program açar ~ opens 1 program
+{} program açar ~ opens {} programs
+düzen: {} ~ layout: {}
+ses %{} ~ volume %{}
+çıkış: {} ~ output: {}
+odak açık ~ focus on
+odak kapalı ~ focus off
 İlk metin ~ First text
 İkinci metin ~ Second text
 Fark yok ~ No differences
@@ -93,6 +151,9 @@ Sil ~ Delete
 Henüz kayıtlı düzen yok ~ No saved layouts yet
 Açık programları kayıtlı yerlerine taşır; kapalı olanları açmaz. ~ Moves open programs to their saved places; closed ones are not started.
 {} pencere ~ {} windows
+{} pencere, {} ekran ~ {} windows, {}-screen setup
+Kendiliğinden ~ Automatic
+Kendiliğinden: kaydederken takılı olan ekranlar yeniden takılınca ve Portik açılınca pencereler yerine döner. ~ Automatic: the windows go back to their places when the screens it was saved with are connected again and when Portik starts.
 {} / {} pencere yerleştirildi ~ {} / {} windows placed
 Kayıtlı düzenler okunamadı ~ Could not read the saved layouts
 Düzene 1-40 harflik bir ad ver ~ Give the layout a name of 1-40 characters
@@ -320,6 +381,11 @@ Mikrofon: {} ~ Microphone: {}
 Konum: {} ~ Location: {}
 Mikrofon bulunamadı ~ No microphone found
 Mikrofonu kapat ~ Mute microphone
+Üstte tut ~ Keep on top
+Öndeki pencere hep üstte ~ The window in front stays above
+Pencere üstte tutuluyor ~ Window kept on top
+Artık üstte değil ~ No longer on top
+Bu pencere üstte tutulamıyor ~ This window cannot be kept on top
 Her programda, tek tuşla ~ In every program, with one key
 {} ve {} dosya daha ~ {} and {} more files
 İndirme ~ Download
@@ -786,8 +852,45 @@ Sürükleyip taşı ~ Drag to move
 Renk {} ~ Colour {}
 Kalınlık ~ Thickness
 Yazıyı kopyala ~ Copy text
-Bu alanı video kaydet (ses yok) ~ Record this area as video (no sound)
+Bu alanı video kaydet ~ Record this area as video
+Bilgisayar sesi ~ Computer sound
+Mikrofon ~ Microphone
+Bilgisayarda çalan sesi kaydet ~ Record what the computer plays
+Mikrofonu da kaydet ~ Record the microphone too
+Bilgisayar sesi kapalı ~ Computer sound is off
+Bilgisayar sesi alınamıyor ~ Computer sound is not available
+Bilgisayar sesi kaydediliyor ~ Recording computer sound
+Mikrofon kapalı ~ Microphone is off
+Mikrofona ulaşılamıyor ~ The microphone is not available
+Mikrofon kaydediliyor ~ Recording the microphone
+Video 100 MB'tan büyük, bağlantı alınamaz ~ The video is over 100 MB, so it cannot get a link
+Kayıt durdu ve kaydedildi ~ Recording stopped and was saved
+1 saatlik sınır doldu ~ The 1 hour limit was reached
+Diskte yer azaldı ~ The disk is running out of space
+Diskte yer az ~ Not enough space on the disk
 Video kaydet ~ Record video
+Uzun görüntü ~ Long screenshot
+Uzun ekran görüntüsü ~ Long screenshot
+Sayfayı kaydırarak tek uzun görüntü al ~ Take one long picture by scrolling the page
+Bu alanı kaydırarak uzun görüntü al ~ Scroll this area into one long picture
+Kayan bölümü seç, sayfa kendisi kayar ~ Select the part that scrolls, it scrolls by itself
+Esc'e basınca ya da fareyi oynatınca durur ~ Press Esc or move the mouse to stop
+Sen durdurduğun için burada bitti. ~ It ends here because you stopped it.
+En büyük boya ulaştığı için burada bitti. ~ It ends here because it reached the largest size.
+Sayfa izlenemeyecek kadar değişti, burada bitti. ~ It ends here because the page changed too much to follow.
+Yükler, bağlantıyı kopyalar (1 gün) ~ Uploads it and copies the link (1 day)
+Yükler, bağlantıyı kopyalar (7 gün) ~ Uploads it and copies the link (7 days)
+Yükleme başladı. Sonucu çentikteki bildirimde görürsün. ~ The upload has started. A notice in the notch shows the result.
+Görüntü 20 MB'tan büyük, bağlantı alınamaz ~ The picture is over 20 MB, so it can't get a link
+Uzun görüntü alınamadı ~ No long screenshot taken
+Daha büyük bir alan seç ~ Select a larger area
+Ekran bulunamadı ~ Screen not found
+Pencere açılamadı ~ The window could not be opened
+Bu alan kaydırılamadı ~ This area did not scroll
+Sayfanın kayan bölümünü seç. Sayfa zaten sonundaysa önce yukarı çık. ~ Select the part of the page that scrolls. If it is at its end already, go up first.
+Ekran alınamadı ~ The screen could not be captured
+Görüntü artık yok ~ The picture is gone
+Tek parça uzun resim ~ One long picture
 Ekrana iğnele ~ Pin to screen
 Bağlantı al (internete yükler) ~ Get a link (uploads to the internet)
 Bağlantı al ~ Get link
@@ -818,6 +921,13 @@ En yoğun gün: ~ Busiest day:
 Yerine yapıştır ~ Replace selection
 Öndeki uygulamanın süresi sayılır; 5 dakika klavye ve fareye dokunulmazsa (tam ekran hariç) sayaç durur. Yalnızca uygulama adı ve süre, bu bilgisayarda saklanır. ~ Time of the app in front is counted; after 5 minutes without keyboard or mouse (full screen aside) it stops. Only app name and time are kept, on this computer.
 Bu aralıkta kayıt yok. ~ No records in this range.
+Günlük süre sınırı koyduğun uygulama süresini doldurunca çentikte bir uyarı çıkar. Uygulama kapatılmaz. ~ When an app with a daily time limit uses it up, a card comes in the notch. The app is not closed.
+Günlük süre sınırı ~ Daily time limit
+Sınır yok ~ No limit
+"Açık süresi", penceresi açık uygulamanın çalışmaya başladığından beri geçen zamandır. ~ "Open for" is the time since an app with an open window started running.
+Açık süresi: {} ~ Open for {}
+Kullanıma göre ~ By use
+Açık süresine göre ~ By time open
 Az bulutlu ~ Mostly clear
 Parçalı bulutlu ~ Partly cloudy
 Çisenti ~ Drizzle
@@ -982,6 +1092,32 @@ Emin misin? ~ Are you sure?
 Olaylar ~ Events
 Grafik ~ Graphs
 Temizlik ~ Cleanup
+Açılış programları ~ Startup programs
+Program kaldırma ~ Uninstall programs
+Bilgisayar açılırken başlayan programlar. Kapattığın program silinmez, yalnız kendiliğinden açılmaz; istediğinde yeniden açarsın. Değişiklik bir sonraki açılışta geçerli olur. ~ Programs that start with the computer. Turning one off doesn't remove it, it only stops opening by itself, and you can turn it on again. The change counts from the next start.
+Bilgisayarla birlikte açılan program yok. ~ No program starts with the computer.
+Açılışta başlayan: ~ Start with the computer:
+Programı artık yok, kapatabilirsin ~ Its program is gone, you can turn it off
+Kuruluşunun bir kuralı belirliyor ~ Set by a rule of your organisation
+Bunu kuruluşunun bir kuralı belirliyor. ~ A rule of your organisation decides this.
+Yönetici ~ Administrator
+Bu bilgisayardaki herkes için kurulu. Değiştirirken Windows izin sorabilir. ~ Installed for everyone on this computer. Windows may ask for permission to change it.
+Bu program artık listede yok. ~ This program is no longer in the list.
+Windows bu değişikliği kaydetmedi. ~ Windows did not save this change.
+Windows'un izin sorusu kabul edilmedi. ~ Windows' permission question was not accepted.
+Başlatılamadı: {} ~ Could not start: {}
+Kaldır, programın kendi kaldırma penceresini açar; son onayı orada verirsin. Microsoft Store uygulamaları ikinci tıklamada hemen kaldırılır. ~ Remove opens the program's own uninstaller, where you confirm. Microsoft Store apps are removed at once on the second click.
+Program ara ~ Search programs
+Ad ~ Name
+Tarih ~ Date
+Program bulunamadı. ~ No program found.
+Kaldırılıyor… ~ Removing…
+{} kaldırıldı ~ {} removed
+{} programının kaldırma penceresi açıldı. ~ The uninstaller of {} is open.
+Kaldırılamadı: {} ~ Could not remove: {}
+Bu program artık kurulu değil. ~ This program is no longer installed.
+Bu programın kaldırıcısı yok. ~ This program has no uninstaller.
+Bu programın kaldırıcısı bulunamadı; dosyaları elle silinmiş olabilir. ~ This program's uninstaller was not found; its files may have been deleted by hand.
 Son 24 sa ~ Last 24 h
 Girdi ~ Input
 Toplamlar ~ Totals
@@ -1031,6 +1167,26 @@ Tamamla ~ Complete
 Ajan ~ Agent
 5 saatlik ~ 5 hours
 Piyasa ~ Markets
+Gram altın ~ Gold (gram)
+Ons altın ~ Gold (ounce)
+Gram gümüş ~ Silver (gram)
+Ons gümüş ~ Silver (ounce)
+Liste boş ~ The list is empty
+Fiyat uyarısı kur ~ Set a price alert
+Listeyi düzenle ~ Edit the list
+Liste dolu ~ The list is full
+Coin ara ~ Search a coin
+Aranıyor… ~ Searching…
+Aranamadı, biraz sonra dene ~ Search failed, try again shortly
+Veriler: xaus.com, ExchangeRate-API, CoinGecko ~ Data: xaus.com, ExchangeRate-API, CoinGecko
+Şimdi: {} ~ Now: {}
+Üstüne çıkınca ~ When above
+Altına inince ~ When below
+Uyarıyı sil ~ Delete the alert
+Fiyat (₺) ~ Price (₺)
+Fiyat ($) ~ Price ($)
+Geçerli bir fiyat yaz ~ Type a valid price
+Uyarı bir kez çalar ~ An alert rings once
 Sessiz ~ Muted
 Ajanda ~ Agenda
 Bildirimler ~ Notifications
@@ -1038,11 +1194,12 @@ Bildirimler ~ Notifications
 Windows listesi ~ Windows list
 Konteynerler ~ Containers
 Medya ~ Media
-Kripto, dolar, euro ~ Crypto, dollar, euro
+Altın, döviz, coin, uyarı ~ Gold, currencies, coins, alerts
 Mat cam ~ Matte glass
 Widget'lar ~ Widgets
 Odak modu ~ Focus mode
 Bildirimleri sustur ~ Silence notifications
+Kendiliğinden açık ~ On by itself
 Kilitle ~ Lock
 Uygulamalar ~ Apps
 Denetim Merkezi ~ Control Center
@@ -1203,6 +1360,33 @@ Cloudflare'e ulaşılamadı: {} ~ Could not reach Cloudflare: {}
 Cloudflare anahtarı kabul etmedi: tam kopyalandığını denetle ~ Cloudflare did not accept the token: check that all of it was copied
 Anahtarın izinleri eksik: 3. adımdaki düğmeyle yenisini oluştur ~ The token lacks permissions: make a new one with the button in step 3
 Anahtar üretilemedi ~ Could not make a key
+Yazıya dökme ~ Transcript
+Kaydı yazıya dök ~ Transcribe a recording
+Sesten yazı ve özet ~ Speech to text and summary
+Yazıya dök ~ Transcribe
+Kaydın sesini yazıya dök ~ Turn the recording's speech into text
+Hangi kaydı yazıya dökelim? ~ Which recording shall we transcribe?
+Video ya da ses dosyası. Buraya bırak ya da seç. ~ A video or sound file. Drop it here or choose it.
+Sen Başlat'a basmadan hiçbir yere bir şey gönderilmez. ~ Nothing is sent anywhere before you press Start.
+Başka dosya ~ Another file
+Hizmet ~ Service
+Başlat'a basınca kaydın sesi {} hizmetine gönderilir. Görüntü gönderilmez. ~ When you press Start, the recording's sound is sent to {}. The picture is not sent.
+Devam et'e basınca kalan ses {} hizmetine gönderilir. Görüntü gönderilmez. ~ When you press Resume, the rest of the sound is sent to {}. The picture is not sent.
+Ücretsiz planda gönderdiklerin hizmetin geliştirilmesinde kullanılabilir. ~ On a free plan, what you send may be used to improve the service.
+Yazıya dökmek için kendi yapay zeka anahtarın gerekir: Gemini, Groq, Mistral, OpenAI ya da OpenRouter. ~ Transcribing needs your own AI key: Gemini, Groq, Mistral, OpenAI or OpenRouter.
+Yazıya dökülüyor… %{} ~ Transcribing… {}%
+Özetleniyor… ~ Summarising…
+Özeti {} yazar: yazı oraya gönderilir. ~ {} writes the summary: the text is sent there.
+Özet için Ayarlar › Sor ve çeviri'den bir yapay zeka seç. ~ For a summary, choose an AI in Settings › Ask & translate.
+Kaydet (.txt) ~ Save (.txt)
+Özetle ~ Summarise
+Yeniden dene ~ Try again
+Başlat ~ Start
+En çok 3 saatlik dosya yazıya dökülür ~ Files of at most 3 hours can be transcribed
+Bu dosya okunamadı ~ This file could not be read
+Kayıtta konuşma duyulmadı ~ No speech was heard in the recording
+Hizmet beklenmedik bir cevap verdi ~ The service gave an unexpected answer
+Özetlenecek yazı boş ya da çok uzun ~ The text to summarise is empty or too long
 Dönüştürücü ~ Converter
 Resim, PDF, video, ses, belge ~ Pictures, PDF, video, sound, documents
 Ne dönüştürelim? ~ What shall we convert?
@@ -1351,6 +1535,108 @@ Kurban Bayramı ~ Eid al-Adha
 Arife (öğleden sonra): {} ~ Eve (afternoon): {}
 Ramazan Bayramı {}. gün ~ Eid al-Fitr, day {}
 Kurban Bayramı {}. gün ~ Eid al-Adha, day {}
+İnternet hızı ~ Internet speed
+İnternet hız testi ~ Internet speed test
+Testi başlat ~ Start the test
+Yükleme ~ Upload
+Gecikme ~ Latency
+Sunucu: ~ Server:
+Kabul ediyorum ~ I agree
+M-Lab gizlilik ilkesi ~ M-Lab privacy policy
+Portik gizlilik notu ~ Portik privacy note
+Ölçüm, açık bir internet ölçüm servisi olan M-Lab'in en yakın sunucusuyla yapılır. M-Lab her testin IP adresini, tarihini ve sonucunu herkese açık veri olarak kalıcı yayımlar. Bunu kabul etmiyorsan testi başlatma. ~ The test uses the nearest server of M-Lab, an open internet measurement service. M-Lab publishes the IP address, time and result of every test as open data, for good. If you don't accept that, don't start the test.
+Hızlı bir bağlantıda bir test birkaç yüz MB, gigabit hızında 1 GB'tan fazla veri kullanabilir. ~ On a fast connection one test can use a few hundred MB of data, over 1 GB at gigabit speed.
+Ölçüm M-Lab ile yapılır; sonuçlar IP adresinle birlikte herkese açık yayımlanır. Test hızlı bağlantıda birkaç yüz MB, gigabit hızında 1 GB'tan fazla veri kullanabilir. ~ Measured with M-Lab; results are published openly with your IP address. On a fast connection a test can use a few hundred MB of data, over 1 GB at gigabit speed.
+Ölçüm yarıda kaldı ~ The test was cut short
+Ölçüm sunucusuna bağlanılamadı ~ Could not connect to the test server
+Ölçüm sunucusu bulunamadı ~ No test server found
+Ölçüm sunucuları bu bağlantı için dolu; biraz sonra yeniden dene ~ The test servers are busy for this connection; try again later
+İnternet bağlantısı yok ya da ölçüm sunucusuna ulaşılamıyor ~ No internet connection, or the test server can't be reached
+Disk haritası ~ Disk map
+Kopya dosyalar ~ Duplicate files
+Harita ~ Map
+Kopyalar ~ Copies
+Windows'un ya da programların klasörü; buradan silinmez ~ A folder of Windows or of programs; it can't be removed here
+{} öğe, {} ~ {} item(s), {}
+Taşınıyor… ~ Moving…
+Geri dönüşüm kutusuna taşı ~ Move to Recycle Bin
+{} öğe geri dönüşüm kutusuna taşındı ({}). Yer, kutu boşaltılınca açılır. ~ {} item(s) moved to the Recycle Bin ({}). The space is freed when the bin is emptied.
+{} öğe daha ~ {} more
+Taranıyor… ~ Scanning…
+{} dosya ~ {} files
+Bir sürücü ya da klasör seç; neyin ne kadar yer kapladığını görürsün. Silmek istediklerin geri dönüşüm kutusuna taşınır, yer kutu boşaltılınca açılır. Windows'un ve programların klasörleri buradan silinmez. ~ Pick a drive or a folder to see what takes up how much. What you remove is moved to the Recycle Bin, and the space is freed when the bin is emptied. Windows and program folders can't be removed here.
+Yerel disk ~ Local disk
+{} boş / {} ~ {} free of {}
+Klasör seç… ~ Choose folder…
+Klasör yolu ~ Folder path
+Yeniden tara ~ Scan again
+Başka disk ~ Another disk
+{} klasör okunamadı; boyutları toplamda yok. ~ {} folder(s) could not be read; not counted in the total.
+Bu klasör boş. ~ This folder is empty.
+Dosyalar listeleniyor… ~ Listing files…
+Dosyalar karşılaştırılıyor… ~ Comparing files…
+İçeriği birebir aynı olan dosyaları bulur. Seçtiklerin geri dönüşüm kutusuna taşınır, yer kutu boşaltılınca açılır; her gruptan en az bir kopya kalır. Windows ve program klasörlerine bakılmaz. Oyun ve proje klasörlerindeki kopyalar gerekli olabilir, işaretlemeden önce bak. ~ Finds files with exactly the same content. What you pick is moved to the Recycle Bin and the space is freed when the bin is emptied; at least one copy of each group stays. Windows and program folders are not searched. Copies in game and project folders may be needed, so look before you tick them.
+Nerede ~ Where
+Kullanıcı klasörüm ~ My user folder
+En küçük boyut ~ Smallest size
+Kopyaları bul ~ Find duplicates
+Kopya dosya bulunamadı. ~ No duplicate files found.
+Boşaltılabilecek toplam: ~ Can be freed in total:
+En eskisi kalsın, diğerlerini işaretle ~ Keep the oldest, tick the others
+Seçimi temizle ~ Clear selection
+{} kopya · her biri {} ~ {} copies · {} each
+En az bir kopya kalmalı ~ At least one copy has to stay
+{} grup daha var; en çok yer kaplayanlar gösteriliyor. ~ {} more group(s) not shown; these take up the most.
+Geri dönüşüm kutusunda yer kalmadı, önce kutuyu boşalt ~ The Recycle Bin is full, empty it first
+Windows aynı dosyayı birkaç klasörde gösterdiğinden toplam, diskteki dolu yerden fazla çıkabilir. ~ Windows shows the same file in several folders, so the total can be more than what is used on the disk.
+Geri dönüşüm kutusuna sığmıyor ya da bu diskte kutu yok ~ Too big for the Recycle Bin, or this disk has none
+Dosya kullanımda ya da izin yok ~ The file is in use, or access is denied
+Artık yerinde değil ~ No longer there
+Korunan klasör ~ Protected folder
+Ağ klasörleri taranamaz ~ Network folders can't be scanned
+Klasör bulunamadı ~ Folder not found
+Klasör okunamadı ~ The folder could not be read
+Her gruptan en az bir kopya kalmalı ~ At least one copy of each group has to stay
+Disk sağlığı ~ Disk health
+Sağlık ~ Health
+İyi ~ Good
+Dikkat ~ Watch
+Riskli ~ At risk
+Bilinmiyor ~ Unknown
+Disk kendisi arıza uyarısı veriyor. Önemli dosyalarını hemen yedekle. ~ The disk itself warns that it is failing. Back up your important files now.
+Disk güvenilirliğinin düştüğünü bildiriyor. Önemli dosyalarını yedekle. ~ The disk reports that it has become less reliable. Back up your important files.
+Disk salt okunur duruma geçmiş, artık üstüne yazılamıyor. ~ The disk has turned read only; nothing can be written to it.
+Diskin elektrik kesintisine karşı yedeği arızalı. ~ The disk's protection against power loss has failed.
+Arızalanan bölümlerin yerine geçecek yedek alan tükeniyor. ~ The spare room that replaces failed cells is running out.
+Disk, yazma ömrünün sonuna yaklaşıyor. ~ The disk is near the end of its rated writes.
+Disk fazla ısınmış. ~ The disk is too hot.
+Disk, okuma ya da yazma hatası kaydetmiş. ~ The disk has recorded read or write errors.
+Arıza uyarısı yok. Bu disk daha fazla ayrıntı vermiyor. ~ No failure warning. This disk tells nothing more.
+Bu diskin sağlık bilgisi okunamıyor. USB kutuları ve bazı diskler bunu yönetici izni olmadan vermez. ~ This disk's health can't be read. USB cases and some disks do not give it without administrator rights.
+Kalan ömür ~ Life left
+Sıcaklık ~ Temperature
+Çalışma (saat) ~ Hours powered on
+Toplam yazılan ~ Written in total
+Açılış sayısı ~ Power cycles
+Beklenmedik kapanma ~ Unexpected shutdowns
+Ortam hatası ~ Media errors
+Yedek alan ~ Spare room
+Hiçbir şeyi değiştirmez; yalnız disklerin kendi bildirdiklerini gösterir. ~ Changes nothing; shows only what the disks report about themselves.
+Disk bulunamadı. ~ No disk found.
+Okunuyor… ~ Reading…
+Bulunamadı: {} ~ Not found: {}
+Ses aygıtı bağlı değil: {} (ses değiştirilmedi) ~ Sound device not connected: {} (sound left as it is)
+Ses ayarlanamadı ~ Could not set the sound
+Pencere düzeni bulunamadı: {} ~ Window layout not found: {}
+programlar zaten açık ~ programs are already open
+{} program açılıyor ~ opening {} program(s)
+pencereler yerleşiyor ~ placing windows
+ses çıkışı: {} ~ sound output: {}
+Ayarlanacak bir şey yok ~ Nothing to set
+Mod ~ Mode
+Video ve ses ~ Video and sound
+Film ~ Movie
+Gecikme {} ms ~ Latency {} ms
 `;
 
 const exact = new Map<string, string>();

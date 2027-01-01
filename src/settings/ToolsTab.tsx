@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Activity, Camera, ClipboardList, Download, FileOutput, Languages, MessageCircle, MicOff, Pipette, Search, TextSelect, Video, Wrench } from "lucide-react";
+import { Activity, Camera, Captions, ClipboardList, Download, FileOutput, GalleryVertical, Languages, Layers, MessageCircle, MicOff, Pin, Pipette, Search, Smile, TextSelect, Video, Wrench } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { scene } from "../../site/scene";
@@ -20,16 +20,21 @@ type Tool = { name: string; desc: string; key?: string; keys?: string; icon: typ
 export const TOOLS: Tool[] = [
   { name: "İndirmeler", desc: "Dosya, video, torrent", key: "portik-downloads-hotkey", keys: "Alt+Shift+I", icon: Download, color: "#5b8cff", run: () => invoke("downloads_open") },
   { name: "Pano geçmişi", desc: "Kopyaladıkların", key: "portik-clipboard-hotkey", keys: "Alt+\"", icon: ClipboardList, color: "#a78bfa", run: () => invoke("clip_open") },
+  { name: "Emoji ve semboller", desc: "Bul, tıkla, yazılsın", key: "portik-emoji-hotkey", keys: "Alt+Shift+E", icon: Smile, color: "#facc15", run: () => invoke("emoji_open") },
   { name: "Ekran görüntüsü", desc: "Seç, çiz, paylaş", key: "portik-shot-hotkey", keys: "Alt+Shift+S", icon: Camera, color: "#34d399", run: () => shot() },
+  { name: "Uzun ekran görüntüsü", desc: "Tek parça uzun resim", icon: GalleryVertical, color: "#2dd4bf", run: () => shot("long") },
   { name: "Ekran kaydı", desc: "Seçili alanı MP4 yap", key: "portik-record-hotkey", keys: "Alt+Shift+V", icon: Video, color: "#f87171", run: () => shot("record") },
   { name: "Renk seçici", desc: "Ekrandan renk kodu al", key: "portik-color-hotkey", keys: "Alt+Shift+C", icon: Pipette, color: "#f472b6", run: () => shot("color") },
   { name: "Ekrandan çeviri", desc: "Yazıyı seç, çevir", key: "portik-translate-hotkey", keys: "Alt+Shift+T", icon: Languages, color: "#fbbf24", run: () => shot("translate") },
   { name: "Yazarak çeviri", desc: "Yaz, anında çevrilsin", key: "portik-typed-hotkey", keys: "Alt+Shift+Y", icon: Languages, color: "#fb923c", run: () => invoke("notch_ask", { tab: "translate" }) },
   { name: "Sor", desc: "Seçtiğin yapay zekaya sor", key: "portik-ask-hotkey", keys: "Alt+Shift+A", icon: MessageCircle, color: "#818cf8", run: () => invoke("notch_ask", { tab: "ask" }) },
   { name: "Mikrofonu kapat", desc: "Her programda, tek tuşla", key: "portik-mic-hotkey", keys: "Alt+Shift+M", icon: MicOff, color: "#f87171", run: () => invoke("mic_toggle") },
+  { name: "Üstte tut", desc: "Öndeki pencere hep üstte", key: "portik-ontop-hotkey", keys: "Alt+Shift+P", icon: Pin, color: "#5b8cff" },
   { name: "Sistem asistanı", desc: "Kullanım, bellek, paylaşımlar", icon: Activity, color: "#22d3ee", run: () => invoke("open_assistant_window") },
   { name: "Araç kutusu", desc: "JSON, portlar, pencere düzeni", icon: Wrench, color: "#94a3b8", run: () => invoke("open_devtools_window") },
+  { name: "Çalışma modları", desc: "Program, düzen, ses ve odak", icon: Layers, color: "#a3e635", run: () => { localStorage.setItem("portik-tool", "modes"); return invoke("open_devtools_window"); } },
   { name: "Dönüştürücü", desc: "Resim, PDF, video, ses, belge", icon: FileOutput, color: "#34d399", run: () => invoke("converter_open") },
+  { name: "Kaydı yazıya dök", desc: "Sesten yazı ve özet", icon: Captions, color: "#a78bfa", run: () => invoke("transcript_open") },
   { name: "Hızlı arama", desc: "Uygulama, hesap, birim ara", key: "portik-search-hotkey", keys: "Alt+Space", icon: Search, color: "#38bdf8" },
   { name: "Seçili yazıyı çevir", desc: "Her programda seç, çevir", key: "portik-selection-hotkey", keys: "Alt+Shift+D", icon: TextSelect, color: "#fbbf24" },
 ];

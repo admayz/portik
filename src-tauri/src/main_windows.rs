@@ -12,8 +12,10 @@ use crate::commands::*;
 
 unsafe extern "system" fn ctrl_handler(ctrl_type: u32) -> BOOL {
     if ctrl_type == CTRL_C_EVENT || ctrl_type == CTRL_BREAK_EVENT || ctrl_type == CTRL_CLOSE_EVENT {
+        crate::record::finish();
         crate::diagnostics::clean_exit(&format!("console control event {ctrl_type}"));
         crate::taskbar_progress::return_tasks();
+        crate::on_top::release_all();
         set_taskbar_visibility(true, true);
         NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
 
@@ -102,6 +104,12 @@ fn main() {
             crate::shot::shot_color,
             crate::shot::shot_pin_image,
             crate::shot::shot_unpin,
+            crate::long_shot::long_start,
+            crate::long_shot::long_status,
+            crate::long_shot::long_preview,
+            crate::long_shot::long_show,
+            crate::long_shot::long_done,
+            crate::long_shot::long_close,
             crate::share::share_base,
             crate::share::share_delete,
             crate::share::shot_translate,
@@ -130,9 +138,18 @@ fn main() {
             crate::phone::phone_take_back,
             crate::record::record_start,
             crate::record::record_stop,
+            crate::record::record_sound,
             crate::record::record_status,
             crate::record::record_share,
             crate::record::record_reveal,
+            crate::record::record_transcript,
+            crate::transcribe::transcript_open,
+            crate::transcribe::transcript_state,
+            crate::transcribe::transcript_start,
+            crate::transcribe::transcript_stop,
+            crate::transcribe::transcript_summary,
+            crate::transcribe::transcript_save,
+            crate::transcribe::transcript_reveal,
             crate::record::record_close,
             crate::timers::timer_add,
             crate::timers::timer_cancel,
@@ -307,6 +324,9 @@ fn main() {
             updater::get_update_state,
             caldav::caldav_connect,
             caldav::caldav_disconnect,
+            caldav::write::caldav_event_create,
+            caldav::write::caldav_event_edit,
+            caldav::write::caldav_event_delete,
             calendar_sync::caldav_sync_now,
             calendar_sync::caldav_get_cache,
             local_calendar::local_event_save,
@@ -317,6 +337,9 @@ fn main() {
             local_calendar::todo_delete,
             local_calendar::todo_clear_done,
             reminders::reminders_changed,
+            markets::markets_get,
+            markets::markets_save,
+            markets::markets_search,
             ics::ics_add_link,
             ics::ics_remove_link,
             ics::ics_detect,
@@ -335,6 +358,8 @@ fn main() {
             crate::clipboard::clip_pause,
             crate::clipboard::clip_open,
             crate::clipboard::clip_hide,
+            crate::clipboard::emoji_insert,
+            crate::clipboard::emoji_open,
             crate::nvml::get_nvidia_stats,
             crate::dock_extras::recent_downloads,
             crate::jump_list::jump_list,
@@ -415,12 +440,33 @@ fn main() {
             crate::monitor::monitor_top,
             crate::monitor::monitor_game,
             crate::usage::usage_history,
+            crate::open_apps::open_apps,
             crate::input_stats::input_stats,
             crate::input_stats::input_stats_enable,
             crate::shazam::recognize_song,
             crate::monitor::trim_memory,
             crate::cleanup::cleanup_scan,
             crate::cleanup::cleanup_run,
+            crate::startup_apps::startup_list,
+            crate::startup_apps::startup_set,
+            crate::installed_apps::programs_list,
+            crate::installed_apps::program_present,
+            crate::installed_apps::program_uninstall,
+            crate::installed_apps::program_icon,
+            crate::disk_health::disk_health,
+            crate::disk_map::disk_drives,
+            crate::disk_map::disk_scan,
+            crate::disk_map::disk_state,
+            crate::disk_map::disk_cancel,
+            crate::disk_map::disk_level,
+            crate::disk_map::disk_recycle,
+            crate::disk_map::disk_reveal,
+            crate::disk_copies::copies_scan,
+            crate::disk_copies::copies_state,
+            crate::disk_copies::copies_cancel,
+            crate::disk_copies::copies_list,
+            crate::disk_copies::copies_recycle,
+            crate::disk_copies::copies_reveal,
             crate::monitor::open_assistant_window,
             on_demand_windows::open_devtools_window,
             crate::converter::converter_open,
@@ -434,10 +480,14 @@ fn main() {
             crate::toolbox::port_kill,
             crate::toolbox::file_holders,
             crate::toolbox::keep_awake,
-            crate::toolbox::layout_list,
-            crate::toolbox::layout_save,
-            crate::toolbox::layout_delete,
-            crate::toolbox::layout_apply,
+            crate::window_layouts::layout_list,
+            crate::window_layouts::layout_save,
+            crate::window_layouts::layout_delete,
+            crate::window_layouts::layout_apply,
+            crate::window_layouts::layout_auto,
+            crate::modes::mode_apply,
+            crate::modes::mode_open_apps,
+            crate::hotkeys::mode_keys_taken,
             crate::claude_usage::open_claude_usage_window,
             crate::widgets::add_widget,
             crate::widgets::get_widget_page,
@@ -481,6 +531,7 @@ fn main() {
             crate::timers::start(app.handle());
             crate::widgets::start(&app.handle().clone());
             crate::usage::load(app.path().app_data_dir().ok());
+            crate::app_limits::start(app.handle());
             crate::ai_usage::load(app.path().app_data_dir().ok());
             crate::input_stats::start(app.path().app_data_dir().ok());
             crate::monitor::start(app.path().app_data_dir().ok());
@@ -501,6 +552,7 @@ fn main() {
 
             crate::calendar_sync::start_background_sync(app.handle().clone());
             crate::reminders::start(app.handle());
+            crate::markets::start(app.handle());
 
             let window = app.get_webview_window("main").unwrap();
             let dock_win = app.get_webview_window("dock").unwrap();
@@ -547,6 +599,7 @@ fn main() {
             watch_webview_processes(app.handle());
             setup_mouse_hook(app.handle().clone());
             diagnostics::watch_main_thread(app.handle().clone());
+            crate::window_layouts::start(app.handle().clone());
             setup_display_change_monitor(app.handle().clone());
             setup_window_change_hook(app.handle().clone());
             crate::taskbar_progress::init(app.handle().clone());
@@ -630,8 +683,10 @@ fn main() {
                             }
                             if let Some(w) = ah.get_webview_window("settings") { let _ = w.destroy(); }
                             if let Some(w) = ah.get_webview_window("calendar") { let _ = w.destroy(); }
+                            crate::record::finish();
                             std::env::set_var("PORTIK_RESTARTING", "1");
                             close_single_instance_handles();
+                            crate::on_top::release_all();
 
                             ah.restart();
                         }
@@ -661,8 +716,10 @@ fn main() {
         .expect("error while building tauri application");
     app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
+            crate::record::finish();
             crate::diagnostics::clean_exit("event loop ended");
             crate::taskbar_progress::return_tasks();
+            crate::on_top::release_all();
             set_taskbar_visibility(true, true);
             NATIVE_TASKBAR_HIDDEN.store(false, Ordering::Relaxed);
             crate::game_boost::restore(app);
@@ -690,14 +747,26 @@ fn refused(window: &str, command: &str) -> bool {
     if command.starts_with("file_search") || command == "file_open" {
         return window != "search";
     }
-    let shows_only = matches!(window, "shot" | "translate" | "calendar" | "claude-usage" | "rec") || window.starts_with("pin-");
+    // A transcript is its own window's; others only open it (without a file).
+    if command.starts_with("transcript_") && command != "transcript_open" {
+        return window != "transcript";
+    }
+    // The disk tab's commands read the whole disk and move files to the bin: the system assistant's alone.
+    if command.starts_with("disk_") || command.starts_with("copies_") {
+        return window != "assistant";
+    }
+    // What opens with Windows and what is installed changes only from the system assistant.
+    if matches!(command, "startup_set" | "program_uninstall") {
+        return window != "assistant";
+    }
+    let shows_only = matches!(window, "shot" | "translate" | "calendar" | "claude-usage" | "rec" | "long") || window.starts_with("pin-");
     shows_only
         && matches!(
             command,
             "phone_start" | "phone_words" | "phone_desk" | "phone_keep" | "phone_forget" | "phone_input" | "deck_save" | "phone_stop" | "phone_answer" | "phone_send_files" | "phone_send_text" | "phone_take_back" |
-            "open_app" | "launch_new_instance" | "jump_list" | "jump_list_open" | "tray_click" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "empty_recycle_bin" | "reset_settings" | "import_settings"
+            "open_app" | "mode_apply" | "launch_new_instance" | "jump_list" | "jump_list_open" | "tray_click" | "shelf_open" | "end_task" | "port_kill" | "cleanup_run" | "power_action" | "recycle_paths" | "empty_recycle_bin" | "reset_settings" | "import_settings"
                 | "ai_connect" | "ai_forget" | "chat_connect" | "chat_forget" | "cloudflare_setup"
-                | "shelf_convert" | "converter_run" | "converter_reveal" | "converter_open" | "converter_take" | "converter_look" | "converter_cancel" | "engine_install" | "engine_cancel"
+                | "shelf_convert" | "converter_run" | "converter_reveal" | "converter_open" | "converter_take" | "converter_look" | "converter_cancel" | "engine_install" | "engine_cancel" | "transcript_open"
         )
 }
 
@@ -719,14 +788,28 @@ mod guard_tests {
     fn viewers_cannot_start_programs_but_the_dock_can() {
         assert!(super::refused("pin-3", "open_app"));
         assert!(super::refused("shot", "end_task"));
+        assert!(super::refused("shot", "mode_apply"));
+        assert!(!super::refused("dock", "mode_apply"));
         assert!(super::refused("shot", "jump_list_open"));
         assert!(super::refused("shot", "tray_click"));
         assert!(super::refused("translate", "ai_connect"));
         assert!(super::refused("dock", "transfer_save"));
         assert!(!super::refused("settings", "transfer_save"));
+        assert!(super::refused("dock", "startup_set"));
+        assert!(super::refused("widget-1", "program_uninstall"));
+        assert!(!super::refused("assistant", "program_uninstall"));
         assert!(super::refused("shot", "converter_run"));
         assert!(super::refused("pin-3", "engine_install"));
         assert!(!super::refused("dock", "open_app"));
         assert!(!super::refused("translate", "clip_paste_text"));
+        assert!(super::refused("dock", "transcript_start"));
+        assert!(!super::refused("transcript", "transcript_start"));
+        assert!(super::refused("rec", "transcript_open"));
+        assert!(!super::refused("search", "transcript_open"));
+        assert!(!super::refused("rec", "record_transcript"));
+        assert!(super::refused("dock", "disk_recycle"));
+        assert!(super::refused("search", "copies_scan"));
+        assert!(!super::refused("assistant", "disk_scan"));
+        assert!(!super::refused("assistant", "copies_recycle"));
     }
 }

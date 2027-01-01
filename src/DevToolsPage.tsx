@@ -8,11 +8,12 @@ import { Boundary } from "./components/Boundary";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { windowAcrylic } from "./windowAcrylic";
 import { invoke } from "@tauri-apps/api/core";
-import { Binary, Braces, CalendarClock, CaseSensitive, Clock, FileLock2, Fingerprint, GitCompare, Hash, KeyRound, LayoutGrid, Link2, Lock, Pipette, Plug, Regex, Search, TextQuote } from "lucide-react";
+import { Binary, Braces, CalendarClock, CaseSensitive, Clock, FileLock2, Fingerprint, GitCompare, Hash, KeyRound, Layers, LayoutGrid, Link2, Lock, Pipette, Plug, Regex, Search, TextQuote } from "lucide-react";
 import { WindowControls } from "./components/WindowControls";
 import { initTheme } from "./theme";
 import { base64, cronDescribe, cronNext, detect, formatJson, hashes, jwtDecode, lorem, password, timestamp } from "./devTools";
 import { attempt, In, Num, Out, Problem, Row, Toggle, type Text } from "./devToolsUi";
+import { ModesTool } from "./ModesTool";
 import { CaseTool, ColorTool, DiffTool, LayoutTool, LockTool, PortTool, RegexTool, UrlTool } from "./ToolboxTools";
 import "./Calendar.css";
 import "./DevToolsPage.css";
@@ -44,6 +45,7 @@ const GROUPS = [
   ["Sistem", [
     ["ports", "Portlar", Plug, "#5b8cff", "Hangi program hangi portu dinliyor"],
     ["lock", "Dosya kilidi", FileLock2, "#f87171", "Dosyayı kim kullanıyor"],
+    ["modes", "Çalışma modları", Layers, "#a3e635", "Programlar, pencereler, ses ve odak tek basışta"],
     ["layout", "Pencere düzeni", LayoutGrid, "#22d3ee", "Pencere yerlerini kaydet ve geri getir"],
   ]],
 ] as const;
@@ -265,7 +267,7 @@ function DevTools() {
             : tool === "jwt" ? <JwtTool {...text("jwt")} /> : tool === "json" ? <JsonTool {...text("json")} /> : tool === "hash" ? <HashTool {...text("hash")} />
               : tool === "password" ? <PasswordTool /> : tool === "uuid" ? <UuidTool /> : tool === "lorem" ? <LoremTool />
                 : tool === "diff" ? <DiffTool {...text("diff")} other={text("diff2")} /> : tool === "regex" ? <RegexTool {...text("regex")} /> : tool === "url" ? <UrlTool {...text("url")} />
-                  : tool === "color" ? <ColorTool {...text("color")} /> : tool === "case" ? <CaseTool {...text("case")} /> : tool === "ports" ? <PortTool /> : tool === "lock" ? <LockTool {...text("lock")} /> : <LayoutTool />}
+                  : tool === "color" ? <ColorTool {...text("color")} /> : tool === "case" ? <CaseTool {...text("case")} /> : tool === "ports" ? <PortTool /> : tool === "lock" ? <LockTool {...text("lock")} /> : tool === "modes" ? <ModesTool /> : <LayoutTool />}
         </main>
       </div>
     </div>

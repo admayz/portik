@@ -242,6 +242,9 @@ pub fn run() {
             get_update_state,
             crate::caldav::caldav_connect,
             crate::caldav::caldav_disconnect,
+            crate::caldav::write::caldav_event_create,
+            crate::caldav::write::caldav_event_edit,
+            crate::caldav::write::caldav_event_delete,
             crate::calendar_sync::caldav_sync_now,
             crate::calendar_sync::caldav_get_cache,
             crate::local_calendar::local_event_save,
@@ -252,6 +255,9 @@ pub fn run() {
             crate::local_calendar::todo_delete,
             crate::local_calendar::todo_clear_done,
             crate::reminders::reminders_changed,
+            crate::markets::markets_get,
+            crate::markets::markets_save,
+            crate::markets::markets_search,
             crate::ics::ics_add_link,
             crate::ics::ics_remove_link,
             crate::ics::ics_detect
@@ -294,6 +300,7 @@ pub fn run() {
             crate::media::start_watcher(handle.clone());
             crate::calendar_sync::start_background_sync(handle.clone());
             crate::reminders::start(&handle);
+            crate::markets::start(&handle);
             // Warm the desktop entry index so the first dock refresh is quick.
             std::thread::spawn(crate::desktop::entries);
 

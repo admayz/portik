@@ -29,6 +29,7 @@
 | --- | --- |
 | `Alt` + `Boşluk` | Hızlı arama (başka bir program kullanıyorsa `Shift` + `Alt` + `Boşluk`) |
 | `Alt` + `"` (1'in solundaki tuş) | Pano geçmişi |
+| `Alt` + `Shift` + `E` | Emoji ve sembol seçici |
 | `Alt` + `Shift` + `S` veya `PrtSc` | Ekran görüntüsü |
 | `Alt` + `Shift` + `V` | Ekran kaydı (tekrar basınca durur) |
 | `Alt` + `Shift` + `C` | Renk seçici |
@@ -93,6 +94,7 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 | İnternet | Kesilince ve geri gelince |
 | Kamera, mikrofon, konum | Bir program kullanmaya başlayınca adı; kullanım sürdükçe renkli bir nokta |
 | Mikrofonu kapatma | `Alt+Shift+M` bütün mikrofonları kapatır ve açar; kapalıyken üstü çizili mikrofon |
+| Pencereyi üstte tutma | `Alt+Shift+P` öndeki pencereyi ötekilerin üstünde tutar, yeniden basınca bırakır |
 | Etkinlik ve görev | Etkinlikten 10 dakika önce (ayarlanır), tarihli görevin saatinde; [ayrıntısı](#takvim-ve-zaman) |
 | İndirme | Bitince; karttan aç ya da klasörde göster |
 | Ekran görüntüsü | Yenisi rafa eklenince |
@@ -103,7 +105,9 @@ On bir sayfa vardır: Denetim Merkezi, Müzik, Özet, Sistem, Takvim, Raf, Bildi
 
 **Doğrulama kodu:** bir bildirimde giriş ya da onay kodu varsa kartta ve Bildirimler sayfasında **kopyala** düğmesi çıkar. Kod pano geçmişine yazılmaz; saklanmaz ve hiçbir yere gönderilmez.
 
-**Odak modu** (dock'un araçlar paneli ya da çentikteki Rahatsız Etmeyin) açıkken kart çıkmaz; bildirimler yalnız listede birikir.
+**Odak modu** (dock'un araçlar paneli ya da çentikteki Rahatsız Etmeyin) açıkken kart çıkmaz; bildirimler yalnız listede birikir. İstersen takvimindeki toplantılarda ya da seçtiğin saatlerde kendiliğinden açılır (Ayarlar › Çentik › Odak modu).
+
+**Mola hatırlatıcı** (Ayarlar › Çentik; baştan kapalı): seçtiğiniz süre (20 ile 90 dakika arası) boyunca ara vermezseniz sessiz bir kart çıkar. 5 dakika klavyeye ve fareye dokunmamak mola sayılır.
 
 ## Telefon
 
@@ -177,7 +181,7 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/img/search-dark-tr.webp" /><img src="site/img/search-tr.webp" width="560" alt="Hızlı arama" /></picture>
 
-- **Uygulama:** adın bir parçası ya da baş harfleri yeter, çok kullandıklarınız önce gelir. Portik'in araçları ve araç kutusundan Metin karşılaştır, Portlar, Dosya kilidi, Pencere düzeni de adıyla açılır.
+- **Uygulama:** adın bir parçası ya da baş harfleri yeter, çok kullandıklarınız önce gelir. Portik'in araçları ve araç kutusundan Metin karşılaştır, Portlar, Dosya kilidi, Pencere düzeni de adıyla açılır; çalışma modlarınız adıyla bulunup Enter ile başlar.
 - **Dosya ve klasör:** adından en az 3 harf yazın. `Enter` açar, `Ctrl` + `Enter` klasöründe gösterir. Windows'un kendi arama dizinine sorulur, Portik diski taramaz: yalnız Windows'un dizine aldığı yerler bulunur (varsayılan olarak kullanıcı klasörünüz; başka sürücüler için **Ayarlar › Gizlilik ve güvenlik › Windows'ta arama**).
 - **Hesap:** `12*(3+1)`, `200*18%`, `2^10`. `Enter` sonucu kopyalar.
 - **Birim:** `10 km mil`, `100 c f`, `5 gb mb`. Uzunluk (mm, cm, m, km, mil, ft, in), ağırlık (g, kg, ton, lb, oz), hacim (ml, l, gal), veri (kb, mb, gb, tb), hız (km/h, mph), sıcaklık (c, f, k).
@@ -202,6 +206,10 @@ Görev çubuğunun yerine geçebilen geniş bir dock: güç düğmesi, hava duru
 - **Silme:** `Delete` kaydı siler, **Temizle** sabitlenen ve klasördekilere dokunmaz. Kayıtlar 30 gün durur; en çok 1000 kayıt ve 200 resim (1 GB) tutulur.
 - **Gizlilik:** kayıtlar diskte şifreli (Windows DPAPI). Parola yöneticilerinin "kaydetme" işaretine uyulur; istediğinizde duraklatılır.
 
+## Emoji ve sembol seçici
+
+`Alt` + `Shift` + `E` ile imlecin yanında açılır. Tıkladığınız ya da `Enter` ile seçtiğiniz emoji, en son kullandığınız programa yazılır; panonuz olduğu gibi kalır. `Ctrl` + `Enter` yalnız kopyalar. Arama Türkçe ve İngilizce adlarla çalışır; klavyede olmayan semboller (₺, →, ≠, « », α) ayrı sekmededir, son kullandıklarınız ilk sekmede durur ve alttaki el düğmesi ten rengini değiştirir.
+
 ## Ekran görüntüsü
 
 <img src="site/img/shot-tr.webp" width="700" alt="Ekran görüntüsünü işaretleme" />
@@ -210,6 +218,7 @@ Alanı sürükleyin, kenarlarından boyutlandırın, işaretleyin, kopyalayın y
 
 - Kalem, çizgi, ok, kutu, vurgulayıcı, yazı, numaralı adım, bulanıklaştırma; 6 renk, 3 kalınlık.
 - **Numara:** ekranın tamamını seçip numaralandırmaya başlar. Adımın şekli (daire, kare, baklava, iğne), rengi, boyutu ayarlanır. Araç çubuğu taşınabilir.
+- **Uzun görüntü:** sayfanın kayan bölümünü seçin; Portik bulunduğunuz yerden aşağı kaydırır, parçaları tek resimde birleştirir. `Esc` ya da fareyi oynatmak durdurur. En fazla 30 milyon piksel (yaklaşık 15 ekran) ve 30.000 satır.
 - **Yazıyı kopyala** (OCR) ve **QR kodu oku**. **Sor'da bu resmi sor:** seçilen alan çentikteki Sor'a eklenir.
 - **Ekrana iğnele:** parça, her şeyin üstünde yüzen küçük bir pencere olur; `Ctrl` + `C` kopyalar, çift tıkla ya da `Esc` ile kapanır.
 - **Bağlantı al:** görüntüyü kendi Cloudflare sunucunuza yükler, alan adı gerekmez (1 gün, 7 gün ya da silene kadar). Silmek için bağlantıyı hızlı aramaya yapıştırın.
@@ -217,7 +226,9 @@ Alanı sürükleyin, kenarlarından boyutlandırın, işaretleyin, kopyalayın y
 
 ### Ekran kaydı
 
-`Alt` + `Shift` + `V`: alanı seçin, kayıt başlar. Aynı kısayol ya da **Durdur** ile biter; seçmeden `Enter` bütün ekranı kaydeder. Saniyede 20 kare, MP4 olarak `Videolar\Portik` içine kaydedilir; 1 ya da 7 günlük bağlantı alınabilir. **Ses kaydedilmez**, en fazla 5 dakika.
+`Alt` + `Shift` + `V`: alanı seçin, kayıt başlar. Aynı kısayol ya da **Durdur** ile biter; seçmeden `Enter` bütün ekranı kaydeder. **Bilgisayarın sesi** de kaydedilir, istersen **mikrofon** da: ikisi ayrı ayrı, kayıt sürerken bile açılıp kapanır. Saniyede 30 kare, en fazla 1 saat, MP4 olarak `Videolar\Portik` içine; işi varsa ekran kartı yapar. Diskte yer azalırsa kayıt kendisi durur. 100 MB'a kadar olan videolar için 1 ya da 7 günlük bağlantı alınabilir.
+
+**Yazıya dök:** biten kaydı (ya da herhangi bir video ve ses dosyasını) kendi yapay zeka anahtarınla yazıya çevirir: Gemini, Groq, Mistral, OpenAI ya da OpenRouter. **Başlat**'a basınca yalnız ses gönderilir, görüntü gönderilmez. Yazıyı düzeltebilir, `.txt` olarak kaydedebilir ve Sor'daki yapay zekaya özetletebilirsin.
 
 ### Renk seçici
 
@@ -299,14 +310,14 @@ Kimin çevireceğini **Ayarlar › Sor ve çeviri**'de seçersiniz: [Sor](#sor)'
 
 ## Araç kutusu
 
-**Ayarlar › Araçlar › Araç kutusu** ya da dock'un araçlar paneli. Kenarda arama ile 17 araç; hepsi bu bilgisayarda çalışır. Panoda JSON, JWT ya da zaman damgası varsa doğrudan o araçla açılır.
+**Ayarlar › Araçlar › Araç kutusu** ya da dock'un araçlar paneli. Kenarda arama ile 18 araç; hepsi bu bilgisayarda çalışır. Panoda JSON, JWT ya da zaman damgası varsa doğrudan o araçla açılır.
 
 | Grup | Araçlar |
 | --- | --- |
 | Dönüştür | Zaman damgası, Base64, URL, Renk (HEX/RGB/HSL), Harf biçimi (BÜYÜK, küçük, Baş Harfler, camelCase, snake_case, kebab-case) |
 | İncele | JSON düzenle (girinti, sıkıştırma, anahtar sıralama), JWT aç (süresini gösterir, imzayı doğrulamaz), Karşılaştır (iki metin ya da JSON), Regex, Cron (açıklama ve sonraki zamanlar) |
 | Üret | Hash (MD5, SHA1/256/512), Şifre (uzunluk ve karakter türleri; kopyalanınca geçmişe düşmez), UUID, Lorem Ipsum |
-| Sistem | Portlar (hangi program hangi portu dinliyor, kapat), Dosya kilidi (dosyayı kim kullanıyor), Pencere düzeni (pencere yerlerini kaydet, geri getir) |
+| Sistem | Portlar (hangi program hangi portu dinliyor, kapat), Dosya kilidi (dosyayı kim kullanıyor), Çalışma modları (İş, Oyun…: programlar, pencere düzeni, ses ve odak tek basışta; araçlar panelinden, hızlı aramadan ya da kısayolla; hiçbir programı kapatmaz), Pencere düzeni (pencere yerlerini kaydet, geri getir; istersen monitör takılınca ve Portik açılınca kendiliğinden) |
 
 <table>
 <tr>
@@ -327,9 +338,9 @@ Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya d
 
 - **Görünümler:** gün, hafta, ay ve ajanda. Güne çift tık o günü açar; istenmeyen takvimler gizlenir.
 - **Resmî tatiller:** Türkiye'nin resmî tatilleri ve arifeleriyle dinî bayramlar (2030'a kadar) kırmızı görünür. Türkçe arayüzde baştan açıktır; Ayarlar › Çentik'ten kapatılır.
-- **Etkinlik ve görev:** başlık, yer, saat ya da tüm gün etkinlik ekle, düzenle, sil; tarihli görevler. Bunlar yalnız bu bilgisayarda durur.
+- **Etkinlik ve görev:** başlık, yer, saat ya da tüm gün etkinlik ekle, düzenle, sil; tarihli görevler. Portik takvimi ve görevler yalnız bu bilgisayarda durur; yeni etkinliği isterseniz CalDAV hesabındaki bir takvime eklersiniz.
 - **Uyarılar:** etkinlikten önce çentikte kart (baştan 10 dakika; Ayarlar › Çentik), toplantı bağlantısı varsa **Katıl** düğmesi. Tarihli görevler saatinde (yoksa 09:00) hatırlatılır ve her gün, hafta içi, her hafta, ay ya da yıl tekrarlanabilir.
-- **Eşitleme:** Google, iCloud, Outlook, Proton ve Nextcloud takvim bağlantıları (ICS) ve birden çok CalDAV hesabı (ör. OpenCloud). Eşitlenen etkinlikler **yalnız okunur**. Bilgileri Windows Kimlik Bilgisi Yöneticisi'nde saklanır. Ayarlar › Çentik › Takvim Senkronizasyonu.
+- **Eşitleme:** Google, iCloud, Outlook, Proton ve Nextcloud takvim bağlantıları (ICS) ve birden çok CalDAV hesabı (ör. OpenCloud). CalDAV hesaplarındaki (Nextcloud, iCloud, OpenCloud, Fastmail…) etkinlikler Portik'te **değiştirilir ve silinir**, değişiklik takvim sunucusuna yazılır; tekrarlananlarda yalnız o gün ya da tümü seçilir. Bağlantıyla eklenen takvimler (Google ve Outlook dahil) **yalnız okunur**. Bilgileri Windows Kimlik Bilgisi Yöneticisi'nde saklanır. Ayarlar › Çentik › Takvim Senkronizasyonu.
 - **Zaman:** zamanlayıcı, kronometre, Pomodoro; istenirse ikinci saat.
 
 ## Sistem asistanı
@@ -343,14 +354,18 @@ Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya d
 
 | Sekme | İçerik |
 | --- | --- |
-| Kullanım | Hangi uygulama ne kadar önde kaldı; 5 dakika dokunulmazsa sayım durur |
+| Kullanım | Hangi uygulama ne kadar önde kaldı; 5 dakika dokunulmazsa sayım durur. Uygulamaya günlük süre sınırı koyabilirsiniz: dolunca çentikte uyarı çıkar, uygulama kapatılmaz. Penceresi açık uygulamaların ne kadardır açık olduğu da görünür |
 | Özet | Hafta hafta, öncekiyle karşılaştırmalı |
 | Klavye ve fare | Tuş ısı haritası ve tıklama sayıları (yalnız sayı; yazdıklarınız kaydedilmez, sayım durdurulabilir) |
 | Olaylar | Bellek artışı, yüksek CPU, ısıdan yavaşlama, azalan disk, FPS düşüşü; olası nedeniyle |
 | Grafik | CPU, GPU, RAM, sıcaklık, hız, indirme, disk, FPS; son 15 dakika, 1 ya da 6 saat |
 | Bellek | En çok kullananlar; birinin ya da hepsinin belleğini küçült |
+| Açılış programları | Bilgisayarla birlikte açılan programlar; tek düğmeyle kapat ya da yeniden aç. Program silinmez |
+| Program kaldırma | Kurulu programlar ve Microsoft Store uygulamaları; ara, boyuta ya da tarihe göre sırala, kaldır. Programın kendi kaldırıcısı açılır |
 | Temizlik | 2 günden eski geçici dosyalar, tarayıcı ve geliştirici önbellekleri, çökme kayıtları, kurulum artıkları. Seçtikleriniz kalıcı silinir, Geri Dönüşüm Kutusu'na gitmez |
+| Disk | Sürücü ya da klasörde neyin yer kapladığının haritası, kopya dosya bulucu ve disklerin sağlık durumu (yalnız okur). Seçtikleriniz Geri Dönüşüm Kutusu'na taşınır, yer kutu boşaltılınca açılır; Windows ve program klasörleri buradan silinmez |
 | Paylaşımlar | Sunucunuzdaki görüntü ve dosyalar: kalan süre, kopyala, QR kod, aç, sil |
+| İnternet hızı | İndirme, yükleme, gecikme; son 5 sonuç. M-Lab ile ölçülür ([gizlilik](PRIVACY.md)) |
 
 ## Widget'lar
 
@@ -369,7 +384,7 @@ Masaüstünde duran 16 küçük pencere. **Dock › Araçlar › Widget'lar**'da
 - **Sistem:** Sistem (tıklayınca asistan açılır), İşlemler, Docker, Oyun özeti (2 dakikadan uzun oyunların FPS, takılma ve sıcaklığı; FPS için Windows'ta "Performans Günlüğü Kullanıcıları" grubunda olmanız gerekir)
 - **Medya:** Müzik, Şarkı tanı, Ses (seviye ve çıkış cihazı)
 - **Üretkenlik:** Not, Yapılacaklar, Zamanlayıcı (5, 10, 25 dakika)
-- **Yapay zeka ve piyasa:** Yapay zeka ajanı, Yapay zeka kullanımı, Piyasa (Bitcoin, Ethereum, dolar, euro)
+- **Yapay zeka ve piyasa:** Yapay zeka ajanı, Yapay zeka kullanımı, Piyasa (altın, gümüş, döviz ve seçtiğin coinler, fiyat uyarılarıyla)
 
 **Yapay zeka kullanımı:** widget, Claude Code'u ve anahtarını eklediğiniz her sağlayıcıyı alt alta gösterir; liste kaydırılır. Tıklayınca açılan pencere limitleri, bakiyeyi ve son 24 saat, 7, 30 ya da 90 günün token'larını sağlayıcıya, modele ve güne göre gösterir. OpenRouter, DeepSeek, Kimi, DeepL ve Groq kalan kullanımı bildirir; diğerlerinde yalnız Portik'ten geçen token'lar sayılır.
 
@@ -478,13 +493,14 @@ Verileriniz `%APPDATA%\com.admayz.portik` içinde, kendi bilgisayarınızda duru
 - **İndirmeler:** indirdiğiniz sitelere; motor ilk kurulumda GitHub'dan iner; VirusTotal'a yalnız dosya kodu.
 - **Claude kullanımı:** widget'ı ve penceresi, bu bilgisayardaki Claude Code oturum anahtarını (`~/.claude/.credentials.json`) okur ve limitleri sormak için yalnız Anthropic'e (`api.anthropic.com`) gönderir. Anahtar saklanmaz.
 - **Hava durumu ve hava kalitesi:** konumunuz Open-Meteo'ya gider. Şehir seçmediyseniz konum IP adresinden bulunur: ipapi.co, freeipapi.com, ipwho.is ya da get.geojs.io.
-- **Kur ve piyasa:** open.er-api.com ve CoinGecko'dan okunur.
+- **Kur ve piyasa:** xaus.com (altın, gümüş, dolar), open.er-api.com ve CoinGecko'dan okunur.
 - **Takvim eşitleme:** eklediğiniz takvim sunucularına.
 - **Bağlantı denetimi:** internet uyarısı ve ping göstergesi 1.1.1.1, 8.8.8.8 ve www.msftconnecttest.com adreslerine kısa bağlantı kurar; içinde bilgi yoktur.
 - **Yayın uyarısı:** yalnız kanal yazdıysanız Kick ve Twitch'e sorulur.
 - **Yapay zeka kullanımı:** OpenRouter, DeepSeek, Kimi ve DeepL'e bakiyeniz ya da sınırınız kendi anahtarınızla sorulur.
 - **Telefon paneli:** telefonla bilgisayar ev ağınızda doğrudan konuşur. Slack sayfasını bağlarsanız okunmamış mesajlar Slack'ten okunur, Discord ise bilgisayardaki Discord uygulamasından okunur; bağlanırken ve oturum yenilenirken discord.com'a gidilir.
 - **Güncelleme denetimi:** GitHub'daki sürümlere bakılır.
+- **İnternet hız testi:** yalnız siz başlatınca M-Lab'e bağlanır. M-Lab IP adresinizi, tarihi ve sonucu herkese açık yayımlar: [PRIVACY.md](PRIVACY.md).
 
 ## Sorun çıkarsa
 

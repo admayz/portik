@@ -9,8 +9,10 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { windowAcrylic } from "./windowAcrylic";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Activity, AlarmClock, Braces, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Bluetooth, Globe, Languages, Link2, Pipette, Sun, Sunset, Volume2, Wifi, QrCode, Search, TextQuote, Trash2, Video, Download, FileOutput, File, FileArchive, FileImage, FileMusic, FileText, FileVideo, Folder } from "lucide-react";
+import { GalleryVertical, Activity, AlarmClock, Captions, Braces, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Bluetooth, Globe, Languages, Link2, Pipette, Sun, Sunset, Volume2, Wifi, QrCode, Search, TextQuote, Trash2, Video, Download, FileOutput, File, FileArchive, FileImage, FileMusic, FileText, FileVideo, Folder, Package, Rocket, Smile, Files, HardDrive, HeartPulse } from "lucide-react";
 import { AppIcon } from "./components/AppIcon";
+import { ModeIcon } from "./components/ModeIcon";
+import { readModes, restoreModes } from "./modes";
 import { initTheme } from "./theme";
 import { readArray } from "./stored";
 import { calculate, convertUnit, moneyQuestion, plain } from "./quickCalc";
@@ -56,23 +58,35 @@ function score(name: string, q: string): number | null {
 }
 
 const toolbox = (tool: string) => { localStorage.setItem("portik-tool", tool); return invoke("open_devtools_window"); };
+const assistant = (tab: string) => { localStorage.setItem("portik-assistant-tab", tab); return invoke("open_assistant_window"); };
+const disk = (part: string) => { localStorage.setItem("portik-disk-part", part); return assistant("disk"); };
 const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["Ekran görüntüsü", "ss screenshot", <Camera size={18} />, () => invoke("shot_start")],
+  ["Uzun ekran görüntüsü", "ss kaydırarak sayfa long scrolling screenshot", <GalleryVertical size={18} />, () => invoke("shot_start", { mode: "long" })],
   ["Ekran kaydı", "video kaydet record", <Video size={18} />, () => invoke("shot_start", { mode: "record" })],
+  ["Kaydı yazıya dök", "ses yazı transkript transcribe özet toplantı", <Captions size={18} />, () => invoke("transcript_open")],
   ["Renk seçici", "color hex pipet", <Pipette size={18} />, () => invoke("shot_start", { mode: "color" })],
   ["Ekrandan çeviri", "translate tercüme çevir", <Languages size={18} />, () => invoke("shot_start", { mode: "translate" })],
   ["İndirmeler", "indir download torrent", <Download size={18} />, () => invoke("downloads_open")],
   ["Dönüştürücü", "dönüştür convert çevir biçim format pdf jpg png webp heic mp4 mp3 gif word docx", <FileOutput size={18} />, () => invoke("converter_open")],
   ["Pano geçmişi", "clipboard kopyala", <ClipboardList size={18} />, () => invoke("clip_open")],
+  ["Emoji ve semboller", "emoji symbol sembol simge işaret smiley yüz", <Smile size={18} />, () => invoke("emoji_open")],
   ["Dosya paylaş (1 gün)", "bağlantı yükle upload gönder", <FileUp size={18} />, () => invoke("share_pick", { days: 1 })],
   ["Dosya paylaş (7 gün)", "bağlantı yükle upload gönder", <FileUp size={18} />, () => invoke("share_pick", { days: 7 })],
-  ["Paylaşımlarım", "bağlantı link paylaşım", <Link2 size={18} />, () => { localStorage.setItem("portik-assistant-tab", "shares"); return invoke("open_assistant_window"); }],
+  ["Paylaşımlarım", "bağlantı link paylaşım", <Link2 size={18} />, () => assistant("shares")],
   ["Araç kutusu", "geliştirici json base64 jwt hash uuid cron şifre parola lorem timestamp zaman devtools", <Braces size={18} />, () => invoke("open_devtools_window")],
   ["Metin karşılaştır", "diff fark", <Braces size={18} />, () => toolbox("diff")],
   ["Portlar", "port 3000 kim kullanıyor kapat", <Braces size={18} />, () => toolbox("ports")],
   ["Dosya kilidi", "kim kilitliyor silinemiyor kullanımda", <Braces size={18} />, () => toolbox("lock")],
-  ["Pencere düzeni", "layout yerleşim kod oyun", <Braces size={18} />, () => toolbox("layout")],
+  ["Çalışma modları", "mod mode iş oyun profil work modes", <Braces size={18} />, () => toolbox("modes")],
+  ["Pencere düzeni", "layout yerleşim kod oyun monitör ekran monitor screen", <Braces size={18} />, () => toolbox("layout")],
+  ["İnternet hız testi", "speed test speedtest ping indirme yükleme bağlantı", <Activity size={18} />, () => { localStorage.setItem("portik-assistant-tab", "speed"); return invoke("open_assistant_window"); }],
+  ["Disk haritası", "disk doluluk yer kaplayan büyük dosya depolama boyut", <HardDrive size={18} />, () => disk("map")],
+  ["Kopya dosyalar", "kopya aynı çift duplicate tekrar", <Files size={18} />, () => disk("copies")],
+  ["Disk sağlığı", "disk sağlık health smart ssd nvme sıcaklık ömür", <HeartPulse size={18} />, () => disk("health")],
   ["Sistem asistanı", "özet kullanım bellek temizlik", <Activity size={18} />, () => invoke("open_assistant_window")],
+  ["Açılış programları", "başlangıç otomatik açılan startup autostart boot", <Rocket size={18} />, () => assistant("startup")],
+  ["Program kaldırma", "uygulama sil kaldır yüklü uninstall remove", <Package size={18} />, () => assistant("programs")],
 ];
 
 async function rates(): Promise<Record<string, number>> {
@@ -94,6 +108,7 @@ function QuickSearch() {
   const [shareBase, setShareBase] = useState<string | null>(null);
   const [timers, setTimers] = useState<Timer[]>([]);
   const [ready, setReady] = useState<Snippet[]>(snippets);
+  const [modes, setModes] = useState(readModes);
   const [sure, setSure] = useState(false); // the first Enter on deleting a share only asks
   const [copied, setCopied] = useState(""); // what "+name" would save
   const [files, setFiles] = useState<{ q: string; found: FoundFile[] }>({ q: "", found: [] });
@@ -107,6 +122,8 @@ function QuickSearch() {
       invoke<Timer[]>("timer_list").then(setTimers).catch(() => { });
       invoke<string>("clip_current").then(setCopied).catch(() => { });
       setReady(snippets());
+      setModes(readModes());
+      restoreModes().then(() => setModes(readModes())).catch(() => { });
       if (localStorage.getItem(SNIPPETS) === null) invoke<Record<string, unknown>>("load_settings").then((s) => {
         if (typeof s[SNIPPETS] !== "string" || localStorage.getItem(SNIPPETS) !== null) return;
         localStorage.setItem(SNIPPETS, s[SNIPPETS]);
@@ -209,12 +226,18 @@ function QuickSearch() {
       else if (q && !named && score(`${s.name} hazır metin`, q) !== null) out.push({ key: `text:${s.name}`, title: s.name, hint: "Hazır metin · Enter: yapıştır", icon: <TextQuote size={18} />, run: () => invoke("snippet_paste", { text: s.text }) });
     }
 
+    // (fold turns ı into i.) Pressing Enter changes the whole desktop, so a mode comes before the programs only when its name is typed out.
+    const modeHits = q && !named ? modes.filter((m) => /^(mod|çaliş)/.test(q) || (score(m.name, q) ?? 9) < 2) : [];
+    const addModes = (whole: boolean) => { for (const m of modeHits) if ((fold(m.name) === q) === whole) out.push({ key: `mode:${m.id}`, title: m.name, hint: "Çalışma modu · Enter: başlat", icon: <ModeIcon name={m.icon} size={18} />, run: () => invoke("mode_apply", { id: m.id }) }); };
+    addModes(true);
+
     const habit = (a: App) => used[fold(a.name)] ?? 0;
     const found = q
       ? apps.map((a) => ({ a, s: score(a.name, q) })).filter((x): x is { a: App; s: number } => x.s !== null).sort((x, y) => x.s - y.s || habit(y.a) - habit(x.a) || x.a.name.length - y.a.name.length).map((x) => x.a)
       : [...apps].filter((a) => habit(a) > 0).sort((a, b) => habit(b) - habit(a));
     for (const a of found.slice(0, 6)) out.push({ key: `app:${a.path}:${a.args ?? ""}`, title: a.name, hint: "Uygulama", icon: <AppIcon path={a.path} name={a.name} size={24} />, run: () => invoke("open_app", { appName: a.path, args: a.args ?? null }) });
 
+    addModes(false);
     for (const [name, words, icon, run] of TOOLS) if (q && score(`${name} ${words}`, q) !== null) out.push({ key: name, title: name, hint: "Portik", icon, run });
     // Names that begin with what was typed first; Windows already sent the newest first.
     if (files.q === query.trim()) for (const file of [...files.found].sort((a, b) => (score(a.name, q) ?? 4) - (score(b.name, q) ?? 4)).slice(0, 6)) {
@@ -236,7 +259,7 @@ function QuickSearch() {
       out.push({ key: "web", title: query.trim(), hint: "Google'da ara", icon: <Search size={18} />, run: () => openUrl(`https://www.google.com/search?q=${encodeURIComponent(query.trim())}`) });
     }
     return out;
-  }, [query, q, apps, used, clips, files, money, shareBase, timers, ready, copied, sure, sounds]);
+  }, [query, q, apps, used, clips, files, money, shareBase, timers, ready, copied, sure, sounds, modes]);
 
   const run = async (r: Result | undefined, other = false) => {
     if (!r) return;

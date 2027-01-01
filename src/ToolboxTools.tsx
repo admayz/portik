@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { open as pick } from "@tauri-apps/plugin-dialog";
 import { uiLocale } from "./i18n";
-import { attempt, In, Out, Problem, Row, type Text } from "./devToolsUi";
+import { attempt, In, Out, Problem, Row, Toggle, type Text } from "./devToolsUi";
 import { caseForms, colorForms, diffLines, type Match } from "./textTools";
 
 export function DiffTool({ value, set, other }: Text & { other: Text }) {
@@ -151,7 +151,7 @@ export function LockTool({ value, set }: Text) {
   </>;
 }
 
-type Layouts = [string, number][];
+type Layouts = { name: string; windows: number; screens: number; auto: boolean }[];
 
 export function LayoutTool() {
   const [layouts, setLayouts] = useState<Layouts | null>(null);
@@ -162,13 +162,15 @@ export function LayoutTool() {
   const apply = (n: string) => invoke<[number, number]>("layout_apply", { name: n }).then(([moved, all]) => setMsg({ text: `${moved} / ${all} pencere yerleştirildi` }), (e) => setMsg({ error: String(e) }));
   return <>
     <div className="dt-note">Açık programları kayıtlı yerlerine taşır; kapalı olanları açmaz.</div>
+    <div className="dt-note">Kendiliğinden: kaydederken takılı olan ekranlar yeniden takılınca ve Portik açılınca pencereler yerine döner.</div>
     <In label="Düzen adı" value={name} set={setName} placeholder="Kod · Oyun" />
     <Row><button className="dt-main" disabled={!name.trim()} onClick={() => run("layout_save", { name })}>Şu anki pencereleri kaydet</button></Row>
     <Problem text={msg.error} />
     {msg.text && <div className="dt-note">{msg.text}</div>}
-    {layouts?.map(([n, count]) => (
+    {layouts?.map(({ name: n, windows, screens, auto }) => (
       <div key={n} className="dt-item">
-        <span>{n}</span><em>{`${count} pencere`}</em>
+        <span>{n}</span><em>{screens ? `${windows} pencere, ${screens} ekran` : `${windows} pencere`}</em>
+        <Toggle label="Kendiliğinden" on={auto} set={(on) => run("layout_auto", { name: n, on })} />
         <button onClick={() => apply(n)}>Uygula</button><button onClick={() => run("layout_delete", { name: n })}>Sil</button>
       </div>
     ))}

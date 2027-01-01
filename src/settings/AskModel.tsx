@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Check, ExternalLink, Languages, MessageCircle } from "lucide-react";
 import { Picker, type Choice } from "../components/Picker";
+import { NAMES } from "../aiNames";
 
 type Model = { id: string; name: string; images: boolean | null };
 type Status = {
@@ -23,21 +24,21 @@ const HERE = "Bu bilgisayarda çalışanlar";
 /** In the order of the list. `hint`: beside the name there. `keys`: the page where the user makes a key.
  *  `get` and `steps`: for a program on this computer, where it comes from and what to do in it. `note`: what surprises people about it. */
 const SERVICES: Record<string, Service> = {
-  gemini: { name: "Gemini (Google)", group: FREE, hint: "Google hesabı yeter", keys: "https://aistudio.google.com/apikey", note: "Google hesabı yeter; ücretsiz kullanım sınırı vardır." },
-  groq: { name: "Groq", group: FREE, hint: "Çok hızlı", keys: "https://console.groq.com/keys", note: "Açık modelleri çok hızlı çalıştırır. Ücretsiz planda günlük istek sayısı sınırlıdır." },
-  mistral: { name: "Mistral", group: FREE, hint: "Kart istemez", keys: "https://console.mistral.ai/api-keys", note: "Ücretsiz plan kart istemez, telefon doğrulaması ister. Bu planda yazdıkların modellerin eğitiminde kullanılabilir." },
-  nvidia: { name: "NVIDIA", group: FREE, hint: "Deneme amaçlı", keys: "https://build.nvidia.com/settings/api-keys", note: "NVIDIA hesabıyla birçok şirketin açık modeli. Ücretsiz erişim deneme amaçlıdır, sınırı modele göre değişir." },
-  openrouter: { name: "OpenRouter", group: PAID, hint: "Tek anahtarla hepsi", keys: "https://openrouter.ai/settings/keys", note: "Tek anahtarla bütün şirketlerin modelleri. Hesaba bakiye yüklenir, bazı modeller ücretsizdir." },
-  openai: { name: "ChatGPT (OpenAI)", group: PAID, keys: "https://platform.openai.com/api-keys", note: "ChatGPT Plus ya da Pro aboneliği burada geçmez: API ayrı bir hesaptır ve bakiye ister." },
-  claude: { name: "Claude (Anthropic)", group: PAID, keys: "https://platform.claude.com/settings/keys", note: "Claude Pro ya da Max aboneliği burada geçmez: API ayrı bir hesaptır ve bakiye ister." },
-  deepseek: { name: "DeepSeek", group: PAID, keys: "https://platform.deepseek.com/api_keys", note: "Hesaba bakiye yüklenir." },
-  moonshot: { name: "Kimi (Moonshot AI)", group: PAID, keys: "https://platform.kimi.ai/console/api-keys", note: "Hesaba bakiye yüklenir. Anahtar platform.kimi.ai'den alınmalı; platform.kimi.com'un anahtarı burada geçmez." },
-  minimax: { name: "MiniMax", group: PAID, keys: "https://platform.minimax.io/user-center/basic-information/interface-key", note: "Hesaba bakiye yüklenir." },
-  zai: { name: "GLM (Z.ai)", group: PAID, hint: "Ücretsiz modeli de var", keys: "https://z.ai/manage-apikey/apikey-list", note: "Hesaba bakiye yüklenir; GLM-4.7-Flash modeli ücretsizdir. GLM Coding Plan aboneliği burada geçmez." },
-  ollama: { name: "Ollama", group: HERE, hint: "Anahtarsız, ücretsiz", get: "https://ollama.com/download", steps: "Ollama'yı aç ve bir model indir", note: "Model bu bilgisayarda çalışır: anahtar istemez, ücretsizdir ve yazdıkların dışarı çıkmaz. Güçlü bir bilgisayar ister." },
-  lmstudio: { name: "LM Studio", group: HERE, hint: "Anahtarsız, ücretsiz", get: "https://lmstudio.ai/download", steps: "Bir model indir, sonra Developer sayfasında “Start server”ı aç", note: "Model bu bilgisayarda çalışır: anahtar istemez, ücretsizdir ve yazdıkların dışarı çıkmaz. Güçlü bir bilgisayar ister." },
-  opencode: { name: "OpenCode", group: HERE, hint: "Kendi anahtarlarıyla", note: "Bilgisayarındaki OpenCode programı cevaplar; anahtarları kendisi tutar." },
-  custom: { name: "Başka bir hizmet", group: "Listede olmayanlar", hint: "Adresini yazarsın", note: "OpenAI biçimini konuşan her hizmet ya da ev ağındaki bir model olur." },
+  gemini: { name: NAMES.gemini, group: FREE, hint: "Google hesabı yeter", keys: "https://aistudio.google.com/apikey", note: "Google hesabı yeter; ücretsiz kullanım sınırı vardır." },
+  groq: { name: NAMES.groq, group: FREE, hint: "Çok hızlı", keys: "https://console.groq.com/keys", note: "Açık modelleri çok hızlı çalıştırır. Ücretsiz planda günlük istek sayısı sınırlıdır." },
+  mistral: { name: NAMES.mistral, group: FREE, hint: "Kart istemez", keys: "https://console.mistral.ai/api-keys", note: "Ücretsiz plan kart istemez, telefon doğrulaması ister. Bu planda yazdıkların modellerin eğitiminde kullanılabilir." },
+  nvidia: { name: NAMES.nvidia, group: FREE, hint: "Deneme amaçlı", keys: "https://build.nvidia.com/settings/api-keys", note: "NVIDIA hesabıyla birçok şirketin açık modeli. Ücretsiz erişim deneme amaçlıdır, sınırı modele göre değişir." },
+  openrouter: { name: NAMES.openrouter, group: PAID, hint: "Tek anahtarla hepsi", keys: "https://openrouter.ai/settings/keys", note: "Tek anahtarla bütün şirketlerin modelleri. Hesaba bakiye yüklenir, bazı modeller ücretsizdir." },
+  openai: { name: NAMES.openai, group: PAID, keys: "https://platform.openai.com/api-keys", note: "ChatGPT Plus ya da Pro aboneliği burada geçmez: API ayrı bir hesaptır ve bakiye ister." },
+  claude: { name: NAMES.claude, group: PAID, keys: "https://platform.claude.com/settings/keys", note: "Claude Pro ya da Max aboneliği burada geçmez: API ayrı bir hesaptır ve bakiye ister." },
+  deepseek: { name: NAMES.deepseek, group: PAID, keys: "https://platform.deepseek.com/api_keys", note: "Hesaba bakiye yüklenir." },
+  moonshot: { name: NAMES.moonshot, group: PAID, keys: "https://platform.kimi.ai/console/api-keys", note: "Hesaba bakiye yüklenir. Anahtar platform.kimi.ai'den alınmalı; platform.kimi.com'un anahtarı burada geçmez." },
+  minimax: { name: NAMES.minimax, group: PAID, keys: "https://platform.minimax.io/user-center/basic-information/interface-key", note: "Hesaba bakiye yüklenir." },
+  zai: { name: NAMES.zai, group: PAID, hint: "Ücretsiz modeli de var", keys: "https://z.ai/manage-apikey/apikey-list", note: "Hesaba bakiye yüklenir; GLM-4.7-Flash modeli ücretsizdir. GLM Coding Plan aboneliği burada geçmez." },
+  ollama: { name: NAMES.ollama, group: HERE, hint: "Anahtarsız, ücretsiz", get: "https://ollama.com/download", steps: "Ollama'yı aç ve bir model indir", note: "Model bu bilgisayarda çalışır: anahtar istemez, ücretsizdir ve yazdıkların dışarı çıkmaz. Güçlü bir bilgisayar ister." },
+  lmstudio: { name: NAMES.lmstudio, group: HERE, hint: "Anahtarsız, ücretsiz", get: "https://lmstudio.ai/download", steps: "Bir model indir, sonra Developer sayfasında “Start server”ı aç", note: "Model bu bilgisayarda çalışır: anahtar istemez, ücretsizdir ve yazdıkların dışarı çıkmaz. Güçlü bir bilgisayar ister." },
+  opencode: { name: NAMES.opencode, group: HERE, hint: "Kendi anahtarlarıyla", note: "Bilgisayarındaki OpenCode programı cevaplar; anahtarları kendisi tutar." },
+  custom: { name: NAMES.custom, group: "Listede olmayanlar", hint: "Adresini yazarsın", note: "OpenAI biçimini konuşan her hizmet ya da ev ağındaki bir model olur." },
 };
 /** Only translates, so it is not among the ones that answer. */
 const DEEPL: Service = { name: "DeepL", group: "Çeviri hizmeti", hint: "Yalnız çeviri", keys: "https://www.deepl.com/your-account/keys", note: "Yalnız çeviri yapar. Ücretsiz API planına artık yeni kayıt alınmıyor; eski ücretsiz anahtarın varsa çalışır. Yeni hesapta Developer planının 1.000.000 harflik denemesi var." };

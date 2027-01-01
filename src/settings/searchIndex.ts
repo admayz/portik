@@ -21,7 +21,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   ]),
   ...group("notch", [
     "notch.behavior", "notch.calendar", "notch.calendarSync", "notch.holidays", "notch.timer", "notch.timerSound", "notch.timerProgress",
-    "notch.stopwatch", "notch.eventAlerts", "notch.pomodoro", "notch.dualClock", "notch.date", "notch.dateFormat", "notch.datePosition", "notch.trackPopup", "notch.deviceAlerts", "notch.musicMode", "notch.compactMode", "notch.mediaLayout", "notch.artworkTheme",
+    "notch.stopwatch", "notch.eventAlerts", "notch.focusMeetings", "notch.focusHours", "notch.pomodoro", ...(isLinux ? [] : ["notch.break"]), "notch.dualClock", "notch.date", "notch.dateFormat", "notch.datePosition", "notch.trackPopup", "notch.deviceAlerts", "notch.musicMode", "notch.compactMode", "notch.mediaLayout", "notch.artworkTheme",
     "notch.ambientGlow", "notch.compactGlow", "notch.rememberMode",
     "notch.panelOrder", "notch.scrollDirection", "notch.agentApi", "notch.agentSounds", "notch.scrollVolume", "notch.shelfPersist", "notch.weather",
     "notch.hotkey", "notch.cycleHotkey", "notch.openWith", "notch.position", "notch.netWidget", "notch.edgeDelay", "notch.widgets.group", "notch.ccTiles", "notch.ccButtons", "notch.ccSliders",
@@ -68,6 +68,8 @@ export const KEYWORDS: Record<string, string> = {
   "general.ramSaver": "memory ram performance lag cpu slow",
   "general.ramUltra": "memory ram gpu performance lag",
   "general.lowBattery": "power charge percent warning",
+  "notch.focusMeetings": "focus odak do not disturb rahatsız meeting toplantı calendar takvim automatic",
+  "notch.focusHours": "focus odak do not disturb rahatsız schedule hours saat zamanla automatic",
   "notch.holidays": "tatil bayram ramazan kurban arife public holiday turkey",
   "general.restart": "reload relaunch",
   "general.quit": "exit close stop",

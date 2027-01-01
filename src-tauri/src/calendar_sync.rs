@@ -16,6 +16,8 @@ pub const LOOKAHEAD_DAYS: i64 = 95;
 static SYNCING: AtomicBool = AtomicBool::new(false);
 /// Held while the cache file is read, changed and written back.
 static STORE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+/// Counts the changes sent to a server, so a sync that began before one doesn't bring the old events back.
+static WRITES: AtomicI64 = AtomicI64::new(0);
 static LAST_ATTEMPT_MS: AtomicI64 = AtomicI64::new(0);
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -32,6 +34,15 @@ pub struct CalEvent {
     /// The online meeting to join, if the event names one.
     #[serde(default)]
     pub link: Option<String>,
+    /// Where the event is kept on the server, when it can be changed from here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
+    /// For one day of a repeating event: when that day's event was first meant to start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeats: Option<i64>,
+    /// Others are invited, and the server may tell them about a change.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub guests: bool,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -39,6 +50,18 @@ pub struct CalEvent {
 pub struct CalInfo {
     pub name: String,
     pub color: Option<String>,
+    /// The calendar's address, when events can be added to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// The account it belongs to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<String>,
+}
+
+impl CalInfo {
+    pub fn new(name: String, color: Option<String>) -> Self {
+        CalInfo { name, color, url: None, account: None }
+    }
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -53,9 +76,9 @@ pub struct SourceData {
 }
 
 #[derive(Default, Serialize, Deserialize)]
-struct Store {
+pub struct Store {
     #[serde(default)]
-    sources: HashMap<String, SourceData>,
+    pub sources: HashMap<String, SourceData>,
 }
 
 #[derive(Clone, Serialize)]
@@ -105,11 +128,17 @@ fn cache_path(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|p| p.join(CACHE_FILE))
 }
 
-fn read_store(app: &AppHandle) -> Store {
+pub fn read_store(app: &AppHandle) -> Store {
     cache_path(app)
         .and_then(|p| std::fs::read_to_string(p).ok())
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default()
+}
+
+/// The store, not while a sync is writing it.
+pub fn settled_store(app: &AppHandle) -> Store {
+    let _one = STORE.lock().unwrap_or_else(|e| e.into_inner());
+    read_store(app)
 }
 
 fn write_store(app: &AppHandle, store: &Store) {
@@ -140,7 +169,7 @@ fn state_from(app: &AppHandle, store: &Store) -> CalendarState {
         .map(|account| {
             let data = store.sources.get(&account.id).cloned().unwrap_or_default();
             events.extend(data.events.iter().cloned());
-            calendars.extend(data.calendars.iter().cloned());
+            calendars.extend(data.calendars.iter().map(|c| CalInfo { account: Some(account.id.clone()), ..c.clone() }));
             note(data.synced_at);
             AccountView {
                 host: account.host(),
@@ -160,7 +189,7 @@ fn state_from(app: &AppHandle, store: &Store) -> CalendarState {
         .map(|meta| {
             let data = store.sources.get(&link_key(&meta.id)).cloned().unwrap_or_default();
             events.extend(data.events.iter().cloned());
-            calendars.push(CalInfo { name: meta.name.clone(), color: Some(crate::ics::color_for(&meta.id)) });
+            calendars.push(CalInfo::new(meta.name.clone(), Some(crate::ics::color_for(&meta.id))));
             note(data.synced_at);
             LinkView {
                 id: meta.id,
@@ -209,6 +238,21 @@ pub fn put_source(app: &AppHandle, key: &str, data: SourceData) {
     write_store(app, &store);
 }
 
+pub fn note_write() {
+    WRITES.fetch_add(1, Ordering::SeqCst);
+}
+
+/// Puts one calendar's fresh events in place of its old ones.
+pub fn put_calendar(app: &AppHandle, account: &str, url: &str, events: Vec<CalEvent>) {
+    let _one = STORE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut store = read_store(app);
+    let Some(source) = store.sources.get_mut(account) else { return };
+    source.events.retain(|e| !e.href.as_deref().is_some_and(|h| h.starts_with(url)));
+    source.events.extend(events);
+    source.events.sort_by_key(|e| e.start);
+    write_store(app, &store);
+}
+
 pub fn drop_source(app: &AppHandle, key: &str) {
     let _one = STORE.lock().unwrap_or_else(|e| e.into_inner());
     let mut store = read_store(app);
@@ -244,6 +288,7 @@ async fn sync(app: &AppHandle, background: bool) -> Result<CalendarState, String
 
     let before = read_store(app);
     let mut results = Vec::new();
+    let mut written = Vec::new();
 
     for account in &accounts {
         let Some(creds) = crate::caldav::stored_credentials(account) else { continue };
@@ -253,7 +298,9 @@ async fn sync(app: &AppHandle, background: bool) -> Result<CalendarState, String
             .and_then(|s| s.error.as_deref())
             == Some(crate::caldav::AUTH_ERROR);
         if !(background && auth_failed) {
+            let writes = WRITES.load(Ordering::SeqCst);
             let result = crate::caldav::fetch_all(&creds).await;
+            written.push((account.id.clone(), writes));
             results.push((account.id.clone(), result));
         }
     }
@@ -272,7 +319,11 @@ async fn sync(app: &AppHandle, background: bool) -> Result<CalendarState, String
         .map(|a| a.id)
         .chain(crate::ics::list_links(app).iter().map(|l| link_key(&l.id)))
         .collect();
+    let writes = WRITES.load(Ordering::SeqCst);
     for (key, result) in results {
+        if written.iter().any(|(id, before)| *id == key && *before != writes) {
+            continue;
+        }
         record(&mut store, key, result);
     }
     store.sources.retain(|key, _| wanted.contains(key));

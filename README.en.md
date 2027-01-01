@@ -29,6 +29,7 @@
 | --- | --- |
 | `Alt` + `Space` | Quick search (`Shift` + `Alt` + `Space` when another program has it) |
 | `Alt` + `"` (the key left of 1) | Clipboard history |
+| `Alt` + `Shift` + `E` | Emoji and symbol picker |
 | `Alt` + `Shift` + `S` or `PrtSc` | Screenshot |
 | `Alt` + `Shift` + `V` | Screen recording (again to stop) |
 | `Alt` + `Shift` + `C` | Colour picker |
@@ -93,6 +94,7 @@ Cards and indicators the notch shows on its own:
 | Internet | When it drops and when it is back |
 | Camera, microphone, location | Names the program that starts using one; a coloured dot stays while it is in use |
 | Muting the microphone | `Alt+Shift+M` mutes and unmutes every microphone; a struck microphone shows while off |
+| Keeping a window on top | `Alt+Shift+P` keeps the window in front above the others, and lets it go on the next press |
 | Event and task | 10 minutes before an event (adjustable), and at the time of a dated task; [details](#calendar-and-time) |
 | Download | When finished; open it or show it in its folder from the card |
 | Screenshot | When a new one is put on the shelf |
@@ -103,7 +105,9 @@ Cards and indicators the notch shows on its own:
 
 **Verification codes:** when a notification holds a sign-in or confirmation code, the card and the Notifications page get a **copy** button. The code stays out of clipboard history, and is not stored or sent anywhere.
 
-While **focus mode** (the dock's tools panel, or Do Not Disturb in the notch) is on, no cards come up and notifications only collect in the list.
+While **focus mode** (the dock's tools panel, or Do Not Disturb in the notch) is on, no cards come up and notifications only collect in the list. It can also turn on by itself during calendar meetings or at set hours (Settings › Notch › Focus mode).
+
+The **break reminder** (Settings › Notch; off to start with) shows a silent card when you have gone the chosen time (20 to 90 minutes) without a pause. 5 minutes without keyboard or mouse counts as a break.
 
 ## Phone
 
@@ -177,7 +181,7 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/img/search-dark-en.webp" /><img src="site/img/search-en.webp" width="560" alt="Quick search" /></picture>
 
-- **Apps:** part of the name or its initials is enough, and the ones you use most come first. Portik's tools, and the toolbox's Compare, Ports, File lock and Window layouts, open by name too.
+- **Apps:** part of the name or its initials is enough, and the ones you use most come first. Portik's tools, and the toolbox's Compare, Ports, File lock and Window layouts, open by name too; a work mode is found by its name and starts with Enter.
 - **Files and folders:** type at least 3 letters of the name. `Enter` opens it, `Ctrl` + `Enter` shows it in its folder. Windows' own search index answers, so Portik never scans the disk: only places Windows indexes are found (your user folder by default; for other drives, **Settings › Privacy & security › Searching Windows**).
 - **Sums:** `12*(3+1)`, `200*18%`, `2^10`. `Enter` copies the result.
 - **Units:** `10 km mi`, `100 c f`, `5 gb mb`. Length (mm, cm, m, km, mi, ft, in), weight (g, kg, ton, lb, oz), volume (ml, l, gal), data (kb, mb, gb, tb), speed (km/h, mph), temperature (c, f, k).
@@ -202,6 +206,10 @@ A wide dock that can replace the taskbar: power button, weather, virtual desktop
 - **Deleting:** `Delete` removes an item, **Clear** leaves pinned items and folders alone. Items stay 30 days, up to 1000 items and 200 images (1 GB).
 - **Privacy:** encrypted on disk (Windows DPAPI). Password managers' "don't keep" mark is respected; you can pause it.
 
+## Emoji and symbol picker
+
+`Alt` + `Shift` + `E` opens it beside the pointer. The emoji you click, or choose with `Enter`, is typed into the program you were in, and your clipboard stays as it was. `Ctrl` + `Enter` only copies it. Search works with English and Turkish names; signs that are not on the keyboard (₺, →, ≠, « », α) have their own tab, what you used last is on the first one, and the hand button at the bottom changes the skin tone.
+
 ## Screenshot
 
 <img src="site/img/shot-en.webp" width="700" alt="Marking up a screenshot" />
@@ -210,6 +218,7 @@ Drag an area, resize it by its edges, mark it up, copy or save. `Enter` without 
 
 - Pen, line, arrow, box, highlighter, text, numbered steps, blur; 6 colours, 3 widths.
 - **Numbering:** selects the whole screen and starts numbering; step shape, colour and size are adjustable, the toolbar can be moved.
+- **Long screenshot:** select the part of a page that scrolls; Portik scrolls down from where you are and joins the pieces into one picture. `Esc` or moving the mouse stops it. Up to 30 million pixels (about 15 screens) and 30,000 rows.
 - **Copy text** (OCR) and **read QR code**. **Ask about this picture** adds the selected area to Ask in the notch.
 - **Pin to screen:** the piece floats above everything; `Ctrl` + `C` copies it, double click or `Esc` closes it.
 - **Get link:** uploads to your own Cloudflare server, no domain needed (1 day, 7 days or until deleted). To delete, paste the link into quick search.
@@ -217,7 +226,9 @@ Drag an area, resize it by its edges, mark it up, copy or save. `Enter` without 
 
 ### Screen recording
 
-`Alt` + `Shift` + `V`: select an area and recording starts. Same shortcut or **Stop** ends it; `Enter` without a selection records the whole screen. 20 frames a second, saved as MP4 in `Videos\Portik`; you can get a 1 or 7 day link. **No sound**, 5 minutes at most.
+`Alt` + `Shift` + `V`: select an area and recording starts. Same shortcut or **Stop** ends it; `Enter` without a selection records the whole screen. It records **what the computer plays** and, if you want, the **microphone**: each can be turned on or off, even while it records. 30 frames a second, 1 hour at most, saved as MP4 in `Videos\Portik`; the graphics card does the work where it can. It stops by itself when the disk runs low. Videos of up to 100 MB can get a 1 or 7 day link.
+
+**Transcribe:** turns a finished recording (or any video or sound file) into text with your own AI key: Gemini, Groq, Mistral, OpenAI or OpenRouter. Only the sound is sent, only when you press **Start**, never the picture. You can correct the text, save it as `.txt` and have the AI chosen for Ask summarise it.
 
 ### Colour picker
 
@@ -299,14 +310,14 @@ You choose who translates in **Settings › Ask & translate**: the AI under [Ask
 
 ## Toolbox
 
-**Settings › Tools › Toolbox** or the dock's tools panel. 17 tools with a search box; everything runs on your computer. With JSON, a JWT or a timestamp on the clipboard it opens on that tool.
+**Settings › Tools › Toolbox** or the dock's tools panel. 18 tools with a search box; everything runs on your computer. With JSON, a JWT or a timestamp on the clipboard it opens on that tool.
 
 | Group | Tools |
 | --- | --- |
 | Convert | Timestamp, Base64, URL, Colour (HEX/RGB/HSL), Letter case (upper, lower, title, camelCase, snake_case, kebab-case) |
 | Inspect | JSON format (indent, compact, sort keys), JWT decode (shows expiry, does not verify the signature), Compare (two texts or JSON), Regex, Cron (description and next runs) |
 | Generate | Hash (MD5, SHA1/256/512), Password (length and character kinds; not kept in clipboard history), UUID, Lorem Ipsum |
-| System | Ports (which program listens where, close it), File lock (who is using a file), Window layouts (save and restore positions) |
+| System | Ports (which program listens where, close it), File lock (who is using a file), Work modes (Work, Game…: programs, window layout, sound and focus in one press; from the tools panel, quick search or a shortcut; never closes a program), Window layouts (save and restore positions; if you like, by itself when a monitor is connected and when Portik starts) |
 
 <table>
 <tr>
@@ -326,10 +337,10 @@ You choose who translates in **Settings › Ask & translate**: the AI under [Ask
 Open it from the calendar icon or the clock in the dock, the calendar page in the notch, or the tray menu.
 
 - **Views:** day, week, month and agenda. Double click a day to open it; hide calendars you don't want.
-- **Events and tasks:** add, edit and delete events with a title, place and time or for the whole day; tasks with due dates. These stay on this computer only.
+- **Events and tasks:** add, edit and delete events with a title, place and time or for the whole day; tasks with due dates. The Portik calendar and tasks stay on this computer only; a new event can also go to a calendar of your CalDAV account.
 - **Alerts:** a card in the notch before an event (10 minutes to start with; Settings › Notch), with a **Join** button when there is a meeting link. Dated tasks ring at their time (09:00 without one) and can repeat every day, on weekdays, every week, month or year.
 - **Public holidays:** Turkey's public holidays and religious feasts with their eves (until 2030), in red. On from the start in Turkish; turn it on or off in Settings › Notch.
-- **Syncing:** calendar links (ICS) from Google, iCloud, Outlook, Proton and Nextcloud, and several CalDAV accounts (e.g. OpenCloud). Synced events are **read only**. The details are kept in Windows Credential Manager. Settings › Notch › Calendar Sync.
+- **Syncing:** calendar links (ICS) from Google, iCloud, Outlook, Proton and Nextcloud, and several CalDAV accounts (e.g. OpenCloud). Events in CalDAV accounts (Nextcloud, iCloud, OpenCloud, Fastmail…) can be **changed and deleted** in Portik, and the change is written to the calendar server; for a repeating event choose that day alone or all of them. Calendars added by link (Google and Outlook included) are **read only**. The details are kept in Windows Credential Manager. Settings › Notch › Calendar Sync.
 - **Time:** timer, stopwatch, Pomodoro; optional second clock.
 
 ## System assistant
@@ -343,14 +354,18 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 
 | Tab | Content |
 | --- | --- |
-| Usage | How long each app was in front; counting stops after 5 minutes without input |
+| Usage | How long each app was in front; counting stops after 5 minutes without input. You can give an app a daily time limit: a card in the notch when it is used up, the app is not closed. It also shows how long each app with an open window has been running |
 | Summary | Week by week, compared with the one before |
 | Keyboard and mouse | Key heat map and click counts (counts only; what you type is not stored, and counting can be stopped) |
 | Events | Memory jumps, high CPU, slowing down from heat, low disk, FPS drops, with the likely cause |
 | Graph | CPU, GPU, RAM, temperature, clock, download, disk, FPS; last 15 minutes, 1 or 6 hours |
 | Memory | The biggest users; shrink one or all |
+| Startup programs | Programs that start with the computer; turn one off or on again with a switch. The program stays |
+| Uninstall programs | Installed programs and Microsoft Store apps; search, sort by size or date, remove. The program's own uninstaller opens |
 | Cleanup | Temporary files older than 2 days, browser and developer caches, crash dumps, installer leftovers. What you pick is deleted for good, not moved to the Recycle Bin |
+| Disk | A map of what takes up a drive or folder, a duplicate file finder, and how healthy the disks are (read only). What you pick is moved to the Recycle Bin and the space is freed when the bin is emptied; Windows and program folders can't be removed here |
 | Shares | Images and files on your server: time left, copy, QR code, open, delete |
+| Internet speed | Download, upload, latency; the last 5 results. Measured with M-Lab ([privacy](PRIVACY.md)) |
 
 ## Widgets
 
@@ -369,7 +384,7 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 - **System:** System (click it to open the assistant), Processes, Docker, Game summary (FPS, stutter and temperature of games longer than 2 minutes; FPS needs you to be in the Windows "Performance Log Users" group)
 - **Media:** Music, Identify song, Audio (level and output device)
 - **Productivity:** Note, To-do, Timer (5, 10, 25 minutes)
-- **AI and markets:** AI agent, AI usage, Markets (Bitcoin, Ethereum, dollar and euro in lira)
+- **AI and markets:** AI agent, AI usage, Markets (gold, silver, currencies and coins of your choice, with price alerts)
 
 **AI usage:** the widget lists Claude Code and every service you added a key for; the list scrolls. A click opens a window with limits, balance, and tokens for the last 24 hours, 7, 30 or 90 days by service, model and day. OpenRouter, DeepSeek, Kimi, DeepL and Groq tell how much is left; for the others only the tokens that went through Portik are counted.
 
@@ -478,13 +493,14 @@ Your data stays on your computer in `%APPDATA%\com.admayz.portik`. What goes onl
 - **Downloads:** to the sites you download from; the engine is fetched from GitHub the first time; VirusTotal only gets the file hash.
 - **Claude usage:** its widget and window read the Claude Code login token on this computer (`~/.claude/.credentials.json`) and send it only to Anthropic (`api.anthropic.com`) to ask for your limits. The token is not stored.
 - **Weather and air quality:** your location goes to Open-Meteo. Without a chosen city it is found from the IP address, through ipapi.co, freeipapi.com, ipwho.is or get.geojs.io.
-- **Rates and markets:** read from open.er-api.com and CoinGecko.
+- **Rates and markets:** read from xaus.com (gold, silver, dollar), open.er-api.com and CoinGecko.
 - **Calendar sync:** the calendar servers you added.
 - **Connection check:** the internet alert and the ping reading make short connections to 1.1.1.1, 8.8.8.8 and www.msftconnecttest.com; they carry no information.
 - **Stream alerts:** Kick and Twitch are asked only if you listed channels.
 - **AI usage:** OpenRouter, DeepSeek, Kimi and DeepL are asked for your balance or limit with your own key.
 - **Phone panel:** the phone and the computer talk directly on your home network. If you connect the Slack page, unread messages are read from Slack; Discord is read from the Discord app on the computer, and discord.com is contacted to sign in and renew the session.
 - **Update checks:** the releases on GitHub.
+- **Internet speed test:** contacts M-Lab only when you start it. M-Lab publishes your IP address, the time and the result: [PRIVACY.md](PRIVACY.md).
 
 ## Troubleshooting
 
