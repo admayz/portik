@@ -43,24 +43,30 @@
     { title: l("Diş hekimi", "Dentist"), start: Date.now() + 65 * MIN, end: Date.now() + 125 * MIN, allDay: false },
     { title: l("Sunum provası", "Slide rehearsal"), start: at(1, 16), end: at(1, 17), allDay: false },
   ];
-  const weather = () => {
-    const first = new Date().getHours(), skies = ["cloud", "sun", "sun", "cloud", "rain", "cloud"];
+  /** As the windows have it: the visitor's city, once the page knows it. */
+  const online = window.fetch;
+  const skyOf = (code) => (code < 2 ? "sun" : code < 45 ? "cloud" : code < 50 ? "fog" : code > 94 ? "storm" : (code > 70 && code < 78) || code === 85 || code === 86 ? "snow" : "rain");
+  async function weather() {
+    const { current, hourly, daily } = await (await online("https://api.open-meteo.com/v1/forecast")).json();
+    const hour = new Date(Date.now() - new Date().getTimezoneOffset() * MIN).toISOString().slice(0, 13), from = Math.max(0, hourly.time.findIndex((t) => t.startsWith(hour)));
     return {
-      hours: skies.map((sky, i) => ({ t: `${String((first + i) % 24).padStart(2, "0")}:00`, temp: 17 - i, rain: sky === "rain" ? 40 : 0, sky })),
-      days: [18, 19, 16, 15, 17].map((max, i) => ({ d: new Date(at(i, 12)).toLocaleDateString("sv"), max, min: max - 8, rain: i === 2 ? 60 : 0, sky: ["cloud", "sun", "rain", "cloud", "sun"][i] })),
+      now: { temp: Math.round(current.temperature_2m), sky: skyOf(current.weather_code) },
+      hours: hourly.time.slice(from, from + 6).map((t, i) => ({ t: t.slice(11), temp: Math.round(hourly.temperature_2m[from + i]), rain: hourly.precipitation_probability[from + i] ?? 0, sky: skyOf(hourly.weather_code[from + i]) })),
+      days: daily.time.map((d, i) => ({ d, max: Math.round(daily.temperature_2m_max[i]), min: Math.round(daily.temperature_2m_min[i]), rain: daily.precipitation_probability_max[i] ?? 0, sky: skyOf(daily.weather_code[i]) })),
     };
-  };
+  }
 
   let pinned = null, sent = [{ id: 1, name: l("Toplantı saat 15:00'te", "The meeting is at 15:00"), file: false }];
   async function state() {
     pinned ??= (await ask("load_pinned_apps")).slice(0, 8);
+    const sky = (await weather()).now;
     const [song, volume, brightness, load] = await Promise.all(["get_media_info", "get_volume_state", "get_brightness", "get_system_metrics"].map((c) => ask(c)));
     return {
       sent, kept: true, phone: "1",
       now: {
         title: song.title, artist: song.artist, playing: song.is_playing, art: song.title, volume: Math.round(volume.volume * 100), brightness, cpu: load.cpu, gpu: load.gpu, ram: load.ram,
         apps: pinned.map((a, i) => ({ name: a.name, icon: `i${i}` })), calls: { chats: ["discord", "slack"] },
-        desk: { hour12: false, focus, weather: { text: l("17° İzmir", "17° Lisbon"), sky: "cloud" }, events },
+        desk: { hour12: false, focus, weather: { text: `${sky.temp}° ${localStorage.getItem("portik-weather-city")}`, sky: sky.sky }, events },
       },
     };
   }
@@ -77,7 +83,7 @@
       return { muted: volume.is_muted, mic, outputs, apps: apps.map((a) => ({ pid: a.pid, name: a.name ?? a.display_name, volume: Math.round(a.volume * 100), muted: a.is_muted })) };
     },
     controls: async () => ({ night, awake: await ask("keep_awake"), desktops: await ask("get_virtual_desktops"), layouts: (await ask("layout_list")).map((x) => x.name) }),
-    day: async () => ({ day: { events, forecast: weather() }, todos: await ask("todo_list"), timers: await ask("timer_list") }),
+    day: async () => ({ day: { events, forecast: await weather() }, todos: await ask("todo_list"), timers: await ask("timer_list") }),
     ai: async () => ({ agents, limits: await ask("claude_limits") }),
     alerts: () => ({ news: alerts }), pad: () => ({ on: true }), discord: () => discord, slack: () => slack,
   };

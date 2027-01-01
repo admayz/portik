@@ -262,6 +262,13 @@
   const online = window.fetch;
   window.fetch = async (url, ...rest) => {
     const to = String(url), json = (body) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+    if (to.startsWith("https://api.open-meteo.com")) {
+      const sky = data.sky ?? WEATHER; // the visitor's city, once the page knows it
+      if (!to.includes("fahrenheit")) return json(sky);
+      const warm = (part) => Object.fromEntries(Object.entries(part).map(([k, v]) => [k, k.startsWith("temperature") ? [v].flat().map((c) => c * 1.8 + 32) : v]));
+      const now = warm(sky.current);
+      return json({ ...sky, current: { ...now, temperature_2m: now.temperature_2m[0] }, hourly: warm(sky.hourly), daily: warm(sky.daily) });
+    }
     if (to.includes("open-meteo")) return json(WEATHER);
     if (to.includes("er-api")) return json({ rates: { USD: 1, TRY: 44.1, EUR: 0.86, GBP: 0.75, JPY: 151, CHF: 0.8, RUB: 81 } });
     if (to.includes("lrclib")) return json({ syncedLyrics: LINES.map((x) => stamp(x.t) + x.en).join("\n"), plainLyrics: "" });
@@ -867,7 +874,9 @@
   /** `icon` is the name of the page's icon: the pages change places when music starts or stops. */
   let going = 0;
   function showPage(icon) {
-    hover(true);
+    // A notification on the closed notch keeps a pointer from opening it; the menu opens it all the same.
+    if (document.querySelector(".toast-panel")) document.querySelector(".portik").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    else hover(true);
     let tries = 0;
     clearInterval(going);
     const go = going = setInterval(() => {
