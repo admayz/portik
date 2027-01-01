@@ -533,7 +533,7 @@
   "tabs.about": "Info",
   "tabs.diagnostics": "Diagnose",
   "settings.title": "Einstellungen",
-  "settings.search": "Einstellungen durchsuchen",
+  "settings.search": "Einstellungen suchen",
   "settings.search.empty": "Nichts gefunden für „{query}“",
   "calendar.view.day": "Tag",
   "calendar.view.week": "Woche",

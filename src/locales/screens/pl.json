@@ -325,7 +325,7 @@
 "Bağlantı geri gelince haber vereceğim": "Dam znać, gdy wróci",
 "İnternet geri geldi": "Internet wrócił",
 "Aç": "Otwórz",
-"Klasörde göster": "Pokaż w folderze",
+"Klasörde göster": "Pokaż folder",
 "DİSK": "DYSK",
 "Portik arka planda CPU, GPU, RAM, disk, ağ, sıcaklık ve saat hızını izler (grafikler son 6 saat; olaylar diske kaydedilir). Dikkat çeken bir şey olunca nedenini buraya yazar.": "Portik w tle obserwuje procesor, GPU, RAM, dysk, sieć, temperaturę i taktowanie (wykresy obejmują 6 godzin; zdarzenia zapisywane są na dysku). Gdy coś odbiega od normy, tutaj pojawia się przyczyna.",
 "Henüz dikkat çeken bir şey olmadı.": "Na razie nic szczególnego.",
@@ -1462,10 +1462,10 @@
 "Bu program artık kurulu değil.": "Ten program nie jest już zainstalowany.",
 "Bu programın kaldırıcısı yok.": "Ten program nie ma deinstalatora.",
 "Bu programın kaldırıcısı bulunamadı; dosyaları elle silinmiş olabilir.": "Nie znaleziono deinstalatora; pliki mogły zostać usunięte ręcznie.",
-"Gram altın": "Złoto (gram)",
-"Ons altın": "Złoto (uncja)",
-"Gram gümüş": "Srebro (gram)",
-"Ons gümüş": "Srebro (uncja)",
+"Gram altın": "Złoto (g)",
+"Ons altın": "Złoto (oz)",
+"Gram gümüş": "Srebro (g)",
+"Ons gümüş": "Srebro (oz)",
 "Liste boş": "Lista jest pusta",
 "Fiyat uyarısı kur": "Ustaw alert cenowy",
 "Listeyi düzenle": "Edytuj listę",
@@ -1610,5 +1610,6 @@
 "Mod": "Tryb",
 "Video ve ses": "Wideo i dźwięk",
 "Film": "Film",
-"Gecikme {} ms": "Opóźnienie {} ms"
+"Gecikme {} ms": "Opóźnienie {} ms",
+"Disk": "Dysk"
 }

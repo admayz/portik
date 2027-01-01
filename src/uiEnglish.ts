@@ -1637,6 +1637,7 @@ Mod ~ Mode
 Video ve ses ~ Video and sound
 Film ~ Movie
 Gecikme {} ms ~ Latency {} ms
+Disk ~ Disk
 `;
 
 const exact = new Map<string, string>();
@@ -1694,7 +1695,9 @@ function swap(node: Node, slot: string, value: string): string {
   let slots = swapped.get(node);
   const seen = slots?.get(slot);
   const original = seen && seen[1] === value ? seen[0] : value;
-  const next = shown(original);
+  let next = shown(original);
+  // Most windows are laid out left to right: the isolate makes an Arabic sentence still read from the right.
+  if (next !== original && uiLanguage() === "ar" && /\p{Script=Arabic}/u.test(next)) next = `\u2067${next}\u2069`;
   if (next !== original) {
     if (!slots) swapped.set(node, (slots = new Map()));
     slots.set(slot, [original, next]);
