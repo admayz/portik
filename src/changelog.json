@@ -1,5 +1,63 @@
 [
   {
+    "version": "1.0.7",
+    "date": "2027-01-01",
+    "tr": {
+      "added": [
+        "Ekran kaydı artık sesli: bilgisayarda çalan ses ve istersen mikrofon, ikisi ayrı ayrı, kayıt sürerken bile açılıp kapanır. Saniyede 30 kare, en fazla 1 saat.",
+        "Uzun ekran görüntüsü: sayfanın kayan bölümünü seç, Portik aşağı kaydırıp parçaları tek resimde birleştirsin. Kopyala, kaydet ya da bağlantısını al.",
+        "Pencere düzeni kendiliğinden geri gelir: düzenin yanındaki Kendiliğinden düğmesini aç, aynı ekranlar yeniden takılınca ve Portik açılınca pencereler yerine dönsün.",
+        "Odak modu kendiliğinden açılır: takvimindeki toplantılar sürerken ya da seçtiğin gün ve saatlerde, bitince kapanır (Ayarlar › Çentik › Odak modu).",
+        "Sistem asistanında Açılış programları: bilgisayarla birlikte açılan programları gör, tek düğmeyle kapat ya da yeniden aç.",
+        "Sistem asistanında Program kaldırma: kurulu programları ve Store uygulamalarını ara, boyuta göre sırala, kaldır.",
+        "CalDAV hesabındaki takvimlere (Nextcloud, iCloud, OpenCloud ve diğerleri) Portik'ten etkinlik ekle, değiştir, sil. Tekrarlanan etkinlikte yalnız o günü ya da tümünü seç.",
+        "Etkinlikler birden çok gün sürebilir.",
+        "Emoji ve sembol seçici (Alt+Shift+E): bul, tıkla, kullandığın programa yazılsın; panon olduğu gibi kalır.",
+        "Sistem asistanında Disk: sürücünde neyin yer kapladığını haritada gör, aynı dosyanın kopyalarını bul. Seçtiklerin geri dönüşüm kutusuna taşınır.",
+        "Disk sağlığı: Sistem asistanında Disk › Sağlık, her diskin durumunu ve sıcaklığını, NVMe disklerde kalan ömrü ve toplam yazılanı gösterir. Yalnız okur.",
+        "Kaydı yazıya dök: biten ekran kaydının ya da herhangi bir video ve ses dosyasının konuşmasını kendi yapay zeka anahtarınla yazıya çevir, Sor'daki yapay zekaya özetlet. Yalnız ses, sen Başlat'a basınca gönderilir.",
+        "Çalışma modları: tek basışta programların açılsın, pencereler yerine geçsin, ses ve odak ayarlansın. Araç kutusunda hazırla; dock'tan, hızlı aramadan ya da kısayolla başlat. Hiçbir program kapanmaz.",
+        "İnternet hız testi: Sistem asistanı › İnternet hızı (hızlı aramada \"hız testi\"). İndirme, yükleme ve gecikme; M-Lab ile ölçülür, ilk testten önce onay ister.",
+        "Piyasalar widget'ı: kendi listeni seç (altın, gümüş, döviz, kripto) ve fiyat uyarısı kur.",
+        "Mola hatırlatıcı (Ayarlar › Çentik, başta kapalı): bilgisayar başında ara vermeden seçtiğin süre geçince sessiz bir kart çıkar.",
+        "Uygulama süre sınırı (Sistem asistanı › Kullanım): her uygulamaya günlük sınır koy, dolunca çentikte kart çıkar. Hiçbir şey kapatılmaz.",
+        "Pencereyi üstte tut: Alt+Shift+P öndeki pencereyi diğerlerinin üstünde tutar, yeniden basınca bırakır.",
+        "Sistem asistanı › Kullanım, penceresi olan her uygulamanın ne kadar açık kaldığını gösterir ve buna göre sıralar.",
+        "Portik'e eklenen ekranlar (indirmeler, pano, ekran alıntısı, dönüştürücü, araç kutusu, sistem asistanı, takvim ve diğerleri) artık Türkçe ve İngilizcenin yanında Almanca, Arapça, İspanyolca, Fransızca, Lehçe ve Çince de konuşur."
+      ],
+      "fixed": [
+        "Kayıt sürerken Portik kapanır ya da güncellenirse video artık bozulmaz."
+      ]
+    },
+    "en": {
+      "added": [
+        "Screen recordings have sound: what the computer plays and, if you want, the microphone, each switched on or off even while it records. 30 frames a second, up to 1 hour.",
+        "Long screenshot: select the part of a page that scrolls and Portik scrolls down and joins the pieces into one picture. Copy it, save it or get a link.",
+        "Window layouts come back by themselves: turn on Automatic next to a layout, and the windows go back when the same screens are connected again and when Portik starts.",
+        "Focus mode turns on by itself: during meetings in your calendar or on the days and hours you choose, and off when they end (Settings › Notch › Focus mode).",
+        "Startup programs in the system assistant: see what opens with the computer and turn each one off or on again.",
+        "Uninstall programs in the system assistant: search installed programs and Store apps, sort them by size and remove them.",
+        "Add, change and delete events in the calendars of your CalDAV account (Nextcloud, iCloud, OpenCloud and others). For a repeating event choose that day alone or all of them.",
+        "Events can last several days.",
+        "Emoji and symbol picker (Alt+Shift+E): find one, click it and it is typed into the program you were in; your clipboard stays as it was.",
+        "Markets widget: choose your own list (gold, silver, currencies, coins) and set price alerts.",
+        "Break reminder (Settings › Notch, off to start with): a quiet card after the time you pick without a pause at the computer.",
+        "App time limits (System assistant › Usage): a daily limit per app, with a card in the notch when it is used up. Nothing is closed.",
+        "Keep a window on top: Alt+Shift+P keeps the window in front above the others, and lets it go on the next press.",
+        "Disk in the system assistant: a map of what fills your drive, and a finder for duplicate files. What you pick is moved to the Recycle Bin.",
+        "System assistant › Usage shows how long each app with a window has been open, and can sort by it.",
+        "Disk health: Disk › Health in the system assistant shows how each disk is doing and its temperature, and for NVMe the life left and the total written. Read only.",
+        "Transcribe a recording: turn the speech of a finished screen recording, or of any video or sound file, into text with your own AI key, and have the AI chosen for Ask summarise it. Only the sound is sent, and only when you press Start.",
+        "Work modes: one press opens your programs, puts the windows in place and sets sound and focus. Make them in the toolbox; start them from the dock, quick search or a shortcut. Nothing is closed.",
+        "The screens added to Portik (downloads, clipboard, screenshot tool, converter, toolbox, system assistant, calendar and the rest) now speak German, Arabic, Spanish, French, Polish and Chinese too, not only Turkish and English.",
+        "Internet speed test: System assistant › Internet speed (\"speed test\" in quick search). Download, upload and latency, measured with M-Lab; it asks before the first test."
+      ],
+      "fixed": [
+        "A video is no longer broken when Portik closes or updates while it records."
+      ]
+    }
+  },
+  {
     "version": "1.0.6",
     "date": "2026-12-31",
     "tr": {
