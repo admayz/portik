@@ -312,7 +312,12 @@ function demo(): string {
     // Portik runs in Edge's engine and styles sliders and scrollbars for that one. Firefox gets the same under its own names.
     for (const f of readdirSync(assets)) if (f.endsWith(".css")) writeFileSync(join(assets, f), readFileSync(join(assets, f), "utf8")
       .replace(/([^{}]*::-webkit-slider-(?:thumb|runnable-track)[^{}]*)\{([^}]*)\}/g, (rule, where: string, style: string) => `${rule}${where.replace(/-webkit-slider-thumb/g, "-moz-range-thumb").replace(/-webkit-slider-runnable-track/g, "-moz-range-track")}{border:0;${style}}`)
-      .replace(/([^{};]*)::-webkit-scrollbar\{([^}]*)\}/g, (rule, where: string, style: string) => `${rule}@supports not selector(::-webkit-scrollbar){${where || "*"}{scrollbar-width:${/display:none|(?:width|height):0/.test(style) ? "none" : "thin"}}}`));
+      // ui.css sets scrollbar-width on everything with !important, so these have to weigh more; a rule for all that is !important weighs most.
+      .replace(/([^{};]*::-webkit-scrollbar)\{([^}]*)\}/g, (rule, where: string, style: string) => {
+        const all = style.includes("!important") ? "html :not(#_)" : "html *";
+        const places = where.split(",").map((w) => w.trim().replace(/::-webkit-scrollbar$/, "")).map((w) => (w === "" || w === "*" ? all : w));
+        return `${rule}@supports not selector(::-webkit-scrollbar){${places.join()}{scrollbar-width:${/display:none|(?:width|height):0/.test(style) ? "none" : "thin"}!important}}`;
+      }));
     for (const f of readdirSync(out)) if (f.endsWith(".html") && !LIVE.includes(f.slice(0, -5))) rmSync(join(out, f));
     for (const f of LIVE) {
       const file = join(out, `${f}.html`);

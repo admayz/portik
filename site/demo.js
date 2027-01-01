@@ -875,11 +875,15 @@
   let going = 0;
   function showPage(icon) {
     // A notification on the closed notch keeps a pointer from opening it; the menu opens it all the same.
-    if (document.querySelector(".toast-panel")) document.querySelector(".portik").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    let menu = !!document.querySelector(".toast-panel");
+    if (menu) document.querySelector(".portik").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
     else hover(true);
     let tries = 0;
     clearInterval(going);
     const go = going = setInterval(() => {
+      // The menu lies over the control page until another page was open.
+      const other = menu && document.querySelector(`.panel-tab:not(:has(.lucide-${icon}))`);
+      if (other) { menu = false; return other.click(); }
       const tab = document.querySelector(`.panel-tab:has(.lucide-${icon})`);
       if (tab) tab.click();
       if (tab || ++tries > 20) clearInterval(go);
