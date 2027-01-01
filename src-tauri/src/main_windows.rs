@@ -445,6 +445,7 @@ fn main() {
             crate::installed_apps::program_present,
             crate::installed_apps::program_uninstall,
             crate::installed_apps::program_icon,
+            crate::disk_health::disk_health,
             crate::disk_map::disk_drives,
             crate::disk_map::disk_scan,
             crate::disk_map::disk_state,

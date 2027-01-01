@@ -361,7 +361,7 @@ Open it from the calendar icon or the clock in the dock, the calendar page in th
 | Startup programs | Programs that start with the computer; turn one off or on again with a switch. The program stays |
 | Uninstall programs | Installed programs and Microsoft Store apps; search, sort by size or date, remove. The program's own uninstaller opens |
 | Cleanup | Temporary files older than 2 days, browser and developer caches, crash dumps, installer leftovers. What you pick is deleted for good, not moved to the Recycle Bin |
-| Disk | A map of what takes up a drive or folder, and a duplicate file finder. What you pick is moved to the Recycle Bin and the space is freed when the bin is emptied; Windows and program folders can't be removed here |
+| Disk | A map of what takes up a drive or folder, a duplicate file finder, and how healthy the disks are (read only). What you pick is moved to the Recycle Bin and the space is freed when the bin is emptied; Windows and program folders can't be removed here |
 | Shares | Images and files on your server: time left, copy, QR code, open, delete |
 | Internet speed | Download, upload, latency; the last 5 results. Measured with M-Lab ([privacy](PRIVACY.md)) |
 

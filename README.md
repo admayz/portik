@@ -361,7 +361,7 @@ Dock'taki takvim simgesinden ya da saatten, çentikteki takvim sayfasından ya d
 | Açılış programları | Bilgisayarla birlikte açılan programlar; tek düğmeyle kapat ya da yeniden aç. Program silinmez |
 | Program kaldırma | Kurulu programlar ve Microsoft Store uygulamaları; ara, boyuta ya da tarihe göre sırala, kaldır. Programın kendi kaldırıcısı açılır |
 | Temizlik | 2 günden eski geçici dosyalar, tarayıcı ve geliştirici önbellekleri, çökme kayıtları, kurulum artıkları. Seçtikleriniz kalıcı silinir, Geri Dönüşüm Kutusu'na gitmez |
-| Disk | Sürücü ya da klasörde neyin yer kapladığının haritası ve kopya dosya bulucu. Seçtikleriniz Geri Dönüşüm Kutusu'na taşınır, yer kutu boşaltılınca açılır; Windows ve program klasörleri buradan silinmez |
+| Disk | Sürücü ya da klasörde neyin yer kapladığının haritası, kopya dosya bulucu ve disklerin sağlık durumu (yalnız okur). Seçtikleriniz Geri Dönüşüm Kutusu'na taşınır, yer kutu boşaltılınca açılır; Windows ve program klasörleri buradan silinmez |
 | Paylaşımlar | Sunucunuzdaki görüntü ve dosyalar: kalan süre, kopyala, QR kod, aç, sil |
 | İnternet hızı | İndirme, yükleme, gecikme; son 5 sonuç. M-Lab ile ölçülür ([gizlilik](PRIVACY.md)) |
 

@@ -9,7 +9,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { windowAcrylic } from "./windowAcrylic";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { GalleryVertical, Activity, AlarmClock, Braces, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Bluetooth, Globe, Languages, Link2, Pipette, Sun, Sunset, Volume2, Wifi, QrCode, Search, TextQuote, Trash2, Video, Download, FileOutput, File, FileArchive, FileImage, FileMusic, FileText, FileVideo, Folder, Package, Rocket, Smile, Files, HardDrive } from "lucide-react";
+import { GalleryVertical, Activity, AlarmClock, Braces, ArrowRightLeft, Calculator, Camera, ClipboardList, FileUp, Bluetooth, Globe, Languages, Link2, Pipette, Sun, Sunset, Volume2, Wifi, QrCode, Search, TextQuote, Trash2, Video, Download, FileOutput, File, FileArchive, FileImage, FileMusic, FileText, FileVideo, Folder, Package, Rocket, Smile, Files, HardDrive, HeartPulse } from "lucide-react";
 import { AppIcon } from "./components/AppIcon";
 import { initTheme } from "./theme";
 import { readArray } from "./stored";
@@ -79,6 +79,7 @@ const TOOLS: [string, string, ReactNode, () => unknown][] = [
   ["İnternet hız testi", "speed test speedtest ping indirme yükleme bağlantı", <Activity size={18} />, () => { localStorage.setItem("portik-assistant-tab", "speed"); return invoke("open_assistant_window"); }],
   ["Disk haritası", "disk doluluk yer kaplayan büyük dosya depolama boyut", <HardDrive size={18} />, () => disk("map")],
   ["Kopya dosyalar", "kopya aynı çift duplicate tekrar", <Files size={18} />, () => disk("copies")],
+  ["Disk sağlığı", "disk sağlık health smart ssd nvme sıcaklık ömür", <HeartPulse size={18} />, () => disk("health")],
   ["Sistem asistanı", "özet kullanım bellek temizlik", <Activity size={18} />, () => invoke("open_assistant_window")],
   ["Açılış programları", "başlangıç otomatik açılan startup autostart boot", <Rocket size={18} />, () => assistant("startup")],
   ["Program kaldırma", "uygulama sil kaldır yüklü uninstall remove", <Package size={18} />, () => assistant("programs")],
